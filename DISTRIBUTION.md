@@ -110,7 +110,10 @@ One-time setup, in App Store Connect (the API can't create apps):
    The name must be unique across the whole App Store even for a
    TestFlight-only app, so plain "Yeti" is likely taken; keep "nugs" out of it
    (a trademark). Testers' home screens show `CFBundleDisplayName` ("Yeti")
-   whatever the record is called.
+   whatever the record is called. Then **App Information → Category →
+   Primary: Music.** iOS names a home-screen folder after its apps' category
+   and, with none, falls back to the developer name — for an individual
+   account, the legal name in Apple's capitalization.
 2. **TestFlight → Internal Testing → ＋** to create a group (e.g. "Friends"),
    with automatic distribution on so new builds reach it without a click.
 3. **Testers** must be App Store Connect users first: **Users and Access → ＋**,
