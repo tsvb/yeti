@@ -30,6 +30,12 @@ struct PillTransportControls: View {
             }
         }
         .foregroundStyle(theme.palette.textPrimary)
+        // Glyphs in fixed 28pt slots can't grow: at the accessibility text
+        // sizes they tripled and piled onto each other (the expanded panel's
+        // title2 row, on the Duo). The system's answer for controls that can't
+        // grow — tab bars, toolbars — is to hold their size and offer the Large
+        // Content Viewer: long-press shows the glyph and its name enlarged.
+        .dynamicTypeSize(...DynamicTypeSize.large)
     }
 
     @ViewBuilder
@@ -43,6 +49,7 @@ struct PillTransportControls: View {
             .buttonStyle(.plain)
             .disabled(!player.hasPrevious)
             .accessibilityLabel("Previous track")
+            .accessibilityShowsLargeContentViewer { Label("Previous track", systemImage: "backward.fill") }
 
         case .back15:
             HapticButton(.transportStep) { player.seek(by: -15) } label: {
@@ -52,6 +59,7 @@ struct PillTransportControls: View {
             .buttonStyle(.plain)
             .disabled(player.current == nil)
             .accessibilityLabel("Back 15 seconds")
+            .accessibilityShowsLargeContentViewer { Label("Back 15 seconds", systemImage: "gobackward.15") }
 
         case .playPause:
             HapticButton(.transportToggle) { player.togglePlayPause() } label: {
@@ -74,6 +82,10 @@ struct PillTransportControls: View {
             .buttonStyle(.plain)
             .disabled(player.current == nil)
             .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+            .accessibilityShowsLargeContentViewer {
+                Label(player.isPlaying ? "Pause" : "Play",
+                      systemImage: player.isPlaying ? "pause.fill" : "play.fill")
+            }
             .accessibilityValue(player.isBuffering ? "Buffering" : "")
 
         case .forward30:
@@ -84,6 +96,7 @@ struct PillTransportControls: View {
             .buttonStyle(.plain)
             .disabled(player.current == nil)
             .accessibilityLabel("Forward 30 seconds")
+            .accessibilityShowsLargeContentViewer { Label("Forward 30 seconds", systemImage: "goforward.30") }
 
         case .next:
             HapticButton(.transportStep) { player.next() } label: {
@@ -93,6 +106,7 @@ struct PillTransportControls: View {
             .buttonStyle(.plain)
             .disabled(!player.hasNext)
             .accessibilityLabel("Next track")
+            .accessibilityShowsLargeContentViewer { Label("Next track", systemImage: "forward.fill") }
         }
     }
 }
