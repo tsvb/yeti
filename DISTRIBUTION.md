@@ -149,12 +149,28 @@ The project is already configured with everything review checks for:
 | App icon (all sizes)              | ✅ `Yeti/AppIcon.icon` (Icon Composer)       |
 | App Sandbox                       | ✅ `com.apple.security.app-sandbox`               |
 | Hardened Runtime                  | ✅ `ENABLE_HARDENED_RUNTIME = YES`                |
-| Privacy manifest                  | ✅ `PrivacyInfo.xcprivacy` (UserDefaults, no data)|
-| Export compliance                 | ✅ `ITSAppUsesNonExemptEncryption = false`        |
+| Privacy manifest                  | ✅ `PrivacyInfo.xcprivacy` (no data collected; required-reason APIs below) |
+| Export compliance                 | ✅ `ITSAppUsesNonExemptEncryption = false` (see below) |
 | Category                          | ✅ Music                                          |
-| Minimal entitlements              | ✅ outbound network only                          |
+| Minimal entitlements              | ✅ outbound network, plus Sparkle's mach-lookup exception (Mac only) |
+
+**Required-reason APIs.** The manifest declares every one the app calls:
+UserDefaults (`CA92.1`), `ProcessInfo.systemUptime` (System Boot Time, `35F9.1`:
+the rate limiter and listening-credit timing) and
+`FileManager.attributesOfItem` (File Timestamp, `C617.1`: download sizes, inside
+the container). A new call to one of Apple's listed APIs needs a matching entry,
+or the upload is flagged ITMS-91053.
+
+**Export compliance.** The only encryption beyond HTTPS is CryptoKit AES-GCM
+sealing downloads, which protects content rather than communications, so it is
+exempt and `false` is the right answer.
 
 ## Path A — Mac App Store
+
+> **Not viable as the code stands**, beyond the 5.2.2 risk above: the Mac App
+> Store forbids self-updaters, so a store build would have to drop Sparkle and
+> the `temporary-exception.mach-lookup` entitlement it needs. Path B is the Mac
+> route; these steps are kept for reference.
 
 1. **Set your team.** Open `Yeti.xcodeproj`, select the Yeti target →
    Signing & Capabilities → check **Automatically manage signing** and pick your

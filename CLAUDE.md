@@ -220,10 +220,14 @@ or release notes for design changes, but keep his own data safe.
 with the details and gotchas in the `applenugs-distribution` memory (the `ExportOptions` `TEAMID` template,
 where `generate_appcast` lives after `rm -rf build`). Push the version bump BEFORE `gh release create`.
 **Tim's `/Applications/Yeti.app` is a local Developer ID build of `main`**, not the v1.5 release. `main` is
-1.6 (7) since the first TestFlight upload; the next Mac release ships as 1.6.
+1.6 (7), bumped for TestFlight; the next Mac release ships as 1.6.
 **Internal TestFlight (iOS):** `YETI_TEAM_ID=<team> scripts/testflight-upload.sh` (internal-only export —
 `testFlightInternalTestingOnly`; DISTRIBUTION.md → Internal TestFlight). Bump `CURRENT_PROJECT_VERSION` before
-EVERY upload (Mac + iOS share it). Never external TestFlight: Beta App Review would cite 5.2.2. The
+EVERY upload (Mac + iOS share it). Never external TestFlight: Beta App Review would cite 5.2.2.
+**No upload has succeeded yet** (as of 2026-12-07): the 2026-11-18 attempt archived but export failed
+"No Accounts" (xcodebuild can't see Xcode 27's signed-in account), `com.timvbs.yeti.ios` isn't registered and
+there is no App Store Connect record. Tim's open choice: an App Store Connect API key for `xcodebuild` vs the
+Organizer. The Mac App Store is out beyond 5.2.2: Sparkle and its mach-lookup exception. The
 v1.5 release is backed up at `~/AppleNugs-1.5-build6-backup.zip`.
 
 ## State — as of 2026-11-23
