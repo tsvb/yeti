@@ -81,13 +81,30 @@ testers or the App Store by accident.
 
 One-time setup, in App Store Connect (the API can't create apps):
 
-0. **Sign Xcode into the team's Apple ID** (Xcode → Settings → Accounts).
-   Without it `xcodebuild` reports "No Accounts" at export: development
-   builds get by on the team's wildcard profile, but an App Store export needs
-   an explicit App ID and a distribution profile, which only an account can
-   create. With it, `-allowProvisioningUpdates` registers `com.timvbs.yeti.ios`
-   and the profile on the first run (or register the ID by hand at
-   developer.apple.com → Identifiers).
+0. **Create an App Store Connect API key** for `xcodebuild` to sign in with.
+   (Signing Xcode into the Apple ID is the alternative, but Xcode 27's
+   `xcodebuild` doesn't see that account and fails the export with "No
+   Accounts".) **Users and Access → Integrations → App Store Connect API →
+   Team Keys.** The first time, the Account Holder clicks **Request Access**
+   and accepts the terms. Then **＋ / Generate API Key**: name it (e.g. "Yeti
+   TestFlight"), role **Admin** — `-allowProvisioningUpdates` uses the key to
+   register `com.timvbs.yeti.ios`, create the distribution profile and use the
+   cloud-managed distribution certificate, and Admin is the role that
+   reliably may do all three. Note the
+   **Issuer ID** (top of the page) and the **Key ID**, then **Download** the
+   `AuthKey_<KEYID>.p8` — Apple serves it ONCE. Keep it out of the repo:
+
+   ```sh
+   mkdir -p ~/.appstoreconnect/private_keys
+   mv ~/Downloads/AuthKey_<KEYID>.p8 ~/.appstoreconnect/private_keys/
+   chmod 600 ~/.appstoreconnect/private_keys/AuthKey_<KEYID>.p8
+   ```
+
+   An Admin key can do almost anything on the team: revoke it from the same
+   page if the file ever leaks. Step 1 needs `com.timvbs.yeti.ios` registered
+   first: developer.apple.com → Identifiers → ＋ → App IDs → App, explicit
+   bundle ID, no capabilities (background audio is an Info.plist mode, not a
+   capability).
 1. **Apps → ＋ → New App.** Platform iOS; bundle ID `com.timvbs.yeti.ios`
    (it appears once registered — step 0); any SKU (e.g. `yeti-ios`).
    The name must be unique across the whole App Store even for a
@@ -102,13 +119,14 @@ One-time setup, in App Store Connect (the API can't create apps):
    invite and the TestFlight invite) and install the TestFlight app.
 
 Each upload (`CURRENT_PROJECT_VERSION` must be new to App Store Connect, so bump
-it first; Xcode must be signed into the team's Apple ID):
+it first):
 
 ```sh
-YETI_TEAM_ID=<TEAMID> scripts/testflight-upload.sh
+YETI_TEAM_ID=<TEAMID> ASC_KEY_ID=<KEYID> ASC_ISSUER_ID=<ISSUER> scripts/testflight-upload.sh
 ```
 
-It refuses a dirty tree, archives a Release build with automatic signing, and
+`ASC_KEY_PATH` overrides where the `.p8` is read from; leave `ASC_KEY_ID`
+unset to fall back on Xcode's signed-in account. It refuses a dirty tree, archives a Release build with automatic signing, and
 uploads. Processing takes roughly 5–30 minutes; then the build appears in the
 group. Testers need iOS 26.1+ and their own nugs.net subscription.
 
