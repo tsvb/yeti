@@ -11,6 +11,7 @@ struct PersistedPlayback: Codable {
         var show: String?
         var artworkPath: String?
         var showId: String?
+        var slot: ShowSlot?
     }
 
     var tracks: [Track]

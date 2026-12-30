@@ -21,6 +21,7 @@ final class AppModel {
     let videoProgress = VideoProgressStore()
     let video: VideoPlayerService
     let downloads: DownloadStore
+    let jamMaps: JamMapStore
 
     private(set) var sessionState: SessionState = .unknown
     private(set) var isLoggingIn = false
@@ -65,9 +66,29 @@ final class AppModel {
         video = VideoPlayerService(audio: player, client: client,
                                    progress: videoProgress)
         downloads = DownloadStore(client: client)
+        #if DEBUG
+        // A seeded run makes no requests.
+        jamMaps = AppModel.isUITestRun ? JamMapStore(fetch: { _ in [] }) : JamMapStore()
+        #else
+        jamMaps = JamMapStore()
+        #endif
         // Local files take precedence over network stream resolution.
         player.downloads = downloads
         player.listening = listening
+        player.jamMaps = jamMaps
+    }
+
+    /// Where the playing track's jam starts, or nil: no map, no match, or a
+    /// stream cut too differently from the measured recording (`JamMatch`).
+    /// Reads no playback clock, so it changes only with the track.
+    var jamStart: Double? {
+        guard let track = player.current, let slot = track.slot else { return nil }
+        return JamMatch.landing(artist: track.artist, title: track.title, slot: slot,
+                                duration: player.duration, maps: jamMaps.maps(date: slot.date))
+    }
+
+    func jumpToJam() {
+        if let jamStart { player.seek(to: jamStart) }
     }
 
     /// Resolve the persisted session at launch (refreshing the token if it

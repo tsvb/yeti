@@ -22,6 +22,9 @@ struct DownloadedTrack: Codable, Equatable {
     /// file's own authenticated header is what playback trusts; this is the
     /// manifest's readable copy. Optional so pre-encryption manifests decode.
     var contentType: String? = nil
+    /// Its place in the show, for jam maps. nil on downloads made before it
+    /// was recorded, which simply get no jam button.
+    var slot: ShowSlot? = nil
 
     /// True once the file is in the sealed format. Anything else is a
     /// plaintext download awaiting migration, and never plays.

@@ -30,6 +30,7 @@ struct ShowDownloadRequest {
         let title: String?
         let artist: String?
         let durationText: String?
+        let slot: ShowSlot?
     }
     let containerID: String
     let title: String?
@@ -389,7 +390,7 @@ final class DownloadStore {
                     trackId: track.trackId, title: track.title, artist: track.artist,
                     durationText: track.durationText, fileName: done.fileName,
                     formatRaw: done.formatRaw, bytes: done.bytes,
-                    contentType: done.contentType)
+                    contentType: done.contentType, slot: track.slot)
             }
             manifest.upsert(DownloadedShow(
                 containerID: request.containerID, title: request.title,

@@ -241,9 +241,10 @@ struct AlbumDetailView: View {
                 title: album.title,
                 artist: album.artistName,
                 artworkPath: album.imagePath,
-                tracks: album.tracks.map {
-                    .init(trackId: $0.id, title: $0.title,
-                          artist: album.artistName, durationText: $0.durationText)
+                tracks: zip(album.tracks, album.slots).map { track, slot in
+                    .init(trackId: track.id, title: track.title,
+                          artist: album.artistName, durationText: track.durationText,
+                          slot: slot)
                 })
         }
     }
@@ -321,10 +322,11 @@ struct AlbumDetailView: View {
     /// Flat queue list in performance order so autoplay traverses
     /// Set 1 → Set 2 → Encore correctly.
     private func queueTracks(_ album: AlbumDetailModel) -> [QueueTrack] {
-        album.tracks.map {
-            QueueTrack(trackId: $0.id, title: $0.title,
+        zip(album.tracks, album.slots).map { track, slot in
+            QueueTrack(trackId: track.id, title: track.title,
                        artist: album.artistName, show: album.title,
-                       artworkPath: album.imagePath, showId: album.id)
+                       artworkPath: album.imagePath, showId: album.id,
+                       slot: slot)
         }
     }
 

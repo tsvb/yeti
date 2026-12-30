@@ -8,6 +8,9 @@
 	  obtain a session; the resulting tokens are stored locally in the app
 	  sandbox and never transmitted to the developer or any third party. There
 	  is no analytics, no advertising, and no third-party SDKs.
+	  While a Goose show plays, gooseindex.com (the developer's own site) is
+	  asked for that show date's jam maps. The request carries the date and
+	  the app's name and version, and no user data, identifier or cookie.
 	-->
 	<key>NSPrivacyTracking</key>
 	<false/>

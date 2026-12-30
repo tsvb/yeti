@@ -58,6 +58,11 @@ struct ExpandedPlayerPanel: View {
                     .frame(width: 26, height: 26)
                     .accessibilityLabel("AirPlay")
                 Spacer()
+                // The queue button already holds this row's height.
+                JumpToJamButton()
+                    .buttonStyle(.yetiSecondary)
+                    .controlSize(.small)
+                Spacer()
                 queueButton
             }
         }

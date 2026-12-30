@@ -87,6 +87,7 @@ struct MiniPlayerScrubTrack: View {
         .font(theme.type.numeric(10))
         .foregroundStyle(theme.palette.textSecondary)
         .lineLimit(1)
+        .jumpToJamOverlay()
     }
 
     /// "-mm:ss" remaining, and its "--:--" placeholder before duration is known.
