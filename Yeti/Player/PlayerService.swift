@@ -19,6 +19,9 @@ struct QueueTrack: Identifiable, Hashable {
     let show: String?
     var artworkPath: String? = nil
     var showId: String? = nil
+    /// Its place in the show, for finding its jam map; nil when the queue was
+    /// built without the show (a search hit) or before this was recorded.
+    var slot: ShowSlot? = nil
 }
 
 /// In-memory queue + AVQueuePlayer playback engine. A direct port of the
@@ -102,6 +105,10 @@ final class PlayerService {
     /// still works standalone (and under the UITest harness, where nothing is
     /// injected and nothing is credited).
     @ObservationIgnored var listening: ListeningStatsStore?
+
+    /// Jam maps, injected by AppModel; told whenever a track starts, so the
+    /// show's maps are asked for once.
+    @ObservationIgnored var jamMaps: JamMapStore?
 
     /// The per-track accumulator.
     ///
@@ -692,6 +699,7 @@ final class PlayerService {
             return
         }
         loadArtwork(for: track)
+        jamMaps?.trackStarted(artist: track.artist, slot: track.slot)
         pushNowPlayingInfo()
 
         // Downloaded tracks play from disk with no network round-trip; the
@@ -970,6 +978,7 @@ final class PlayerService {
         isPlaying = player.timeControlStatus != .paused
         loadSpecs(from: p.item.asset, format: p.pick.format)
         loadArtwork(for: current)
+        jamMaps?.trackStarted(artist: current?.artist, slot: current?.slot)
         schedulePreload()
         pushNowPlayingInfo()
         persistState()
@@ -1160,7 +1169,7 @@ final class PlayerService {
         queue = saved.tracks.map {
             QueueTrack(trackId: $0.trackId, title: $0.title,
                        artist: $0.artist, show: $0.show,
-                       artworkPath: $0.artworkPath, showId: $0.showId)
+                       artworkPath: $0.artworkPath, showId: $0.showId, slot: $0.slot)
         }
         index = min(max(saved.index, 0), queue.count - 1)
         if saved.position > 1 {
@@ -1287,7 +1296,8 @@ final class PlayerService {
             tracks: queue.map {
                 PersistedPlayback.Track(trackId: $0.trackId, title: $0.title,
                                         artist: $0.artist, show: $0.show,
-                                        artworkPath: $0.artworkPath, showId: $0.showId)
+                                        artworkPath: $0.artworkPath, showId: $0.showId,
+                                        slot: $0.slot)
             },
             index: index,
             position: position))

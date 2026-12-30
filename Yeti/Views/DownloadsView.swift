@@ -110,7 +110,8 @@ struct DownloadsView: View {
         let queue = show.tracks.map {
             QueueTrack(trackId: $0.trackId, title: $0.title,
                        artist: $0.artist ?? show.artist, show: show.title,
-                       artworkPath: show.artworkPath, showId: show.containerID)
+                       artworkPath: show.artworkPath, showId: show.containerID,
+                       slot: $0.slot)
         }
         app.player.play(queue)
     }

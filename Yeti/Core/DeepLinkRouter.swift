@@ -32,9 +32,10 @@ enum DeepLinkRouter {
         // failure leaves the UI untouched (just the catch's toast) rather than
         // stranding the user on an empty album detail.
         let album = Catalog.album(from: try await app.client.album(id: containerId), id: containerId)
-        let queue = album.tracks.map {
-            QueueTrack(trackId: $0.id, title: $0.title, artist: album.artistName,
-                       show: album.title, artworkPath: album.imagePath, showId: album.id)
+        let queue = zip(album.tracks, album.slots).map { track, slot in
+            QueueTrack(trackId: track.id, title: track.title, artist: album.artistName,
+                       show: album.title, artworkPath: album.imagePath, showId: album.id,
+                       slot: slot)
         }
         ui.navigate(to: .album(id: containerId, title: nil))   // now navigate…
         guard !queue.isEmpty else { return }

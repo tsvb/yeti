@@ -70,6 +70,9 @@ struct AlbumDetailModel {
         guard let imagePath else { return nil }
         return NugsConstants.imageURL(path: imagePath)
     }
+
+    /// Each track's place in the show, lined up with `tracks`.
+    var slots: [ShowSlot?] { ShowSlot.slots(date: dateText, tracks: tracks) }
 }
 
 // --- video catalog models -----------------------------------------------------

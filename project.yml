@@ -229,6 +229,12 @@ targets:
       - path: Yeti/Core/DeepLink.swift
         # Compiled into the test bundle too (not @testable-imported) so the
         # logic tests stay host-free. DeepLink.swift is pure Foundation.
+      - path: Yeti/Core/JamMap.swift
+        # Pure Foundation: Goose Index jam-map decoding, the match to the playing
+        # track, the length gate, the landing time, and the request itself.
+      - path: Yeti/Core/JamMapStore.swift
+        # Foundation + Observation, the fetch injected, so "one request per
+        # show, none for other artists" is covered host-free.
       - path: Yeti/Views/ArtistLibrary/CrateSection.swift
         # Same deal: pure Foundation (no SwiftUI, no Route/NugsConstants), so
         # the crate's month-sectioning and filter logic tests stay host-free.

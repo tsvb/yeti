@@ -157,6 +157,7 @@ struct NowPlayingScreen: View {
             }
             .font(theme.type.numeric(11))
             .foregroundStyle(theme.palette.textSecondary)
+            .jumpToJamOverlay()
         }
     }
 

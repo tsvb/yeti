@@ -68,6 +68,12 @@ the catalog. Search, follow artists, save shows and videos.
 just-ended livestream replays, a paged on-demand grid, chapters, a quality cap, and a full-screen
 toggle on the Mac. Audio and video share one playback arbiter, so they never talk over each other.
 
+**Jump to the jam.** Playing a Goose show, Yeti asks [Goose Index](https://www.gooseindex.com)
+whether it has a jam map for that date. If one matches the track, a button seeks to where the band
+leaves the song's written form. The time is a measurement taken from an audience recording, not an
+editor's pick, so the button appears only when that recording and the nugs.net track are within 12
+seconds of the same length. No map, no button.
+
 **Sign-in on nugs.net's own page.** Browser sign-in — email, Apple, Google, Facebook,
 SiriusXM — through `ASWebAuthenticationSession` with OAuth2 Authorization Code and PKCE. The app
 never asks for, sees or stores your password. Tokens live in the Keychain and refresh about a
@@ -148,6 +154,7 @@ ad-hoc builds that have no Keychain entitlement.
 | <kbd>1</kbd>–<kbd>9</kbd> | Seek to 10%–90% of the track |
 | <kbd>Esc</kbd> | Blur a focused input |
 | <kbd>⌃⌘→</kbd> / <kbd>⌃⌘←</kbd> | Next / previous (menu) |
+| <kbd>⌃⌘J</kbd> | Jump to the jam, when the track has a jam map (menu) |
 | <kbd>⌘⇧F</kbd> | Focus search (menu) |
 | <kbd>⌥⌘I</kbd> | Toggle the dashboard panel |
 
@@ -214,6 +221,10 @@ nothing of yours passes through a machine that isn't yours:
 │ tokens in the Keychain       │
 └──────────────────────────────┘
 ```
+
+One request while you listen goes elsewhere: when a Goose show plays, the app asks gooseindex.com
+for that date's jam maps. It sends the show's date and the app's name and version, and no account,
+track, identifier or cookie. Like any website, that server sees the address the request came from.
 
 </details>
 

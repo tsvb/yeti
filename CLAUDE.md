@@ -198,6 +198,15 @@ or release notes for design changes, but keep his own data safe.
   (`StreamTierPlan`) — never re-parallelize; tier map 1 FLAC16, 4 MQA24, 7 ALAC16, 10 MQA24. API/resolver
   calls go through a 4 req/s token bucket (burst 8). **Browser sign-in only** (no password screen). The
   OAuth client ID is the official app's — unavoidable without a nugs-issued client (NOTICE says so).
+- **Goose Index is read for jam maps and nothing else** (`GET www.gooseindex.com/api/jam-maps/<date>`; the
+  contract is goose-index's `docs/ear/CONTRACT.md`). One request per show date per launch, when a Goose track
+  starts; none for other artists; a 404, failure or empty answer means no button, silently. The request says the
+  date and `Yeti/<ver>` only (`JamMapRequest` also pins `Accept-Language`, which URLSession would fill from the
+  device). `JamMatch` is pure + tested: title first; set/position/order only to separate repeats, and no button
+  when they can't; |track length − map length| ≤ 12s; it lands at `low`, not the start. `ShowSlot` rides on
+  `QueueTrack`, the resume queue and the download manifest, so queues and downloads from before it have no
+  button, nor do single tracks from search. `JumpToJamButton` shows for the whole track and reads no
+  `currentTime`; hosts must not change height when it appears. Call it a measurement, never a pick.
 - **Downloads are sealed `.yeti` files** (64 KiB AES-GCM chunks, a per-install Keychain key, `yeti-local://`
   + `SealedAssetLoader`). Never write or keep plaintext; logout deletes all downloads and the key; offline
   play needs a subscription check within 30 days. No Reveal in Finder or export. Keep

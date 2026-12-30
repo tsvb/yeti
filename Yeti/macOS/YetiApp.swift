@@ -96,6 +96,11 @@ struct YetiApp: App {
                     .keyboardShortcut(.leftArrow, modifiers: [.command, .control])
                     .disabled(!app.player.hasPrevious)
 
+                Button(JumpToJamButton.title) { app.jumpToJam() }
+                    .keyboardShortcut("j", modifiers: [.command, .control])
+                    .disabled(app.jamStart == nil)
+                    .help(JumpToJamButton.help)
+
                 Divider()
 
                 // Confirms first, like the ⋯ menu and the dashboard's Clear —
