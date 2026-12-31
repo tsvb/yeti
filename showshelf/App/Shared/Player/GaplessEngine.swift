@@ -438,6 +438,9 @@ final class GaplessEngine: @unchecked Sendable {
         if engine.isRunning { engine.stop() }
         switch mode {
         case .live:
+            // The session comes first: asking for the output node starts the audio hardware, and on iOS that must not
+            // happen before the app has said what kind of sound it plays.
+            guard activateSession(for: format) else { return false }
             // With no output device even asking for the mixer can raise an exception.
             guard engine.outputNode.outputFormat(forBus: 0).sampleRate > 0 else { return false }
             watchConfiguration()
@@ -451,17 +454,25 @@ final class GaplessEngine: @unchecked Sendable {
         return true
     }
 
+    private func activateSession(for format: AVAudioFormat) -> Bool {
+        #if os(iOS)
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playback, mode: .default, policy: .longFormAudio)
+            try? session.setPreferredSampleRate(format.sampleRate)
+            try session.setActive(true)
+        } catch {
+            return false
+        }
+        #endif
+        return true
+    }
+
     private func startEngine() -> Bool {
         if engine.isRunning { return true }
+        // Again here, because an interruption ends the session while the graph stays connected.
+        if mode == .live, let connected, !activateSession(for: connected) { return false }
         do {
-            #if os(iOS)
-            if mode == .live {
-                let session = AVAudioSession.sharedInstance()
-                try session.setCategory(.playback, mode: .default, policy: .longFormAudio)
-                if let connected { try? session.setPreferredSampleRate(connected.sampleRate) }
-                try session.setActive(true)
-            }
-            #endif
             engine.prepare()
             try engine.start()
             return engine.isRunning
