@@ -37,7 +37,7 @@ struct ShelfPage: View {
                         NavigationLink(value: ShelfModel.Route.show(item.id)) {
                             ShowLabel(item: item, showsBand: showsBand && grouping != .band)
                         }
-                        .contextMenu { ShowActions(item: item) }
+                        .contextMenu { ShowActions(item: item).environment(app) }
                         .swipeActions(edge: .leading) {
                             Button("Favorite", systemImage: item.isFavorite ? "star.slash" : "star") { app.setFavorite(!item.isFavorite, item.id) }
                                 .tint(.accentColor)
@@ -96,7 +96,7 @@ struct ShelfPage: View {
             app.open(show: item.id)
             return .handled
         }
-        .contextMenu { ShowActions(item: item) }
+        .contextMenu { ShowActions(item: item).environment(app) }
         .id(item.id)
         .accessibilityIdentifier("show-\(item.id)")
     }

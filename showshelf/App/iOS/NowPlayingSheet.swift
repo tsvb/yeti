@@ -21,7 +21,8 @@ struct NowPlayingSheet: View {
                             // At the largest text sizes the cover gives way, and then the whole player scrolls.
                             ViewThatFits(in: .vertical) {
                                 VStack(spacing: 20) { cover.frame(minHeight: 180); title; controls }
-                                ScrollView { VStack(spacing: 20) { cover.frame(maxHeight: 220); title; controls } }
+                                VStack(spacing: 20) { title; controls }
+                                ScrollView { VStack(spacing: 20) { title; controls } }
                             }
                         }
                     }

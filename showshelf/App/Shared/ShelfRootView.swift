@@ -54,16 +54,26 @@ struct ShelfRootView: View {
     }
 }
 
-extension View {
-    func shelfDestinations() -> some View {
-        navigationDestination(for: ShelfModel.Route.self) { route in
-            switch route {
-            case .show(let id): ShowPage(showID: id)
-            case .band(let name): BandPage(band: name)
-            case .needsALook: NeedsALookPage()
-            case .folders: FoldersPage()
-            case .copyFromMac: CopyPage()
+/// On the Mac, a pushed page and its toolbar are not given the window's environment, so they get the model by hand.
+private struct ShelfDestinations: ViewModifier {
+    @Environment(ShelfModel.self) private var app
+
+    func body(content: Content) -> some View {
+        content.navigationDestination(for: ShelfModel.Route.self) { [app] route in
+            Group {
+                switch route {
+                case .show(let id): ShowPage(showID: id)
+                case .band(let name): BandPage(band: name)
+                case .needsALook: NeedsALookPage()
+                case .folders: FoldersPage()
+                case .copyFromMac: CopyPage()
+                }
             }
+            .environment(app)
         }
     }
+}
+
+extension View {
+    func shelfDestinations() -> some View { modifier(ShelfDestinations()) }
 }

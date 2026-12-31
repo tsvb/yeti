@@ -36,6 +36,9 @@ import Testing
         app.open(show: show.id); try await settle("show from the shelf")
         app.isQueueShown = true; try await settle("queue")
         app.isQueueShown = false; app.path = []; try await settle("back")
+        let layout = UserDefaults.standard.string(forKey: "shelfLayout")
+        UserDefaults.standard.set("table", forKey: "shelfLayout"); try await settle("shelf as a list")
+        UserDefaults.standard.set(layout, forKey: "shelfLayout")
         for section in [ShelfModel.Section.favorites, .band(band), .needsALook, .folders, .phone, .shows] {
             app.section = section
             try await settle("\(section)")

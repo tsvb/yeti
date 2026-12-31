@@ -37,7 +37,7 @@ private struct ShowDetail: View {
                     }
                     .accessibilityIdentifier("favorite")
                     Menu("More", systemImage: "ellipsis.circle") {
-                        ShowActions(item: item)
+                        ShowActions(item: item).environment(app)
                         #if os(iOS)
                         if isOnThisPhoneOnly {
                             Divider()

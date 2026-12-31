@@ -25,7 +25,7 @@ struct AppShell: View {
                 if app.player.current != nil || app.player.errorText != nil { TransportBar() }
             }
             .inspector(isPresented: $app.isQueueShown) {
-                QueueList().padding(.top, 8).inspectorColumnWidth(min: 240, ideal: 300, max: 420)
+                QueueList().environment(app).padding(.top, 8).inspectorColumnWidth(min: 240, ideal: 300, max: 420)
             }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -174,10 +174,10 @@ struct ShowTable: View {
             TableColumn("City", value: \.city) { Text($0.city) }
             TableColumn("Length", value: \.length) { Text(ShelfText.length($0.item.show) ?? "") }.width(min: 70, ideal: 90)
             TableColumn("Source", value: \.source) { Text($0.source) }.width(min: 80, ideal: 100)
-            TableColumn("") { ShowMarks(item: $0.item) }.width(60)
+            TableColumn("") { ShowMarks(item: $0.item).environment(app) }.width(60)
         }
         .contextMenu(forSelectionType: String.self) { ids in
-            if ids.count == 1, let id = ids.first, let item = app.show(id) { ShowActions(item: item) }
+            if ids.count == 1, let id = ids.first, let item = app.show(id) { ShowActions(item: item).environment(app) }
         } primaryAction: { ids in
             if let id = ids.first { app.open(show: id) }
         }
