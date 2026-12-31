@@ -112,6 +112,17 @@ The answers describe what the app supplies. A user's own recordings may contain 
 Apple asks whether the app contains, shows or accesses third-party content. The app supplies only its own samples, but it
 plays files the user chooses. **Owner's decision;** the honest wording is in [review-notes.md](review-notes.md).
 
+## Only when LOOKUP_URL is set
+Not true of the app as committed. In the Description, replace the paragraph under PRIVATE with:
+> No account, no ads, no tracking. Your music never leaves your devices, except to go from your Mac to your own iPhone. The app contacts the App Store for the purchase, and iCloud Drive if you ask it to download your files. Nothing else is sent unless you allow the optional online lookup.
+
+After HONEST ABOUT WHAT IT KNOWS, add:
+> OPTIONAL ONLINE LOOKUP
+> For shows that still have a question, an AI model can read the file names, tags and notes and suggest the answers. It comes with the purchase, is off until you allow it, and has a daily and a monthly limit. The text goes to our service and to Anthropic, whose model reads it. Your music is never sent.
+
+In FREE TO SORT, "One purchase unlocks playing and copying every show" becomes "One purchase unlocks playing and copying every show, and the online lookup,".
+The age rating answers stay the same: the app has no chat and shows only short facts about the user's own files.
+
 ## Still to fill in
 Name, support address, privacy address, copyright line (year and legal name) and the price.
 

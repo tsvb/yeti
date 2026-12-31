@@ -36,6 +36,12 @@ check listing.md "Purchase Name" 30 characters
 check listing.md "Purchase Description" 45 characters
 check review-notes.md "Review Notes" 4000 bytes
 
+# With the online lookup switched on, the app collects data and its privacy manifest has to say so.
+address=$(sed -n 's/^ *LOOKUP_URL: *//p' App/project.yml | tr -d "\"'")
+if [ -n "$address" ] && ! grep -q NSPrivacyCollectedDataTypeOtherUserContent App/Shared/PrivacyInfo.xcprivacy; then
+  fail "LOOKUP_URL is set, but PrivacyInfo.xcprivacy declares no collected data. See store/privacy-answers.md."
+fi
+
 # One list of banned names, kept in check-clean.sh.
 banned=$(sed -n "s/^if grep -rniE '\([^']*\)'.*/\1/p" scripts/check-clean.sh)
 if [ -z "$banned" ]; then

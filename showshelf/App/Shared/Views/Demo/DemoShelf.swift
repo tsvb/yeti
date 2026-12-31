@@ -24,7 +24,10 @@ final class DemoShelf {
     var pairingPayload: String?
     var wanted: Set<String> = []
     var onPhone: Set<String> = []
-    @ObservationIgnored private let found: [String: ShelfShow]
+    /// Replies of the pretend lookup that are not on the shelf yet.
+    @ObservationIgnored private var replies: [String: LookupAnswer] = [:]
+    @ObservationIgnored private var asked: [LookupRequest: String] = [:]
+    @ObservationIgnored private var found: [String: ShelfShow]
 
     static func fromLaunchArguments() -> DemoShelf? {
         ProcessInfo.processInfo.arguments.contains("-demo") ? DemoShelf() : nil
@@ -40,6 +43,7 @@ final class DemoShelf {
         found = Dictionary(invented.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         shows = invented
         freeShowIDs = Set(invented.prefix(1).map(\.id))
+        isUnlocked = UserDefaults.standard.bool(forKey: "unlocked")
         if Self.screen == "firstrun" { shows = []; folders = [] }
     }
 
@@ -95,6 +99,38 @@ final class DemoShelf {
         case "scanning": scan = .reading(done: 412, total: 1630)
         default: break
         }
+    }
+
+    /// Only with `-lookup <kind>`, so the usual demo shows the app as it is without an address. Each launch asks for permission anew.
+    func lookup() -> LookupModel? {
+        guard let kind = DemoLookup.kind else { return nil }
+        let folder = FileManager.default.temporaryDirectory.appending(path: "demo-lookup-\(UUID().uuidString)")
+        return LookupModel(service: kind.service, shelf: .init(
+            waiting: { [weak self] in self?.shows.filter { !$0.isSettled && !$0.isLookedUp }.map(\.id) ?? [] },
+            request: { [weak self] id in
+                guard let self, let item = self.found[id], let request = Lookup.request(for: item.show, in: DemoLookup.files(of: item.show)) else { return nil }
+                self.asked[request] = id
+                return (item.folderID, request)
+            },
+            keep: { [weak self] answer in
+                guard let self, let id = self.asked[answer.request] else { return }
+                self.replies[id] = answer
+            },
+            show: { [weak self] in self?.showReplies() },
+            isUnlocked: { [weak self] in self?.isUnlocked ?? false },
+            proof: { "demo" }), directory: folder, secondTryAfter: 0.2)
+    }
+
+    private func showReplies() {
+        for (id, answer) in replies {
+            guard var item = found[id], let index = shows.firstIndex(where: { $0.id == id }) else { continue }
+            item.show = Lookup.merge(answer.reply, into: item.show, request: answer.request)
+            item.isLookedUp = true
+            found[id] = item
+            shows[index].isLookedUp = true
+            if let edit = edits[id] { apply(edit, to: id) } else { shows[index].show = item.show }
+        }
+        replies = [:]
     }
 
     func beginPairing() {

@@ -4,7 +4,11 @@ import ShowKit
 /// One plain question about one show, with answers that can be tapped.
 struct LookQuestion: Hashable, Identifiable {
     struct Choice: Hashable { var label: String; var answer: Answer }
-    enum Answer: Hashable { case band(String), date(ShowDate), place(Place) }
+    enum Answer: Hashable {
+        case band(String), date(ShowDate), place(Place)
+        /// One title for each song on screen, or the numbers on screen in a new order.
+        case titles([String]), order([Int])
+    }
     var id: Int
     var topic: Question.Topic
     var text: String
@@ -45,8 +49,24 @@ enum LookQuestions {
         case .band: ShelfText.filled(choice).map { .band($0) }
         case .date: date(choice).map { .date($0) }
         case .venue: place(choice, near: show.place.value).map { .place($0) }
-        case .songs, .order, .duplicate, .grouping: nil
+        case .songs: titles(choice, show: show).map { .titles($0) }
+        case .order: order(choice, show: show).map { .order($0) }
+        case .duplicate, .grouping: nil
         }
+    }
+
+    /// "Opener / Closer": only when there is one title for every song.
+    private static func titles(_ choice: String, show: SortedShow) -> [String]? {
+        let titles = choice.components(separatedBy: " / ").compactMap(ShelfText.filled)
+        return titles.count == show.tracks.count ? titles : nil
+    }
+
+    /// The same songs, by title or file name, in another order. Nil when two songs share a name: which is which is a person's guess.
+    private static func order(_ choice: String, show: SortedShow) -> [Int]? {
+        let names = show.tracks.map { $0.title.value ?? ($0.file as NSString).lastPathComponent }
+        let numbers = Dictionary(zip(names, show.tracks.map(\.number)), uniquingKeysWith: { first, _ in first })
+        let order = choice.components(separatedBy: " / ").compactMap { numbers[$0] }
+        return numbers.count == names.count && order.count == names.count && Set(order).count == order.count ? order : nil
     }
 
     static func apply(_ answer: LookQuestion.Answer, to edit: inout ShowEdit) {
@@ -54,6 +74,12 @@ enum LookQuestions {
         case .band(let name): edit.band = name; edit.unknown?.remove(.band)
         case .date(let date): edit.date = date; edit.unknown?.remove(.date)
         case .place(let place): edit.place = place; edit.unknown?.subtract([.place, .venue])
+        case .titles(let titles):
+            // Corrections are kept by the engine's own numbers, which differ from the ones on screen once songs were moved.
+            for (index, title) in titles.enumerated() { edit.titles[edit.order.flatMap { $0.indices.contains(index) ? $0[index] : nil } ?? index + 1] = title }
+        case .order(let numbers):
+            let engine = edit.order
+            edit.order = numbers.map { number in engine.flatMap { $0.indices.contains(number - 1) ? $0[number - 1] : nil } ?? number }
         }
         if edit.unknown?.isEmpty == true { edit.unknown = nil }
     }

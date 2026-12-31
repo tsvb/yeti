@@ -1,0 +1,445 @@
+import Foundation
+import ShowKit
+import Testing
+@testable import ShowShelf
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+/// A pretend service. Says what it was sent, and answers as it is told.
+private final class PretendLookup: @unchecked Sendable {
+    typealias Answer = @Sendable (LookupRequest, Int) async throws -> LookupReply
+    private let lock = NSLock()
+    private var _sent: [LookupRequest] = []
+    private var _proofs: Set<String> = []
+    private var atOnce = 0, _most = 0
+    private var _answer: Answer
+    init(_ answer: @escaping Answer) { _answer = answer }
+
+    var sent: [LookupRequest] { lock.withLock { _sent } }
+    var proofs: Set<String> { lock.withLock { _proofs } }
+    var most: Int { lock.withLock { _most } }
+    var answer: Answer { get { lock.withLock { _answer } } set { lock.withLock { _answer = newValue } } }
+
+    var service: LookupService {
+        LookupService { request, proof in
+            let (turn, answer) = self.lock.withLock {
+                self._sent.append(request); self._proofs.insert(proof); self.atOnce += 1; self._most = max(self._most, self.atOnce)
+                return (self._sent.count, self._answer)
+            }
+            defer { self.lock.withLock { self.atOnce -= 1 } }
+            return try await answer(request, turn)
+        }
+    }
+
+    /// Names the band in the folder's own words.
+    static let band: Answer = { request, _ in
+        let folder = request.folders[0]
+        return LookupReply(band: .init("Band of " + folder, .stated, quote: folder), allowance: .init(left: 40))
+    }
+}
+
+/// Real library, pretend everything else. Folders called "Open…" hold a show whose band is not known.
+@MainActor private final class LookupRig {
+    let folder: TestFolder
+    let pretend: PretendLookup
+    let library: LibraryStore
+    let model: LookupModel
+    let isUnlocked: Flag
+    @MainActor final class Flag { var on = true }
+
+    init(open: Int = 0, folder: TestFolder? = nil, isAllowed: Bool = true, answer: @escaping PretendLookup.Answer = PretendLookup.band) async throws {
+        let made = try folder ?? TestFolder()
+        for number in 0..<open { try made.addShow("Open \(number)", songs: ["a \(number)", "b"]) }
+        self.folder = made
+        pretend = PretendLookup(answer)
+        library = made.store(Self.scanner)
+        library.lookups = LookupArchive(directory: made.records.appendingPathComponent("Lookups"))
+        let flag = Flag(), library = library
+        isUnlocked = flag
+        model = LookupModel(service: pretend.service, shelf: .init(
+            waiting: { library.waitingForLookup.map(\.id) }, request: { await library.lookupRequest(for: $0) }, keep: { library.keep($0) },
+            show: { await library.showLookupAnswers() }, isUnlocked: { flag.on }, proof: { "signed" }),
+            directory: made.records.appendingPathComponent("Lookups"), secondTryAfter: 0.01)
+        if folder == nil { try await library.addFolder(made.root) } else { await library.load() }
+        if isAllowed { model.agree() }
+    }
+
+    private static var scanner: FolderScanner {
+        var scanner = FolderScanner.fake()
+        let sort = scanner.sort
+        scanner.sort = { files in
+            var result = sort(files)
+            for index in result.shows.indices where result.shows[index].folders[0].hasPrefix("Open") {
+                result.shows[index].band = .unknown
+                result.shows[index].questions = [Question(.band, "Who is playing?")]
+            }
+            return result
+        }
+        return scanner
+    }
+
+    func finish() async throws { try await wait { !self.model.isRunning } }
+    func wait(_ isDone: @MainActor () -> Bool) async throws {
+        for _ in 0..<1000 where !isDone() { try await Task.sleep(for: .milliseconds(10)) }
+        try #require(isDone())
+    }
+    func bands() -> [String?] { library.shows.map(\.show.band.value) }
+}
+
+@MainActor struct InterfaceLookupTests {
+    @Test func nothingIsSentBeforePermission() async throws {
+        let rig = try await LookupRig(open: 2, isAllowed: false)
+        #expect(!rig.model.isOn && rig.model.waiting == 2)
+        rig.model.start()
+        #expect(!rig.model.isRunning)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(rig.pretend.sent.isEmpty)
+        // Allowing is not asking: only a press sends.
+        rig.model.agree()
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(rig.pretend.sent.isEmpty)
+    }
+
+    @Test func nothingIsSentWithoutThePurchase() async throws {
+        let rig = try await LookupRig(open: 1)
+        rig.isUnlocked.on = false
+        rig.model.start()
+        #expect(!rig.model.isRunning && rig.pretend.sent.isEmpty)
+    }
+
+    @Test func onlyOpenShowsAreSentAndTheirAnswersAreLikely() async throws {
+        let first = try await LookupRig(open: 2)
+        try first.folder.addShow("Sorted Band", songs: ["c"])
+        await first.library.rescan()
+        #expect(first.library.shows.count == 3)
+        first.model.start()
+        try await first.finish()
+        #expect(Set(first.pretend.sent.flatMap(\.folders)) == ["Open 0", "Open 1"])
+        #expect(first.pretend.proofs == ["signed"])
+        let found = try #require(first.library.shows.first { $0.show.band.value == "Band of Open 0" })
+        #expect(found.show.band.certainty == .likely && found.show.band.evidence.contains("online lookup") && found.isSettled)
+        #expect(first.model.waiting == 0 && first.model.allowanceLeft == 40)
+        #expect(first.model.ending == .init(answered: 2))
+    }
+
+    @Test func answersSurviveARelaunchAndARescan() async throws {
+        let first = try await LookupRig(open: 2)
+        first.model.start()
+        try await first.finish()
+        let second = try await LookupRig(folder: first.folder, isAllowed: false)
+        #expect(second.model.isOn, "Permission is remembered")
+        #expect(Set(second.bands()) == ["Band of Open 0", "Band of Open 1"])
+        await second.library.rescan()
+        #expect(Set(second.bands()) == ["Band of Open 0", "Band of Open 1"] && second.model.waiting == 0)
+        second.model.start()
+        #expect(!second.model.isRunning && second.pretend.sent.isEmpty)
+    }
+
+    @Test func aGuessIsOnlyTheFirstSuggestionAndIsNotAskedForAgain() async throws {
+        let rig = try await LookupRig(open: 1) { _, _ in LookupReply(band: .init("Orchard Static", .guess, quote: "")) }
+        rig.model.start()
+        try await rig.finish()
+        let show = try #require(rig.library.shows.first)
+        #expect(show.show.band.value == nil && !show.isSettled && show.isLookedUp && rig.model.waiting == 0)
+        #expect(LookQuestions.all(for: show.show).first?.choices.first?.answer == .band("Orchard Static"))
+    }
+
+    @Test func theListenersAnswerWins() async throws {
+        let rig = try await LookupRig(open: 2) { request, turn in
+            try await Task.sleep(for: .milliseconds(150))
+            return try await PretendLookup.band(request, turn)
+        }
+        let ids = rig.library.shows.map(\.id)
+        rig.model.start()
+        try await rig.wait { rig.pretend.sent.count == 2 }
+        rig.library.apply(ShowEdit(band: "My Answer"), to: ids[0])
+        try await rig.finish()
+        rig.library.apply(ShowEdit(band: "My Other Answer"), to: ids[1])
+        await rig.library.rescan()
+        #expect(Set(rig.bands()) == ["My Answer", "My Other Answer"])
+        #expect(!rig.pretend.sent.contains { "\($0)".contains("Answer") })
+    }
+
+    @Test func turningItOffStopsEverythingWaiting() async throws {
+        let rig = try await LookupRig(open: 8) { request, turn in
+            try await Task.sleep(for: .milliseconds(100))
+            return try await PretendLookup.band(request, turn)
+        }
+        rig.model.start()
+        try await rig.wait { rig.pretend.sent.count == 3 }
+        rig.model.turnOff()
+        try await rig.finish()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(rig.pretend.sent.count == 3 && !rig.model.isOn && rig.bands().allSatisfy { $0 == nil })
+        rig.model.start()
+        #expect(!rig.model.isRunning)
+        let again = try await LookupRig(folder: rig.folder, isAllowed: false)
+        #expect(!again.model.isOn)
+    }
+
+    @Test func stoppingKeepsWhatArrivedAndTheNextPressGoesOn() async throws {
+        let rig = try await LookupRig(open: 7) { request, turn in
+            if turn > 3 { try await Task.sleep(for: .seconds(30)) }
+            return try await PretendLookup.band(request, turn)
+        }
+        rig.model.start()
+        try await rig.wait { rig.model.progress?.done == 3 }
+        rig.model.stop()
+        try await rig.finish()
+        #expect(rig.bands().compactMap { $0 }.count == 3 && rig.model.waiting == 4 && rig.pretend.most <= LookupModel.atOnce)
+        let before = rig.pretend.sent.count
+        rig.pretend.answer = PretendLookup.band
+        rig.model.start()
+        #expect(rig.model.progress?.total == 4)
+        try await rig.finish()
+        #expect(rig.pretend.sent.count == before + 4 && rig.model.waiting == 0)
+    }
+
+    @Test(arguments: [LookupFailure.noConnection, .allowanceUsed, .notUnlocked]) func aFailureEndsTheBatchAndLeavesTheRestOpen(_ failure: LookupFailure) async throws {
+        let rig = try await LookupRig(open: 9) { _, _ in throw failure }
+        rig.model.start()
+        try await rig.finish()
+        #expect(rig.model.ending?.failure == failure && rig.pretend.sent.count <= 3 && rig.model.waiting == 9)
+        #expect(LookupPanelText.lines(rig.model.ending!, left: 9) == [failure.text])
+        if failure == .allowanceUsed { #expect(rig.model.allowanceLeft == 0) }
+    }
+
+    @Test func aShortPauseIsWaitedOut() async throws {
+        let rig = try await LookupRig(open: 4) { request, turn in
+            if turn <= 3 { throw LookupFailure.busy(0.3) }
+            return try await PretendLookup.band(request, turn)
+        }
+        let start = Date.now
+        rig.model.start()
+        try await rig.wait { rig.model.isPausing }
+        try await rig.finish()
+        #expect(Date.now.timeIntervalSince(start) >= 0.29)
+        #expect(rig.model.ending == .init(answered: 4) && rig.model.waiting == 0 && !rig.model.isPausing)
+    }
+
+    @Test func stoppingWorksDuringAPause() async throws {
+        let rig = try await LookupRig(open: 4) { _, _ in throw LookupFailure.busy(200) }
+        rig.model.start()
+        try await rig.wait { rig.model.isPausing }
+        rig.model.stop()
+        try await rig.finish()
+        #expect(rig.pretend.sent.count <= 3 && rig.model.waiting == 4)
+    }
+
+    @Test func aLongPauseEndsTheBatchAndSaysWhenToGoOn() async throws {
+        let rig = try await LookupRig(open: 6) { request, turn in
+            if turn > 2 { throw LookupFailure.busy(9 * 3600) }
+            return try await PretendLookup.band(request, turn)
+        }
+        rig.model.start()
+        try await rig.finish()
+        let ending = try #require(rig.model.ending), until = try #require(ending.until)
+        #expect(ending.answered == 2 && rig.model.waiting == 4)
+        #expect(abs(until.timeIntervalSinceNow - 9 * 3600) < 60)
+        let time = until.formatted(date: .omitted, time: .shortened)
+        let lines = LookupPanelText.lines(ending, left: rig.model.waiting)
+        #expect(lines.contains { $0.contains(time) } && lines.last?.contains("4") == true)
+        let noon = Calendar.current.startOfDay(for: .now).addingTimeInterval(12 * 3600)
+        func line(_ hours: Double) -> String { LookupPanelText.lines(.init(failure: .busy(1), until: noon.addingTimeInterval(hours * 3600)), left: 0, now: noon)[0] }
+        #expect(line(2).contains("today after") && line(20).contains("no more shows today"))
+        // The next day, a press goes on with the rest.
+        rig.pretend.answer = PretendLookup.band
+        rig.model.start()
+        #expect(rig.model.progress?.total == 4)
+        try await rig.finish()
+        #expect(rig.model.waiting == 0)
+    }
+
+    @Test func oneShowTheServiceCannotReadIsTriedTwiceAndHoldsUpNothing() async throws {
+        let rig = try await LookupRig(open: 6) { request, turn in
+            if request.folders == ["Open 0"] { throw LookupFailure.unavailable }
+            return try await PretendLookup.band(request, turn)
+        }
+        rig.model.start()
+        try await rig.finish()
+        #expect(rig.pretend.sent.filter { $0.folders == ["Open 0"] }.count == 2)
+        #expect(rig.model.ending == .init(answered: 5, unread: 1) && rig.model.waiting == 1)
+    }
+
+    @Test func aServiceThatIsDownStopsTheBatch() async throws {
+        let rig = try await LookupRig(open: 12) { _, _ in throw LookupFailure.unavailable }
+        rig.model.start()
+        try await rig.finish()
+        #expect(rig.model.ending?.failure == .unavailable && rig.model.waiting == 12 && rig.pretend.sent.count <= 10)
+    }
+
+    @Test func aShowThatWasRefusedIsNotOfferedAgainAtOnce() async throws {
+        let rig = try await LookupRig(open: 2) { request, turn in
+            if request.folders == ["Open 0"] { throw LookupFailure.refused }
+            return try await PretendLookup.band(request, turn)
+        }
+        rig.model.start()
+        try await rig.finish()
+        #expect(rig.model.ending == .init(answered: 1, unread: 1) && rig.model.waiting == 0)
+    }
+
+    @Test func changedFilesMayBeAskedAboutAgain() async throws {
+        let rig = try await LookupRig(open: 1) { _, _ in LookupReply() }
+        rig.model.start()
+        try await rig.finish()
+        #expect(rig.model.waiting == 0)
+        try rig.folder.write("Open 0/info.txt", "A note that was not there before")
+        await rig.library.rescan()
+        #expect(rig.model.waiting == 1)
+        rig.model.start()
+        try await rig.finish()
+        #expect(rig.pretend.sent.last?.notes.count == 1 && rig.model.waiting == 0)
+    }
+
+    @Test func removingAFolderDeletesItsAnswers() async throws {
+        let rig = try await LookupRig(open: 2)
+        rig.model.start()
+        try await rig.finish()
+        #expect(rig.library.lookups?.answers.count == 2)
+        rig.library.removeFolder(try #require(rig.library.folders.first?.id))
+        #expect(LookupArchive(directory: rig.folder.records.appendingPathComponent("Lookups")).answers.isEmpty)
+    }
+
+    @Test func answersMoveWithAFolderAddedFromAbove() async throws {
+        let rig = try await LookupRig()
+        try rig.folder.addShow("Drive/Open 1", songs: ["a"])
+        try rig.folder.addShow("Drive/Else", songs: ["z"])
+        rig.library.removeFolder(try #require(rig.library.folders.first?.id))
+        try await rig.library.addFolder(rig.folder.root.appendingPathComponent("Drive"))
+        rig.model.start()
+        try await rig.finish()
+        let id = try #require(rig.library.folders.first?.id), new = UUID()
+        rig.library.lookups?.move(from: id, under: "Drive", to: new)
+        let moved = try #require(rig.library.lookups?.answers.values.first)
+        #expect(moved.folderID == new && moved.request.folders == ["Drive/Open 1"] && moved.request.files[0].path == "Drive/Open 1/1.flac")
+        #expect(moved.reply.band?.value == "Band of Open 1")
+    }
+
+    @Test func anEmptyAddressMeansNoLookup() {
+        for text in [nil, "", " ", "$(LOOKUP_URL)", "http://example.com", "https://"] { #expect(AppInfo.lookupURL(text) == nil) }
+        #expect(AppInfo.lookupURL("https://lookup.example.com")?.host() == "lookup.example.com")
+        #expect(AppInfo.lookupURL == nil, "The address is empty as committed")
+    }
+}
+
+struct InterfaceLookupAnswerTests {
+    private func show(_ titles: [String?]) -> SortedShow {
+        var show = SortedShow.sample(songs: titles.map { $0 ?? "" })
+        for (index, title) in titles.enumerated() where title == nil { show.tracks[index].title = .unknown }
+        return show
+    }
+
+    @Test func suggestedSongsAndOrderCanBeTapped() {
+        let open = show(["Slow Canal", nil, nil])
+        #expect(LookQuestions.answer("Slow Canal / Drums / Paper Weather", topic: .songs, show: open) == .titles(["Slow Canal", "Drums", "Paper Weather"]))
+        #expect(LookQuestions.answer("Slow Canal / Drums", topic: .songs, show: open) == nil)
+        #expect(LookQuestions.answer("3.flac / Slow Canal / 2.flac", topic: .order, show: open) == .order([3, 1, 2]))
+        #expect(LookQuestions.answer("Same / Same", topic: .order, show: show(["Same", "Same"])) == nil)
+    }
+
+    @Test func songsMovedByHandKeepTheirNumbers() {
+        var edit = ShowEdit(order: [3, 1, 2])
+        LookQuestions.apply(.titles(["C", "A", "B"]), to: &edit)
+        #expect(edit.titles == [3: "C", 1: "A", 2: "B"])
+        LookQuestions.apply(.order([2, 3, 1]), to: &edit)
+        #expect(edit.order == [1, 2, 3])
+    }
+
+    @Test func thePageSaysWhatIsTrue() {
+        let text = "a<!--NO-LOOKUP-->none<!--/NO-LOOKUP--><!--LOOKUP<p>sent</p>LOOKUP-->b"
+        #expect(HelpPage.page(text, offersLookup: false) == text)
+        #expect(HelpPage.page(text, offersLookup: true) == "a<p>sent</p>b")
+        #expect(PrivacyText.title(offersLookup: false) == "Nothing leaves your devices")
+        for page in [HelpPage.privacy, .support] {
+            #expect(!page.html(offersLookup: true).contains("LOOKUP"))
+            #expect(page.html(offersLookup: true).contains("Anthropic"))
+        }
+        #expect(HelpPage.privacy.html(offersLookup: true).contains("30 days"))
+        #expect(!HelpPage.privacy.html(offersLookup: true).contains("We collect no data from the app"))
+        #expect(HelpPage.privacy.html(offersLookup: false).contains("We collect no data from the app"))
+    }
+}
+
+/// Stands in for the network: nothing leaves the test.
+private final class PretendWeb: URLProtocol {
+    struct Reply: Sendable { var status = 200, headers: [String: String] = [:], body = "", failure: URLError.Code? }
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var replies: [String: Reply] = [:], requests: [String: (URLRequest, Data)] = [:]
+
+    /// Each test has its own address, so they can run side by side.
+    static func ask(_ reply: Reply) async -> (result: Result<LookupReply, Error>, request: URLRequest?, body: Data) {
+        let host = "test-\(UUID().uuidString.lowercased()).example"
+        lock.withLock { replies[host] = reply }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [PretendWeb.self]
+        let service = LookupService.online(URL(string: "https://\(host)")!, configuration: configuration)
+        let show = InputFile(path: "Open/1.flac", size: 1, audio: AudioInfo())
+        let question = Lookup.request(for: SortedShow.sample(band: nil, songs: ["a"], files: ["Open/1.flac"], folder: "Open"), in: [show])!
+        let result: Result<LookupReply, Error>
+        do { result = .success(try await service.send(question, "a.b.c")) } catch { result = .failure(error) }
+        let seen = lock.withLock { requests[host] }
+        return (result, seen?.0, seen?.1 ?? Data())
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        guard let url = request.url, let host = url.host() else { return }
+        var body = request.httpBody ?? Data()
+        if let stream = request.httpBodyStream {
+            stream.open()
+            var buffer = [UInt8](repeating: 0, count: 65_536)
+            while true {
+                let count = stream.read(&buffer, maxLength: buffer.count)
+                if count <= 0 { break }
+                body.append(contentsOf: buffer[..<count])
+            }
+            stream.close()
+        }
+        let reply = Self.lock.withLock { Self.requests[host] = (request, body); return Self.replies[host] } ?? Reply()
+        if let failure = reply.failure { client?.urlProtocol(self, didFailWithError: URLError(failure)); return }
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: reply.status, httpVersion: nil, headerFields: reply.headers)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(reply.body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+struct InterfaceLookupWebTests {
+    @Test func theRequestIsWhatTheContractSays() async throws {
+        let (result, request, body) = await PretendWeb.ask(.init(body: #"{"version":1,"band":{"value":"X","basis":"guess","quote":""},"contains":"oneShow","allowance":{"left":7}}"#))
+        #expect(try result.get().band?.value == "X" && result.get().allowance?.left == 7)
+        #expect(request?.url?.path == "/v1/read" && request?.httpMethod == "POST")
+        #expect(request?.value(forHTTPHeaderField: "Authorization") == "Bearer a.b.c")
+        #expect(request?.value(forHTTPHeaderField: "Content-Type") == "application/json")
+        let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        #expect(Set(json.keys).isSubset(of: ["version", "folders", "nearby", "sharedTags", "files", "notes", "asking"]))
+    }
+
+    @Test func eachErrorIsToldApart() async {
+        func failure(_ status: Int, _ code: String, _ headers: [String: String] = [:]) async -> LookupFailure? {
+            guard case .failure(let error) = await PretendWeb.ask(.init(status: status, headers: headers, body: #"{"error":"\#(code)"}"#)).result else { return nil }
+            return error as? LookupFailure
+        }
+        #expect(await failure(400, "badRequest") == .refused)
+        #expect(await failure(413, "tooLarge") == .refused)
+        #expect(await failure(401, "notUnlocked") == .notUnlocked)
+        #expect(await failure(429, "allowanceUsed", ["Retry-After": "86400"]) == .allowanceUsed)
+        #expect(await failure(429, "busy", ["Retry-After": "40"]) == .busy(40))
+        #expect(await failure(503, "unavailable") == .unavailable)
+        // A page from the host itself, not from the service.
+        #expect(await failure(502, "<html>") == .unavailable)
+        guard case .failure(let nonsense) = await PretendWeb.ask(.init(body: "hello")).result else { Issue.record("read nonsense"); return }
+        #expect(nonsense as? LookupFailure == .refused)
+        guard case .failure(let offline) = await PretendWeb.ask(.init(failure: .notConnectedToInternet)).result else { Issue.record("answered offline"); return }
+        #expect(offline as? LookupFailure == .noConnection)
+    }
+
+    @Test func thePauseIsReadAsSecondsOrADate() {
+        let now = Date(timeIntervalSince1970: 784_111_717)
+        #expect(LookupService.pause("120", now: now) == 120)
+        #expect(LookupService.pause("Sun, 06 Nov 1994 08:49:37 GMT", now: now) == 60)
+        #expect(LookupService.pause(nil, now: now) == 5 && LookupService.pause("soon", now: now) == 5 && LookupService.pause("-4", now: now) == 0)
+    }
+}

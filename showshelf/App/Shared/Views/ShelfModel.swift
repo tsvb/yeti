@@ -23,6 +23,8 @@ final class ShelfModel {
     let player: PlayerModel
     let unlock: UnlockStore
     let sync: SyncModel
+    /// nil in an app without the online lookup. Everything about it is hidden then.
+    private(set) var lookup: LookupModel?
 
     private(set) var isReady = false
     var sheet: Sheet? { didSet { sheetRequests += 1 } }
@@ -83,6 +85,15 @@ final class ShelfModel {
             return try self.url(for: item)
         }
         player.artwork = { [weak self] id in await self?.artwork(for: id) }
+        #if DEBUG
+        if let demo {
+            lookup = demo.lookup()
+            return
+        }
+        #endif
+        guard let address = AppInfo.lookupURL else { return }
+        library.lookups = LookupArchive()
+        lookup = LookupModel(service: .online(address), shelf: .init(library: library, unlock: unlock))
     }
 
     func start() async {
@@ -439,5 +450,12 @@ final class ShelfModel {
     var frontShow: ShelfShow? {
         guard case .show(let id) = path.last else { return nil }
         return show(id)
+    }
+}
+
+extension LookupModel.Shelf {
+    init(library: LibraryStore, unlock: UnlockStore) {
+        self.init(waiting: { library.waitingForLookup.map(\.id) }, request: { await library.lookupRequest(for: $0) }, keep: { library.keep($0) },
+                  show: { await library.showLookupAnswers() }, isUnlocked: { unlock.isUnlocked }, proof: { await unlock.proof() })
     }
 }

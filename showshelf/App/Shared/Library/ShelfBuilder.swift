@@ -12,17 +12,20 @@ struct ShelfBuilder: Sendable {
         var addedAt: Date
         var formerIDs: Set<String>
         var isAvailable: Bool
+        var isLookedUp = false
 
         func shelfShow(_ entry: ListenerEntry?) -> ShelfShow {
             let edit = entry.map { $0.edit(for: show, tracks: tracks) } ?? ShowEdit()
             return ShelfShow(folderID: folderID, show: edit.isEmpty ? show : edit.applied(to: show), isEdited: !edit.isEmpty,
                              addedAt: addedAt, isFavorite: entry?.isFavorite ?? false, isAvailable: isAvailable,
-                             isConfirmed: edit.isConfirmed)
+                             isConfirmed: edit.isConfirmed, isLookedUp: isLookedUp)
         }
     }
 
     var sources: [Source]
     var listener: [String: ListenerEntry]
+    /// Replies of the online lookup. They fill in what the engine left open; the listener's corrections go on top.
+    var lookups: LookupArchive?
 
     struct Shelf: Sendable {
         var bases: [String: Base] = [:]
@@ -46,6 +49,7 @@ struct ShelfBuilder: Sendable {
 
     /// The same recording in two folders is one show with a second copy, whichever drive is plugged in.
     private func mergedBases() -> [Base] {
+        let answers = lookups?.answers ?? [:]
         var bases: [Base] = []
         var names: [UUID: String] = [:]
         var byID: [String: Int] = [:], bySound: [Set<String>: Int] = [:]
@@ -53,8 +57,11 @@ struct ShelfBuilder: Sendable {
             names[source.folder.id] = source.folder.name
             for show in source.shelf.result.shows {
                 let tracks = source.shelf.tracks(of: show)
-                let base = Base(folderID: source.folder.id, show: show, tracks: tracks, addedAt: source.shelf.addedAt[show.id] ?? .distantPast,
-                                formerIDs: Set(source.shelf.formerIDs[show.id] ?? []), isAvailable: source.isAvailable)
+                let answer = show.isSorted || answers.isEmpty ? nil : answers[.init(folderID: source.folder.id, paths: Set(show.tracks.map(\.file)))]
+                let filled = answer.flatMap { lookups?.fill(show, from: $0) } ?? show
+                let base = Base(folderID: source.folder.id, show: filled, tracks: tracks, addedAt: source.shelf.addedAt[show.id] ?? .distantPast,
+                                formerIDs: Set(source.shelf.formerIDs[show.id] ?? []), isAvailable: source.isAvailable,
+                                isLookedUp: answer?.isOld == false)
                 let hashes = tracks.compactMap(\.hash)
                 let sound: Set<String>? = !hashes.isEmpty && hashes.count == tracks.count ? Set(hashes) : nil
                 guard let index = byID[show.id] ?? sound.flatMap({ bySound[$0] }) else {

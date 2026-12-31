@@ -23,7 +23,7 @@ struct FirstRunOffer: View {
             VStack(alignment: .leading, spacing: 16) {
                 point("Your files stay as they are", "Nothing is moved, renamed or deleted.", "folder")
                 point("One question at a time", "If something isn’t clear, you’re asked. Guesses are marked.", "questionmark.circle")
-                point("Nothing leaves your devices", "No account, and no internet needed.", "lock")
+                point("\(PrivacyText.title(offersLookup: app.lookup != nil))", "\(PrivacyText.detail(offersLookup: app.lookup != nil))", "lock")
             }
             Button { app.isChoosingFolder = true } label: {
                 Text("Add a Folder").frame(maxWidth: .infinity, minHeight: 28)

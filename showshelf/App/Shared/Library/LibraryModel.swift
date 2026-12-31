@@ -25,6 +25,8 @@ struct ShelfShow: Identifiable, Hashable, Sendable {
     var isAvailable: Bool
     /// The listener said "yes, this is right".
     var isConfirmed = false
+    /// The online lookup has answered about these files.
+    var isLookedUp = false
 
     var isSettled: Bool { show.isSorted || isConfirmed }
 }

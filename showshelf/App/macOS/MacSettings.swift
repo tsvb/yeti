@@ -8,10 +8,11 @@ struct MacSettings: View {
         TabView {
             Form {
                 Section("Purchase") { PurchaseStatus() }
+                LookupSettings()
                 Section {
                     LabeledContent("Version", value: AppInfo.version)
                     HelpLinks()
-                } header: { Text("About") } footer: { Text("Nothing leaves your devices. There is no account and no tracking.") }
+                } header: { Text("About") } footer: { Text(PrivacyText.footer(offersLookup: app.lookup != nil)) }
             }
             .formStyle(.grouped)
             .tabItem { Label("General", systemImage: "gearshape") }

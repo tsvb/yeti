@@ -187,10 +187,11 @@ private struct SettingsTab: View {
                     .accessibilityIdentifier("copy-from-mac")
             }
             Section("Purchase") { PurchaseStatus() }
+            LookupSettings()
             Section {
                 LabeledContent("Version", value: AppInfo.version)
                 HelpLinks()
-            } header: { Text("About") } footer: { Text("Nothing leaves your devices. There is no account and no tracking.") }
+            } header: { Text("About") } footer: { Text(PrivacyText.footer(offersLookup: app.lookup != nil)) }
         }
         .navigationTitle("Settings")
     }

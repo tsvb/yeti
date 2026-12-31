@@ -43,6 +43,19 @@ CONTACT
 {{CONTACT_NAME}}, {{CONTACT_EMAIL}}, {{CONTACT_PHONE}}
 ```
 
+## Only when LOOKUP_URL is set
+Not true of the app as committed. In WHAT IT DOES, replace "no search service" and "no server of ours" as below, and add the second block after THE PURCHASE.
+The whole text must stay within 4000 bytes, so shorten the pairing steps if needed.
+```text
+There is no account or sign-in. The app has no catalog, streaming or download from any music source. Its internet use is the App Store purchase and one optional feature, the online lookup.
+
+ONLINE LOOKUP (guideline 5.1.2(i))
+For shows with an open question, it sends text (file and folder names, song lengths, tags, text notes) to our service, which passes it to Anthropic, whose AI model reads it. Never music or artwork. It is off until the user allows it on a sheet that names the data, both recipients and the 30 days Anthropic may keep it.
+To see it: buy the unlock, add the attached folder, open Needs a Look and press Look Up Shows Online. To withdraw: Settings > Online Lookup.
+```
+The attached folder then needs at least one show with an open question. The purchase in review is a sandbox one: `LOOKUP_ALLOW_SANDBOX` must be `yes`
+while Apple reviews, or the lookup answers that nothing was bought. See `lookup/README.md` for the risk of leaving it on.
+
 ## Before sending
 - **A video is needed.** One device cannot show a finished pairing, and the samples cannot be copied. Record pairing, copying
   and playing the copy on a real Mac and iPhone.

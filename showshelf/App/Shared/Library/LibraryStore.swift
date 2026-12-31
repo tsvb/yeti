@@ -42,6 +42,8 @@ final class LibraryStore {
     @ObservationIgnored private var pending: [UUID] = []
     @ObservationIgnored private var runner: Task<Void, Never>?
     @ObservationIgnored private var reading: (id: UUID, task: Task<FolderShelf, Error>)?
+    /// Set at launch, and only in an app that offers the online lookup.
+    @ObservationIgnored var lookups: LookupArchive?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
     init(directory: URL = LibraryFiles.standardDirectory, bookmarks: FolderBookmarks = .system, scanner: FolderScanner = FolderScanner()) {
@@ -191,6 +193,7 @@ final class LibraryStore {
         revision += 1
         files.remove(Self.shelfName(id))
         files.remove(Self.cacheName(id))
+        lookups?.forget(folderID: id)
         saveFolders()
         shows.removeAll { $0.folderID == id }
         looseFiles.removeAll { $0.folderID == id }
@@ -280,6 +283,7 @@ final class LibraryStore {
             shelves[id] = shelf
             reports[id] = shelf.report
             absorbFolders(inside: id)
+            await markOldAnswers(in: id)
             revision += 1
             await rebuild()
         } catch {
@@ -312,6 +316,7 @@ final class LibraryStore {
             if let inner = shelves[other.id], shelves[id]?.covers(inner, at: inside) == false { continue }
             if let shelf = shelves[other.id] { shelves[id]?.adopt(shelf, from: inside, folderID: id) }
             for (showID, entry) in listener where entry.folderID == other.id { listener[showID] = entry.moved(under: inside, folderID: id) }
+            lookups?.move(from: other.id, under: inside, to: id)
             folders.removeAll { $0.id == other.id }
             pending.removeAll { $0 == other.id }
             open[other.id] = nil
@@ -343,8 +348,8 @@ final class LibraryStore {
             let sources = folders.compactMap { folder in
                 shelves[folder.id].map { ShelfBuilder.Source(folder: folder, shelf: $0, isAvailable: !unavailable.contains(folder.id)) }
             }
-            let builder = ShelfBuilder(sources: sources, listener: listener), search = index
-            let shelf = await Self.offMain { builder.build(reusing: search) }
+            let listener = listener, lookups = lookups, search = index
+            let shelf = await Self.offMain { ShelfBuilder(sources: sources, listener: listener, lookups: lookups).build(reusing: search) }
             // Something changed meanwhile: this answer is already old.
             guard started == revision else { continue }
             bases = shelf.bases
@@ -354,7 +359,7 @@ final class LibraryStore {
             index = shelf.search
             currentID = [:]
             for base in shelf.bases.values { for id in base.formerIDs { currentID[id] = base.show.id } }
-            if shelf.listener != listener { listener = shelf.listener; saveListener() }
+            if shelf.listener != listener { self.listener = shelf.listener; saveListener() }
             covers.removeAllObjects()
             return
         }
@@ -405,6 +410,62 @@ final class LibraryStore {
         shows.removeAll { $0.id == id }
         shows.insert(updated, at: shows.firstIndex { ShelfBuilder.isBefore(updated, $0) } ?? shows.count)
         index.update(updated)
+    }
+
+    // MARK: Online lookup
+
+    /// Open shows with no answer yet. Copies from the Mac are left out: they already hold the listener's corrections made there,
+    /// which a reply must never question.
+    var waitingForLookup: [ShelfShow] {
+        let copies = Set(folders.filter(\.isAppOwned).map(\.id))
+        return needsALook.filter { !$0.isLookedUp && !copies.contains($0.folderID) }
+    }
+
+    /// What the lookup would be asked about this show: the engine's own open questions, never the listener's corrections.
+    /// Made from what the last scan remembered, so the drive need not be connected. nil when there is nothing to ask.
+    func lookupRequest(for showID: String) async -> (folderID: UUID, request: LookupRequest)? {
+        let id = currentID(for: showID)
+        guard let folderID = bases[id]?.folderID, let show = shelves[folderID]?.result.shows.first(where: { $0.id == id }) else { return nil }
+        let files = files
+        let request = await Self.offMain { Lookup.request(for: show, in: Self.readBefore(in: folderID, files)) }
+        return request.map { (folderID, $0) }
+    }
+
+    /// Saves an answer. `showLookupAnswers` puts it on the shelf.
+    func keep(_ answer: LookupAnswer) {
+        guard folders.contains(where: { $0.id == answer.folderID }) else { return }
+        do { try lookups?.keep(answer) } catch { recordsProblem = "Your changes couldn’t be saved: \(error.localizedDescription)" }
+    }
+
+    func showLookupAnswers() async {
+        revision += 1
+        await rebuild()
+    }
+
+    /// A show may be asked about again only when what would be sent has changed.
+    private func markOldAnswers(in folderID: UUID) async {
+        guard let lookups, let shows = shelves[folderID]?.result.shows else { return }
+        let files = files
+        await Self.offMain {
+            let answers = lookups.answers.filter { $0.key.folderID == folderID }
+            guard !answers.isEmpty else { return }
+            let inputs = Self.readBefore(in: folderID, files)
+            for show in shows where !show.isSorted {
+                guard var answer = answers[.init(folderID: folderID, paths: Set(show.tracks.map(\.file)))],
+                      var now = Lookup.request(for: show, in: inputs) else { continue }
+                // A newer engine may ask less or more about the same text.
+                now.asking = answer.request.asking
+                guard answer.isOld != (now != answer.request) else { continue }
+                answer.isOld.toggle()
+                try? lookups.keep(answer)
+            }
+        }
+    }
+
+    nonisolated private static func readBefore(in folderID: UUID, _ files: LibraryFiles) -> [InputFile] {
+        (files.load(ScanCache.self, cacheName(folderID))?.files ?? [:]).map { path, entry in
+            InputFile(path: path, size: entry.size, audio: entry.audio, text: entry.text.map { [UInt8]($0) })
+        }.sorted { $0.path < $1.path }
     }
 
     // MARK: Finding and playing
