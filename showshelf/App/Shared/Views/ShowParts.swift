@@ -137,7 +137,7 @@ struct ShowCover: View {
 
     private func load() async {
         picture = nil
-        guard let data = app.artwork(for: showID) else { return }
+        guard let data = await app.artwork(for: showID) else { return }
         let decoded = await Task.detached(priority: .userInitiated) { () -> Decoded in
             let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 1200,
                            kCGImageSourceCreateThumbnailWithTransform: true] as CFDictionary

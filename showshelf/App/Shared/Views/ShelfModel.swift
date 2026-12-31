@@ -56,7 +56,7 @@ final class ShelfModel {
             guard let self else { throw CocoaError(.fileNoSuchFile) }
             return try self.url(for: item)
         }
-        player.artwork = { [weak self] id in self?.artwork(for: id) }
+        player.artwork = { [weak self] id in await self?.artwork(for: id) }
     }
 
     func start() async {
@@ -71,7 +71,7 @@ final class ShelfModel {
         unlock.knownIDs = { [weak library] id in library?.knownIDs(for: id) ?? [] }
         await library.load()
         isReady = true
-        problem = library.recordsProblem
+        player.refreshArtwork()
         sync.connect(library: library, unlock: unlock)
         await unlock.load()
     }
@@ -206,11 +206,19 @@ final class ShelfModel {
         #endif
         library.setFavorite(on, showID: id)
     }
-    func artwork(for id: String) -> Data? {
+    /// Read off the main thread: the picture may be on a sleeping or network drive.
+    func artwork(for id: String) async -> Data? {
         #if DEBUG
         if demo != nil { return nil }
         #endif
-        return library.artworkData(for: id)
+        return await library.artwork(for: id)
+    }
+    /// The files behind a show, in the engine's own order. Corrections are stored against these numbers.
+    func engineFiles(for id: String) -> [String]? {
+        #if DEBUG
+        if demo != nil { return show(id)?.show.tracks.map(\.file) }
+        #endif
+        return library.original(for: id)?.tracks.map(\.file)
     }
     private func url(for item: QueueItem) throws -> URL {
         #if DEBUG

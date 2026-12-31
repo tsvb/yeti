@@ -22,6 +22,8 @@ struct ShelfRootView: View {
             }
         }
         .task { await app.start() }
+        // Also when a correction could not be saved: it is on screen now but would be gone after a relaunch.
+        .onChange(of: app.library.recordsProblem) { _, trouble in if let trouble { app.problem = trouble } }
         .fileImporter(isPresented: $app.isChoosingFolder, allowedContentTypes: [.folder], allowsMultipleSelection: true) { result in
             switch result {
             case .success(let urls): app.addFolders(urls)
@@ -32,7 +34,7 @@ struct ShelfRootView: View {
             Group {
                 switch sheet {
                 case .unlock: UnlockSheet()
-                case .edit(let id): if let item = app.show(id) { EditShowSheet(item: item, saved: app.savedEdit(for: id)) }
+                case .edit(let id): EditSheetHost(id: id)
                 case .nowPlaying:
                     #if os(iOS)
                     NowPlayingSheet()

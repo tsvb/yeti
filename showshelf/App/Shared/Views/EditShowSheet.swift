@@ -1,13 +1,31 @@
 import ShowKit
 import SwiftUI
 
+/// Holds on to the show as it was when the sheet opened, so a scan that finishes meanwhile can't take the
+/// typing away.
+struct EditSheetHost: View {
+    @Environment(ShelfModel.self) private var app
+    var id: String
+    @State private var item: ShelfShow?
+
+    var body: some View {
+        Group {
+            if let item { EditShowSheet(item: item, saved: app.savedEdit(for: id), files: app.engineFiles(for: id)) } else { ProgressView().padding(40) }
+        }
+        .onAppear { if item == nil { item = app.show(id) } }
+    }
+}
+
 /// Every detail of a show, open to correction. The recordings themselves are never changed.
 struct EditShowSheet: View {
     @Environment(ShelfModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     let item: ShelfShow
-    private let original: EditDraft
-    private let saved: ShowEdit?
+    @State private var original: EditDraft
+    @State private var saved: ShowEdit?
+    /// The files the song numbers stood for when the sheet opened.
+    @State private var files: [String]?
+    @State private var trouble: String?
     @State private var draft: EditDraft
     @State private var pane = Pane.details
     @State private var isDiscarding = false
@@ -15,11 +33,12 @@ struct EditShowSheet: View {
 
     private enum Pane: Hashable { case details, songs }
 
-    init(item: ShelfShow, saved: ShowEdit?) {
+    init(item: ShelfShow, saved: ShowEdit?, files: [String]?) {
         self.item = item
-        self.saved = saved
+        _saved = State(initialValue: saved)
+        _files = State(initialValue: files)
         let start = EditDraft(show: item.show, saved: saved)
-        original = start
+        _original = State(initialValue: start)
         _draft = State(initialValue: start)
     }
 
@@ -58,6 +77,9 @@ struct EditShowSheet: View {
             }
         }
         .interactiveDismissDisabled(isChanged)
+        .alert("Not Saved", isPresented: Binding { trouble != nil } set: { if !$0 { trouble = nil } }) {
+            Button("OK") {}
+        } message: { Text(trouble ?? "") }
         #if os(macOS)
         .frame(minWidth: 460, idealWidth: 520, minHeight: 520, idealHeight: 620)
         #endif
@@ -154,7 +176,16 @@ struct EditShowSheet: View {
 
     private func save() {
         guard isChanged else { return dismiss() }
-        app.apply(draft.edit(from: original, saved: saved), to: item.id)
+        guard app.show(item.id) != nil else {
+            trouble = String(localized: "This show is no longer on the shelf. Its folder may have been removed or renamed.")
+            return
+        }
+        // Song titles and order belong to files by number. New numbers would put them on the wrong songs.
+        guard app.engineFiles(for: item.id) == files || draft.songs == original.songs else {
+            trouble = String(localized: "The files in this show changed while you were editing. Close this and open it again to edit the songs.")
+            return
+        }
+        app.apply(draft.edit(from: original, saved: app.savedEdit(for: item.id)), to: item.id)
         dismiss()
     }
 }
