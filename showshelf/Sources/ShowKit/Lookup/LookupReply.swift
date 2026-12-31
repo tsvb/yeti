@@ -322,6 +322,8 @@ extension Lookup {
 /// Whether a quote is better evidence than what a likely fact rests on. A note about this show counts most, then the folders'
 /// names, the files' names, and last the tags, which programs fill in and copying leaves behind.
 struct Rival {
+    /// The note that was read may be another show's.
+    var isShaky = false
     fileprivate(set) var places: [(text: SentText, rank: Int)] = []
 
     init(_ show: SortedShow, _ r: LookupRequest) {
@@ -378,12 +380,47 @@ struct Rival {
 struct SentText {
     /// Small letters, with one space at a time and with none.
     private var spaced: [Bytes] = [], packed: [Bytes] = []
+    /// The show's own folders, file names, tags and notes as written; not its neighbors'.
+    private var own: [String] = [], all: [String] = []
 
     init(_ r: LookupRequest) {
         let tags = ([r.sharedTags] + r.files.map(\.tags)).flatMap { ($0 ?? [:]).values }
         for s in r.folders + r.nearby + r.files.map(\.path) + r.notes.flatMap({ [$0.path, $0.text] }) + tags {
             let (a, b) = Self.fold(s)
             spaced.append(a); packed.append(b)
+        }
+        own = r.folders + r.files.prefix(40).map(\.path) + (r.sharedTags.map { Array($0.values) } ?? []) + r.notes.flatMap { [$0.path] + splitLines($0.text).prefix(200).filter { $0.utf8.count < 300 } }
+        all = own + r.nearby
+    }
+
+    /// The quote gives the day, and the rest of what was sent the part it lacks: the year in the show's own names, the weekday or
+    /// the other dates that tell day from month, the day of a festival whose dates are given.
+    func settles(_ quote: String?, date d: ShowDate) -> Bool {
+        guard let quote, d.isComplete, holds(quote), quote.utf8.count < 300 else { return false }
+        let hits = DateScanner.scan(tidy(quote)), day = DateScanner.weekday(d)
+        let around = own.flatMap { DateScanner.scan(tidy($0)) }
+        if let h = hits.first(where: { $0.isComplete && $0.dates.count > 1 }) {
+            guard hits.count == 1, !h.isRange, h.dates.contains(d), let style = h.readings.first(where: { $0.date == d })?.style, let q = Self.readable(quote), spaced.contains(where: { Self.stands(q.0, $0) }) else { return false }
+            let named = Set(own.filter { $0.utf8.count < 60 }.flatMap { words($0).filter(DateScanner.isFullDayName).compactMap(DateScanner.dayNumber) })
+            if named.count == 1, h.dates.filter({ DateScanner.weekday($0) == named.first }) == [d] { return true }
+            // Written out once, that night needs no other proof.
+            if around.contains(where: { $0.isComplete && !$0.isRange && $0.dates == [d] }) { return true }
+            let possible = h.readings.map(\.style)
+            let kinds = Set(all.flatMap { DateScanner.scan(tidy($0)) }.filter { $0.isComplete && !$0.isRange && $0.dates.count == 1 }.compactMap { $0.readings.first?.style }.filter { possible.contains($0) })
+            return kinds == [style]
+        }
+        guard !hits.contains(where: \.isComplete) else { return false }
+        let days = hits.flatMap(\.monthDay)
+        if !days.isEmpty {
+            // One year in the show's own names and notes, and no other
+            let years = Set(around.filter { !$0.dates.isEmpty }.flatMap { $0.dates.map(\.year) })
+            return years == [d.year] && days.allSatisfy { $0.0 == d.month && $0.1 == d.day }
+        }
+        // "Saturday" beside "June 10-12, 1994"
+        guard hits.isEmpty, let day, words(quote).compactMap(DateScanner.dayNumber) == [day] else { return false }
+        return around.contains { h in
+            guard h.isRange, let from = h.dates.first, let a = from.day, let last = h.lastDay, last - a < 7 else { return false }
+            return from.year == d.year && from.month == d.month && (a...max(a, last)).contains(d.day!)
         }
     }
 

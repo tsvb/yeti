@@ -5,7 +5,9 @@ extension Lookup {
     static func lead(_ reply: LookupReply, _ show: SortedShow, _ request: LookupRequest) -> SortedShow {
         guard reply.contains != .notAShow else { return show }
         var s = show
-        let sent = SentText(request), rival = Rival(show, request)
+        let sent = SentText(request)
+        var rival = Rival(show, request)
+        rival.isShaky = isShaky(show, reply, request)
         leadBand(reply.band, sent, rival, &s)
         leadDate(reply.date, sent, rival, &s)
         leadPlace(reply.place, sent, rival, &s)
@@ -43,7 +45,16 @@ extension Lookup {
     }
 
     /// The reader found nothing. What the sorter was sure of stands; a doubt on each side is a question.
-    static func deserves<V>(_ f: Finding<V>) -> Bool { f.certainty == .sure }
+    /// Nor does what only a note says stand, when the note may be about another show.
+    private static func deserves<V>(_ f: Finding<V>, _ rival: Rival) -> Bool {
+        f.certainty == .sure && !(rival.isShaky && !f.evidence.isEmpty && f.evidence.allSatisfy { ["text file", "cue sheet", "text file's name", "checksum file's name"].contains($0) })
+    }
+    /// Several shows here, or a note that lies above this folder and its neighbors
+    private static func isShaky(_ s: SortedShow, _ reply: LookupReply, _ request: LookupRequest) -> Bool {
+        if reply.contains == .severalShows || s.questions.contains(where: { $0.topic == .grouping }) { return true }
+        guard let t = s.textFile, !request.nearby.isEmpty else { return false }
+        return !Set(request.folders + s.folders + request.files.map { Grouping.dirName($0.path).0 }).contains(Grouping.dirName(t).0)
+    }
     private static func unsupported(_ topic: Question.Topic, _ s: inout SortedShow) {
         suggest(topic, value(s, topic), "Is this right? The online lookup found nothing to support it.", .unsure, &s)
     }
@@ -53,7 +64,7 @@ extension Lookup {
     private static func leadBand(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival, _ s: inout SortedShow) {
         guard !isDisputed(.band, s) else { return }
         guard let f, let name = clean(f.value, 120) else {
-            if s.band.certainty > .unsure, !deserves(s.band) { s.band.certainty = .unsure; unsupported(.band, &s) }
+            if s.band.certainty > .unsure, !deserves(s.band, rival) { s.band.certainty = .unsure; unsupported(.band, &s) }
             return
         }
         let old = s.band.value, isSame = old.map { Facts.related($0, name) || isReworded($0, name, f.quote) } ?? false
@@ -72,10 +83,10 @@ extension Lookup {
     private static func leadDate(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival, _ s: inout SortedShow) {
         guard !isDisputed(.date, s) else { return }
         guard let f, let d = f.value.flatMap(day) else {
-            if s.date.certainty > .unsure, !deserves(s.date) { s.date.certainty = .unsure; unsupported(.date, &s) }
+            if s.date.certainty > .unsure, !deserves(s.date, rival) { s.date.certainty = .unsure; unsupported(.date, &s) }
             return
         }
-        let old = s.date.value, isChecked = f.basis == .stated && (sent.holds(f.quote, date: d) || sent.holdsInPieces(f.quote, date: d))
+        let old = s.date.value, isChecked = f.basis == .stated && (sent.holds(f.quote, date: d) || sent.holdsInPieces(f.quote, date: d) || sent.settles(f.quote, date: d))
         if let old, old.isComplete, covers(d, old) {
             // The reader says as much or less, and nothing else.
             if d.isComplete { s.date = agreed(s.date, old); s.questions.removeAll { $0.topic == .date } }
@@ -104,7 +115,7 @@ extension Lookup {
         guard !isDisputed(.venue, s) else { return }
         let old = s.place.value ?? Place()
         guard let f, var p = place(f) else {
-            if s.place.certainty > .unsure, !deserves(s.place) { s.place.certainty = .unsure; unsupported(.venue, &s) }
+            if s.place.certainty > .unsure, !deserves(s.place, rival) { s.place.certainty = .unsure; unsupported(.venue, &s) }
             return
         }
         func isTown(_ a: Place, _ b: Place) -> Bool { !differ(Place(city: a.city, region: a.region), Place(city: b.city, region: b.region)) }
@@ -117,7 +128,7 @@ extension Lookup {
             if isRespelled, isForeign(old.venue!), !isForeign(p.venue!) { p.venue = old.venue }
         }
         guard p.venue != nil else {
-            if isChecked, isSame, old.venue != nil, s.place.certainty > .unsure, deserves(s.place) { s.place.value = Place(venue: old.venue, city: p.city, region: p.region, country: p.country); return }
+            if isChecked, isSame, old.venue != nil, s.place.certainty > .unsure, deserves(s.place, rival) { s.place.value = Place(venue: old.venue, city: p.city, region: p.region, country: p.country); return }
             guard isChecked, old.venue != nil || !isSame || !s.place.evidence.contains(label) else { return }
             s.place = Finding(p, .unsure, evidence: [label])
             s.questions.removeAll { $0.topic == .venue }
@@ -143,8 +154,8 @@ extension Lookup {
         guard let said = titles(songs, request, s) else {
             // A list that doesn't fit the files says nothing about them.
             // Nor does no list at all when some song has no name anywhere: the reader gives every name or none.
-            if songs == nil, s.tracks.allSatisfy({ $0.title.certainty > .unsure }), !s.tracks.allSatisfy({ deserves($0.title) }) {
-                for i in s.tracks.indices where !deserves(s.tracks[i].title) { s.tracks[i].title.certainty = .unsure }
+            if songs == nil, s.tracks.allSatisfy({ $0.title.certainty > .unsure }), !s.tracks.allSatisfy({ deserves($0.title, rival) }) {
+                for i in s.tracks.indices where !deserves(s.tracks[i].title, rival) { s.tracks[i].title.certainty = .unsure }
                 unsupported(.songs, &s)
             }
             return

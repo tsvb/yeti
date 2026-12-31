@@ -61,11 +61,11 @@ Errors: `{ "error": "<code>" }` with 400 `badRequest`, 401 `notUnlocked`, 413 `t
 ## What the engine does with a reply
 A confident wrong answer is still the worst result, so the reply is evidence to be checked, never the truth.
 On the shows that are sent, the reader leads and the sorter is the second opinion (rule C in `lookup-merge`; A, which asked about every disagreement, was the first rule and is kept to measure against).
-1. A quote that is not in what was sent (ignoring case and spacing), or that does not support a date it is given for, makes that fact a guess.
+1. A quote that is not in what was sent (ignoring case and spacing), or that does not support a date it is given for, makes that fact a guess. The rest of the text may give the part of a date its quote lacks: the year, or the weekday or other dates that tell day from month.
 2. `stated` and checked is used. Where the sorter had nothing or something else, it becomes `.likely`, with "online lookup" in its evidence. Where the two agree, the fact goes up one step, once.
    Exception: when the sorter read its value in a note about this very show and the quote comes from a lesser place (a folder, file or tag), the customer is asked, with both as choices.
 3. A guess never fills or changes anything alone. If it agrees with the sorter the fact is `.likely`; if not, it is a suggested answer to a question.
-4. `null` means the text doesn't say. Only what the sorter was sure of stands; a `.likely` fact is asked about. So a reply names every song it can, not only what was asked. A missing song list is ignored when the sorter lacks some titles too.
+4. `null` means the text doesn't say. Only what the sorter was sure of stands; a `.likely` fact is asked about. So is a sure one that only a note gave, when the note may be another show's: the reply says `severalShows`, the grouping is in question, or the note lies outside the show's own folders. So a reply names every song it can, not only what was asked. A missing song list is ignored when the sorter lacks some titles too.
 5. Songs are used only when every audio file is named exactly once. The customer's own short title stays when the reader only spelled it out.
 6. Order, grouping and copies stay the sorter's. An order that agrees settles an open one; another order is only suggested. `severalShows` always asks a grouping question, `notAShow` changes nothing.
 7. The customer's own corrections are laid over the result, so they always win, and a later lookup never replaces them. Merging the same reply again changes nothing.

@@ -318,6 +318,24 @@ struct LookupMergeTests {
         #expect(town.place == Finding(Place(city: "Dunmore"), .unsure, evidence: ["online lookup"]) && town.questions.map(\.choices) == [["Copper Wire, Slow Ferry"]])
     }
 
+    @Test func underCTheRestOfTheTextGivesWhatTheQuoteLacks() throws {
+        func go(_ date: String, _ quote: String, _ text: String) throws -> ShowDate? { try lead(R(date: .init(date, .stated, quote: quote)), show(), [note("\(folder)/x.txt", text)]).date.value }
+        // September 11, 1989 was a Monday.
+        #expect(try go("1989-09-11", "11/9/89", "Marlow Kites\n11/9/89\nMonday night") == ShowDate(1989, 9, 11))
+        #expect(try go("1989-11-09", "11/9/89", "Marlow Kites\n11/9/89\nMonday night") == nil)
+        #expect(try go("1989-09-11", "11/9/89", "Marlow Kites 11/9/89") == ShowDate(1989, 9, 11), "info.txt has 15/11/91, so the day comes first")
+        #expect(try go("1989-09-11", "11/9/89", "11/9/89 Marlow Kites\n8/25/89 Harbor Choir") == nil)
+        #expect(try go("1994-06-11", "Saturday", "Pine Fest\nJune 10-12, 1994\nSaturday") == ShowDate(1994, 6, 11))
+        #expect(try go("1994-06-12", "Saturday", "Pine Fest\nJune 10-12, 1994\nSaturday") == nil)
+    }
+
+    @Test func underCANoteThatMayBeAnotherShowsNeedsTheReader() throws {
+        func go(_ reply: LookupReply, _ evidence: [String]) throws -> SortedShow { try lead(reply, show(band: Finding("Marlow Kites", .sure, evidence: evidence))) }
+        #expect(try go(R(contains: .severalShows), ["text file"]).band.certainty == .unsure)
+        #expect(try go(R(contains: .severalShows), ["text file", "folder name"]).band.certainty == .sure)
+        #expect(try go(R(), ["text file"]).band.certainty == .sure, "the only note, in the show's own folder")
+    }
+
     @Test func underCTheOrderAndTheGroupingStayTheSorters() throws {
         #expect(try lead(R(order: [2, 1, 3]), show()).order == .sure && lead(R(order: [2, 1, 3]), show()).questions.isEmpty)
         #expect(try lead(R(order: [1, 2, 3]), show(order: .unsure, questions: [Question(.order, "?")])).order == .likely)
