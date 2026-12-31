@@ -13,61 +13,88 @@ extension CLI {
         do { return try JSONDecoder().decode(Corpus.self, from: Data(contentsOf: URL(fileURLWithPath: path))) } catch { out("Can't read \(path): \(error)"); return nil }
     }
 
-    static func lookupAsk(_ path: String, to folder: URL, out: (String) -> Void) -> Int32 {
+    static func lookupAsk(_ path: String, to folder: URL, every: Bool, out: (String) -> Void) -> Int32 {
         guard let corpus = corpus(path, out: out) else { return 1 }
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        var sizes: [Int] = [], unsure = 0
+        var sizes: [Int] = [], asked = 0
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             for (i, c) in corpus.cases.enumerated() {
                 let files = c.files.map(\.input)
-                for show in Sorter.sort(files).shows where !show.isSorted {
-                    unsure += 1
-                    guard let request = Lookup.request(for: show, in: files) else { continue }
+                for show in Sorter.sort(files).shows where every || !show.isSorted {
+                    asked += 1
+                    guard let request = Lookup.anyRequest(for: show, in: files) else { continue }
                     let data = try encoder.encode(request)
                     try data.write(to: folder.appendingPathComponent(fileName(path, i, show)))
                     sizes.append(data.count)
                 }
             }
         } catch { out("Can't write to \(folder.path): \(error)"); return 1 }
-        out("Unsure shows: \(unsure)")
+        out("\(every ? "Shows" : "Unsure shows"): \(asked)")
         out("Requests written: \(sizes.count)")
-        if unsure > sizes.count { out("Too large or not sendable, so left out: \(unsure - sizes.count)") }
+        if asked > sizes.count { out("Too large or not sendable, so left out: \(asked - sizes.count)") }
         sizes.sort()
         if let largest = sizes.last { out("Bytes: median \(sizes[sizes.count / 2]), 90th percentile \(sizes[(sizes.count * 9 + 9) / 10 - 1]), largest \(largest)") }
         return 0
     }
 
-    static func lookupMerge(_ path: String, replies: URL, detail: Bool, out: (String) -> Void) -> Int32 {
+    static func lookupMerge(_ path: String, replies: URL, every: Bool, detail: Bool, out: (String) -> Void) -> Int32 {
         guard let corpus = corpus(path, out: out) else { return 1 }
-        var before = ScoreReport(), after = ScoreReport(), unsure = 0, merged = 0, unanswered = 0, unreadable = 0
+        struct Rule { var name: String, disagreement: Lookup.Disagreement, after = ScoreReport(), nowWrong = 0, nowAsked = 0 }
+        var rules = [Rule(name: every ? "A: ask" : "AFTER", disagreement: .ask)]
+        if every { rules.append(Rule(name: "B: replace", disagreement: .replaceWeaker)) }
+        var before = ScoreReport(), wanted = 0, merged = 0, unanswered = 0, unreadable = 0
         for (i, c) in corpus.cases.enumerated() {
             let files = c.files.map(\.input), old = Sorter.sort(files)
-            var new = old
-            for k in new.shows.indices where !new.shows[k].isSorted {
-                unsure += 1
-                let file = replies.appendingPathComponent(fileName(path, i, new.shows[k]))
+            var pairs: [(Int, LookupReply, LookupRequest)] = []
+            for (k, show) in old.shows.enumerated() where every || !show.isSorted {
+                wanted += 1
+                let file = replies.appendingPathComponent(fileName(path, i, show))
                 guard FileManager.default.fileExists(atPath: file.path) else { unanswered += 1; continue }
-                guard let request = Lookup.request(for: new.shows[k], in: files), let data = try? Data(contentsOf: file),
+                guard let request = Lookup.anyRequest(for: show, in: files), let data = try? Data(contentsOf: file),
                       let reply = try? JSONDecoder().decode(LookupReply.self, from: data) else { unreadable += 1; continue }
-                new.shows[k] = Lookup.merge(reply, into: new.shows[k], request: request)
+                pairs.append((k, reply, request))
                 merged += 1
             }
-            let a = Scoring.score(old, files: files, answers: c.answer), b = Scoring.score(new, files: files, answers: c.answer)
-            if detail {
-                for (x, y) in zip(a.shows, b.shows) where x.outcome != y.outcome {
-                    out("\(x.outcome) -> \(y.outcome) \(c.name)\(y.answer.map { " #\($0 + 1)" } ?? "")")
-                    for p in y.problems { out("    \(p.topic.rawValue)\(p.confident ? "" : " (unsure)"): \(p.detail)") }
+            let was = Scoring.score(old, files: files, answers: c.answer)
+            before += was
+            for r in rules.indices {
+                var new = old
+                for (k, reply, request) in pairs { new.shows[k] = Lookup.merge(reply, into: new.shows[k], request: request, disagreement: rules[r].disagreement) }
+                let now = Scoring.score(new, files: files, answers: c.answer)
+                rules[r].after += now
+                for x in was.shows {
+                    guard let answer = x.answer, let y = now.shows.first(where: { $0.answer == answer }), x.outcome != y.outcome else { continue }
+                    if x.outcome == .right || x.outcome == .rightlyUnknown {
+                        if y.outcome == .confidentlyWrong { rules[r].nowWrong += 1 } else if y.outcome == .askedForHelp { rules[r].nowAsked += 1 }
+                    }
+                    if detail {
+                        out("\(every ? rules[r].name + ": " : "")\(x.outcome) -> \(y.outcome) \(c.name) #\(answer + 1)")
+                        for p in y.problems { out("    \(p.topic.rawValue)\(p.confident ? "" : " (unsure)"): \(p.detail)") }
+                    }
                 }
             }
-            before += a; after += b
         }
-        out("Unsure shows: \(unsure). Replies merged: \(merged). No reply: \(unanswered). Replies that couldn't be used: \(unreadable).")
+        out("\(every ? "Shows" : "Unsure shows"): \(wanted). Replies merged: \(merged). No reply: \(unanswered). Replies that couldn't be used: \(unreadable).")
         out("\nBEFORE")
         let code = totals(before, unreadable: 0, out: out)
         guard code == 0 else { return code }
-        out("\nAFTER")
-        return totals(after, unreadable: 0, out: out)
+        for r in rules {
+            out("\n\(r.name)")
+            _ = totals(r.after, unreadable: 0, out: out)
+            out("Right or rightly unknown before, now WRONG: \(r.nowWrong), now asked: \(r.nowAsked)")
+        }
+        guard every else { return 0 }
+        let columns = [("before", before)] + rules.map { (String($0.name.prefix(1)), $0.after) }
+        func row(_ name: String, _ values: [String]) { out(name.padding(toLength: 34, withPad: " ", startingAt: 0) + values.map { String(repeating: " ", count: max(0, 8 - $0.count)) + $0 }.joined()) }
+        out("")
+        row("SIDE BY SIDE", columns.map(\.0))
+        for (name, outcome) in [("Right without help", ShowScore.Outcome.right), ("Rightly said it didn't know", .rightlyUnknown), ("Asked for help", .askedForHelp), ("CONFIDENTLY WRONG", .confidentlyWrong)] {
+            row(name, columns.map { "\($0.1.count(outcome))" })
+        }
+        row("Was right, now wrong", ["-"] + rules.map { "\($0.nowWrong)" })
+        row("Was right, now asked", ["-"] + rules.map { "\($0.nowAsked)" })
+        return 0
     }
 }

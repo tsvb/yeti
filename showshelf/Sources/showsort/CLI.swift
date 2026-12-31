@@ -12,6 +12,7 @@ enum CLI {
           showsort score-corpus <cases.json>... [--detail] [--guesses]   made-up cases; --detail names the ones that failed, --guesses accepts every guess first
           showsort lookup-ask <cases.json> --out <dir>                one request file for each show it isn't sure of
           showsort lookup-merge <cases.json> --replies <dir> [--detail]   the score before and after the replies, which have the requests' names
+          With --every, both take sorted shows too, and lookup-merge compares two rules: A asks about each disagreement, B lets better evidence replace a likely fact.
 
         Nothing in the folder is ever changed.
         """
@@ -20,7 +21,7 @@ enum CLI {
     static func run(_ arguments: [String], out: (String) -> Void) -> Int32 {
         var args = arguments
         func flag(_ name: String) -> Bool { if let i = args.firstIndex(of: name) { args.remove(at: i); return true }; return false }
-        let json = flag("--json"), csv = flag("--csv"), detail = flag("--detail"), guesses = flag("--guesses")
+        let json = flag("--json"), csv = flag("--csv"), detail = flag("--detail"), guesses = flag("--guesses"), every = flag("--every")
         var output: String?
         if let i = args.firstIndex(of: "-o"), i + 1 < args.count { output = args[i + 1]; args.removeSubrange(i...i + 1) }
         func folder(_ name: String) -> URL? {
@@ -45,10 +46,10 @@ enum CLI {
         case ("score-corpus", 1...): return scoreCorpus(args, detail: detail, settle: guesses ? .sure : nil, out: out)
         case ("lookup-ask", 1):
             guard let requests else { out(usage); return 2 }
-            return lookupAsk(args[0], to: requests, out: out)
+            return lookupAsk(args[0], to: requests, every: every, out: out)
         case ("lookup-merge", 1):
             guard let replies else { out(usage); return 2 }
-            return lookupMerge(args[0], replies: replies, detail: detail, out: out)
+            return lookupMerge(args[0], replies: replies, every: every, detail: detail, out: out)
         case ("help", _), ("--help", _), ("-h", _): out(usage); return 0
         default: out(usage); return 2
         }

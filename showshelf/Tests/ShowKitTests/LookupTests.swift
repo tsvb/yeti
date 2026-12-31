@@ -178,6 +178,47 @@ struct LookupMergeTests {
         }
     }
 
+    /// Rule B, which only the measuring command uses.
+    @Test func betterEvidenceReplacesALikelyFactOnlyWhenToldTo() throws {
+        func go(_ r: R, _ s: SortedShow, _ all: [InputFile] = files(), _ how: Lookup.Disagreement = .replaceWeaker) throws -> SortedShow {
+            let q = try #require(Lookup.anyRequest(for: s, in: all)), once = Lookup.merge(r, into: s, request: q, disagreement: how)
+            #expect(Lookup.merge(r, into: once, request: q, disagreement: how) == once)
+            return once
+        }
+        func band(_ c: Certainty, _ e: String) -> SortedShow { show(band: Finding("The Paper Lanterns", c, evidence: [e]), questions: [ask]) }
+        func says(_ quote: String, _ b: R.Basis = .stated) -> R { R(band: .init("Marlow Kites", b, quote: quote)) }
+        let noted = says("Marlow Kites\nFennimore")
+        #expect(try go(noted, band(.likely, "tags")).band == Finding("Marlow Kites", .likely, evidence: ["online lookup"]))
+        #expect(try go(noted, band(.likely, "tags")).questions.isEmpty)
+        #expect(try go(says("mk91-11-02"), band(.likely, "file names")).band.value == "Marlow Kites")
+        // The default, a sure fact, equal or better evidence, a guess, a quote from nowhere, evidence we don't know
+        #expect(try go(noted, band(.likely, "tags"), files(), .ask).band.value == "The Paper Lanterns")
+        for (r, s) in [(noted, band(.sure, "tags")), (noted, band(.likely, "text file")), (says("mk91-11-02"), band(.likely, "folder name")), (says("Track 2"), band(.likely, "tags")),
+                       (says("Marlow Kites\nFennimore", .guess), band(.likely, "tags")), (says("Marlowe"), band(.likely, "tags")), (noted, band(.likely, "a new kind"))] {
+            let m = try go(r, s)
+            #expect(m.band == s.band && m.questions.first?.choices == ["The Paper Lanterns", "Marlow Kites", "Old Guess"])
+        }
+        // A note about another night, or from the folder above, is not about this show.
+        var dated = band(.likely, "tags"); dated.date = Finding(ShowDate(1990, 1, 1), .sure)
+        #expect(try go(noted, dated).band.value == "The Paper Lanterns")
+        let above = files().dropLast() + [note("Box 3/list.txt", "Marlow Kites - Fennimore")]
+        #expect(try go(says("Marlow Kites - Fennimore"), band(.likely, "tags"), Array(above)).band.value == "The Paper Lanterns")
+
+        func day(_ e: [String]) -> SortedShow { show(date: Finding(ShowDate(1991, 2, 11), .likely, evidence: e)) }
+        let date = R(date: .init("1991-11-02", .stated, quote: "2 Nov 1991"))
+        #expect(try go(date, day(["tags"])).date.value == ShowDate(1991, 11, 2))
+        #expect(try go(date, day(["text file", "an American venue"])).date.value == ShowDate(1991, 11, 2), "read by custom only")
+        #expect(try go(date, day(["text file"])).date.value == ShowDate(1991, 2, 11))
+        let place = R(place: .init(venue: "Fennimore Hall", city: "Dunmore", .stated, quote: "Fennimore Hall, Dunmore"))
+        #expect(try go(place, show(place: Finding(Place(venue: "Harbor Tent", city: "Easton"), .likely, evidence: ["folder name"]))).place.value == Place(venue: "Fennimore Hall", city: "Dunmore"))
+
+        // One title that can't be replaced keeps the whole list out.
+        func titles(_ e: String) -> SortedShow { show(titles: [Finding("Drums", .likely, evidence: ["tags"]), Finding("Copper Wire", .likely, evidence: [e]), .unknown]) }
+        let list = R(songs: zip(1..., ["Copper Wire", "Slow Ferry", "Tin Roof Waltz"]).map { .init(file: $0, $1, .stated, quote: $1) })
+        #expect(try go(list, titles("file names")).tracks.map(\.title.value) == ["Copper Wire", "Slow Ferry", "Tin Roof Waltz"])
+        #expect(try go(list, titles("text file")).tracks == titles("text file").tracks)
+    }
+
     @Test func anAgreementNeverRaisesOrLowersAFact() throws {
         let old = show(band: Finding("Marlow Kites", .likely, evidence: ["tags"]), questions: [ask])
         #expect(try merged(R(band: .init("The Marlow Kites", .stated, quote: "Marlow Kites")), old) == show(band: old.band))
@@ -290,6 +331,20 @@ struct LookupCommandTests {
         try JSONEncoder().encode(reply).write(to: URL(fileURLWithPath: box).appendingPathComponent(name))
         let after = run("lookup-merge", corpus, "--replies", box, "--detail")
         #expect(after.0 == 0 && after.1.contains("Replies merged: 1.") && after.1.contains("wanted Marlow Kites, got Wrong Band"), "\(after.1)")
+        #expect(!after.1.contains("B: replace") && after.1.contains("now WRONG: 0"))
+
+        // The same songs with a page: a show that needs no help.
+        let page = "Marlow Kites\\nFennimore Hall, Dunmore, OH\\n1991-11-02\\n\\n1. Copper Wire\\n2. Slow Ferry\\n3. Tin Roof Waltz"
+        let sorted = dir.appendingPathComponent("sorted.json").path, all = dir.appendingPathComponent("all").path
+        try Data(#"{"cases":[{"name":"SECRET NAME","files":[\#(list),{"path":"zq91-11-02/info.txt","size":9,"textString":"\#(page)"}],"answer":{"shows":[{"folders":["zq91-11-02"],"band":"Marlow Kites","date":"1991-11-02","venue":"Fennimore Hall","city":"Dunmore","songs":["Copper Wire","Slow Ferry","Tin Roof Waltz"]}]}}]}"#.utf8).write(to: URL(fileURLWithPath: sorted))
+        #expect(run("lookup-ask", sorted, "--out", dir.appendingPathComponent("unsure").path).1.contains("Requests written: 0"))
+        #expect(run("lookup-ask", sorted, "--out", all, "--every").1.contains("Requests written: 1"))
+        let file = try #require(try FileManager.default.contentsOfDirectory(atPath: all).first), sent = URL(fileURLWithPath: all).appendingPathComponent(file)
+        #expect(try JSONDecoder().decode(LookupRequest.self, from: Data(contentsOf: sent)).asking == [])
+        try JSONEncoder().encode(LookupReply(date: .init("1990-01-01", .guess, quote: ""))).write(to: sent)
+        let both = run("lookup-merge", sorted, "--replies", all, "--every")
+        #expect(both.1.contains("A: ask") && both.1.contains("B: replace") && both.1.contains("now asked: 1") && !both.1.contains("SECRET"), "\(both.1)")
+
         try Data("no".utf8).write(to: URL(fileURLWithPath: box).appendingPathComponent(name))
         #expect(run("lookup-merge", corpus, "--replies", box).1.contains("couldn't be used: 1."))
         #expect(run("lookup-ask", corpus).0 == 2)

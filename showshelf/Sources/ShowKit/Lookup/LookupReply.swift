@@ -45,6 +45,13 @@ extension Lookup {
     /// The reply is evidence to be checked, never the truth: docs/LOOKUP.md, "What the engine does with a reply". `show` comes from the
     /// sorter; the customer's corrections are laid over the result, so they always win. Merging the same reply again changes nothing.
     public static func merge(_ reply: LookupReply, into show: SortedShow, request: LookupRequest) -> SortedShow {
+        merge(reply, into: show, request: request, disagreement: .ask)
+    }
+
+    /// What a checked statement does to a likely fact it disagrees with. The app asks; the other is there to be measured.
+    package enum Disagreement: Sendable { case ask, replaceWeaker }
+
+    package static func merge(_ reply: LookupReply, into show: SortedShow, request: LookupRequest, disagreement: Disagreement) -> SortedShow {
         // A show whose files have changed since it was sent is another question.
         guard reply.version == 1, Set(request.files.map(\.path)) == Set(show.tracks.map(\.file)) else { return show }
         var out = show
@@ -57,20 +64,23 @@ extension Lookup {
             return out
         case .oneShow: break
         }
-        let sent = SentText(request)
-        mergeBand(reply.band, sent, &out)
-        mergeDate(reply.date, sent, &out)
-        mergePlace(reply.place, sent, &out)
-        mergeSongs(reply.songs, sent, request, &out)
+        let sent = SentText(request), rival = disagreement == .ask ? nil : Rival(show, request)
+        mergeBand(reply.band, sent, rival, &out)
+        mergeDate(reply.date, sent, rival, &out)
+        mergePlace(reply.place, sent, rival, &out)
+        mergeSongs(reply.songs, sent, rival, request, &out)
         mergeOrder(reply.order, request, &out)
         return out
     }
 
     // MARK: Facts
 
-    private static func mergeBand(_ f: LookupReply.Fact?, _ sent: SentText, _ s: inout SortedShow) {
+    private static func mergeBand(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival?, _ s: inout SortedShow) {
         guard let f, let name = clean(f.value, 120) else { return }
-        if s.band.certainty > .unsure, let old = s.band.value, !Facts.related(old, name) { return dispute(.band, old, name, &s) }
+        if s.band.certainty > .unsure, let old = s.band.value, !Facts.related(old, name) {
+            guard f.basis == .stated, sent.holds(f.quote), rival?.beats(s.band, f.quote) == true else { return dispute(.band, old, name, &s) }
+            s.band = .unknown
+        }
         guard f.basis == .stated, sent.holds(f.quote) else { return suggest(.band, name, "Is this band “\(name)”?", s.band.certainty, &s) }
         if s.band.certainty == .unsure {
             let isSame = s.band.value.map { Gazetteer.bandKey($0) == Gazetteer.bandKey(name) } ?? false
@@ -79,10 +89,13 @@ extension Lookup {
         s.questions.removeAll { $0.topic == .band }
     }
 
-    private static func mergeDate(_ f: LookupReply.Fact?, _ sent: SentText, _ s: inout SortedShow) {
+    private static func mergeDate(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival?, _ s: inout SortedShow) {
         guard let f, let d = f.value.flatMap(day) else { return }
         let old = s.date.value
-        if s.date.certainty > .unsure, let old, !covers(old, d), !covers(d, old) { return dispute(.date, old.text, d.text, &s) }
+        if s.date.certainty > .unsure, let old, !covers(old, d), !covers(d, old) {
+            guard f.basis == .stated, d.isComplete, sent.holds(f.quote, date: d), rival?.beats(s.date, f.quote, with: d) == true else { return dispute(.date, old.text, d.text, &s) }
+            s.date = .unknown
+        }
         guard f.basis == .stated, sent.holds(f.quote, date: d) else { return suggest(.date, d.text, "Is \(Facts.spoken(d)) right?", s.date.certainty, &s) }
         // "Some time in 1977" doesn't answer which day it was.
         guard d.isComplete else {
@@ -93,10 +106,11 @@ extension Lookup {
         s.questions.removeAll { $0.topic == .date }
     }
 
-    private static func mergePlace(_ f: LookupReply.Location?, _ sent: SentText, _ s: inout SortedShow) {
+    private static func mergePlace(_ f: LookupReply.Location?, _ sent: SentText, _ rival: Rival?, _ s: inout SortedShow) {
         guard let f else { return }
         var p = Place(venue: clean(f.venue, 160), city: clean(f.city, 80), region: clean(f.region, 80), country: clean(f.country, 80))
         guard p.venue != nil || p.city != nil else { return }
+        if p.venue != nil, differ(s.place.value ?? Place(), p), f.basis == .stated, sent.holds(f.quote), rival?.beats(s.place, f.quote) == true { s.place = .unknown }
         let old = s.place.value ?? Place(), isSame = !differ(old, p), isOpen = s.place.certainty == .unsure
         if !isOpen, !isSame { return dispute(.venue, written(old), written(p), &s) }
         // What was already read about the town belongs to the same room.
@@ -114,21 +128,25 @@ extension Lookup {
 
     // MARK: Songs
 
-    private static func mergeSongs(_ songs: [LookupReply.Song]?, _ sent: SentText, _ request: LookupRequest, _ s: inout SortedShow) {
+    private static func mergeSongs(_ songs: [LookupReply.Song]?, _ sent: SentText, _ rival: Rival?, _ request: LookupRequest, _ s: inout SortedShow) {
         guard let songs, isEveryFile(songs.map(\.file), request) else { return }
-        var new = [(title: String, isChecked: Bool)?](repeating: nil, count: s.tracks.count)
+        var new = [(title: String, isChecked: Bool, quote: String?)?](repeating: nil, count: s.tracks.count)
         for song in songs {
             // One file with several songs: their names joined, for one track or for just as many.
             let on = s.tracks.indices.filter { s.tracks[$0].file == request.files[song.file - 1].path }
             let names = (song.title.map { $0.utf8.count > 8000 ? [] : splitOn(" > ", $0) } ?? []).compactMap { clean($0, 200) }.filter { !TitleCleaner.isGeneric($0) }
             guard !names.isEmpty, on.count == 1 || on.count == names.count else { return }
             let isChecked = song.basis == .stated && sent.holds(song.quote)
-            for (k, i) in on.enumerated() { new[i] = (on.count == 1 ? names.joined(separator: " > ") : names[k], isChecked) }
+            for (k, i) in on.enumerated() { new[i] = (on.count == 1 ? names.joined(separator: " > ") : names[k], isChecked, song.quote) }
         }
         let said = new.compactMap(\.self)
         guard said.count == s.tracks.count else { return }
         // One wrong title often means a list that has slipped, so then none of it is used.
-        let clashes = zip(s.tracks, said).filter { t, n in t.title.certainty > .unsure && t.title.value.map { Songs.similar(foldKey($0), foldKey(n.title)) < 0.7 } ?? false }
+        func clash(_ t: SortedTrack, _ n: String) -> Bool { t.title.certainty > .unsure && t.title.value.map { Songs.similar(foldKey($0), foldKey(n)) < 0.7 } ?? false }
+        if let rival, zip(s.tracks, said).allSatisfy({ t, n in !clash(t, n.title) || n.isChecked && rival.beats(t.title, n.quote) }) {
+            for i in s.tracks.indices where clash(s.tracks[i], said[i].title) { s.tracks[i].title = .unknown }
+        }
+        let clashes = zip(s.tracks, said).filter { clash($0, $1.title) }
         if let (track, n) = clashes.first, let old = track.title.value {
             let more = clashes.count == 1 ? "" : " It read \(clashes.count) songs differently."
             return ask(Question(.songs, "Is this song “\(old)” or “\(n.title)”? The online lookup and the files disagree.\(more)", choices: [old, n.title]), &s)
@@ -207,6 +225,60 @@ extension Lookup {
 
     /// "Barton Hall, Ithaca, NY", the way the choices of a venue question are read.
     private static func written(_ p: Place) -> String { [p.venue, p.city, p.city == nil ? nil : p.region ?? p.country].compactMap(\.self).joined(separator: ", ") }
+}
+
+/// Whether a quote is better evidence than what a likely fact rests on. A note about this show counts most, then the folders'
+/// names, the files' names, and last the tags, which programs fill in and copying leaves behind.
+struct Rival {
+    private var places: [(text: SentText, rank: Int)] = []
+
+    init(_ show: SortedShow, _ r: LookupRequest) {
+        func add(_ rank: Int, folders: [String] = [], files: [String] = [], tags: [String: String]? = nil, notes: [LookupRequest.Note] = []) {
+            places.append((SentText(LookupRequest(folders: folders, nearby: [], sharedTags: tags, files: files.map { .init(n: 1, path: $0) }, notes: notes, asking: [])), rank))
+        }
+        add(3, folders: r.folders)
+        add(2, files: r.files.map { Grouping.dirName($0.path).1 })
+        for t in [r.sharedTags] + r.files.map(\.tags) { if let t { add(1, tags: t) } }
+        let homes = Set(r.folders + r.folders.map { Grouping.home($0).folder })
+        let night = show.date.certainty > .unsure ? show.date.value.flatMap { $0.isComplete ? $0 : nil } : nil
+        for n in r.notes {
+            let (dir, name) = Grouping.dirName(n.path)
+            // A checksum list only repeats the files' names, and a list from the folder above may be about other shows.
+            if Lookup.sidecars.contains(string(name.utf8.split(separator: 46).last.map { $0.map(\.lower) } ?? [])) { continue }
+            guard n.path == show.textFile || homes.contains(dir) || homes.contains(Grouping.home(dir).folder) else { continue }
+            // So is one with dates but not this one: left behind by another show.
+            let dates = DateScanner.scan(n.text).filter { $0.dates.contains(where: \.isComplete) }
+            let isOurs = night == nil || dates.isEmpty || dates.contains { $0.dates.contains(night!) }
+            var note = n
+            note.path = ""
+            add(isOurs ? 5 : 4, notes: [note])
+        }
+    }
+
+    private func rank<V>(_ f: Finding<V>) -> Int {
+        f.evidence.map { e in
+            switch e {
+            case "tags", "comment tag", "tags in the folders beside it": 1
+            case "file names": 2
+            case "folder name", "folder names": 3
+            case "how the other folders write dates", "an American venue", "the country it was played in": 0
+            // The text file, a cue sheet, the customer's own list and what we don't know can't be beaten.
+            default: 9
+            }
+        }.max() ?? 9
+    }
+
+    func beats<V>(_ f: Finding<V>, _ quote: String?) -> Bool {
+        f.certainty == .likely && (places.filter { $0.rank != 4 && $0.text.holds(quote) }.map(\.rank).max() ?? 0) > rank(f)
+    }
+
+    func beats(_ f: Finding<ShowDate>, _ quote: String?, with d: ShowDate) -> Bool {
+        guard f.certainty == .likely, let old = f.value else { return false }
+        // Day and month were only told apart by custom, and the quote says which is which.
+        let isCustom = f.evidence.contains { ["how the other folders write dates", "an American venue", "the country it was played in"].contains($0) }
+        if isCustom, d.year == old.year, d.month == old.day, d.day == old.month { return true }
+        return (places.filter { $0.text.holds(quote, date: d) }.map { $0.rank == 4 ? 5 : $0.rank }.max() ?? 0) > rank(f)
+    }
 }
 
 /// Everything that was sent, ready for looking up quotes.

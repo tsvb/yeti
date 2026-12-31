@@ -36,8 +36,10 @@ public enum Lookup {
     /// What to send for one show; `files` is everything found under the chosen folder. Built from the files alone, never from the
     /// show's values, so a correction can't get out. nil when the show is sorted, has over 400 files, or has a path that isn't
     /// relative to the chosen folder.
-    public static func request(for show: SortedShow, in files: [InputFile]) -> LookupRequest? {
-        guard !show.isSorted else { return nil }
+    public static func request(for show: SortedShow, in files: [InputFile]) -> LookupRequest? { show.isSorted ? nil : anyRequest(for: show, in: files) }
+
+    /// Sorted shows too, for measuring on made-up ones. The app may only send unsure shows.
+    package static func anyRequest(for show: SortedShow, in files: [InputFile]) -> LookupRequest? {
         var paths: [String] = [], seen = Set<String>()
         for t in show.tracks where seen.insert(t.file).inserted { paths.append(t.file) }
         guard !paths.isEmpty, paths.count <= fileCount, paths.allSatisfy(isSendable) else { return nil }
@@ -111,7 +113,7 @@ public enum Lookup {
 
     // MARK: Notes
 
-    private static let sidecars: Set<String> = ["md5", "ffp", "st5", "sfv", "cue", "m3u", "m3u8", "log"]
+    static let sidecars: Set<String> = ["md5", "ffp", "st5", "sfv", "cue", "m3u", "m3u8", "log"]
     private struct Page { var path: String, text: String, cut: Bool }
 
     /// The texts beside the show, the one the sorter used first and checksums last. A ripper's log is about somebody's computer.
