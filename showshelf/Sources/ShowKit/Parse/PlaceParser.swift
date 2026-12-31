@@ -16,7 +16,7 @@ struct ParsedPlace: Sendable {
 /// Reads room, town, state and country out of one line, in whatever order they were written.
 enum PlaceParser {
     static func parse(_ raw: String) -> ParsedPlace {
-        var s = trim(tidy(raw.utf8.count > 400 ? string(raw.utf8.prefix(400)) : raw), ",;-.|:@")
+        var s = trim(tidy(raw.utf8.count > 400 ? string(raw.utf8.prefix(400)) : raw), ",;-.|:@!")
         s = withoutLeadIn(s)
         if let p = corrected(s) { return p }
         if let p = hedge(s) { return p }
@@ -43,7 +43,8 @@ enum PlaceParser {
             out.place.city = city; out.place.region = region; out.knownCity = Gazetteer.isCity(city)
             parts = [Part(venue)]
         } else {
-            let anchor = takeRegion(&parts, &out)
+            takeBrazilState(&parts, &out)
+            let anchor = out.place.region == nil ? takeRegion(&parts, &out) : nil
             takeCity(&parts, anchor, &out)
         }
         takeVenue(parts, &out)
@@ -62,7 +63,7 @@ enum PlaceParser {
         var isWhere: Bool { isCity || Gazetteer.region(text) != nil || Gazetteer.country(text) != nil }
     }
 
-    private static let leadIns = ["recorded live at ", "recorded live in ", "recorded live from ", "live in concert at ", "in concert at ", "recorded at ", "recorded in ", "live at ", "live from ", "live in ", "live on ", "live @ ",
+    private static let leadIns = ["ao vivo no ", "ao vivo em ", "ao vivo na ", "en vivo en ", "en directo en ", "live im ", "live in der ", "live aus ", "dal vivo a ", "recorded live at ", "recorded live in ", "recorded live from ", "live in concert at ", "in concert at ", "recorded at ", "recorded in ", "live at ", "live from ", "live in ", "live on ", "live @ ",
         "livestream from ", "live stream from ", "webcast from ", "live webcast from ", "broadcast from ", "live broadcast from ", "fm broadcast from ", "simulcast from ", "it was the ", "it was ", "venue: ", "location: ", "place: ", "from ", "at ", "@ ", "@"]
     private static func withoutLeadIn(_ s: String) -> String {
         var s = s
@@ -122,7 +123,7 @@ enum PlaceParser {
     /// Words that say which part of the night, which copy or which tour; never where.
     private static let nightWords: Set<String> = ["set", "sets", "disc", "disk", "discs", "cd", "cds", "show", "shows", "early", "late", "first", "second", "third", "1st", "2nd", "3rd", "4th", "5th", "only", "complete", "partial", "incomplete", "full", "concert", "gig",
         "live", "night", "nights", "nite", "day", "evening", "afternoon", "matinee", "acoustic", "electric", "solo", "soundcheck", "rehearsal", "rehearsals", "encore", "encores", "unknown", "venue", "location", "tba", "tbd", "none", "instore", "tour", "opener", "opening", "filler", "gen", "generation", "part", "both", "new", "years", "year", "eve", "nye", "halloween", "birthday", "anniversary", "benefit", "private", "party", "session", "sessions",
-        "master", "tape", "tapes", "bootleg", "master", "recording", "date", "city", "state", "undated", "broadcast", "webcast", "livestream", "simulcast", "and", "of", "the", "in", "a", "n", "w", "with", "store", "somewhere", "one", "two", "three", "four", "i", "ii", "iii", "easter", "christmas", "thanksgiving", "weekend", "spring", "summer", "fall", "autumn", "winter", "world", "european", "us", "north", "american", "final", "last"]
+        "master", "tape", "tapes", "bootleg", "master", "recording", "date", "city", "state", "undated", "broadcast", "webcast", "livestream", "simulcast", "and", "of", "the", "in", "a", "n", "w", "with", "store", "somewhere", "one", "two", "three", "four", "i", "ii", "iii", "easter", "christmas", "thanksgiving", "weekend", "spring", "summer", "fall", "autumn", "winter", "world", "european", "us", "north", "american", "final", "last", "ao", "vivo", "en", "directo", "dal", "konzert", "konsert", "concierto", "concerto", "concerts", "im"]
     private static let copyWords: Set<String> = ["sbd", "sbds", "dsbd", "soundboard", "aud", "audience", "matrix", "mtx", "fm", "prefm", "flac", "shn", "mp3", "wav", "dat", "cdr", "eac", "gen", "generation", "khz", "kbps", "bit", "schoeps", "neumann", "akg", "nak", "nakamichi", "sennheiser", "mics", "lineage",
         "filler", "opener", "openers", "remaster", "remastered", "patched", "transfer", "torrent", "taper", "tapers", "taped", "dpa", "mbho", "beyer", "tascam", "dtrpt", "shnid", "seeded", "unedited", "fob", "dfc"]
     private static let talkStarts: Set<String> = ["taped", "recorded", "taper", "source", "transferred", "mixed", "engineered", "opening", "opened", "opener", "opens", "support", "supporting", "featuring", "feat", "with", "w", "label", "labeled", "labelled", "mislabeled", "listed", "aka", "formerly", "lineage", "seeded", "uploaded", "thanks", "courtesy", "filler", "mics", "guest", "guests", "not", "incl", "including", "sold", "show", "disc", "patched"]
@@ -163,6 +164,7 @@ enum PlaceParser {
         for m in ["現場", "现场", "公演", "ライブ", "ライヴ"] where s.hasSuffix(m) { s = trim(String(s.dropLast(m.count))) }
         if isTalk(s) { return "" }
         var w = s.split(separator: " ").map(String.init)
+        if w.count > 1, let c = w.last!.utf8.first, c >= 0xE3, c <= 0xE9, Gazetteer.isNeighborhood(w.last!) { w.removeLast() }
         func key(_ back: Int) -> String { w.count >= back ? foldKey(w[w.count - back]) : "" }
         while w.count > 1 {
             let k = key(1), before = key(2)
@@ -188,7 +190,7 @@ enum PlaceParser {
             guard h.count == 2 else { continue }
             if h[1].utf8.count == 2, h[1].utf8.allSatisfy(\.isUpper) {
                 parts[i] = Part(trim(h[0]), bracketed: parts[i].bracketed)
-                if Gazetteer.region(h[1]) != nil, Gazetteer.foreignCountry(h[0]) == nil { parts.insert(Part(h[1]), at: i + 1) }
+                if Gazetteer.region(h[1]) != nil && Gazetteer.foreignCountry(h[0]) == nil || Gazetteer.isBrazilState(h[1]) && Gazetteer.foreignCountry(h[0]) == "Brazil" { parts.insert(Part(h[1]), at: i + 1) }
                 return
             }
             if Gazetteer.isCity(h[0]) || Gazetteer.isCity(h[1]), Gazetteer.venue(parts[i].text) == nil { parts[i] = Part(h[0]); parts.insert(Part(h[1]), at: i + 1); return }
@@ -202,6 +204,14 @@ enum PlaceParser {
     private static let provinces = ["milan": "MI", "palermo": "PA", "varese": "VA", "como": "CO", "modena": "MO", "messina": "ME", "arezzo": "AR", "parma": "PR", "trento": "TN", "cagliari": "CA", "catania": "CT", "viterbo": "VT", "alessandria": "AL"]
 
     private static func takeCountry(_ parts: inout [Part], _ out: inout ParsedPlace) {
+        // The name of a country that is no more says when as well as where.
+        for i in parts.indices.reversed() {
+            let w = parts[i].text.split(separator: " ").map(String.init)
+            guard let last = w.last, ["СССР", "USSR", "DDR", "GDR", "ČSSR"].contains(last) else { continue }
+            out.place.country = last
+            if w.count == 1 { parts.remove(at: i) } else { parts[i] = Part(w.dropLast().joined(separator: " "), bracketed: parts[i].bracketed) }
+            return
+        }
         for i in parts.indices.reversed() {
             let t = parts[i].text
             if i > 0, let land = Gazetteer.foreignCountry(parts[i - 1].lastTown ?? parts[i - 1].text) {
@@ -226,6 +236,20 @@ enum PlaceParser {
         }
     }
 
+    /// "Teatro Castro Alves, Salvador, BA": Brazil writes its states the way the USA does, and shares some of the codes.
+    private static func takeBrazilState(_ parts: inout [Part], _ out: inout ParsedPlace) {
+        guard out.place.country == nil || out.place.country == "Brazil" else { return }
+        for i in parts.indices.reversed() {
+            var t = parts[i].text, town = i > 0 ? parts[i - 1].text : ""
+            let w = t.split(separator: " ").map(String.init), glued = w.count > 1 && !Gazetteer.isBrazilState(t)
+            if glued { t = w[w.count - 1]; town = w.dropLast().joined(separator: " ") }
+            guard Gazetteer.isBrazilState(t), out.place.country == "Brazil" || Gazetteer.foreignCountry(town) == "Brazil" else { continue }
+            out.place.region = t
+            if glued { parts[i] = Part(town) } else { parts.remove(at: i) }
+            return
+        }
+    }
+
     private static let alsoTowns: Set<String> = ["new york", "washington", "quebec", "victoria"]
     private static func stripZip(_ s: String) -> String {
         let w = s.split(separator: " ")
@@ -236,6 +260,8 @@ enum PlaceParser {
     /// Finds the state; answers with the index of the part the town should be in.
     private static func takeRegion(_ parts: inout [Part], _ out: inout ParsedPlace) -> (at: Int, glued: Bool)? {
         for i in parts.indices { let z = stripZip(parts[i].text); if z != parts[i].text { parts[i] = Part(z, bracketed: parts[i].bracketed) } }
+        // "Mariaville, New York (NY)": the state twice, not the city and its state
+        if let i = parts.indices.last, i > 1, parts[i].bracketed, let r = Gazetteer.region(parts[i].text), Gazetteer.region(parts[i - 1].text)?.code == r.code, couldBeTown(parts[i - 2]), !parts[i - 2].isVenueLike { parts.remove(at: i - 1) }
         // A part of its own
         var whole: Int?
         for i in parts.indices {
@@ -277,6 +303,7 @@ enum PlaceParser {
 
     // MARK: Town
 
+    private static let townFronts: Set<String> = ["n", "s", "e", "w", "no", "so", "north", "south", "east", "west", "new", "old", "upper", "lower", "lake", "mount", "mt", "fort", "ft", "port", "saint", "st", "san", "santa", "point", "glen", "great", "little"]
     private static let townEndings: Set<String> = ["beach", "park", "city", "springs", "falls", "lake", "hills", "heights", "village", "valley", "junction", "harbor", "harbour", "island", "river", "creek", "bay", "forest", "ridge", "grove", "center", "station", "farms", "green", "grounds", "fields", "town", "township", "point", "rapids", "bluffs", "gardens", "church", "house", "union"]
     private static let boroughs: Set<String> = ["brooklyn", "queens", "bronx", "the bronx", "staten island", "manhattan"]
 
@@ -335,9 +362,9 @@ enum PlaceParser {
             if let c = cityThenTalk(parts[i].text) { return take(i, c) }
             if let (room, town) = peelCity(parts[i].text, sure: out.place.country != nil) { return take(i, town, room) }
             // 大阪フェスティバルホール
+            let w = splitOn(" ", parts[i].text)
+            if w.count > 1, let c = w[0].utf8.first, c >= 0xE3, c <= 0xE9, Gazetteer.isCity(w[0]) { return take(i, w[0], w.dropFirst().joined(separator: " ")) }
             if let c = Gazetteer.eastAsianCity(startOf: parts[i].text) {
-                let w = splitOn(" ", parts[i].text)
-                if w.count > 1, Gazetteer.isCity(w[0]) { return take(i, w[0], w.dropFirst().joined(separator: " ")) }
                 out.place.city = c; out.knownCity = true; return
             }
         }
@@ -354,6 +381,8 @@ enum PlaceParser {
             var head = Array(w.dropLast(n)), linked = false
             if let l = head.last?.lowercased(), l == "in" || l == "-", head.count > 1 { head.removeLast(); linked = true }
             if ["of", "at", "the", "and", "de", "du", "di"].contains(foldKey(head.last ?? "")) { return nil }
+            // "S. Burlington" and "West Allis" are towns whole.
+            if head.count == 1, townFronts.contains(foldKey(head[0])) { return nil }
             let room = trim(head.joined(separator: " "), ",-")
             guard sure || linked || Gazetteer.isShortCity(tail) || Gazetteer.venue(room) != nil || Gazetteer.hasVenueWord(words(room)) else { continue }
             return (room, tail)

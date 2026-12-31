@@ -55,6 +55,11 @@ enum PlaceResolver {
         } else if let v = votes.first(where: { ($0.place.place.region ?? $0.place.place.country) != nil && !$0.place.cityFilled }) {
             out.region = v.place.place.region; out.country = v.place.place.country
         }
+        // A room in no town isn't an answer yet: there is a Palace in every state.
+        if out.venue != nil, out.city == nil, out.region == nil, question == nil {
+            certainty = .unsure
+            question = Question(.venue, "Which town is \(out.venue!) in?")
+        }
         if out.venue == nil {
             let town = out.city.map { " in \($0)" } ?? ""
             return (Finding(out == Place() ? nil : out, .unsure, evidence: unique(votes.map(\.label))), [Question(.venue, "Which venue\(town) was this?")])
@@ -206,7 +211,7 @@ enum PlaceResolver {
 
     /// Boroughs and suburbs are as often given as the city they belong to.
     static func sameArea(_ a: String, _ b: String) -> Bool {
-        let near = [["new york", "brooklyn", "queens", "bronx", "manhattan"], ["los angeles", "inglewood", "west hollywood", "hollywood", "universal city", "burbank", "pasadena", "santa monica", "long beach"], ["denver", "morrison", "englewood", "greenwood village"], ["philadelphia", "upper darby", "camden"], ["boston", "allston", "cambridge", "somerville"], ["chicago", "rosemont", "tinley park", "hoffman estates"], ["detroit", "clarkston", "auburn hills", "pontiac"], ["portland", "troutdale"], ["washington", "landover", "vienna", "columbia"]]
+        let near = [["new york", "brooklyn", "queens", "bronx", "manhattan"], ["los angeles", "inglewood", "west hollywood", "hollywood", "universal city", "burbank", "pasadena", "santa monica", "long beach"], ["tokyo", "渋谷", "新宿", "下北沢", "恵比寿", "六本木", "代官山", "原宿", "青山", "shibuya", "shimokitazawa"], ["sao paulo", "barueri"], ["denver", "morrison", "englewood", "greenwood village"], ["philadelphia", "upper darby", "camden"], ["boston", "allston", "cambridge", "somerville"], ["chicago", "rosemont", "tinley park", "hoffman estates"], ["detroit", "clarkston", "auburn hills", "pontiac"], ["portland", "troutdale"], ["washington", "landover", "vienna", "columbia"]]
         let x = foldKey(Gazetteer.cityName(a)), y = foldKey(Gazetteer.cityName(b))
         return near.contains { $0.contains(x) && $0.contains(y) }
     }

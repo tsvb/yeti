@@ -971,7 +971,7 @@ Keswick Theatre|Glenside|PA|USA|Keswick Theater
 Ardmore Music Hall|Ardmore|PA|USA|
 Trocadero Theatre|Philadelphia|PA|USA|The Trocadero,Trocadero,The Troc
 World Cafe Live|Philadelphia|PA|USA|
-WXPN World Cafe|Philadelphia|PA|USA|
+WXPN World Cafe|Philadelphia|PA|USA|World Cafe,The World Cafe,World Cafe WXPN
 Penn's Landing|Philadelphia|PA|USA|Penns Landing
 Three Rivers Stadium|Pittsburgh|PA|USA|
 Pittsburgh Civic Arena|Pittsburgh|PA|USA|Mellon Arena
@@ -1239,7 +1239,7 @@ Ekeberghallen|Oslo||Norway|
 Kulttuuritalo|Helsinki||Finland|
 Tavastia|Helsinki||Finland|Tavastia Klubi
 Sala Kongresowa|Warsaw||Poland|
-Лужники|Moscow||Russia|Luzhniki,Luzhniki Stadium
+Luzhniki Stadium|Moscow||Russia|Luzhniki
 Orchard Hall|Tokyo||Japan|オーチャードホール,Bunkamura Orchard Hall
 Shibuya Public Hall|Tokyo||Japan|渋谷公会堂,Shibuya Kokaido
 Tokyo Dome|Tokyo||Japan|東京ドーム
@@ -1359,6 +1359,8 @@ Slovenia: Ljubljana
 Greece: Thessaloniki
 Turkey: Istanbul
 Israel: Tel Aviv,Jerusalem,Haifa
+Japan: 渋谷,新宿,下北沢,恵比寿,六本木,代官山,原宿,青山,Shibuya,Shimokitazawa
+Brazil: Salvador,Porto Alegre,Belo Horizonte,Curitiba,Recife,Brasília,Brasilia,Fortaleza,Florianópolis,Florianopolis,Campinas,Barueri,Goiânia,Goiania,Niterói,Niteroi,Santos,Belém
 Russia: Leningrad
 Japan: Tokyo,Osaka,Nagoya,Yokohama,Kyoto,Sapporo,Fukuoka,Hiroshima,Sendai,Kobe,Kawasaki
 Australia: Sydney,Brisbane,Adelaide,Perth,Canberra,Hobart,Byron Bay,Fremantle,Geelong
@@ -1387,7 +1389,7 @@ Chicago,Boston,Seattle,Denver,Detroit,Cleveland,Pittsburgh,Philadelphia,Baltimor
 
 /// Parts of a big town. They say nothing about the room, and the town is what counts.
 let neighborhoodRows = """
-Greenwich Village,East Village,West Village,Lower East Side,Upper West Side,Upper East Side,SoHo,Tribeca,Harlem,Midtown,Chelsea,Hell's Kitchen,Bushwick,Greenpoint,Red Hook,Haight-Ashbury,Haight,Mission District,North Beach,Tenderloin,South of Market,SoMa,Capitol Hill,Wicker Park,Lincoln Park,Lakeview,Wrigleyville,Logan Square,Camden Town,Kentish Town,Islington,Shoreditch,Hammersmith,Kreuzberg,Neukölln,Friedrichshain,Prenzlauer Berg,St. Pauli,Allston,Jamaica Plain,Northern Liberties,Fishtown,South Philly,Deep Ellum,French Quarter,Little Five Points,Silver Lake,Echo Park,Queen Street West,Gastown,Downtown,Shibuya,Shinjuku,渋谷,新宿
+公館,西門町,信義,Greenwich Village,East Village,West Village,Lower East Side,Upper West Side,Upper East Side,SoHo,Tribeca,Harlem,Midtown,Chelsea,Hell's Kitchen,Bushwick,Greenpoint,Red Hook,Haight-Ashbury,Haight,Mission District,North Beach,Tenderloin,South of Market,SoMa,Capitol Hill,Wicker Park,Lincoln Park,Lakeview,Wrigleyville,Logan Square,Camden Town,Kentish Town,Islington,Shoreditch,Hammersmith,Kreuzberg,Neukölln,Friedrichshain,Prenzlauer Berg,St. Pauli,Allston,Jamaica Plain,Northern Liberties,Fishtown,South Philly,Deep Ellum,French Quarter,Little Five Points,Silver Lake,Echo Park,Queen Street West,Gastown,Downtown,Shibuya,Shinjuku,渋谷,新宿
 """
 
 /// Still more towns that turn up on tapes.
