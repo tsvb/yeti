@@ -6,8 +6,9 @@ enum CLI {
         showsort: sorts a folder of live recordings, and marks the sorting against an answer sheet.
 
           showsort scan <folder> [--json]            show what the sorter makes of the folder
-          showsort answers <folder> -o sheet.json    write a blank answer sheet to fill in by hand
-          showsort score <folder> <sheet.json>       totals only; never prints a show, song or file name
+          showsort answers <folder> -o sheet.csv     write a blank answer sheet to fill in with Numbers or Excel
+          showsort answers <folder> -o sheet.json    the same as JSON (--csv or --json decides for any other name)
+          showsort score <folder> <sheet>            totals only; never prints a show, song or file name
           showsort score-corpus <cases.json>... [--detail]   made-up cases; --detail names the ones that failed
 
         Nothing in the folder is ever changed.
@@ -17,7 +18,7 @@ enum CLI {
     static func run(_ arguments: [String], out: (String) -> Void) -> Int32 {
         var args = arguments
         func flag(_ name: String) -> Bool { if let i = args.firstIndex(of: name) { args.remove(at: i); return true }; return false }
-        let json = flag("--json"), detail = flag("--detail")
+        let json = flag("--json"), csv = flag("--csv"), detail = flag("--detail")
         var output: String?
         if let i = args.firstIndex(of: "-o"), i + 1 < args.count { output = args[i + 1]; args.removeSubrange(i...i + 1) }
         guard let command = args.first else { out(usage); return 2 }
@@ -26,8 +27,8 @@ enum CLI {
         case ("scan", 1): return scan(args[0], json: json, out: out)
         case ("answers", 1):
             guard let output else { out(usage); return 2 }
-            return answers(args[0], to: output, out: out)
-        case ("score", 2): return score(args[0], args[1], out: out)
+            return answers(args[0], to: output, csv: csv || !json && AnswerCSV.isName(output), out: out)
+        case ("score", 2): return score(args[0], args[1], csv: csv || !json && AnswerCSV.isName(args[1]), out: out)
         case ("score-corpus", 1...): return scoreCorpus(args, detail: detail, out: out)
         case ("help", _), ("--help", _), ("-h", _): out(usage); return 0
         default: out(usage); return 2
@@ -85,11 +86,15 @@ enum CLI {
     }
 
     /// Groups by folder alone, never by the sorter's opinion, so the sheet doesn't lead the person filling it in.
-    private static func answers(_ folder: String, to path: String, out: (String) -> Void) -> Int32 {
+    private static func answers(_ folder: String, to path: String, csv: Bool, out: (String) -> Void) -> Int32 {
         guard let scan = FolderScan(folder) else { out("Can't read that folder."); return 1 }
         guard !FileManager.default.fileExists(atPath: path) else { out("That file already exists. Choose another name, so no filled-in sheet is lost."); return 1 }
+        func real(_ p: String) -> String { URL(fileURLWithPath: p).resolvingSymlinksInPath().standardizedFileURL.path }
+        let home = real(folder), target = real(URL(fileURLWithPath: path).deletingLastPathComponent().path)
+        guard target != home, !target.hasPrefix(home.hasSuffix("/") ? home : home + "/") else { out("Choose a place outside the recordings folder, so nothing in it changes."); return 1 }
+        // Files the app can't read are listed too: leaving them out would hide its failures.
         var groups: [String: [String: [String]]] = [:]
-        for f in scan.files where f.audio != nil {
+        for f in scan.files where Scoring.isAudio(f) {
             let parts = f.path.split(separator: "/").map(String.init), dir = parts.dropLast()
             let isDisc = dir.last.map { d in
                 let s = d.lowercased().filter { $0.isLetter || $0.isNumber }
@@ -101,6 +106,15 @@ enum CLI {
             let files = folders.sorted { $0.key < $1.key }.flatMap(\.value)
             return BlankShow(folders: folders.keys.sorted(), songs: files.map { _ in "" }, duplicateOf: nil, _filesHere: files)
         }
+        if scan.closedFolders > 0 { out("Warning: \(scan.closedFolders) folders inside couldn't be opened, so their files are missing from this sheet.") }
+        if csv {
+            let entries = groups.sorted { AnswerCSV.before($0.key, $1.key) }.map { _, folders in
+                folders.sorted { AnswerCSV.before($0.key, $1.key) }.flatMap { dir, names in names.sorted(by: AnswerCSV.before).map { (dir, $0) } }
+            }
+            guard (try? AnswerCSV.blank(entries).write(to: URL(fileURLWithPath: path), options: .withoutOverwriting)) != nil else { out("Can't write the sheet."); return 1 }
+            out("Wrote a blank sheet: \(shows.count) shows, one row for every recording.\n" + AnswerCSV.help)
+            return 0
+        }
         let e = JSONEncoder()
         e.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
         do { try e.encode(["shows": shows]).write(to: URL(fileURLWithPath: path)) } catch { out("Can't write the sheet."); return 1 }
@@ -111,20 +125,58 @@ enum CLI {
               - one entry per show: join or split entries where one folder isn't one show ("files": [...] lists a show's files
                 when several share a folder);
               - "duplicateOf": the kept folder's name, for a second copy of the same recording (its other blanks may stay);
-              - delete entries that aren't concerts, such as studio albums.
+              - "day": "early" or "late", only when the band played two shows that date;
+              - "songFiles": one file per song, if you can; without it, titles on the wrong files can't be seen;
+              - folders that aren't concerts, such as studio albums: take out their entries and list the folders in "notShows",
+                beside "shows". Files on neither list stop the score.
             """)
         return 0
     }
 
     // MARK: score
 
-    private static func score(_ folder: String, _ sheet: String, out: (String) -> Void) -> Int32 {
+    private static func score(_ folder: String, _ sheet: String, csv: Bool, out: (String) -> Void) -> Int32 {
         guard let scan = FolderScan(folder) else { out("Can't read that folder."); return 1 }
         guard let data = FileManager.default.contents(atPath: sheet) else { out("Can't read that answer sheet."); return 1 }
-        // The decoder's own message can quote the sheet, so it isn't passed on.
-        guard let answers = try? JSONDecoder().decode(AnswerSheet.self, from: data) else { out("The answer sheet isn't valid: check its commas, quotes and brackets."); return 2 }
-        let report = Scoring.score(Sorter.sort(scan.files), files: scan.files, answers: answers)
-        return totals(report, unreadable: scan.unreadable.count, out: out)
+        let answers: AnswerSheet
+        var labels: [String]?
+        if csv {
+            let read = AnswerCSV.read(data)
+            guard read.faults.isEmpty else { return refuse(read.faults, out: out) }
+            answers = read.sheet
+            labels = read.labels
+        } else {
+            // The decoder's own message can quote the sheet, so it isn't passed on.
+            guard let sheet = try? JSONDecoder().decode(AnswerSheet.self, from: data) else {
+                out("The answer sheet can't be read. If it is a spreadsheet, export it as CSV first. If it is JSON, check its commas, quotes and brackets.")
+                return 2
+            }
+            answers = sheet
+        }
+        var report = Scoring.score(Sorter.sort(scan.files), files: scan.files, answers: answers, labels: labels)
+        if report.uncovered > 0 {
+            report.sheetFaults.append("\(report.uncovered) recordings in the folder are nowhere on the sheet. Give them a show, or mark them as not a concert (\(csv ? "\"none\" in the Show column" : "notShows"))")
+        }
+        if scan.closedFolders > 0 { report.sheetFaults.append("\(scan.closedFolders) folders inside couldn't be opened. Allow reading them first") }
+        let code = totals(report, unreadable: scan.unreadable.count, out: out)
+        if code == 0 { verdict(report, out: out) }
+        return code
+    }
+
+    private static func refuse(_ faults: [String], out: (String) -> Void) -> Int32 {
+        out("NO SCORE. The answer sheet needs fixing first (\(faults.count) things):")
+        for f in faults.prefix(20) { out("  \(f)") }
+        if faults.count > 20 { out("  ...and \(faults.count - 20) more") }
+        return 2
+    }
+
+    /// The release gate, in whole numbers so nothing is rounded into a pass.
+    static func verdict(_ r: ScoreReport, out: (String) -> Void) {
+        let right = r.count(.right), wrong = r.count(.confidentlyWrong), reached = right * 100 >= r.total * 95
+        out("")
+        out("95% right without help: \(reached ? "REACHED" : "NOT REACHED") (\(right) of \(r.total); needs \((r.total * 95 + 99) / 100))")
+        out("Confident wrong answers: \(wrong)\(wrong == 0 ? "" : " (each one is a failure)")")
+        if r.total < 100 { out("Only \(r.total) shows. Under 100 this is a trial run, not the final check.") }
     }
 
     private static func scoreCorpus(_ paths: [String], detail: Bool, out: (String) -> Void) -> Int32 {
@@ -149,12 +201,8 @@ enum CLI {
     }
 
     static func totals(_ r: ScoreReport, unreadable: Int, out: (String) -> Void) -> Int32 {
-        if !r.sheetFaults.isEmpty {
-            out("The answer sheet needs fixing first, so there is no score:")
-            for f in r.sheetFaults { out("  \(f)") }
-            return 2
-        }
-        guard r.total > 0 else { out("Nothing to score: the sheet lists no shows."); return 2 }
+        guard r.sheetFaults.isEmpty else { return refuse(r.sheetFaults, out: out) }
+        guard r.shows.contains(where: { $0.answer != nil }) else { out("NO SCORE. The sheet lists no shows."); return 2 }
         func line(_ name: String, _ n: Int) { out("  \(name.padding(toLength: 34, withPad: " ", startingAt: 0))\(n)  (\(percent(n, r.total)))") }
         out("\(r.total) shows")
         line("Right without help", r.count(.right))
@@ -170,6 +218,10 @@ enum CLI {
         }
         if r.copies > 0 { out("Second copies found: \(r.copiesFound) of \(r.copies)") }
         if r.oddFileOrder > 0 { out("Played in another order than the file names: \(r.oddFileOrder) (often right; listen to check)") }
+        if r.untied > 0 { out("Titles not checked against their files: \(r.untied) shows (the sheet doesn't say which song is on which file)") }
+        if r.regionUnchecked > 0 { out("State or country not checked: \(r.regionUnchecked) shows (not on the sheet)") }
+        if r.setAside > 0 { out("Left out as not concerts, by the sheet: \(r.setAside) recordings") }
+        if r.askedAboutNonShows > 0 { out("Asked about, though not concerts: \(r.askedAboutNonShows)") }
         if unreadable > 0 { out("Files that couldn't be read as audio: \(unreadable)") }
         return 0
     }

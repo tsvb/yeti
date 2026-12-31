@@ -39,6 +39,8 @@ struct FolderScan: Sendable {
     var files: [InputFile] = []
     /// Audio by extension that couldn't be opened or recognized.
     var unreadable: [String] = []
+    /// Folders inside that couldn't be opened, so nobody knows what they hold.
+    var closedFolders = 0
     static let textLimit: Int64 = 1 << 20
 
     /// nil when `folder` can't be listed. Links aren't followed; hidden files and the "._" files Macs leave are skipped.
@@ -48,7 +50,9 @@ struct FolderScan: Sendable {
         var found: [(path: String, size: Int64)] = [], pending = [""]
         while let dir = pending.popLast() {
             let full = dir.isEmpty ? root : root + "/" + dir
-            for name in ((try? FileManager.default.contentsOfDirectory(atPath: full)) ?? []).sorted() where !name.hasPrefix(".") {
+            let names = try? FileManager.default.contentsOfDirectory(atPath: full)
+            if names == nil { closedFolders += 1 }
+            for name in (names ?? []).sorted() where !name.hasPrefix(".") {
                 var s = stat()
                 guard lstat(full + "/" + name, &s) == 0 else { continue }
                 let path = dir.isEmpty ? name : dir + "/" + name
@@ -71,6 +75,8 @@ struct FolderScan: Sendable {
                 bad = file.audio == nil
             } else if TagReader.textExtensions.contains(ext), size <= Self.textLimit {
                 file.text = DiskSource(path: root + "/" + path).flatMap { try? $0.read(at: 0, length: Int(size)) }
+            } else {
+                bad = Scoring.isAudio(file)
             }
             results.set(i, file, bad)
         }

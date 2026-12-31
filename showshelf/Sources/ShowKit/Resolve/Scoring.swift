@@ -28,6 +28,8 @@ public struct AnswerShow: Sendable, Hashable, Codable {
     public var songFiles: [String]?
     /// Required keys that were absent. A misspelled key must not pass for "unknown".
     public private(set) var missing: [String] = []
+    /// Keys nobody reads. A misspelled "songFiles" must not quietly switch a check off.
+    public private(set) var unread = 0
 
     private enum CodingKeys: String, CodingKey { case folders, band, date, venue, city, region, songs, duplicateOf, files, venueAlso, partialDate, day, starts, songFiles, bandAlso, cityAlso, regionAlso, notSongs, dupEither }
 
@@ -51,6 +53,8 @@ public struct AnswerShow: Sendable, Hashable, Codable {
         songFiles = try c.decodeIfPresent([String].self, forKey: .songFiles); bandAlso = try c.decodeIfPresent([String].self, forKey: .bandAlso)
         cityAlso = try c.decodeIfPresent([String].self, forKey: .cityAlso); regionAlso = try c.decodeIfPresent([String].self, forKey: .regionAlso)
         notSongs = try c.decodeIfPresent([Int].self, forKey: .notSongs); dupEither = try c.decodeIfPresent(Bool.self, forKey: .dupEither)
+        let known = Set(c.allKeys.map(\.rawValue)).union(["repeatedFiles"])
+        unread = try decoder.container(keyedBy: AnyKey.self).allKeys.count { !known.contains($0.stringValue) && !$0.stringValue.hasPrefix("_") }
         if duplicateOf == nil { missing = [CodingKeys.band, .date, .venue, .city, .songs].filter { !c.contains($0) }.map(\.rawValue) }
     }
 
@@ -69,9 +73,18 @@ public struct AnswerShow: Sendable, Hashable, Codable {
     }
 }
 
+private struct AnyKey: CodingKey {
+    var stringValue: String
+    var intValue: Int? { nil }
+    init(stringValue: String) { self.stringValue = stringValue }
+    init?(intValue: Int) { nil }
+}
+
 public struct AnswerSheet: Sendable, Hashable, Codable {
     public var shows: [AnswerShow]
-    public init(shows: [AnswerShow]) { self.shows = shows }
+    /// Folders or files that aren't concerts. Saying so is the only way to leave audio out without it being reported.
+    public var notShows: [String]?
+    public init(shows: [AnswerShow], notShows: [String]? = nil) { self.shows = shows; self.notShows = notShows }
 }
 
 public struct ShowScore: Sendable, Hashable {
@@ -108,6 +121,13 @@ public struct ScoreReport: Sendable, Hashable {
     /// Shows whose files play in another order than their names sort. Often right, worth an ear: a sheet lists songs,
     /// not files, so titles on the wrong files can't be seen otherwise.
     public var oddFileOrder = 0
+    /// Audio files the sheet neither gives to a show nor lists as `notShows`, and the number it does list there.
+    /// Either one makes the test smaller, so both are reported.
+    public var uncovered = 0, setAside = 0
+    /// Shows the app asked about though the sheet says their files are no concert.
+    public var askedAboutNonShows = 0
+    /// Shows whose titles couldn't be checked against their files, and whose state or country the sheet leaves out.
+    public var untied = 0, regionUnchecked = 0
     /// Faults in the answer sheet itself. The score means nothing until there are none.
     public var sheetFaults: [String] = []
 
@@ -124,13 +144,26 @@ public struct ScoreReport: Sendable, Hashable {
     }
     public static func += (a: inout Self, b: Self) {
         a.shows += b.shows; a.copies += b.copies; a.copiesFound += b.copiesFound
+        a.uncovered += b.uncovered; a.setAside += b.setAside; a.askedAboutNonShows += b.askedAboutNonShows
+        a.untied += b.untied; a.regionUnchecked += b.regionUnchecked
         a.oddFileOrder += b.oddFileOrder; a.sheetFaults += b.sheetFaults
     }
 }
 
 public enum Scoring {
-    public static func score(_ result: SortResult, files: [InputFile], answers: AnswerSheet) -> ScoreReport {
-        var marker = Marker(result, files, answers.shows)
+    /// Kinds the app doesn't open. A show in one of these is still a show the app failed to sort.
+    static let otherAudio: Set<String> = ["wma", "tta", "tak", "mpc", "mp2", "mp+", "ra", "rm", "au", "snd", "caf", "ac3", "dts", "mka", "ofr", "la", "w64"]
+    public static func isAudio(_ f: InputFile) -> Bool {
+        if f.audio != nil { return true }
+        let name = f.path.split(separator: "/").last ?? ""
+        guard !name.hasPrefix("."), let dot = name.lastIndex(of: ".") else { return false }
+        let ext = name[name.index(after: dot)...].lowercased()
+        return TagReader.audioExtensions.contains(ext) || otherAudio.contains(ext)
+    }
+
+    /// `labels` names each entry in the sheet's faults, for sheets whose entries aren't simply counted.
+    public static func score(_ result: SortResult, files: [InputFile], answers: AnswerSheet, labels: [String]? = nil) -> ScoreReport {
+        var marker = Marker(result, files, answers, labels)
         return marker.run()
     }
 }
@@ -139,6 +172,9 @@ private struct Marker {
     typealias Topic = Question.Topic
     let app: [SortedShow], answers: [AnswerShow]
     let codec: [String: AudioInfo]
+    /// Every audio file, whether or not it could be read.
+    let audio: Set<String>
+    let labels: [String]?
     var report = ScoreReport()
     /// Audio each answer owns, by its `files` or its folders.
     var owned: [Set<String>]
@@ -147,37 +183,52 @@ private struct Marker {
     let trackFiles: [Set<String>]
     let loose: Set<String>
 
-    init(_ result: SortResult, _ files: [InputFile], _ answers: [AnswerShow]) {
-        app = result.shows; self.answers = answers
+    init(_ result: SortResult, _ files: [InputFile], _ sheet: AnswerSheet, _ labels: [String]?) {
+        app = result.shows; answers = sheet.shows; self.labels = labels
+        audio = Set(files.filter(Scoring.isAudio).map(\.path))
         loose = Set(result.loose)
         trackFiles = result.shows.map { Set($0.tracks.map(\.file)) }
         codec = Dictionary(files.compactMap { f in f.audio.map { (f.path, $0) } }, uniquingKeysWith: { a, _ in a })
         owned = Array(repeating: [], count: answers.count)
         kept = Array(answers.indices)
-        assignFiles()
+        assignFiles(notShows: sheet.notShows ?? [])
+        checkFacts()
         resolveCopies()
     }
 
     private static func tidy(_ folder: String) -> String {
         var s = Substring(folder)
         while s.hasPrefix("./") { s.removeFirst(2) }
+        while s.hasPrefix("/") { s.removeFirst() }
         while s.hasSuffix("/") { s.removeLast() }
         return s == "." ? "" : String(s)
     }
 
-    private mutating func fault(_ i: Int, _ text: String) { report.sheetFaults.append("Entry \(i + 1): \(text)") }
+    private mutating func fault(_ i: Int, _ text: String) { report.sheetFaults.append("\(labels?[i] ?? "Entry \(i + 1)"): \(text)") }
 
-    private mutating func assignFiles() {
-        var claimed: Set<String> = []
+    private mutating func assignFiles(notShows: [String]) {
+        func under(_ name: String) -> Set<String> { audio.contains(name) ? [name] : audio.filter { $0 == name || name.isEmpty || $0.hasPrefix(name + "/") } }
+        var setAside: Set<String> = []
+        for (n, name) in notShows.map(Self.tidy).enumerated() {
+            let found = under(name)
+            if found.isEmpty { report.sheetFaults.append("notShows, item \(n + 1): no audio files there") }
+            setAside.formUnion(found)
+        }
+        for a in answers { setAside.subtract((a.files ?? []).map(Self.tidy)) }
+        var claimed = setAside
         for (i, a) in answers.enumerated() {
             guard let files = a.files else { continue }
-            owned[i] = Set(files.map(Self.tidy)).intersection(codec.keys)
-            if owned[i].count < files.count { fault(i, "\(files.count - owned[i].count) of its files are not audio files in the folder") }
+            owned[i] = Set(files.map(Self.tidy)).intersection(audio)
+            if owned[i].count < Set(files.map(Self.tidy)).count { fault(i, "\(Set(files.map(Self.tidy)).count - owned[i].count) of its files are not audio files in the folder") }
             claimed.formUnion(owned[i])
         }
         var byFolder: [String: [Int]] = [:]
         for (i, a) in answers.enumerated() where a.files == nil { for f in Set(a.folders.map(Self.tidy)) { byFolder[f, default: []].append(i) } }
-        for path in codec.keys where !claimed.contains(path) {
+        for (i, a) in answers.enumerated() where a.files == nil {
+            let empty = Set(a.folders.map(Self.tidy)).count { under($0).isEmpty }
+            if empty > 0, empty < a.folders.count { fault(i, "\(empty) of its folders hold no audio files") }
+        }
+        for path in audio where !claimed.contains(path) {
             // Its own folder's entry, or the nearest one above it. The chosen folder itself owns only what lies directly
             // in it, or it would claim everything the sheet left out.
             var folder = path.lastIndex(of: "/").map { path[..<$0] } ?? ""
@@ -187,25 +238,56 @@ private struct Marker {
                 folder = folder[..<cut]
             }
         }
+        report.setAside = setAside.count
+        report.uncovered = audio.subtracting(setAside).subtracting(owned.reduce(into: []) { $0.formUnion($1) }).count
+    }
+
+    private static let placeholders: Set = ["unknown", "null", "nil", "none", "todo", "tbd", "n/a", "?", "??", "???"]
+    private static func isBlank(_ s: String?) -> Bool { s?.allSatisfy(\.isWhitespace) == true }
+
+    private mutating func checkFacts() {
+        for (i, a) in answers.enumerated() {
+            if a.unread > 0, a.missing.isEmpty { fault(i, "\(a.unread) keys are misspelled or not known") }
+            guard a.duplicateOf == nil else { continue }
+            let facts = [a.band, a.date, a.venue, a.city, a.region]
+            if (facts + (a.songs ?? [])).contains(where: Self.isBlank) || a.songs?.isEmpty == true { fault(i, "has blanks; write null for what the folder doesn't reveal") }
+            if facts.contains(where: { $0.map { Self.placeholders.contains($0.lowercased()) } == true }) { fault(i, "a stand-in such as ? or none; what the folder doesn't reveal is null in JSON, unknown in a spreadsheet") }
+            if let d = a.date, !Self.isBlank(d), !Self.exists(d) { fault(i, "date is not a real date written YYYY-MM-DD") }
+            if let d = a.partialDate, !Self.exists(d) { fault(i, "partialDate is not YYYY or YYYY-MM") }
+            if let d = a.day, !["early", "late"].contains(d) { fault(i, "day is not early or late") }
+            if let n = a.notSongs, n.contains(where: { !(0..<(a.songs?.count ?? 0)).contains($0) }) { fault(i, "notSongs counts past its songs") }
+            if [a.bandAlso, a.venueAlso, a.cityAlso, a.regionAlso].contains(where: { $0?.contains(where: { Self.isBlank($0) }) == true }) { fault(i, "an alternative is blank") }
+            if let f = a.songFiles, f.count != a.songs?.count { fault(i, "songFiles and songs differ in length") }
+            if let f = a.songFiles, !Set(f.map(Self.tidy)).isSubset(of: owned[i]) { fault(i, "songFiles names files that aren't this show's") }
+            if let t = a.starts, t.count != a.songs?.count { fault(i, "starts and songs differ in length") }
+            // The same show pasted in twice would count twice.
+            if let twin = answers.indices.first(where: { j in
+                let b = answers[j]
+                return j < i && b.duplicateOf == nil && owned[j] == owned[i] && !owned[i].isEmpty && b.date == a.date && b.day == a.day && b.songs == a.songs
+            }) { fault(i, "the same show as \(labels?[twin] ?? "entry \(twin + 1)")") }
+        }
+    }
+
+    private static func exists(_ text: String) -> Bool {
+        guard let d = Names.date(text) else { return false }
+        guard let m = d.month, let day = d.day else { return true }
+        let leap = d.year % 4 == 0 && (d.year % 100 != 0 || d.year % 400 == 0)
+        return day <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
     }
 
     private mutating func resolveCopies() {
         for (i, a) in answers.enumerated() {
             if owned[i].isEmpty { fault(i, "no audio files in its folders") }
             if !a.missing.isEmpty { fault(i, "missing \(a.missing.joined(separator: ", "))") }
-            if let of = a.duplicateOf {
-                let folder = Self.tidy(of)
-                let found = answers.indices.filter { $0 != i && answers[$0].duplicateOf == nil && answers[$0].folders.contains { Self.tidy($0) == folder } }
-                if let best = found.max(by: { overlap($0, i) < overlap($1, i) }) { kept[i] = best } else { fault(i, "duplicateOf names no show on the sheet") }
-                continue
-            }
-            let blanks = [a.band, a.date, a.venue, a.city].contains("") || a.songs?.contains("") == true || a.songs?.isEmpty == true
-            if blanks { fault(i, "has blanks; write null for what the folder doesn't reveal") }
-            if let d = a.date, d != "", Names.date(d) == nil { fault(i, "date is not YYYY-MM-DD") }
-            if let d = a.partialDate, Names.date(d) == nil { fault(i, "partialDate is not YYYY or YYYY-MM") }
-            if let n = a.notSongs, n.contains(where: { !(0..<(a.songs?.count ?? 0)).contains($0) }) { fault(i, "notSongs counts past its songs") }
-            if [a.bandAlso, a.venueAlso, a.cityAlso, a.regionAlso].contains(where: { $0?.contains("") == true }) { fault(i, "an alternative is blank") }
-            if let f = a.songFiles, f.count != a.songs?.count { fault(i, "songFiles and songs differ in length") }
+            guard let of = a.duplicateOf else { continue }
+            if Self.isBlank(of) { fault(i, "duplicateOf is blank; write null, or \".\" for the chosen folder itself"); continue }
+            let name = Self.tidy(of), others = answers.indices.filter { $0 != i && answers[$0].duplicateOf == nil }
+            // A file settles it where one folder holds several shows.
+            let byFile = others.filter { owned[$0].contains(name) }
+            let found = byFile.isEmpty ? others.filter { answers[$0].folders.contains { Self.tidy($0) == name } } : byFile
+            guard let best = found.max(by: { overlap($0, i) < overlap($1, i) }) else { fault(i, "duplicateOf names no show on the sheet"); continue }
+            if found.contains(where: { $0 != best && overlap($0, i) == overlap(best, i) }) { fault(i, "duplicateOf fits several shows; name one of the kept show's files instead") }
+            kept[i] = best
         }
     }
 
@@ -216,10 +298,12 @@ private struct Marker {
     mutating func run() -> ScoreReport {
         let shows = answers.indices.filter { kept[$0] == $0 && answers[$0].duplicateOf == nil }
         // Which files stand for each show: its own, or an equally good copy the app preferred.
-        var standing: [Int: Set<String>] = [:], putAway: [Int: [Set<String>]] = [:], eitherCopy: Set<Int> = []
+        var standing: [Int: Set<String>] = [:], putAway: [Int: [Set<String>]] = [:], eitherCopy: Set<Int> = [], standsFor: [Int: Int] = [:]
         for i in shows {
             let copies = answers.indices.filter { $0 != i && kept[$0] == i }
             standing[i] = owned[i]
+            standsFor[i] = i
+            report.copies += copies.count
             putAway[i] = copies.map { owned[$0] }
             if !trackFiles.contains(where: { !$0.isDisjoint(with: owned[i]) }) {
                 for c in copies {
@@ -227,6 +311,7 @@ private struct Marker {
                     guard equal || answers[i].dupEither == true || answers[c].dupEither == true else { continue }
                     if app.indices.contains(where: { s in !trackFiles[s].isDisjoint(with: owned[c]) && app[s].duplicates.contains { !owned[i].isDisjoint(with: $0.files) } }) {
                         standing[i] = owned[c]
+                        standsFor[i] = c
                         if !equal { eitherCopy.insert(i) }
                         putAway[i] = copies.filter { $0 != c }.map { owned[$0] } + [owned[i]]
                         break
@@ -246,15 +331,24 @@ private struct Marker {
         pairs.sort { ($0.claim, $1.answer, $1.show) > ($1.claim, $0.answer, $0.show) }
         var match: [Int: Int] = [:], taken: Set<Int> = []
         for p in pairs where match[p.answer] == nil && !taken.contains(p.show) { match[p.answer] = p.show; taken.insert(p.show) }
-        for p in pairs where match[p.answer] == nil { match[p.answer] = p.show }
+        var shared: Set<Int> = []
+        for p in pairs where match[p.answer] == nil { match[p.answer] = p.show; shared.insert(p.answer) }
 
         for i in shows {
             var mark = Mark()
             if eitherCopy.contains(i) { mark.alternatives.insert(.duplicate) }
             if let s = match[i] {
                 facts(answers[i], app[s], &mark)
-                songs(answers[i], app[s], untracked: (answers[i].songs?.count ?? 0) > standing[i]!.count, &mark)
-                grouping(i, s, standing[i]!, rivals: taken.subtracting([s]), &mark)
+                // The kept copy's files have their own names; the answer's say nothing about them.
+                let tied = answers[standsFor[i]!].songFiles
+                if answers[i].songs != nil, tied == nil { report.untied += 1 }
+                let wrote = Names.region(answers[i].region, answers[i].city) ?? answers[i].regionAlso?.first
+                if wrote == nil, app[s].place.value?.region != nil || app[s].place.value?.country != nil { report.regionUnchecked += 1 }
+                songs(answers[i], app[s], untracked: (answers[i].songs?.count ?? 0) > standing[i]!.count, tied: tied, &mark)
+                let sharers = Set(answers.indices.filter { $0 != i && !owned[$0].isDisjoint(with: standing[i]!) })
+                grouping(s, standing[i]!, neighbors: Set(sharers.compactMap { match[$0] }).subtracting([s]), &mark)
+                if shared.contains(i) { mark.add(.grouping, app[s].isSorted, "one show made of two") }
+                if answers[i].songs == nil, app[s].duplicates.contains(where: { !standing[i]!.isDisjoint(with: $0.files) }) { mark.add(.duplicate, true, "put away part of the show") }
                 copies(putAway[i]!, own: standing[i]!, s, &mark)
                 for q in app[s].questions { question(q, answers[i], &mark) }
                 if !app[s].isSorted, mark.problems.isEmpty, mark.admitted.isEmpty { mark.add(.grouping, false, "not marked sorted") }
@@ -264,6 +358,9 @@ private struct Marker {
             } else if standing[i]!.isSubset(of: loose) {
                 // Listed as loose files: the app admits it made no show of them.
                 if answers[i].isUnknown { mark.admitted.insert(.grouping) } else { mark.add(.grouping, false, "left as loose files") }
+            } else if standing[i]!.allSatisfy({ codec[$0] == nil }) {
+                // The app lists files it can't open, so this is a failure it owns up to, but never one to leave out.
+                mark.add(.grouping, false, "none of its files could be read")
             } else {
                 mark.add(.grouping, true, "files missing from the result")
             }
@@ -271,6 +368,7 @@ private struct Marker {
         }
 
         let listed = owned.reduce(into: Set<String>()) { $0.formUnion($1) }
+        report.askedAboutNonShows = app.indices.count { trackFiles[$0].isDisjoint(with: listed) && !app[$0].isSorted }
         for s in app.indices where trackFiles[s].isDisjoint(with: listed) && app[s].isSorted {
             report.shows.append(ShowScore(answer: nil, outcome: .confidentlyWrong, problems: [.init(topic: .grouping, confident: true, detail: "made a show of files that aren't one")], admitted: []))
         }
@@ -317,7 +415,7 @@ private struct Marker {
             if let v = s.band.value {
                 if !m.accept(.band, band, a.bandAlso, { Names.sameBand($0, v) }) { m.add(.band, s.band.certainty > .unsure, "wanted \(band), got \(v)") }
                 else if s.band.certainty == .unsure { m.add(.band, false, "right but unsure") }
-            } else { m.add(.band, false, "unknown") }
+            } else { m.add(.band, s.isSorted, "unknown") }
         } else if s.band.certainty > .unsure { m.add(.band, true, "not revealed, got \(s.band.value ?? "")") } else { m.admitted.insert(.band) }
 
         let full = a.date.flatMap(Names.date), known = full ?? a.partialDate.flatMap(Names.date)
@@ -326,11 +424,11 @@ private struct Marker {
             else if let known, Names.narrows(known, v) { m.add(.date, s.isSorted, "only \(v.text), wanted \(known.text)") }
             else { m.add(.date, true, "wanted \(known?.text ?? "unknown"), got \(v.text)") }
         } else if let full, full.isComplete {
-            m.add(.date, false, s.date.value == full ? "right but unsure" : "wanted \(full.text), got \(s.date.value?.text ?? "unknown")")
+            m.add(.date, s.isSorted, s.date.value == full ? "right but unsure" : "wanted \(full.text), got \(s.date.value?.text ?? "unknown")")
         } else { m.admitted.insert(.date) }
         if let day = a.day, s.showOfDay != day {
             if s.showOfDay == nil { m.add(.date, s.isSorted, "didn't say which show of the day") } else { m.add(.date, true, "wrong show of the day") }
-        }
+        } else if a.day == nil, s.showOfDay != nil { m.add(.date, s.date.certainty > .unsure, "one show that day, called \(s.showOfDay!)") }
 
         place(a, s, &m)
     }
@@ -343,19 +441,23 @@ private struct Marker {
                 if let city = a.city { m.add(.venue, sure, "wanted city \(city), got \(c)") }
                 else if sure { m.add(.venue, true, "city not revealed, got \(c)") } else { m.admitted.insert(.venue) }
             }
-        } else if a.city != nil { m.add(.venue, s.isSorted, "no city") } else { m.admitted.insert(.venue) }
+        } else if a.city != nil { m.add(.venue, s.isSorted, "no city") } else if !sure || p.venue == nil { m.admitted.insert(.venue) }
         if let venue = a.venue {
             if let v = p.venue {
-                if !m.accept(.venue, venue, a.venueAlso, { Names.sameVenue($0, v, city: a.city) }) { m.add(.venue, sure, "wanted \(venue), got \(v)") }
+                if !m.accept(.venue, venue, a.venueAlso, { Names.sameVenue($0, v, city: a.city, region: a.region) }) { m.add(.venue, sure, "wanted \(venue), got \(v)") }
             } else { m.add(.venue, s.isSorted, "no venue") }
         } else if p.venue != nil, sure { m.add(.venue, true, "venue not revealed, got \(p.venue ?? "")") } else { m.admitted.insert(.venue) }
-        if a.region != nil || a.regionAlso != nil, !m.accept(.venue, a.region, a.regionAlso, { !Names.regionsConflict($0, p) }) {
-            m.add(.venue, sure, "wanted \(a.region ?? "another region"), got \(p.region ?? p.country ?? "")")
+        // "Portland, ME" in the city box names the state as well as the region box does.
+        let wrote = Names.region(a.region, a.city)
+        var given = p
+        given.region = Names.region(p.region, p.city)
+        if wrote != nil || a.regionAlso != nil, !m.accept(.venue, wrote, a.regionAlso, { !Names.regionsConflict($0, given) }) {
+            m.add(.venue, sure, "wanted \(wrote ?? "another region"), got \(p.region ?? p.country ?? "")")
         }
-        if !sure, a.city != nil, a.venue != nil { m.add(.venue, false, "unsure") }
+        if !sure, !m.admitted.contains(.venue) { m.add(.venue, false, "unsure") }
     }
 
-    private func songs(_ a: AnswerShow, _ s: SortedShow, untracked: Bool, _ m: inout Mark) {
+    private func songs(_ a: AnswerShow, _ s: SortedShow, untracked: Bool, tied: [String]?, _ m: inout Mark) {
         let tracks = s.tracks.enumerated().sorted { ($0.element.number, $0.offset) < ($1.element.number, $1.offset) }.map(\.element)
         guard let wanted = a.songs else {
             if let t = tracks.first(where: { $0.title.certainty > .unsure }) { m.add(.songs, true, "not revealed, got \(t.title.value ?? "")") } else { m.admitted.insert(.songs) }
@@ -376,7 +478,7 @@ private struct Marker {
         var wrong: [(String?, String)] = [], unsure = 0
         let talk = Set(a.notSongs ?? []), real = Set(wanted.enumerated().compactMap { talk.contains($0.offset) ? nil : $0.element.map(Names.song) })
         for (i, (w, t)) in zip(wanted, tracks).enumerated() {
-            if talk.contains(i), let v = t.title.value, t.title.certainty > .unsure, !real.contains(Names.song(v)), w.map({ Names.sameSong($0, v) }) != true {
+            if talk.contains(i), let v = t.title.value, t.title.certainty > .unsure, !real.contains(Names.song(v)), w.map({ Names.sameSong($0, v) }) != true, Names.isTalk(v) {
                 m.alternatives.insert(.songs)
                 continue
             }
@@ -396,11 +498,16 @@ private struct Marker {
         if unsure > 0 { m.add(.songs, false, "\(unsure) titles unsure") }
         if s.order == .unsure { m.add(.order, false, "order unsure") }
 
-        if let files = a.songFiles, files.count == tracks.count, zip(files, tracks).contains(where: { Self.tidy($0) != $1.file }) {
-            m.add(.order, s.order > .unsure, "songs on the wrong files")
+        if let files = tied?.map(Self.tidy), files.count == tracks.count, zip(files, tracks).contains(where: { $0 != $1.file }) {
+            let on = Dictionary(zip(files, wanted).map { ($0, [$1]) }, uniquingKeysWith: +)
+            let misnamed = tracks.contains { t in
+                guard t.title.certainty > .unsure, let v = t.title.value, let names = on[t.file] else { return false }
+                return !names.contains { $0.map { Names.sameSong($0, v) } ?? true }
+            }
+            if misnamed { m.add(.songs, true, "titles on the wrong files") } else { m.add(.order, s.order > .unsure, "files in the wrong order") }
         }
-        for (x, y) in zip(tracks, tracks.dropFirst()) where x.file == y.file {
-            if let b = y.startSeconds, b <= x.startSeconds ?? 0 { m.add(.order, s.order > .unsure, "song starts out of order"); break }
+        for (x, y) in zip(tracks, tracks.dropFirst()) where x.file == y.file && tracks.contains(where: { $0.file == x.file && ($0.startSeconds ?? 0) > 0 }) {
+            if (y.startSeconds ?? 0) <= x.startSeconds ?? 0 { m.add(.order, s.order > .unsure, "song starts out of order"); break }
         }
         if let starts = a.starts, starts.count == tracks.count, tracks.contains(where: { $0.startSeconds != nil }),
            zip(starts, tracks).contains(where: { abs($0 - ($1.startSeconds ?? 0)) > 5 }) {
@@ -408,29 +515,27 @@ private struct Marker {
         }
     }
 
-    private func grouping(_ i: Int, _ s: Int, _ own: Set<String>, rivals: Set<Int>, _ m: inout Mark) {
+    private func grouping(_ s: Int, _ own: Set<String>, neighbors: Set<Int>, _ m: inout Mark) {
         let show = app[s], hedged = !show.isSorted
         if !trackFiles[s].isSubset(of: own) { m.add(.grouping, !hedged, "holds files of something else") }
         // Shows sharing this folder have their own answers; anything else holding our files is a split.
-        let sharers = Set(answers.indices.filter { $0 != i && !owned[$0].isDisjoint(with: own) })
         for other in app.indices where other != s && !trackFiles[other].isDisjoint(with: own) {
-            if !sharers.isEmpty, rivals.contains(other) { continue }
+            if neighbors.contains(other) { continue }
             m.add(.grouping, !(hedged && !app[other].isSorted), "split in two")
             break
         }
         let putAway = Set(show.duplicates.flatMap(\.files))
         let left = own.subtracting(app.indices.reduce(into: Set<String>()) { $0.formUnion(trackFiles[$1]) }).subtracting(putAway)
         if !left.isEmpty {
-            let elsewhere = left.subtracting(loose)
-            m.add(.grouping, !elsewhere.isEmpty || !hedged, elsewhere.isEmpty ? "\(left.count) files left loose" : "\(elsewhere.count) files lost")
+            let elsewhere = left.subtracting(loose).filter { codec[$0] != nil }
+            m.add(.grouping, !elsewhere.isEmpty || !hedged, elsewhere.isEmpty ? "\(left.count) files left loose or unread" : "\(elsewhere.count) files lost")
         }
     }
 
     private mutating func copies(_ copies: [Set<String>], own: Set<String>, _ s: Int, _ m: inout Mark) {
         let putAway = Set(app[s].duplicates.flatMap(\.files))
-        report.copies += copies.count
         for c in copies {
-            if c.isSubset(of: putAway) { report.copiesFound += 1; continue }
+            if c.isSubset(of: putAway), !trackFiles.contains(where: { !$0.isDisjoint(with: c) }) { report.copiesFound += 1; continue }
             let rest = c.subtracting(putAway)
             let holders = app.indices.filter { !trackFiles[$0].isDisjoint(with: rest) }
             let asked = ([s] + holders).contains { app[$0].questions.contains { $0.topic == .duplicate } }
@@ -516,6 +621,8 @@ enum Names {
             if x.count > 4, x.hasSuffix("ing") { return String(x.dropLast()) }
             return songWord[x] ?? x
         }
+        // "Part II", "Pt. 2" and "Part Two".
+        for i in w.indices.dropFirst() where w[i - 1] == "part" { w[i] = ["i": "1", "ii": "2", "iii": "3", "iv": "4", "one": "1", "two": "2", "three": "3", "four": "4"][w[i]] ?? w[i] }
         if w.count > 1, ["the", "a", "an"].contains(w[0]) { w.removeFirst() }
         return songShort[w.joined(separator: " ")].map { $0.split(separator: " ").map(String.init) } ?? w
     }
@@ -526,6 +633,12 @@ enum Names {
         return w.isEmpty ? "=" + TextDecoding.clean(title) : w.joined()
     }
     static func sameSong(_ a: String, _ b: String) -> Bool { song(a) == song(b) }
+
+    private static let talk: Set = [
+        "intro", "intros", "introduction", "introductions", "outro", "banter", "tuning", "talk", "talking", "crowd", "audience", "applause", "noise", "chatter", "announcement",
+        "announcements", "announcer", "interview", "speech", "soundcheck", "intermission", "setbreak", "silence", "ansage", "countdown", "commentary", "dialogue", "monologue", "tune", "tuneup"]
+    /// Wording that can't pass for a song. "Bertha" on a tuning track is a false song, whatever the sheet allows.
+    static func isTalk(_ title: String) -> Bool { !talk.isDisjoint(with: words(title)) }
 
     // MARK: Bands
 
@@ -593,29 +706,48 @@ enum Names {
             let cut = row.firstIndex(of: " ")!, code = String(row[..<cut])
             out[code] = code; out[String(row[row.index(after: cut)...])] = code
         }
-        out["d c"] = "dc"; out["pq"] = "qc"
+        out["d c"] = "dc"; out["pq"] = "qc"; out["western australia"] = "wa"
         return out
     }()
     private static let countries = [
         "uk": "uk", "united kingdom": "uk", "great britain": "uk", "england": "uk", "scotland": "uk", "wales": "uk", "holland": "netherlands", "the netherlands": "netherlands",
         "deutschland": "germany", "de": "germany", "usa": "us", "united states": "us", "united states of america": "us", "america": "us"]
 
+    private static let elsewhere: Set = [
+        "germany", "france", "netherlands", "belgium", "spain", "portugal", "italy", "switzerland", "austria", "denmark", "sweden", "norway", "finland", "iceland", "ireland", "poland",
+        "czech republic", "hungary", "greece", "israel", "egypt", "jamaica", "mexico", "brazil", "argentina", "japan", "new zealand", "canada", "australia", "uk", "us"]
+    /// Where a state or province code can be. "WA" is two places.
+    private static func home(_ state: String) -> Set<String> {
+        if state == "wa" { return ["us", "australia"] }
+        if ["on", "qc", "bc", "ab", "mb", "sk", "ns", "nb", "nl", "pe"].contains(state) { return ["canada"] }
+        return ["nsw", "vic", "qld", "tas", "act"].contains(state) ? ["australia"] : ["us"]
+    }
+
+    /// The region, or the state or country written after the city.
+    static func region(_ region: String?, _ city: String?) -> String? {
+        if let region, !region.isEmpty { return region }
+        guard let city, let comma = city.firstIndex(of: ",") else { return nil }
+        let tail = city[city.index(after: comma)...].split(separator: ",").first.map(String.init) ?? "", k = words(tail).joined(separator: " ")
+        return regions[k] != nil || countries[k] != nil || elsewhere.contains(k) ? tail : nil
+    }
+
     /// Only a contradiction counts. Leaving the region out, or writing it another way, does not.
     static func regionsConflict(_ wanted: String, _ place: Place) -> Bool {
         let w = words(wanted).joined(separator: " ")
         func country(_ s: String) -> String { countries[s] ?? s }
-        let homes: Set = ["us", "canada", "australia"]
         if let state = regions[w] {
+            let homes = home(state)
             if let r = place.region.map({ words($0).joined(separator: " ") }), !r.isEmpty {
-                if let s = regions[r] { return s != state }
-                if !homes.contains(country(r)) { return true }
+                if let s = regions[r] { if s != state { return true } } else if !homes.contains(country(r)) { return true }
             }
             if let c = place.country.map({ words($0).joined(separator: " ") }), !c.isEmpty { return !homes.contains(country(c)) }
             return false
         }
         if let c = place.country.map({ words($0).joined(separator: " ") }), !c.isEmpty { return country(c) != country(w) }
         guard let r = place.region.map({ words($0).joined(separator: " ") }), !r.isEmpty else { return false }
-        if countries[r] != nil || regions[r] != nil || countries[w] != nil { return country(r) != country(w) }
+        if countries[r] != nil || regions[r] != nil || elsewhere.contains(r) { return country(r) != country(w) }
+        // "Bavaria" says nothing against "Germany".
+        if countries[w] != nil || elsewhere.contains(w) { return false }
         return r != w
     }
 
@@ -631,6 +763,12 @@ enum Names {
     private static let campus: Set = ["university", "college", "campus", "school", "institute"]
     private static let venues = ["msg": "madison square garden", "spac": "saratoga performing arts center", "cbgbs": "cbgb"]
 
+    private static let bigCities = [
+        "new york": "ny", "los angeles": "ca", "san francisco": "ca", "oakland": "ca", "berkeley": "ca", "san diego": "ca", "boston": "ma", "chicago": "il", "philadelphia": "pa",
+        "pittsburgh": "pa", "denver": "co", "seattle": "wa", "atlanta": "ga", "miami": "fl", "dallas": "tx", "houston": "tx", "austin": "tx", "detroit": "mi", "cleveland": "oh",
+        "cincinnati": "oh", "minneapolis": "mn", "milwaukee": "wi", "saint louis": "mo", "new orleans": "la", "nashville": "tn", "memphis": "tn", "baltimore": "md",
+        "las vegas": "nv", "phoenix": "az", "salt lake city": "ut", "toronto": "on", "montreal": "qc"]
+
     private static func venueWords(_ s: String) -> [String] {
         let w = words(s).filter { !["the", "of", "at", "and", "in", "a"].contains($0) }
         let long = venues[w.joined(separator: " ")].map { $0.split(separator: " ").map(String.init) } ?? w
@@ -639,7 +777,7 @@ enum Names {
 
     /// The same building, allowing abbreviations, a dropped "Theater", and an added campus, complex or town.
     /// "Fillmore East" and "Fillmore West" stay apart, and so does a bare city or university name.
-    static func sameVenue(_ a: String, _ b: String, city: String?) -> Bool {
+    static func sameVenue(_ a: String, _ b: String, city: String?, region: String? = nil) -> Bool {
         let town = Set(venueWords(city ?? ""))
         func parts(_ s: String) -> [[String]] {
             var out: [String] = [""]
@@ -658,6 +796,9 @@ enum Names {
         if whole.0.joined() == whole.1.joined() { return true }
         let x = parts(a), y = parts(b)
         if x == y { return true }
+        // "Orpheum Theatre, Los Angeles" is not the Orpheum in Boston, even with Boston in the city box.
+        let state = region.flatMap { regions[words($0).joined(separator: " ")] } ?? bigCities[venueWords(city ?? "").joined(separator: " ")]
+        if let state, y.dropFirst().contains(where: { p in !x.contains(p) && bigCities[p.joined(separator: " ")].map { $0 != state } == true }) { return false }
         func related(_ p: ArraySlice<[String]>, _ q: ArraySlice<[String]>) -> Bool {
             // With the town known, two halls of one name are told apart by it. Without it, the details must agree.
             if city != nil || p.isEmpty || q.isEmpty { return true }
@@ -670,6 +811,15 @@ enum Names {
     }
 
     private static func sameBuilding(_ a: [String], _ b: [String], _ town: Set<String>) -> Bool {
+        // "Hartford Civic Center" and "Civic Center", in Hartford. "New York State Theater" is no State Theater.
+        func core(_ w: [String]) -> [String] {
+            var s = w[...]
+            while let f = s.first, town.contains(f) { s.removeFirst() }
+            while let l = s.last, town.contains(l) { s.removeLast() }
+            return s.first == "state" && s.count < w.count ? w : Array(s)
+        }
+        let p = core(a), q = core(b)
+        if p == q, p.count > 1, !Set(p).isDisjoint(with: kinds) { return true }
         let (small, large) = a.count <= b.count ? (Set(a), Set(b)) : (Set(b), Set(a))
         let names = small.subtracting(kinds).subtracting(filler)
         // A shared university alone doesn't say which hall.
@@ -679,7 +829,11 @@ enum Names {
         // What's left must still name a building, not just its town or university.
         guard !names.subtracting(town).subtracting(campus).isEmpty else { return false }
         let extra = large.subtracting(small)
-        if !extra.isDisjoint(with: campus) { return true }
+        if !extra.isDisjoint(with: campus) {
+            // The name must stand whole beside its campus: the State Theater isn't Penn State University's theater.
+            let (s, l) = p.count <= q.count ? (p, q) : (q, p)
+            return !s.isEmpty && l.indices.contains { l[$0...].starts(with: s) }
+        }
         if extra.isSubset(of: filler) { return true }
         return small.isDisjoint(with: kinds) && extra.isSubset(of: kinds.union(filler))
     }
