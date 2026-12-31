@@ -1,5 +1,6 @@
 #if canImport(StoreKitTest)
 import Foundation
+import StoreKit
 import StoreKitTest
 import Testing
 @testable import ShowShelf
@@ -8,12 +9,25 @@ import Testing
 @MainActor @Suite(.serialized) struct UnlockAppStoreTests {
     final class BundleMarker {}
 
-    func session() throws -> SKTestSession {
+    /// The practice store runs in another process, which on a fresh Mac can answer with an empty list at first.
+    func session() async throws -> SKTestSession {
         let url = try #require(Bundle(for: BundleMarker.self).url(forResource: "Unlock", withExtension: "storekit"))
         let session = try SKTestSession(contentsOf: url)
         session.resetToDefaultState()
         session.clearTransactions()
         session.disableDialogs = true
+        let clock = ContinuousClock(), start = clock.now
+        var last = "an empty list"
+        while clock.now - start < .seconds(30) {
+            do {
+                if try await !Product.products(for: [UnlockStore.productID]).isEmpty {
+                    print("MEASURE: practice store ready after \(clock.now - start)")
+                    return session
+                }
+            } catch { last = "\(error)" }
+            try await Task.sleep(for: .milliseconds(250))
+        }
+        Issue.record("The practice store offers nothing after 30 seconds: \(last)")
         return session
     }
 
@@ -24,7 +38,7 @@ import Testing
     func wait(_ done: () -> Bool) async throws { for _ in 0..<500 where !done() { try await Task.sleep(for: .milliseconds(20)) } }
 
     @Test func buyRelaunchAndRefund() async throws {
-        let session = try session()
+        let session = try await session()
         let unlock = make()
         await unlock.load()
         #expect(unlock.price?.contains("29.99") == true)
@@ -43,7 +57,7 @@ import Testing
     }
 
     @Test func askToBuyUnlocksOnApproval() async throws {
-        let session = try session()
+        let session = try await session()
         session.askToBuyEnabled = true
         let unlock = make()
         await unlock.load()
