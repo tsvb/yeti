@@ -61,7 +61,7 @@ private struct HelpText {
         }
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
+    @MainActor func makeCoordinator() -> Coordinator { Coordinator() }
 
     @MainActor private func web(_ coordinator: Coordinator) -> WKWebView {
         let web = WKWebView()
