@@ -33,8 +33,9 @@ extension PurchaseService {
                 for await case .verified(let owned) in Transaction.currentEntitlements where owned.productID == productID && owned.revocationDate == nil {
                     return .owned
                 }
-                if case .verified(let last)? = await Transaction.latest(for: productID), last.revocationDate != nil { return .revoked }
-                return .unknown
+                // The list above can lag a moment behind a purchase; the newest transaction settles it. This purchase never expires.
+                guard case .verified(let last)? = await Transaction.latest(for: productID) else { return .unknown }
+                return last.revocationDate == nil ? .owned : .revoked
             },
             buy: {
                 guard let product = try await product() else { throw StoreError.notForSale }
