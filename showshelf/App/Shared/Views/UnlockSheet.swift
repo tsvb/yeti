@@ -51,10 +51,11 @@ struct PurchaseButtons: View {
                 .mainAction()
                 .controlSize(.large)
                 .accessibilityIdentifier("buy")
-            } else if app.unlock.errorText == nil {
-                ProgressView("Asking the App Store for the price").frame(maxWidth: .infinity)
+            } else if app.unlock.isPriceMissing {
+                Label("The App Store can’t be reached. Check your connection and try again.", systemImage: "wifi.slash").font(.callout)
+                Button("Try Again") { Task { await app.unlock.loadPrice() } }.controlSize(.large)
             } else {
-                Button("Try Again") { Task { await app.unlock.load() } }.controlSize(.large)
+                ProgressView("Asking the App Store for the price").frame(maxWidth: .infinity)
             }
             if app.unlock.isPending { Label("Waiting for approval. It unlocks by itself.", systemImage: "hourglass").font(.callout) }
             if let error = app.unlock.errorText { Label(error, systemImage: "exclamationmark.triangle").font(.callout) }
@@ -64,6 +65,7 @@ struct PurchaseButtons: View {
             }
         }
         .disabled(app.unlock.isWorking)
+        .task { if app.price == nil { await app.unlock.loadPrice() } }
     }
 }
 
