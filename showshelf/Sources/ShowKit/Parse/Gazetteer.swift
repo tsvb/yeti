@@ -167,6 +167,25 @@ enum Gazetteer {
         return hits.count == 1 ? hits[0] : nil
     }
 
+    /// The well-known room somebody meant by "Wembly Areena, London"; nil when two could be meant. Without a town only a long name will do.
+    static func misspelledVenue(_ s: String, in city: String?) -> Place? {
+        let k = squashed(s), b = Bytes(k.utf8), digits = b.filter(\.isDigit)
+        guard b.count >= (city == nil ? 14 : 8), b.count < 60, venue(s) == nil, let first = b.first else { return nil }
+        // Every other town has a Capitol or a Majestic, and somebody spells one of them that way.
+        if city == nil, let last = words(s).last, ["theatre", "theater", "hall", "club", "ballroom"].contains(last) { return nil }
+        let limit = b.count >= 12 ? 2 : 1
+        var hit: Venue?, best = limit + 1
+        for (name, v) in squashedVenues where name.utf8.first == first && abs(name.utf8.count - b.count) <= limit {
+            if let city, v.place.city.map({ PlaceResolver.sameCity($0, city) }) != true { continue }
+            guard name.utf8.filter(\.isDigit) == digits else { continue }
+            let d = Facts.editDistance(k, name, limit: limit)
+            if d < best { best = d; hit = v } else if d == best, d <= limit, hit?.place.venue != v.place.venue { hit = nil }
+        }
+        return best <= limit ? hit?.place : nil
+    }
+    private static func squashed(_ s: String) -> String { venueKey(s).split(separator: " ").joined() }
+    private static let squashedVenues: [(String, Venue)] = venues.map { ($0.key.split(separator: " ").joined(), $0.value) }.filter { $0.0.utf8.count >= 7 }.sorted { $0.0 < $1.0 }
+
     private static let regions: [String: Region] = {
         var out: [String: Region] = [:]
         for (rows, country) in [(regionRows, "USA"), (provinceRows, nil as String?)] {
@@ -204,6 +223,8 @@ enum Gazetteer {
     static func country(_ s: String) -> String? {
         let k = foldKey(s)
         guard let c = countries[k] else { return nil }
+        // "Ísland" is Iceland; "Long Island" isn't.
+        if k == "island", s.utf8.first == 73 || s.utf8.first == 105 { return nil }
         // "it", "be", "at", "us" are words before they are countries.
         return k.utf8.count == 2 && Bytes(s.utf8).contains(where: \.isLower) ? nil : c
     }
@@ -218,7 +239,18 @@ enum Gazetteer {
         }
         return out
     }()
-    static func isCity(_ s: String) -> Bool { let k = foldKey(s); return cities.contains(k) || foreign[k] != nil }
+    static func isCity(_ s: String) -> Bool { let k = foldKey(s); return cities.contains(k) || foreign[k] != nil || areas[k] != nil }
+
+    /// Islands and stretches of country people name instead of the town.
+    private static let areas: [String: String] = {
+        var out: [String: String] = [:]
+        for (state, names) in ["MA": "Martha's Vineyard,Marthas Vineyard,Nantucket,Cape Cod,The Berkshires", "NY": "Long Island,Fire Island,The Hamptons,Shelter Island,The Catskills", "NC": "Outer Banks,The Outer Banks", "CA": "Big Sur,Napa Valley,Catalina Island,Lake Arrowhead",
+                              "HI": "Maui,Oahu,Kauai", "MI": "Mackinac Island", "RI": "Block Island", "NJ": "Long Beach Island", "WA": "Orcas Island,San Juan Island,Whidbey Island,Vashon Island", "ME": "Mount Desert Island", "SC": "Hilton Head,Hilton Head Island,Isle of Palms", "GA": "Tybee Island,St. Simons Island", "FL": "Florida Keys,The Florida Keys", "BC": "Salt Spring Island,Vancouver Island"] {
+            for n in names.split(separator: ",") { out[foldKey(String(n))] = state }
+        }
+        return out
+    }()
+    static func areaRegion(_ s: String) -> String? { areas[foldKey(s)] }
 
     private static let cityNames: [String: String] = {
         var out: [String: String] = [:]

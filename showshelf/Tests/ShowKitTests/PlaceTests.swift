@@ -130,6 +130,24 @@ Palast der Republik, Berlin, DDR => Palast der Republik | Berlin | - | DDR
 Стадион «Динамо», Минск, СССР!!! => Динамо | Минск | - | СССР
 Palác Kultury, Praha, Czech Republic => Palác Kultury | Praha | - | Czech Republic
 新宿 LOFT => LOFT | 新宿 | - | Japan
+Nora's, Fargo, ND  Mar 9 2001 => Nora's | Fargo | ND
+The Anvil, Duluth, MN June 3 => The Anvil | Duluth | MN
+Zed's - Butte, MT 11/4/98 => Zed's | Butte | MT
+1999-08-14 Copper Kettle Santa Fe NM => Copper Kettle | Santa Fe | NM
+Cork - Savannah, GA => Cork | Savannah | GA
+Paris - Austin, TX => Paris | Austin | TX
+Leuven, Belgium (Het Depot) => Het Depot | Leuven | - | Belgium
+Omaha, NE (Ranch House) => Ranch House | Omaha | NE
+Oslo, Norway (Kroa) => Kroa | Oslo | - | Norway
+河岸留言，台北 => 河岸留言 | Taipei | - | Taiwan
+大会堂，香港 => 大会堂 | 香港 | - | Hong Kong
+中野サンプラザ、東京 => Nakano Sunplaza | Tokyo | - | Japan
+Seaview Hall Martha's Vineyard => Seaview Hall | Martha's Vineyard | MA
+Hot Tin Roof, Martha's Vineyard, MA => Hot Tin Roof | Martha's Vineyard | MA
+Surf Club, Long Island => Surf Club | Long Island | NY
+The Muse, Nantucket => The Muse | Nantucket | MA
+Harbor Bar Isle of Wight => Harbor Bar | Isle of Wight | - | England
+Pali Hall, Maui => Pali Hall | Maui | HI
 Uptown Theater KC MO => Uptown Theater | Kansas City | MO
 Rosebud Pittsburgh PA => Rosebud | Pittsburgh | PA
 The Channel Boston MA => The Channel | Boston | MA
@@ -206,5 +224,14 @@ private func rows(_ s: String) -> [String] { s.split(separator: "\n").map(String
     for row in rows(nowhere) {
         let p = PlaceParser.parse(row)
         if p.place != Place() || p.strength > 0 { Issue.record("\(row) => \(shown(p.place, country: true)) [\(p.strength)]") }
+    }
+}
+
+@Test func famousRoomsMisspelled() {
+    for (said, city, want) in [("Wembly Areena", "London", "Wembley Arena"), ("Hammersmith Odean", "London", "Hammersmith Odeon"), ("Winterland Areana", "San Francisco", "Winterland"),
+                               ("Madison Sqaure Garden", nil, "Madison Square Garden"), ("Redrocks Ampitheatre", "Morrison", "Red Rocks Amphitheatre"),
+                               // Not every near miss is one.
+                               ("Capital Theatre", nil, nil), ("Wembly Areena", "Leeds", nil), ("The Rusty Hinge", "San Francisco", nil), ("Boston Hall", "Boston", nil)] as [(String, String?, String?)] {
+        #expect(Gazetteer.misspelledVenue(said, in: city).flatMap(Gazetteer.withoutTown) == want, "\(said), \(city ?? "-")")
     }
 }

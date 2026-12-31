@@ -23,7 +23,7 @@ enum PlaceResolver {
                     certainty = .unsure
                     question = Question(.venue, "Was this at \(top.name) or \(r.name)?", choices: [top.name, r.name])
                 }
-            } else if !top.solid || isDoubtful(top.name) {
+            } else if !top.solid && top.labels.count < 2 || isDoubtful(top.name) {
                 certainty = .unsure
                 question = Question(.venue, "Is “\(top.name)” where this show was?", choices: [top.name])
             } else if top.weight >= 3 { certainty = .sure }
@@ -54,6 +54,11 @@ enum PlaceResolver {
             }
         } else if let v = votes.first(where: { ($0.place.place.region ?? $0.place.place.country) != nil && !$0.place.cityFilled }) {
             out.region = v.place.place.region; out.country = v.place.place.country
+        }
+        // With no town named, the first of them: the others came with theirs.
+        if out.city == nil, out.region == nil, out.country == nil, let v = out.venue, ["fillmore", "the fillmore"].contains(foldKey(v)) {
+            out = Place(venue: "The Fillmore", city: "San Francisco", region: "CA", country: nil)
+            if certainty == .sure { certainty = .likely }
         }
         // A room in no town isn't an answer yet: there is a Palace in every state.
         if out.venue != nil, out.city == nil, out.region == nil, question == nil {
@@ -96,10 +101,17 @@ enum PlaceResolver {
             let w = name.split(separator: " ").map(String.init), n = t.split(separator: " ").count
             guard w.count > n, sameCity(w.suffix(n).joined(separator: " "), t), !["of", "at", "the"].contains(foldKey(w[w.count - n - 1])) else { continue }
             let rest = trim(w.dropLast(n).joined(separator: " "), ",-")
-            if Gazetteer.venue(name) == nil || Gazetteer.venue(rest) != nil { name = rest; if v.place.place.city == nil { v.place.place.city = t } }
+            let short = Gazetteer.venue(name).flatMap { Gazetteer.withoutTown($0.place) }
+            if Gazetteer.venue(name) == nil || Gazetteer.venue(rest) != nil || short.map({ foldKey($0) == foldKey(rest) }) == true { name = rest; if v.place.place.city == nil { v.place.place.city = t } }
             break
         }
         if towns.contains(where: { sameCity($0, name) }), Gazetteer.venue(name) == nil { v.place.place.venue = nil; return v }
+        if !v.place.hedged, let known = Gazetteer.misspelledVenue(name, in: v.place.place.city ?? towns.first) {
+            name = Gazetteer.withoutTown(known) ?? name
+            v.place.knownVenue = true
+            if v.place.place.city == nil { v.place.place.city = known.city; v.place.cityFilled = true }
+            if v.place.place.region == nil, v.place.place.country == nil || v.place.place.country == known.country { v.place.place.region = known.region }
+        }
         v.place.place.venue = name
         return v
     }

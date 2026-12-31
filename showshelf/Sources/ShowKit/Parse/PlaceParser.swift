@@ -97,6 +97,8 @@ enum PlaceParser {
         while i < b.count {
             let c = b[i]
             if c == 0xE3, i + 2 < b.count, b[i + 1] == 0x83, b[i + 2] == 0xBB, Gazetteer.isCity(string(cur)) { flush(); i += 3; continue }
+            // ， 、 （ ）
+            if c == 0xEF || c == 0xE3, i + 2 < b.count, c == 0xEF && b[i + 1] == 0xBC && [0x8C, 0x88, 0x89].contains(b[i + 2]) || c == 0xE3 && b[i + 1] == 0x80 && b[i + 2] == 0x81 { flush(); i += 3; continue }
             if c == 40 || c == 91 { flush(); depth += 1; i += 1; continue }
             if c == 41 || c == 93 { flush(); depth = max(0, depth - 1); i += 1; continue }
             if c == 44 || c == 59 || c == 124 { flush(); i += 1; continue }
@@ -166,8 +168,13 @@ enum PlaceParser {
         var w = s.split(separator: " ").map(String.init)
         if w.count > 1, let c = w.last!.utf8.first, c >= 0xE3, c <= 0xE9, Gazetteer.isNeighborhood(w.last!) { w.removeLast() }
         func key(_ back: Int) -> String { w.count >= back ? foldKey(w[w.count - back]) : "" }
+        // "Nora's 11/4/98", "1994-10-07 Rusty Hinge"
+        func isDate(_ t: String) -> Bool { t.utf8.count >= 6 && t.utf8.filter(\.isDigit).count >= 3 && t.utf8.filter { [45, 46, 47].contains($0) }.count == 2 && t.utf8.allSatisfy { $0.isDigit || [45, 46, 47].contains($0) } }
+        while w.count > 1, isDate(w[w.count - 1]) { w.removeLast() }
+        while w.count > 1, isDate(w[0]) { w.removeFirst() }
         while w.count > 1 {
             let k = key(1), before = key(2)
+            if isNumber(k), k.utf8.count <= 4, monthWords.contains(before), before != "may" || w.count == 2 || w.count > 3 { w.removeLast(min(2, w.count)); if w.isEmpty { return "" }; continue }
             if ["show", "set"].contains(k), ["early", "late", "1st", "2nd", "3rd", "first", "second", "third", "afternoon", "evening"].contains(before), w.count > 2 { w.removeLast(2); continue }
             if k == "only", w.count > 2 { w.removeLast(); continue }
             if ["matinee", "soundcheck", "rehearsal", "early", "late"].contains(k) || k.isEmpty { w.removeLast(); continue }
@@ -491,6 +498,7 @@ enum PlaceParser {
                 }
             }
         }
+        if out.place.country == nil, out.place.region == nil, let c = out.place.city, let r = Gazetteer.areaRegion(c) { out.place.region = r }
         if out.place.country == nil, out.place.region == nil, let c = out.place.city, let land = Gazetteer.foreignCountry(c) { out.place.country = land }
     }
 

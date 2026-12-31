@@ -1382,6 +1382,10 @@ Slovenia: Ljubljana
 Greece: Thessaloniki
 Turkey: Istanbul
 Israel: Tel Aviv,Jerusalem,Haifa
+England: Isle of Wight
+Isle of Man: Douglas
+Hong Kong: 香港
+Taiwan: 高雄,台中
 Japan: 渋谷,新宿,下北沢,恵比寿,六本木,代官山,原宿,青山,Shibuya,Shimokitazawa
 Brazil: Salvador,Porto Alegre,Belo Horizonte,Curitiba,Recife,Brasília,Brasilia,Fortaleza,Florianópolis,Florianopolis,Campinas,Barueri,Goiânia,Goiania,Niterói,Niteroi,Santos,Belém
 Russia: Leningrad
