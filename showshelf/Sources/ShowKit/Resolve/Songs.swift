@@ -7,7 +7,10 @@ enum Songs {
         if s.isEmpty { return 0 }
         if l.hasPrefix(s), s.utf8.count >= 4 { return s.utf8.count >= 20 || Bytes(l.utf8)[s.utf8.count] == 32 ? 0.9 : 0.75 }
         let u = s.split(separator: " "), v = l.split(separator: " ")
-        if u.joined() == v.joined() { return 0.97 }
+        let p = u.filter { $0 != "and" }.joined(), q = v.filter { $0 != "and" }.joined()
+        if p == q, !p.isEmpty { return 0.97 }
+        // "dontlook" for "Don't Look Down"
+        if u.count == 1 || v.count == 1, min(p.utf8.count, q.utf8.count) >= 6, p.hasPrefix(q) || q.hasPrefix(p) { return 0.8 }
         // "longway" for "Long Way Down"
         if u.count == 1, v.count > 1, s.utf8.count >= 5, v.joined().hasPrefix(s) { return 0.8 }
         if s.utf8.count >= 5, Facts.editDistance(s, l, limit: 3) <= max(1, s.utf8.count / 6) { return 0.9 }
@@ -108,7 +111,9 @@ enum Songs {
         var best: (list: TrackList, pairs: [Int?], share: Double, how: Int)?
         let ownKeys = own.map { $0.map { foldKey($0.title) } }
         let ownCount = ownKeys.compactMap { $0 }.count
-        for list in lists {
+        // "Stay, Little Fox" on a file or in a cleaner list tells that the comma is part of the name.
+        let whole = Set((own.compactMap { $0?.title } + lists.flatMap { $0.tracks.map(\.title) }).filter { $0.utf8.contains(44) }.map(foldKey))
+        for list in lists + lists.compactMap({ joined($0, files) }) + (whole.isEmpty ? [] : lists.compactMap { mended($0, whole) }) {
             let m = list.tracks.count
             let keys = list.tracks.map { foldKey($0.title) }
             var pairs = [Int?](repeating: nil, count: n), share = 0.0, how = 0
@@ -116,7 +121,9 @@ enum Songs {
                 var at: [String: Int] = [:]
                 for (k, t) in list.tracks.enumerated() { if let f = t.fileName { at[stem(f).0.lowercased()] = k } }
                 for i in 0..<n { pairs[i] = at[files[i].stem.lowercased()] ?? at[files[i].name.label] }
-                if pairs.compactMap({ $0 }).count * 2 > n { how = 5 } else { pairs = [Int?](repeating: nil, count: n) }
+                // "t01" written before a title is only its place in the list; a list longer than the files has slipped.
+                let hits = Set(pairs.compactMap { $0 }).count, real = files.contains { f in list.tracks.contains { $0.fileName.map { stem($0).0.lowercased() == f.stem.lowercased() } ?? false } }
+                if hits * 2 > n, real || pairs.contains(m - 1) || n > m { how = 5 } else { pairs = [Int?](repeating: nil, count: n) }
             }
             if how == 0, ownCount * 2 >= n {
                 var p = align(n, m) { i, j in ownKeys[i].map { let s = similar($0, keys[j]); return s >= 0.6 ? s : 0 } ?? 0 }
@@ -198,6 +205,51 @@ enum Songs {
         return betweenSongs.contains(k) || k.hasSuffix(" banter") || k.hasSuffix(" tuning") || (k.hasPrefix("crowd") && k.utf8.count < 20) || k.hasPrefix("tuning")
     }
 
+    /// Puts back titles that were cut at their own comma.
+    private static func mended(_ list: TrackList, _ whole: Set<String>) -> TrackList? {
+        var out: [TextTrack] = [], i = 0
+        while i < list.tracks.count {
+            var t = list.tracks[i], used = 1
+            for k in stride(from: min(4, list.tracks.count - i), to: 1, by: -1) where whole.contains(foldKey(list.tracks[i..<(i + k)].map(\.title).joined(separator: " "))) {
+                t.title = list.tracks[i..<(i + k)].map(\.title).joined(separator: ", "); t.segue = list.tracks[i + k - 1].segue; used = k; break
+            }
+            out.append(t); i += used
+        }
+        return out.count < list.tracks.count ? TrackList(tracks: out, numbered: false) : nil
+    }
+
+    /// Songs that run together in one file: the list's own times add up to the file's, or its ">" marks account for every song too many.
+    private static func joined(_ list: TrackList, _ files: [AudioFile]) -> TrackList? {
+        let n = files.count, m = list.tracks.count
+        guard m > n, n > 1, m <= n * 3 else { return nil }
+        let lengths = files.compactMap(\.seconds), times = list.tracks.map(\.seconds)
+        var runs: [Range<Int>] = []
+        if lengths.count == n, !times.contains(where: { $0 == nil }), !list.timesAreOffsets {
+            var j = 0
+            for s in lengths {
+                var e = j, sum = 0.0
+                while e < m, e - j < 6 { sum += times[e]!; e += 1; if abs(sum - s) <= max(4, s * 0.02) { break }; if sum > s { return nil } }
+                guard e > j, abs(sum - s) <= max(4, s * 0.02) else { return nil }
+                runs.append(j..<e); j = e
+            }
+            guard j == m else { return nil }
+        } else if lengths.count == n, n > 3 {
+            var j = 0
+            while j < m { var e = j + 1; while e < m, list.tracks[e - 1].segue { e += 1 }; runs.append(j..<e); j = e }
+            guard runs.count == n else { return nil }
+            // The joined files should be the long ones.
+            let one = runs.indices.filter { runs[$0].count == 1 }.map { lengths[$0] }.sorted()
+            guard one.count > 1, runs.indices.allSatisfy({ runs[$0].count == 1 || lengths[$0] > one[one.count / 2] * 1.3 }) else { return nil }
+        } else { return nil }
+        let tracks = runs.map { r in
+            var t = list.tracks[r.lowerBound]
+            t.title = list.tracks[r].map(\.title).joined(separator: " > "); t.segue = list.tracks[r.upperBound - 1].segue
+            t.seconds = nil; t.number = nil; t.fileName = nil
+            return t
+        }
+        return TrackList(tracks: tracks, numbered: list.numbered || !times.contains { $0 == nil })
+    }
+
     /// Files that say nothing about their songs: only counts, positions and lengths can place them.
     private static func blind(_ files: [AudioFile], _ list: TrackList) -> ([Int?], Int) {
         let n = files.count, m = list.tracks.count
@@ -217,6 +269,16 @@ enum Songs {
         }
         // Same positions written in both places: "d2t03" and "Disc 2 … 3."
         if list.numbered, let p = byPosition(files, list) { return (p, 3) }
+        // One disc is written out and has as many songs as files; the other was left blank.
+        if n > m, m > 1 {
+            let at = files.map { $0.name.code?.disc ?? $0.part?.disc ?? $0.info.tags.disc ?? 0 }
+            var p = [Int?](repeating: nil, count: n), hits = 0
+            for d in Set(at) where d > 0 {
+                let mine = at.indices.filter { at[$0] == d }, theirs = list.tracks.indices.filter { list.tracks[$0].disc == d }
+                if mine.count == theirs.count { for (i, j) in zip(mine, theirs) { p[i] = j }; hits += mine.count }
+            }
+            if hits == m { return (p, 3) }
+        }
         // Entries for talk and tuning that nobody made a file of
         let songs = list.tracks.indices.filter { !isBetweenSongs(list.tracks[$0].title) }
         if songs.count == n { return (songs.map { $0 }, 2) }

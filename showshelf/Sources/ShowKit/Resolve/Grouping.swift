@@ -128,6 +128,19 @@ enum Grouping {
         var homes: [String: Home] = [:]
         let numbered = numberedFolders(files)
         func home(_ d: String) -> Home { if let h = homes[d] { return h }; let h = Self.home(d, numbered: numbered); homes[d] = h; return h }
+        // "reel 2" and "reel 3", each with its own page about its own night, are no discs of one show.
+        var pages: [String: [String: Set<ShowDate>]] = [:]
+        for f in files { if let t = f.text, !t.isEmpty, t.count < 100_000 {
+            let (dir, name) = dirName(f.path), h = home(dir), (st, ext) = stem(name)
+            guard h.part != nil, h.folder != dir || h.key != dir else { continue }
+            let p = TextFile(path: f.path, dir: dir, stem: st, ext: ext, bytes: t)
+            guard !p.isSidecar, let d = ShowTextParser.topDate(p.string) else { continue }
+            pages[h.key, default: [:]][dir, default: []].formUnion(d)
+        } }
+        for (key, list) in pages where list.count > 1 {
+            guard list.values.contains(where: { a in list.values.contains { $0.isDisjoint(with: a) } }) else { continue }
+            for f in files where f.audio != nil || f.text != nil { let d = dirName(f.path).0; if home(d).key == key, home(d).part != nil { homes[d] = Home(folder: d, key: d, format: "", part: nil) } }
+        }
         var groups: [String: [AudioFile]] = [:], order: [String] = []
         var texts: [String: [TextFile]] = [:], images: [String: [String]] = [:]
 

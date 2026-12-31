@@ -21,6 +21,8 @@ enum TitleCleaner {
             guard let i = find(m, in: b), i < 24, let k = Optional(foldKey(string(b[..<i]))), beforeSong.contains(k), b[(i + m.utf8.count)...].first(where: { $0.isWord })?.isLower == false, Self.time(Bytes(trimmed(b[(i + m.utf8.count)...], "[(")), 0) == nil else { continue }
             notes.append(k); set(b[(i + m.utf8.count)...]); break
         }
+        // "Copper Kettle ........ 4 minutes", "Copper Kettle - 4 min. 20 sec."
+        if let (at, sec) = spelledTime(b), at > 1 { out.seconds = sec; set(b[..<at]) }
         var again = true
         while again, !b.isEmpty {
             again = false
@@ -137,6 +139,33 @@ enum TitleCleaner {
         return (total, j)
     }
 
+    /// A length in words at the end, and any dots or dashes that lead to it.
+    static func spelledTime(_ b: Bytes) -> (Int, Double)? {
+        guard b.count > 4, b.contains(where: \.isDigit) else { return nil }
+        let l = b.map(\.lower)
+        // The last stretch of figures, units, blanks and dots
+        var i = b.count, total = 0.0, seen = 0
+        let units: [(String, Double)] = [("minutes", 60), ("minute", 60), ("mins", 60), ("min", 60), ("m", 60), ("seconds", 1), ("secs", 1), ("sec", 1), ("s", 1)]
+        while i > 0, seen < 2 {
+            var j = i
+            while j > 0, l[j - 1] == 32 || l[j - 1] == 46 || l[j - 1] == 44 { j -= 1 }
+            guard let (u, f) = units.first(where: { l[..<j].reversed().starts(with: Bytes($0.0.utf8).reversed()) }) else { break }
+            var k = j - u.utf8.count
+            while k > 0, l[k - 1] == 32 { k -= 1 }
+            var d = k
+            while d > 0, l[d - 1].isDigit { d -= 1 }
+            guard d < k, k - d <= 3, d > 0, l[d - 1] == 32 || l[d - 1] == 46 || l[d - 1] == 45 || l[d - 1] == 95 || l[d - 1] == 40 || l[d - 1] == 9 else { break }
+            total += Double(Int(string(b[d..<k]))!) * f; i = d; seen += 1
+            if f == 60 { break }
+        }
+        guard seen > 0 else { return nil }
+        var cut = i
+        while cut > 0, [32, 46, 45, 95, 61, 40, 44].contains(l[cut - 1]) { cut -= 1 }
+        // "46 Miles in 10 Minutes" keeps its words: something must set the length off.
+        guard cut > 0, cut < i, b[cut..<i].contains(where: { $0 != 32 }) || seen == 2 else { return nil }
+        return (cut, total)
+    }
+
     private static func timeAtEnd(_ b: Bytes) -> (Int, Int)? {
         let last = b[b.count - 1]
         guard last.isDigit || last == 34 || last == 39 || last == 115 || last == 93 || last == 41 else { return nil }
@@ -194,7 +223,7 @@ enum TitleCleaner {
     }
 
     private static let beforeSong: Set<String> = ["crowd", "crowd noise", "tuning", "intro", "introduction", "introductions", "band intros", "band introductions", "banter", "stage banter", "applause", "talk", "instrumental", "noodling", "tape flip", "announcements", "crowd tuning", "tuning crowd"]
-    private static let noteStarts = ["take ", "instrumental ", "with ", "w/", "w ", "feat", "ft.", "ft ", "featuring", "cut", "fade", "tape ", "first ", "last ", "false start", "abort", "incomplete", "partial",
+    private static let noteStarts = ["+ ", "take ", "instrumental ", "with ", "w/", "w ", "feat", "ft.", "ft ", "featuring", "cut", "fade", "tape ", "first ", "last ", "false start", "abort", "incomplete", "partial",
         "missing", "unfinished", "tease", "debut", "cover", "aud ", "sbd ", "patched", "patch", "encore", "continued", "cont", "end ", "start", "beginning", "fades", "from ", "acapella", "a capella",
         "no ", "only ", "dedicated", "filler", "bust", "new song", "tour debut", "skip", "splice", "clip", "breakdown", "e:", "1st", "original", "for ", "not ", "orig. by", "orig by", "orig. ", "written by", "by ", "digi", "flip", "joined", "in "]
     private static let noteEnds = [" cover", " debut", " tease", " teases", " cut", " missing", " only", " on vocals", " on guitar", " on sax", " on drums", " on keys", " on harmonica", " on fiddle", " on bass",

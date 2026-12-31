@@ -126,16 +126,25 @@ struct ParsedFileName: Sendable {
 enum FileNames {
     static func parse(_ names: [String], bandKeys: Set<String> = []) -> [ParsedFileName] {
         var out = names.map { _ in ParsedFileName() }
-        var body: [String] = []
+        var body: [String] = [], heads = [String](repeating: "", count: names.count)
+        // "03 December 1963" among "02 Blue Dog" and "04 Kite" is song three, not a day.
+        let fronts = names.map { TrackCode.parse(Bytes(tidy($0).utf8)[...]).map { $0.explicit ? nil : $0.track } ?? nil }
+        let counts = names.count >= 3 && Set(fronts.compactMap { $0 }).count == names.count && fronts.compactMap { $0 }.max()! <= names.count + 2
         for (n, name) in names.enumerated() {
             var s = tidy(name)
+            // "Harbor.Lights.Copper.Kettle.03"
+            if !s.utf8.contains(32), !s.utf8.contains(95), s.utf8.filter({ $0 == 46 }).count >= 4 {
+                let b = Bytes(s.utf8); var t = Bytes()
+                for (i, c) in b.enumerated() { t.append(c == 46 && i > 0 && i + 1 < b.count && !(b[i - 1].isDigit && b[i + 1].isDigit) ? 32 : c) }
+                s = string(t)
+            }
             // "01-some_band-some_song-group"
             if !s.utf8.contains(32), s.utf8.contains(95), s.utf8.filter({ $0 == 45 }).count >= 2 { s = NameParser.partHyphens(s) }
             if !s.utf8.contains(32) || s.utf8.contains(95) { s = tidy(splitOn("_", s).joined(separator: " ")) }
             for tail in [" copy", " - Copy", " (1)", " (2)"] where s.hasSuffix(tail) && s.utf8.count > tail.utf8.count + 2 { s = String(s.dropLast(tail.count)); out[n].isCopyName = true }
             if let d = NameParser.showOfDay(foldKey(s)), names.count > 1 || true { out[n].showOfDay = d }
             let b = Bytes(s.utf8)
-            let hit = DateScanner.scan(b, ranges: false).first { $0.isComplete }
+            let hit = DateScanner.scan(b, ranges: false).first { $0.isComplete && !(counts && $0.range.lowerBound == 0 && b[$0.range].contains(where: \.isLetter)) }
             guard var hit else { body.append(s); continue }
             // "Band - Song (live 2001-02-03)": the brackets go with the date.
             if let o = b[..<hit.range.lowerBound].lastIndex(of: 40), !b[o..<hit.range.lowerBound].contains(41), o > 0, let c = b[hit.range.upperBound...].firstIndex(of: 41) { hit.range = o..<(c + 1) }
@@ -154,7 +163,34 @@ enum FileNames {
                 out[n].code = c; body.append(string(tail))
             } else if tail.isEmpty { body.append(string(head)) }
             else if head.isEmpty { body.append(string(tail)) }
-            else { body.append(string(tail)); out[n].family = foldKey(string(head)) }
+            else { body.append(string(tail)); out[n].family = foldKey(string(head)); if tail.allSatisfy(\.isDigit), tail.count < 4 { heads[n] = string(head) } }
+            // "Copper Kettle (Harbor Lights live 2014-02-05) 01"
+            if !heads[n].isEmpty, b[hit.range.lowerBound] == 40 { let i = NameParser.parse(string(trimmed(b[hit.range], "()"))); if let w = i.bands.first ?? i.bandGuess { out[n].lead = w } }
+        }
+        // "Band-Title-Place-2009-01-08-03": what changes from file to file in front of the date is the title.
+        if names.count >= 3, !heads.contains(""), Set(heads).count * 10 >= names.count * 8, Set(body).count == names.count {
+            var cells = heads.map { splitOn(" - ", $0).map { trim($0) }.filter { !$0.isEmpty } }, front: [String] = []
+            if cells.allSatisfy({ $0.count == cells[0].count }), cells[0].count > 1 {
+                let fixed = cells[0].indices.filter { k in Set(cells.map { $0[k] }).count == 1 }
+                front = fixed.map { cells[0][$0] }
+                cells = cells.map { c in c.indices.filter { !fixed.contains($0) }.map { c[$0] } }
+            } else {
+                let k = sharedPrefix(heads); front = [trim(string(Bytes(heads[0].utf8)[..<k]), "- ")]
+                cells = heads.map { [string(Bytes($0.utf8)[k...])] }
+            }
+            let lead = front.filter { !$0.isEmpty }.joined(separator: " - ")
+            for n in out.indices {
+                out[n].code = TrackCode(track: Int(body[n])!, explicit: true, firm: true); out[n].family = foldKey(lead)
+                if !lead.isEmpty { out[n].lead = lead }
+                body[n] = cells[n].joined(separator: " - ")
+            }
+        }
+        // "pf_1_08", "pf_e_09": the set between the band's letters and a number that runs through
+        if let run = setLettered(body) { for n in out.indices { out[n].code = TrackCode(set: run[n].0, track: run[n].1, explicit: true, firm: true); out[n].label = foldKey(body[n]); body[n] = "" } }
+        // "01dontlookdown", "02harvestsong"
+        if names.count >= 3 {
+            let g = body.map { s -> Int? in let b = Bytes(s.utf8); return b.count > 4 && b[0].isDigit && b[1].isDigit && b[2].isLower ? Int(string(b[..<2])) : nil }
+            if Set(g.compactMap { $0 }) == Set(1...names.count) { for n in body.indices { let b = Bytes(body[n].utf8); body[n] = string(b[..<2]) + " " + string(b[2...]) } }
         }
         // "wz01 - Johnny Strikes Up the Band": the band's letters stuck to the number
         if let run = labelled(body) {
@@ -221,6 +257,11 @@ enum FileNames {
             }
             body[n] = string(b)
         }
+        // "03 abc dontlookdown": the band's letters in front of every title
+        let firsts = body.map { trim($0, "-_. ").split(separator: " ") }
+        if names.count >= 4, let f = firsts[0].first, f.utf8.count <= 5, f.utf8.allSatisfy(\.isLower), !["the", "a", "an", "my", "i", "in", "on", "jam", "le", "la"].contains(String(f)), firsts.allSatisfy({ $0.count > 1 && $0[0] == f }) {
+            for n in body.indices { body[n] = firsts[n].dropFirst().joined(separator: " ") }
+        }
         // "01 - Band - Title": once positions are gone, drop pieces every name repeats.
         var pieces = body.map { splitOn(" - ", $0).map { trim($0, "-.") }.filter { !$0.isEmpty } }
         for _ in 0..<3 {
@@ -286,6 +327,30 @@ enum FileNames {
         guard Set(out).count == out.count else { return nil }
         let sorted = out.sorted()
         return out.map { sorted.firstIndex(of: $0)! + 1 }
+    }
+
+    /// "pf 1 08", "pf z 10", "hl set2 t05": (set, track) when the tracks run on through the sets.
+    private static func setLettered(_ names: [String]) -> [(SetName, Int)]? {
+        guard names.count >= 3 else { return nil }
+        var front: String?, out: [(token: String, track: Int)] = []
+        for s in names {
+            var w = s.split(whereSeparator: { " _-.".contains($0) }).map { $0.lowercased() }
+            guard w.count >= 2, var last = w.popLast(), let token = w.popLast() else { return nil }
+            if last.first == "t" { last.removeFirst() }
+            guard let n = Int(last), last.utf8.count < 4, front == nil || front! == w.joined(separator: " ") else { return nil }
+            front = w.joined(separator: " "); out.append((token.hasPrefix("set") && token.utf8.count > 3 ? String(token.dropFirst(3)) : token, n))
+        }
+        let sorted = out.sorted { $0.track < $1.track }
+        guard zip(sorted, sorted.dropFirst()).allSatisfy({ $1.track == $0.track + 1 }), sorted[0].track <= 1 else { return nil }
+        var order: [String] = []
+        for t in sorted where order.last != t.token { if order.contains(t.token) { return nil }; order.append(t.token) }
+        guard (2...5).contains(order.count), order.allSatisfy({ $0.utf8.count <= 3 && ($0.utf8.count == 1 || ["enc", "ii", "iii", "iv", "sc"].contains($0) || $0.first == "s" || $0.first == "e") }), order.contains(where: { $0.utf8.contains(where: \.isLetter) }) else { return nil }
+        var names: [String: SetName] = [:], n = 0
+        for t in order {
+            if t == "sc" { names[t] = .soundcheck; continue }
+            if ["e", "enc", "e1", "z", "x"].contains(t), n > 0 { names[t] = .encore(1) } else if t == "e2" { names[t] = .encore(2) } else { n += 1; names[t] = .set(n) }
+        }
+        return out.map { (names[$0.token]!, $0.track) }
     }
 
     /// The number behind each title, set off by a blank or a mark.

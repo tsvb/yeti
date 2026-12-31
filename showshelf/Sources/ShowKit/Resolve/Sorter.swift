@@ -157,7 +157,8 @@ final class Draft {
             let byFile = all.filter(mine)
             let byDay = DateScanner.isDayName(day) ? all.filter { t in t.date?.dates.first.flatMap(DateScanner.weekday) == DateScanner.dayNumber(day) } : []
             let byCount = all.filter { $0.lists.contains { $0.tracks.count == n } }
-            for pick in [byFile, byDate, byDay, byCount] where pick.count == 1 { texts.append(pick[0]); return }
+            let byName = all.filter { $0.folderName != nil && $0.folderName == day }
+            for pick in [byFile, byName, byDate, byDay, byCount] where pick.count == 1 { texts.append(pick[0]); return }
             return
         }
         guard var t = all.first else { return }
@@ -375,6 +376,7 @@ final class Draft {
         }
         let twice = !fromNames.isEmpty && (unit.files.first?.name.date.map { !fromNames.isDisjoint(with: $0.dates) } ?? false) && own?.date?.isComplete == true
         func fits(_ t: ShowText) -> Int {
+            if t.overrulesNames { return 3 }
             if t.corrected != nil, !t.denied.isDisjoint(with: fromNames) || t.date?.isComplete != true || t.allDates.contains(where: fromNames.contains) { return 3 }
             guard let d = t.date, d.isComplete else { return 1 }
             if !fromNames.isEmpty, fromNames.isDisjoint(with: d.dates), fromNames.isDisjoint(with: t.allDates), songsFit(t) == false { return twice || !fromAlbum.isDisjoint(with: fromNames) || clashes(t) ? -1 : 0 }
@@ -436,6 +438,10 @@ final class Draft {
         var (dv, partial) = dateVotes()
         // "The real date is 3/12/71. I left the folder name alone."
         let fixed = texts.prefix(2).first { $0.corrected != nil }
+        if fixed == nil, let t = texts.first(where: { $0.overrulesNames && $0.date?.isComplete == true && $0.date?.dates.contains(where: fromNames.contains) == false }) {
+            dv.removeAll { $0.label == "folder name" || $0.label == "file names" || $0.label == "text file's name" }
+            partial.removeAll { $0.1 != t.label }
+        }
         if let t = fixed, let c = t.corrected {
             dv = dv.filter { $0.dates.contains(c) || $0.label != t.label && t.denied.isDisjoint(with: $0.dates) && !($0.label == "folder name" || $0.label == "file names") }
             dv.append(DateVote(dates: [c], styles: [.iso], weight: 6, label: t.label))
