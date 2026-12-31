@@ -1,0 +1,357 @@
+import Foundation
+import Observation
+import ShowKit
+import SwiftUI
+
+/// The one object the screens talk to. It joins the library, player, purchase and sync, holds what is on
+/// screen, and is the only place that decides whether a show may play.
+@MainActor @Observable
+final class ShelfModel {
+    enum Section: Hashable { case shows, needsALook, favorites, band(String), folders, phone }
+    enum Route: Hashable { case show(String), band(String), needsALook, folders, copyFromMac }
+    enum PhoneTab: Hashable { case shows, bands, search, settings }
+    enum Sheet: Identifiable, Hashable {
+        case unlock, edit(String), nowPlaying
+        var id: Self { self }
+    }
+
+    let library: LibraryStore
+    let player: PlayerModel
+    let unlock: UnlockStore
+    let sync: SyncModel
+
+    private(set) var isReady = false
+    var sheet: Sheet?
+    /// Plain words for an alert.
+    var problem: String?
+    var isChoosingFolder = false
+
+    // Mac
+    var section: Section? = .shows { didSet { if section != oldValue { path = [] } } }
+    var path: [Route] = []
+    var isQueueShown = false
+    var isSearching = false
+
+    // iPhone and iPad
+    var tab: PhoneTab = .shows
+    var tabPaths: [PhoneTab: [Route]] = [:]
+
+    /// Answers given so far to a show with several questions, kept while the listener looks elsewhere.
+    var lookDrafts: [String: ShowEdit] = [:]
+
+    #if DEBUG
+    let demo: DemoShelf?
+    #endif
+
+    init(library: LibraryStore = LibraryStore(), player: PlayerModel = PlayerModel(),
+         unlock: UnlockStore = UnlockStore(), sync: SyncModel = SyncModel()) {
+        self.library = library
+        self.player = player
+        self.unlock = unlock
+        self.sync = sync
+        #if DEBUG
+        demo = DemoShelf.fromLaunchArguments()
+        #endif
+        player.resolveURL = { [weak self] item in
+            guard let self else { throw CocoaError(.fileNoSuchFile) }
+            return try self.url(for: item)
+        }
+        player.artwork = { [weak self] id in self?.artwork(for: id) }
+    }
+
+    func start() async {
+        guard !isReady else { return }
+        #if DEBUG
+        if let demo {
+            isReady = true
+            demo.open(in: self)
+            return
+        }
+        #endif
+        await library.load()
+        isReady = true
+        await unlock.load()
+    }
+
+    // MARK: Library
+
+    var shows: [ShelfShow] {
+        #if DEBUG
+        if let demo { return demo.shows }
+        #endif
+        return library.shows
+    }
+    var folders: [LibraryFolder] {
+        #if DEBUG
+        if let demo { return demo.folders }
+        #endif
+        return library.folders
+    }
+    var loose: [String] {
+        #if DEBUG
+        if let demo { return demo.loose }
+        #endif
+        return library.loose
+    }
+    var scan: LibraryStore.ScanState {
+        #if DEBUG
+        if let demo { return demo.scan }
+        #endif
+        return library.scan
+    }
+    var needsALook: [ShelfShow] {
+        #if DEBUG
+        if let demo { return demo.shows.filter { !($0.show.isSorted || $0.isEdited) } }
+        #endif
+        return library.needsALook
+    }
+    var favorites: [ShelfShow] { shows.filter(\.isFavorite) }
+    /// Named bands only. Shows with no known band are under Needs a Look.
+    var bands: [(name: String, count: Int)] {
+        let named = shows.compactMap { ShelfText.filled($0.show.band.value) }
+        return Dictionary(grouping: named, by: \.self).map { (name: $0.key, count: $0.value.count) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+    var isEmpty: Bool { folders.isEmpty && shows.isEmpty }
+
+    func show(_ id: String) -> ShelfShow? { shows.first { $0.id == id } }
+    func shows(by band: String) -> [ShelfShow] { shows.filter { $0.show.band.value == band } }
+
+    func search(_ text: String) -> [ShelfShow] {
+        guard let text = ShelfText.filled(text) else { return shows }
+        #if DEBUG
+        if let demo { return demo.search(text) }
+        #endif
+        return library.search(text)
+    }
+
+    func addFolders(_ urls: [URL]) {
+        Task {
+            for url in urls {
+                let isFolder = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? url.hasDirectoryPath
+                guard isFolder else {
+                    problem = String(localized: "“\(url.lastPathComponent)” is a file. Add the folder it is in.")
+                    continue
+                }
+                do { try await library.addFolder(url) } catch {
+                    problem = String(localized: "“\(url.lastPathComponent)” could not be added. \(error.localizedDescription)")
+                }
+            }
+        }
+    }
+
+    func removeFolder(_ id: UUID) { library.removeFolder(id) }
+    func rescan() { Task { await library.rescan() } }
+    func cancelScan() { library.cancelScan() }
+
+    func savedEdit(for id: String) -> ShowEdit? {
+        #if DEBUG
+        if let demo { return demo.edits[id] }
+        #endif
+        return library.edit(for: id)
+    }
+    func apply(_ edit: ShowEdit, to id: String) {
+        lookDrafts[id] = nil
+        #if DEBUG
+        if let demo { return demo.apply(edit, to: id) }
+        #endif
+        library.apply(edit, to: id)
+    }
+    func clearEdit(for id: String) {
+        #if DEBUG
+        if let demo { return demo.clearEdit(for: id) }
+        #endif
+        library.clearEdit(for: id)
+    }
+    func setFavorite(_ on: Bool, _ id: String) {
+        #if DEBUG
+        if let demo { return demo.setFavorite(on, id) }
+        #endif
+        library.setFavorite(on, showID: id)
+    }
+    func artwork(for id: String) -> Data? {
+        #if DEBUG
+        if demo != nil { return nil }
+        #endif
+        return library.artworkData(for: id)
+    }
+    private func url(for item: QueueItem) throws -> URL {
+        #if DEBUG
+        if demo != nil { return try DemoShelf.silence(seconds: item.seconds ?? 300) }
+        #endif
+        return try library.url(for: item)
+    }
+    private func queueItems(for show: ShelfShow) -> [QueueItem] {
+        #if DEBUG
+        if demo != nil { return DemoShelf.queueItems(for: show) }
+        #endif
+        return library.queueItems(for: show)
+    }
+
+    // MARK: Playing
+
+    enum QueuePlace { case next, last }
+
+    func play(_ show: ShelfShow, track: Int = 1) {
+        guard let items = playable(show) else { return }
+        player.play(items, startAt: items.firstIndex { $0.trackNumber == track } ?? 0)
+    }
+
+    func queue(_ show: ShelfShow, _ place: QueuePlace) {
+        guard player.current != nil else { return play(show) }
+        guard let items = playable(show) else { return }
+        switch place {
+        case .next: player.playNext(items)
+        case .last: player.enqueue(items)
+        }
+    }
+
+    /// Nil, with the reason on screen, when the show can't play.
+    private func playable(_ show: ShelfShow) -> [QueueItem]? {
+        guard show.isAvailable else {
+            problem = String(localized: "The folder or drive holding this show isn’t connected. Connect it and try again.")
+            return nil
+        }
+        guard mayUse(show.id) else {
+            sheet = .unlock
+            return nil
+        }
+        let items = queueItems(for: show)
+        guard !items.isEmpty else {
+            problem = String(localized: "There is nothing to play in this show.")
+            return nil
+        }
+        use(show.id)
+        return items
+    }
+
+    // MARK: Purchase
+
+    var isUnlocked: Bool {
+        #if DEBUG
+        if let demo { return demo.isUnlocked }
+        #endif
+        return unlock.isUnlocked
+    }
+    var price: String? {
+        #if DEBUG
+        if let demo { return demo.price }
+        #endif
+        return unlock.price
+    }
+    var freeShowsLeft: Int {
+        #if DEBUG
+        if let demo { return max(0, UnlockStore.freeShows - demo.freeShowIDs.count) }
+        #endif
+        return max(0, UnlockStore.freeShows - unlock.freeShowIDs.count)
+    }
+    /// True when playing this show would not need the purchase.
+    func mayUse(_ id: String) -> Bool {
+        #if DEBUG
+        if let demo { return demo.isUnlocked || demo.freeShowIDs.contains(id) || demo.freeShowIDs.count < UnlockStore.freeShows }
+        #endif
+        return unlock.canPlay(showID: id)
+    }
+    private func use(_ id: String) {
+        #if DEBUG
+        if let demo { if !demo.isUnlocked { demo.freeShowIDs.insert(id) }; return }
+        #endif
+        unlock.use(showID: id)
+    }
+    func buy() {
+        #if DEBUG
+        if let demo { demo.isUnlocked = true; return }
+        #endif
+        Task { await unlock.buy() }
+    }
+    func restore() {
+        #if DEBUG
+        if demo != nil { return }
+        #endif
+        Task { await unlock.restore() }
+    }
+
+    // MARK: Phone
+
+    var syncState: SyncModel.State {
+        #if DEBUG
+        if let demo { return demo.syncState }
+        #endif
+        return sync.state
+    }
+    var pairedDevices: [String] {
+        #if DEBUG
+        if let demo { return demo.paired }
+        #endif
+        return sync.paired
+    }
+    var pairingPayload: String? {
+        #if DEBUG
+        if let demo { return demo.pairingPayload }
+        #endif
+        return sync.pairingPayload
+    }
+    var wantedOnPhone: Set<String> {
+        #if DEBUG
+        if let demo { return demo.wanted }
+        #endif
+        return sync.wanted
+    }
+    var onPhone: Set<String> {
+        #if DEBUG
+        if let demo { return demo.onPhone }
+        #endif
+        return sync.onPhone
+    }
+    func beginPairing() {
+        #if DEBUG
+        if let demo { return demo.beginPairing() }
+        #endif
+        sync.startSharing()
+        sync.beginPairing()
+    }
+    func setWanted(_ on: Bool, _ id: String) {
+        if on, !mayUse(id) {
+            sheet = .unlock
+            return
+        }
+        if on { use(id) }
+        #if DEBUG
+        if let demo {
+            if on { demo.wanted.insert(id) } else { demo.wanted.remove(id) }
+            return
+        }
+        #endif
+        sync.setWanted(on, showID: id)
+    }
+
+    // MARK: Getting around
+
+    func open(show id: String) {
+        #if os(macOS)
+        if path.last != .show(id) { path.append(.show(id)) }
+        #else
+        if sheet == .nowPlaying { sheet = nil }
+        let here = tab == .settings ? PhoneTab.shows : tab
+        tab = here
+        if tabPaths[here]?.last != .show(id) { tabPaths[here, default: []].append(.show(id)) }
+        #endif
+    }
+
+    func open(band: String) {
+        #if os(macOS)
+        section = .band(band)
+        #else
+        if sheet == .nowPlaying { sheet = nil }
+        let here = tab == .settings ? PhoneTab.shows : tab
+        tab = here
+        if tabPaths[here]?.last != .band(band) { tabPaths[here, default: []].append(.band(band)) }
+        #endif
+    }
+
+    /// The show page on screen, for the menu bar.
+    var frontShow: ShelfShow? {
+        guard case .show(let id) = path.last else { return nil }
+        return show(id)
+    }
+}

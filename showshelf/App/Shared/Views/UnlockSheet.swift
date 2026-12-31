@@ -1,0 +1,80 @@
+import SwiftUI
+
+/// Shown when the free shows are used up. Says what it costs, what it gives, and what stays free.
+struct UnlockSheet: View {
+    @Environment(ShelfModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Play your whole shelf").font(.largeTitle.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                        Text("You’ve used your \(UnlockStore.freeShows) free shows. One purchase opens the rest, on your Mac and your iPhone. No subscription.")
+                            .foregroundStyle(.secondary)
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        Label("Play every show you own", systemImage: "play.circle")
+                        Label("Copy any show to your iPhone", systemImage: "iphone")
+                        Label("Both devices, paid once", systemImage: "checkmark.circle")
+                    }
+                    PurchaseButtons()
+                    Text("Always free: sorting, browsing and fixing your whole collection, and the \(UnlockStore.freeShows) shows you’ve already played.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 460, alignment: .leading)
+                .padding(24)
+                .frame(maxWidth: .infinity)
+            }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Not Now") { dismiss() } } }
+        }
+        #if os(macOS)
+        .frame(width: 520, height: 520)
+        #endif
+        .onChange(of: app.isUnlocked) { if app.isUnlocked { dismiss() } }
+        .accessibilityIdentifier("unlock-sheet")
+    }
+}
+
+/// Buy and Restore, with every state the App Store can leave them in.
+struct PurchaseButtons: View {
+    @Environment(ShelfModel.self) private var app
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let price = app.price {
+                Button { app.buy() } label: {
+                    Text("Unlock for \(price)").frame(maxWidth: .infinity, minHeight: 28)
+                }
+                .mainAction()
+                .controlSize(.large)
+                .accessibilityIdentifier("buy")
+            } else if app.unlock.errorText == nil {
+                ProgressView("Asking the App Store for the price").frame(maxWidth: .infinity)
+            } else {
+                Button("Try Again") { Task { await app.unlock.load() } }.controlSize(.large)
+            }
+            if let error = app.unlock.errorText { Label(error, systemImage: "exclamationmark.triangle").font(.callout) }
+            HStack {
+                Button("Restore Purchase") { app.restore() }.buttonStyle(.borderless).frame(minHeight: 44).accessibilityIdentifier("restore")
+                if app.unlock.isWorking { ProgressView().controlSize(.small) }
+            }
+        }
+        .disabled(app.unlock.isWorking)
+    }
+}
+
+/// For Settings: where the listener stands.
+struct PurchaseStatus: View {
+    @Environment(ShelfModel.self) private var app
+    var body: some View {
+        if app.isUnlocked {
+            Label("Everything is unlocked. Thank you.", systemImage: "checkmark.circle")
+        } else {
+            LabeledContent("Free shows left") { Text("\(app.freeShowsLeft) of \(UnlockStore.freeShows)").monospacedDigit() }
+            PurchaseButtons()
+        }
+    }
+}

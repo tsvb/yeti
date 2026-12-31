@@ -16,6 +16,9 @@ settings:
     PRODUCT_BUNDLE_IDENTIFIER: com.timvbs.showshelf
     PRODUCT_NAME: ShowShelf
     PRODUCT_MODULE_NAME: ShowShelf
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    SWIFT_EMIT_LOC_STRINGS: "YES"
 
 packages:
   ShowKit: { path: .. }
@@ -40,7 +43,12 @@ targets:
     templates: [App]
     platform: macOS
     sources: [Shared, macOS]
-    info: { path: macOS-Info.plist }
+    info:
+      path: macOS-Info.plist
+      properties:
+        # Lets a folder be dropped on the Dock icon. "None": never offered as the default app for folders.
+        CFBundleDocumentTypes:
+          - { CFBundleTypeName: Folder, CFBundleTypeRole: Viewer, LSHandlerRank: None, LSItemContentTypes: [public.folder] }
     entitlements:
       path: macOS.entitlements
       properties:
@@ -75,3 +83,21 @@ targets:
     sources: [Tests, { path: Unlock.storekit, buildPhase: resources }]
     dependencies: [{ target: ShowShelf }, { package: ShowKit }]
     settings: { GENERATE_INFOPLIST_FILE: "YES", PRODUCT_BUNDLE_IDENTIFIER: com.timvbs.showshelf.tests, PRODUCT_NAME: ShowShelfTests, PRODUCT_MODULE_NAME: ShowShelfTests }
+
+  # Taps through the main paths in demo mode and photographs each screen. Own schemes, so the quick
+  # unit tests never wait for them.
+  ShowShelfUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources: [UITests]
+    dependencies: [{ target: ShowShelf }]
+    settings: &uitests { GENERATE_INFOPLIST_FILE: "YES", PRODUCT_BUNDLE_IDENTIFIER: com.timvbs.showshelf.uitests, PRODUCT_NAME: ShowShelfUITests, PRODUCT_MODULE_NAME: ShowShelfUITests, BUNDLE_LOADER: "", TEST_HOST: "" }
+    scheme: { testTargets: [ShowShelfUITests] }
+
+  ShowShelfUITests-iOS:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: ShowShelf-iOS }]
+    settings: *uitests
+    scheme: { testTargets: [ShowShelfUITests-iOS] }
