@@ -11,7 +11,9 @@ struct SyncOffer: Sendable {
     var files: [File]
 
     init(_ source: SyncSource) throws {
-        files = try source.files.map { try Self.look($0.url, path: $0.path) }
+        files = try source.files.compactMap { file in
+            do { return try Self.look(file.url, path: file.path) } catch { if file.isOptional { return nil }; throw error }
+        }
         let coder = JSONEncoder()
         coder.outputFormatting = [.sortedKeys]
         answer = [UInt8](try coder.encode(source.show))

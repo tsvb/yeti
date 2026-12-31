@@ -9,6 +9,8 @@ struct SyncSource: Sendable {
         var path: String
         /// Only ever opened for reading.
         var url: URL
+        /// Notes and pictures: left out when they can't be read, where a missing song stops the show.
+        var isOptional = false
     }
     var show: SortedShow
     var edit: ShowEdit?
@@ -33,7 +35,7 @@ struct CopiedShow: Codable, Hashable, Sendable {
 
 /// What copying needs from the library.
 @MainActor protocol SyncLibrary: AnyObject {
-    /// Mac. Throws when the show is gone or its drive is not connected.
+    /// Mac. Runs on the main actor for every chosen show, so it must not touch the disk. Throws when the show is gone or its drive is not connected.
     func syncSource(showID: String) throws -> SyncSource
     /// iPhone. The copies in `folder` changed: `shows` is everything there now. `folder` is app-owned.
     func copiesChanged(in folder: URL, shows: [CopiedShow]) async
@@ -56,7 +58,7 @@ extension LibraryStore: SyncLibrary {
         if var extra = item {
             for path in [shelf.show.textFile, shelf.show.artwork].compactMap({ $0 }) where seen.insert(path).inserted {
                 extra.file = path
-                if let url = try? url(for: extra), FileManager.default.isReadableFile(atPath: url.path) { files.append(.init(path: path, url: url)) }
+                if let url = try? url(for: extra) { files.append(.init(path: path, url: url, isOptional: true)) }
             }
         }
         guard !files.isEmpty else { throw SyncProblem.show("Its files could not be found.") }

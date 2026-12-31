@@ -23,12 +23,30 @@ struct SyncSettings: Codable, Sendable {
     /// iPhone: shows removed here that the Mac has not heard about yet.
     var removedHere: Set<String> = []
 
-    static func load(_ url: URL) -> SyncSettings? {
-        (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(SyncSettings.self, from: $0) }
+    /// nil when there is no file yet. A file that can't be understood is kept beside the new one, and `isDamaged` is set.
+    static func load(_ url: URL) throws -> (settings: SyncSettings, isDamaged: Bool)? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        // Unreadable is not damaged: before the first unlock after a restart, the file is there but closed.
+        let data = try Data(contentsOf: url)
+        if let settings = try? JSONDecoder().decode(SyncSettings.self, from: data) { return (settings, false) }
+        let aside = url.deletingPathExtension().appendingPathExtension("damaged.json")
+        try? FileManager.default.removeItem(at: aside)
+        try FileManager.default.moveItem(at: url, to: aside)
+        return (SyncSettings(), true)
     }
-    func save(_ url: URL) {
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? JSONEncoder().encode(self).write(to: url, options: .atomic)
+    func save(_ url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(self).write(to: url, options: .atomic)
+    }
+
+    init() {}
+    // By hand, so that a field added later doesn't make older files unreadable.
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        deviceID = try c.decode(String.self, forKey: .deviceID)
+        devices = try c.decodeIfPresent([Device].self, forKey: .devices) ?? []
+        wanted = try c.decodeIfPresent([String].self, forKey: .wanted) ?? []
+        removedHere = try c.decodeIfPresent(Set<String>.self, forKey: .removedHere) ?? []
     }
 
     /// Two phones called "iPhone" must be told apart when one is forgotten.
@@ -37,5 +55,16 @@ struct SyncSettings: Codable, Sendable {
         let name = name.isEmpty ? "iPhone" : name
         guard taken.contains(name) else { return name }
         return (2...).lazy.map { "\(name) (\($0))" }.first { !taken.contains($0) }!
+    }
+}
+
+extension SyncSettings.Device {
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try c.decode(String.self, forKey: .id), name: try c.decode(String.self, forKey: .name),
+                  lastSeen: try c.decodeIfPresent(Date.self, forKey: .lastSeen) ?? .distantPast,
+                  has: try c.decodeIfPresent(Set<String>.self, forKey: .has) ?? [],
+                  toRemove: try c.decodeIfPresent(Set<String>.self, forKey: .toRemove) ?? [],
+                  declined: try c.decodeIfPresent(Set<String>.self, forKey: .declined) ?? [])
     }
 }

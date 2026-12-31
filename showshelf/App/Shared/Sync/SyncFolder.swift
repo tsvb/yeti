@@ -123,11 +123,25 @@ struct SyncFolder: Sendable {
                                 show: show, edit: edit,
                                 files: zip(detail.files, names).map { SyncFile(path: "\(key)/\($1)", size: $0.size, hash: $0.hash) }, copiedAt: .now)
         try JSONEncoder().encode(record).write(to: tree.appending(path: Self.recordName))
-        // The old copy goes only now. If the app dies between these two lines, the checked files are still on the desk.
-        try? files.removeItem(at: home(id))
-        try files.moveItem(at: tree, to: home(id))
+        // The old copy steps aside, and comes back if the new one can't take its place. `recover` covers a crash here.
+        let old = desk(id).appending(path: Self.asideName, directoryHint: .isDirectory)
+        if files.fileExists(atPath: home(id).path) { try files.moveItem(at: home(id), to: old) }
+        do { try files.moveItem(at: tree, to: home(id)) } catch {
+            try? files.moveItem(at: old, to: home(id))
+            throw error
+        }
         try? files.removeItem(at: desk(id))
         return record
+    }
+    private static let asideName = "old"
+
+    /// Puts back any copy that was aside when the app died. Call at launch, before looking at what is here.
+    func recover() {
+        for key in (try? files.contentsOfDirectory(atPath: copying.path)) ?? [] {
+            let old = copying.appending(path: key).appending(path: Self.asideName), place = copies.appending(path: key)
+            guard files.fileExists(atPath: old.path) else { continue }
+            if files.fileExists(atPath: place.path) { try? files.removeItem(at: old) } else { try? files.moveItem(at: old, to: place) }
+        }
     }
 
     /// New answer, same files.

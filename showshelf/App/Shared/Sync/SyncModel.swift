@@ -73,8 +73,19 @@ final class SyncModel {
         self.role = role; self.secrets = secrets; self.transport = transport
         folder = SyncFolder(base: base)
         settingsFile = base.appending(path: "devices.json")
-        settings = SyncSettings.load(settingsFile) ?? SyncSettings()
+        var trouble: String?
+        do {
+            let found = try SyncSettings.load(settingsFile)
+            settings = found?.settings ?? SyncSettings()
+            if found?.isDamaged == true { trouble = "The list of paired devices was damaged. Pair again to go on copying." }
+        } catch {
+            settings = SyncSettings()
+            maySave = false
+            trouble = "The list of paired devices couldn't be opened. Quit the app and open it again."
+        }
+        notice = trouble
         publish()
+        if role == .phone { folder.recover() }
         if role == .phone { onPhone = Set(folder.shows().map(\.id)) }
     }
 
@@ -103,7 +114,13 @@ final class SyncModel {
             onPhone = settings.devices.reduce(into: []) { $0.formUnion($1.has) }
         }
     }
-    private func save() { settings.save(settingsFile); publish() }
+    /// Off when the file is there but could not be opened: saving would write over every pairing.
+    @ObservationIgnored private var maySave = true
+    private func save() {
+        publish()
+        guard maySave else { return }
+        do { try settings.save(settingsFile) } catch { notice = "This couldn't be saved. \(Self.words(error))" }
+    }
 
     private var deviceName: String {
         #if os(iOS)
@@ -160,7 +177,7 @@ final class SyncModel {
         let key = SyncKey.random()
         let code = PairingCode.randomTypedCode()
         guard case .typed(let plain) = PairingCode.parse(code) else { return }
-        settings.save(settingsFile) // the id in the code has to survive a restart
+        save() // the id in the code has to survive a restart
         invitations = [key, SyncKey(typed: plain)]
         pairingPayload = PairingCode.payload(macID: settings.deviceID, key: key.secret)
         pairingCode = code
@@ -229,6 +246,7 @@ final class SyncModel {
             state = .failed("Your paired devices couldn't be read. \(Self.words(error))")
             return
         }
+        if keys.count < settings.devices.count + invitations.count { notice = "A paired device needs pairing again. For safety, a pairing doesn't move to a new Mac." }
         // With no key there is nobody to let in, so don't open a door.
         guard !keys.isEmpty else { return refreshMacState() }
         do {
@@ -366,7 +384,8 @@ final class SyncModel {
         // Taken off every phone there is: no longer chosen.
         let devices = settings.devices
         settings.wanted.removeAll { show in devices.allSatisfy { $0.declined.contains(show) } }
-        for show in have where !(unlock?.freeShowIDs.contains(show) ?? true) { unlock?.use(showID: show) }
+        // Only shows this Mac offers: the phone may hold others, from another Mac.
+        for show in have.intersection(settings.wanted) where !(unlock?.freeShowIDs.contains(show) ?? true) { unlock?.use(showID: show) }
         sessions[id]?.acknowledged.formUnion(removed)
         // What was asked to go in an earlier list and is gone.
         settings.devices[at].toRemove.subtract((asked[id] ?? []).subtracting(have))
@@ -459,6 +478,9 @@ final class SyncModel {
         endPhoneWork()
         state = .looking
         notice = nil
+        // A new start by the listener. Reconnecting by itself keeps them, or a show that can't be copied would be tried for ever.
+        failed = [:]
+        problems = [:]
         work = Task { [weak self] in
             var code = code, wait = 1.0, refusals = 0
             while !Task.isCancelled {
@@ -502,6 +524,10 @@ final class SyncModel {
 
     /// Find the Mac, connect, and stay until the connection ends.
     private func visit(_ code: inout PairingCode?, met: () -> Void) async throws {
+        // A phone restored from a backup remembers its Mac but not the key, which never leaves a device.
+        if code == nil, try !settings.devices.contains(where: { try pairingKey($0) != nil }) {
+            throw SyncProblem.show("Pair with your Mac again. For safety, a pairing doesn't move to a new or restored device.")
+        }
         let hint = Task { [weak self] in
             try await Task.sleep(for: .seconds(12))
             self?.notice = "Still looking. Open the app on your Mac, and check that both are on the same Wi-Fi network."
@@ -541,11 +567,15 @@ final class SyncModel {
             try settings.devices.sorted { $0.lastSeen > $1.lastSeen }.flatMap { device -> [(SyncSpot, SyncKey)] in
                 let here = spots.filter { $0.macID == device.id }
                 guard !here.isEmpty else { return [] }
-                do {
-                    guard let key = try secrets.key(for: device.id) else { return [] }
-                    return here.map { ($0, key) }
-                } catch { throw SyncProblem.show("The pairing with your Mac couldn't be read. \(Self.words(error))") }
+                guard let key = try pairingKey(device) else { return [] }
+                return here.map { ($0, key) }
             }
+        }
+    }
+
+    private func pairingKey(_ device: SyncSettings.Device) throws -> SyncKey? {
+        do { return try secrets.key(for: device.id) } catch {
+            throw SyncProblem.show("The pairing with your Mac couldn't be read. \(Self.words(error))")
         }
     }
 
@@ -577,8 +607,7 @@ final class SyncModel {
         self.line = line
         defer { if self.line === line { self.line = nil } }
         try await link.send(inventory())
-        failed = [:]
-        problems = [:]
+
         while true {
             state = .connected(name: mac)
             let list = try await line.nextList()
@@ -619,7 +648,8 @@ final class SyncModel {
         for id in list.removals { folder.remove(id); changed = onPhone.remove(id) != nil || changed }
         if changed { await tellLibrary() }
 
-        let receiver = SyncReceiver(folder: folder, line: line) { [weak self] in await self?.isCurrent ?? false }
+        var receiver = SyncReceiver(folder: folder, line: line) { [weak self] in await self?.isCurrent ?? false }
+        receiver.failsWriting = failWrites
         for entry in plan.refresh + plan.copy {
             guard !settings.removedHere.contains(entry.id) else { continue }
             current = entry.id
@@ -653,6 +683,7 @@ final class SyncModel {
     }
     /// Tests pretend the phone is full.
     @ObservationIgnored var freeSpace: Int64?
+    @ObservationIgnored var failWrites: @Sendable (String) -> Bool = { _ in false }
 
     private var isCurrent: Bool { current.map { !settings.removedHere.contains($0) } ?? false }
     private static func count(_ n: Int) -> String { n == 1 ? "1 show" : "\(n) shows" }

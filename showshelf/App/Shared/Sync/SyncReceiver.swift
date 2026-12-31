@@ -39,6 +39,8 @@ struct SyncReceiver: Sendable {
     let line: SyncLine
     /// Checked between files: the listener may have changed their mind.
     let isWanted: @Sendable () async -> Bool
+    /// Tests: pretend the disk refuses this show.
+    var failsWriting: @Sendable (String) -> Bool = { _ in false }
 
     func copy(_ entry: SyncEntry, progress: @Sendable (Int64) -> Void) async throws -> CopiedShow {
         let detail = try await detail(entry)
@@ -111,7 +113,15 @@ struct SyncReceiver: Sendable {
                 switch try await line.answer() {
                 case .chunk(let at, let bytes):
                     guard at == part.size, !bytes.isEmpty, at + Int64(bytes.count) <= file.size else { throw SyncProblem.nonsense }
-                    try part.append(bytes)
+                    do {
+                        if failsWriting(id) { throw CocoaError(.fileWriteOutOfSpace) }
+                        try part.append(bytes)
+                    } catch {
+                        // The rest of this file is already on its way and would be taken for the answer to the next
+                        // question. Hang up; the next visit starts clean and leaves this show alone.
+                        line.link.close()
+                        throw error
+                    }
                     progress(part.size)
                 case .fileUnavailable(id, index, let reason): throw SyncProblem.show(reason)
                 default: throw SyncProblem.nonsense

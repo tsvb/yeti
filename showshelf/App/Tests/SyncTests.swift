@@ -252,6 +252,53 @@ import Testing
         #expect(p.phone.onPhone.isEmpty && p.phone.notice != nil)
     }
 
+    /// The disk refuses in the middle of a file. The show is given up once, the rest go on, and nothing loops.
+    @Test func aWriteThatFailsStopsOneShowOnly() async throws {
+        let p = try Pair()
+        defer { p.stop() }
+        try p.macLibrary.add("bad", tracks: 1, bytes: 4_000_000); try p.macLibrary.add("good")
+        try await p.pair()
+        let before = p.transport.connections
+        p.phone.failWrites = { $0 == "bad" }
+        p.mac.setWanted(true, showID: "bad"); p.mac.setWanted(true, showID: "good")
+        try await until("the good one is here: \(p.phone.state), \(p.phone.problems)") { p.phone.onPhone == ["good"] && p.phone.isConnected }
+        #expect(p.phone.problems["bad"] != nil)
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(p.transport.connections <= before + 1 && p.phone.isConnected)
+    }
+
+    @Test func anotherMacsShowsCostNothingHere() async throws {
+        let p = try Pair()
+        defer { p.stop() }
+        try p.macLibrary.add("one")
+        try await p.pair()
+        p.mac.setWanted(true, showID: "one")
+        try await until("copied") { p.mac.onPhone == ["one"] }
+
+        let temp = try TempFolder(), library = try FakeLibrary(), unlock = UnlockStore.locked(temp.url), transport = testTransport()
+        let second = SyncModel(role: .mac, base: temp.url, secrets: MemorySecrets(), transport: transport)
+        second.connect(library: library, unlock: unlock)
+        second.beginPairing()
+        p.phone.stop()
+        let phone = SyncModel(role: .phone, base: p.phoneFolder.url, secrets: p.phoneSecrets, transport: transport)
+        phone.patience = 0.05
+        phone.pair(scanned: try #require(second.pairingPayload))
+        try await until("the second Mac heard") { second.onPhone == ["one"] }
+        #expect(unlock.freeShowIDs.isEmpty)
+        phone.stop(); second.stop()
+    }
+
+    @Test func aRestoredPhoneAsksToPairAgain() async throws {
+        let p = try Pair()
+        defer { p.stop() }
+        try await p.pair()
+        p.phone.stop()
+        let restored = SyncModel(role: .phone, base: p.phoneFolder.url, secrets: MemorySecrets(), transport: p.transport)
+        restored.syncNow()
+        try await until("told") { restored.failure?.contains("again") == true }
+        restored.stop()
+    }
+
     @Test func aForgottenPhoneIsShutOut() async throws {
         let p = try Pair()
         defer { p.stop() }
@@ -372,9 +419,35 @@ import Testing
         var settings = SyncSettings()
         settings.devices = [.init(id: "1", name: settings.freeName("iPhone", for: "1"), lastSeen: .now)]
         settings.devices.append(.init(id: "2", name: settings.freeName("iPhone", for: "2"), lastSeen: .now))
-        settings.save(url)
-        let back = SyncSettings.load(url)
+        try settings.save(url)
+        let back = try SyncSettings.load(url)?.settings
         #expect(back?.deviceID == settings.deviceID && back?.devices.map(\.name) == ["iPhone", "iPhone (2)"])
+    }
+
+    @Test func aDamagedListIsKeptAndAnOlderOneIsRead() throws {
+        let temp = try TempFolder(), url = temp.url.appending(path: "devices.json")
+        #expect(try SyncSettings.load(url) == nil)
+        try Data(#"{"deviceID":"X","devices":[{"id":"1","name":"iPhone"}],"later":3}"#.utf8).write(to: url)
+        let old = try #require(try SyncSettings.load(url))
+        #expect(old.settings.deviceID == "X" && old.settings.devices.count == 1 && !old.isDamaged)
+        try Data("{ not json".utf8).write(to: url)
+        #expect(try SyncSettings.load(url)?.isDamaged == true)
+        #expect(try Data(contentsOf: temp.url.appending(path: "devices.damaged.json")) == Data("{ not json".utf8))
+    }
+
+    @Test func aCopyLeftAsideByACrashComesBack() throws {
+        let temp = try TempFolder(), folder = SyncFolder(base: temp.url), key = SyncNames.key(for: "one")
+        try folder.prepare()
+        let aside = folder.copying.appending(path: key).appending(path: "old")
+        try FileManager.default.createDirectory(at: aside, withIntermediateDirectories: true)
+        try Data([1]).write(to: aside.appending(path: "1.flac"))
+        folder.recover()
+        #expect(try Data(contentsOf: folder.copies.appending(path: key).appending(path: "1.flac")) == Data([1]))
+        // With a newer copy in place, the old one goes.
+        try FileManager.default.createDirectory(at: aside, withIntermediateDirectories: true)
+        folder.recover()
+        #expect(!FileManager.default.fileExists(atPath: aside.path))
+        #expect(FileManager.default.fileExists(atPath: folder.copies.appending(path: key).appending(path: "1.flac").path))
     }
 
     @Test func proofsBelongToOneKeyAndOneDevice() {
