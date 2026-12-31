@@ -42,3 +42,25 @@ private func sorted(_ names: [String], texts: [String: String] = [:], seconds: D
     let got = sorted(["Pile/unknown jimmy herring band/a1.flac", "Pile/unknown jimmy herring band/a2.flac"], texts: ["Pile/unknown jimmy herring band/who.txt": "The folder is wrong, this isn't one of his own bands, it's the Aquarium Rescue Unit. Georgia Theatre in Athens, Georgia, sometime in 1992."])
     #expect(got.first?.hasPrefix("Aquarium Rescue Unit") == true)
 }
+
+@Test func numbersOnASpindleAreNoDiscs() {
+    let got = sorted((1...3).flatMap { t in ["cd 07", "cd 08 (Little Feat, Ebbets Field)", "cd 15"].map { "rips/\($0)/Track 0\(t).flac" } })
+    #expect(got.count == 3)
+    #expect(sorted((1...3).flatMap { t in ["cd 1", "cd 2"].map { "Little Feat 1977-08-04/\($0)/Track 0\(t).flac" } }) == ["Little Feat 1977-08-04 6"])
+}
+
+@Test func aFolderCalledDeadIsTheGratefulDeadBefore1996() {
+    let songs = ["01 Bertha.flac", "02 Loser.flac", "03 El Paso.flac"]
+    #expect(sorted(songs.map { "dead/5-8-77 Barton Hall/" + $0 }) == ["Grateful Dead 1977-05-08 3"])
+    #expect(sorted(songs.map { "The Dead 2003-06-15 Bonnaroo/" + $0 }) == ["The Dead 2003-06-15 3"])
+}
+
+@Test func theNotesSayWhichNight() {
+    let songs = ["01 Wilson.m4a", "02 Reba.m4a", "03 Lawn Boy.m4a"]
+    #expect(sorted(songs.map { "Phish/Hampton 98 n2/" + $0 }, texts: ["Phish/Hampton 98 n2/dates.txt": "hampton coliseum, hampton va\nn1 = 11/20/98, n2 = 11/21/98\n"]) == ["Phish 1998-11-21 3"])
+}
+
+@Test func oneBandOfABillIsNamed() {
+    let got = sorted(["1. Two Sevens Clash.flac", "2. Natty Never Get Weary.flac", "3. International Herb.flac"].map { "reggae/Culture + Mighty Diamonds Sunsplash 87 (Culture only)/" + $0 }, texts: ["reggae/Culture + Mighty Diamonds Sunsplash 87 (Culture only)/tape.txt": "Reggae Sunsplash X, Montego Bay, Aug 21 1987\n"])
+    #expect(got == ["Culture 1987-08-21 3"])
+}

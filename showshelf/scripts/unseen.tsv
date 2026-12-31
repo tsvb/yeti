@@ -5809,3 +5809,1385 @@ messy-6.json	cdr-rips	3	songs	right	-	open
 messy-6.json	cdr-rips	3	order	right	-	ok	prior=2
 messy-6.json	cdr-rips	3	grouping	right	-	ok	
 messy-6.json	cdr-rips	3	duplicate	right	-	ok	
+messy-7.json	dead shelf, etree names	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=y reads=n
+messy-7.json	dead shelf, etree names	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=y alone=n line=f clash=- said=n
+messy-7.json	dead shelf, etree names	0	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=y town=k left=1 nights=0 said=n filled=n
+messy-7.json	dead shelf, etree names	0	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	dead shelf, etree names	0	order	right	wanted	ok	prior=2
+messy-7.json	dead shelf, etree names	0	grouping	right	-	ok	
+messy-7.json	dead shelf, etree names	0	duplicate	right	-	ok	
+messy-7.json	dead shelf, etree names	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=y reads=page
+messy-7.json	dead shelf, etree names	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=y alone=n line=f clash=- said=n
+messy-7.json	dead shelf, etree names	1	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=y town=r left=1 nights=0 said=n filled=n
+messy-7.json	dead shelf, etree names	1	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	dead shelf, etree names	1	order	right	wanted	ok	prior=2
+messy-7.json	dead shelf, etree names	1	grouping	right	-	ok	
+messy-7.json	dead shelf, etree names	1	duplicate	right	-	ok	
+messy-7.json	dead shelf, etree names	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=1 opens=b slot=y reads=n
+messy-7.json	dead shelf, etree names	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=1 loose=y alone=n line=f clash=- said=n
+messy-7.json	dead shelf, etree names	2	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=1 said=n filled=n
+messy-7.json	dead shelf, etree names	2	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=1 alike=n few=n cut=y said=n
+messy-7.json	dead shelf, etree names	2	order	right	wanted	ok	prior=2
+messy-7.json	dead shelf, etree names	2	grouping	right	-	ok	
+messy-7.json	dead shelf, etree names	2	duplicate	right	-	ok	
+messy-7.json	dead shelf, etree names	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=n
+messy-7.json	dead shelf, etree names	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=y alone=n line=f clash=- said=n
+messy-7.json	dead shelf, etree names	3	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	dead shelf, etree names	3	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	dead shelf, etree names	3	order	right	wanted	ok	prior=2
+messy-7.json	dead shelf, etree names	3	grouping	right	-	ok	
+messy-7.json	dead shelf, etree names	3	duplicate	right	-	ok	
+messy-7.json	dead shelf, etree names	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=1 opens=b slot=y reads=n
+messy-7.json	dead shelf, etree names	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=1 loose=y alone=n line=f clash=- said=n
+messy-7.json	dead shelf, etree names	4	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=1 said=n filled=n
+messy-7.json	dead shelf, etree names	4	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=1 alike=n few=n cut=y said=n
+messy-7.json	dead shelf, etree names	4	order	right	wanted	ok	prior=2
+messy-7.json	dead shelf, etree names	4	grouping	right	-	ok	
+messy-7.json	dead shelf, etree names	4	duplicate	right	-	ok	
+messy-7.json	dead shelf, etree names	5	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=1 opens=x slot=n reads=n
+messy-7.json	dead shelf, etree names	5	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=1 loose=y alone=n line=f clash=- said=n
+messy-7.json	dead shelf, etree names	5	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=1 said=n filled=n
+messy-7.json	dead shelf, etree names	5	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=1 alike=n few=n cut=y said=n
+messy-7.json	dead shelf, etree names	5	order	right	wanted	ok	prior=2
+messy-7.json	dead shelf, etree names	5	grouping	right	-	ok	
+messy-7.json	dead shelf, etree names	5	duplicate	right	-	ok	
+messy-7.json	phish by tour	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=y reads=folder
+messy-7.json	phish by tour	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	phish by tour	0	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	phish by tour	0	songs	wrong	wanted	bad	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	phish by tour	0	order	right	wanted	ok	prior=1
+messy-7.json	phish by tour	0	grouping	right	-	ok	
+messy-7.json	phish by tour	0	duplicate	right	-	ok	
+messy-7.json	phish by tour	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=y reads=folder
+messy-7.json	phish by tour	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	phish by tour	1	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	phish by tour	1	songs	wrong	wanted	bad	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	phish by tour	1	order	right	wanted	ok	prior=1
+messy-7.json	phish by tour	1	grouping	right	-	ok	
+messy-7.json	phish by tour	1	duplicate	right	-	ok	
+messy-7.json	phish by tour	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=y reads=folder
+messy-7.json	phish by tour	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	phish by tour	2	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	phish by tour	2	songs	wrong	wanted	bad	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	phish by tour	2	order	right	wanted	ok	prior=1
+messy-7.json	phish by tour	2	grouping	right	-	ok	
+messy-7.json	phish by tour	2	duplicate	right	-	ok	
+messy-7.json	phish by tour	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=y reads=folder
+messy-7.json	phish by tour	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	phish by tour	3	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	phish by tour	3	songs	wrong	wanted	bad	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	phish by tour	3	order	right	wanted	open	prior=0
+messy-7.json	phish by tour	3	grouping	right	-	ok	
+messy-7.json	phish by tour	3	duplicate	right	-	ok	
+messy-7.json	phish by tour	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=y reads=folder
+messy-7.json	phish by tour	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	phish by tour	4	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	phish by tour	4	songs	wrong	wanted	bad	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	phish by tour	4	order	right	wanted	open	prior=0
+messy-7.json	phish by tour	4	grouping	right	-	ok	
+messy-7.json	phish by tour	4	duplicate	right	-	ok	
+messy-7.json	Jazz im Funk	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	Jazz im Funk	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	Jazz im Funk	0	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	Jazz im Funk	0	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	Jazz im Funk	0	order	right	wanted	ok	prior=2
+messy-7.json	Jazz im Funk	0	grouping	right	-	ok	
+messy-7.json	Jazz im Funk	0	duplicate	right	-	ok	
+messy-7.json	Jazz im Funk	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	Jazz im Funk	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	Jazz im Funk	1	venue	wrong	-	bad	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	Jazz im Funk	1	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	Jazz im Funk	1	order	right	wanted	ok	prior=2
+messy-7.json	Jazz im Funk	1	grouping	right	-	ok	
+messy-7.json	Jazz im Funk	1	duplicate	right	-	ok	
+messy-7.json	Jazz im Funk	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	Jazz im Funk	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	Jazz im Funk	2	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	Jazz im Funk	2	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	Jazz im Funk	2	order	right	wanted	ok	prior=2
+messy-7.json	Jazz im Funk	2	grouping	right	-	ok	
+messy-7.json	Jazz im Funk	2	duplicate	right	-	ok	
+messy-7.json	Jazz im Funk	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	Jazz im Funk	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	Jazz im Funk	3	venue	right	wanted	ok	prior=2 agree=1 known=n against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	Jazz im Funk	3	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	Jazz im Funk	3	order	right	wanted	ok	prior=2
+messy-7.json	Jazz im Funk	3	grouping	right	-	ok	
+messy-7.json	Jazz im Funk	3	duplicate	right	-	ok	
+messy-7.json	Jazz im Funk	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	Jazz im Funk	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	Jazz im Funk	4	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	Jazz im Funk	4	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	Jazz im Funk	4	order	right	wanted	ok	prior=2
+messy-7.json	Jazz im Funk	4	grouping	right	-	ok	
+messy-7.json	Jazz im Funk	4	duplicate	right	-	ok	
+messy-7.json	E Street archive	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	E Street archive	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	E Street archive	0	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	E Street archive	0	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	E Street archive	0	order	right	wanted	ok	prior=2
+messy-7.json	E Street archive	0	grouping	right	-	ok	
+messy-7.json	E Street archive	0	duplicate	right	-	ok	
+messy-7.json	E Street archive	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	E Street archive	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	E Street archive	1	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	E Street archive	1	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	E Street archive	1	order	right	wanted	ok	prior=2
+messy-7.json	E Street archive	1	grouping	right	-	ok	
+messy-7.json	E Street archive	1	duplicate	right	-	ok	
+messy-7.json	E Street archive	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	E Street archive	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	E Street archive	2	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	E Street archive	2	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	E Street archive	2	order	right	wanted	ok	prior=2
+messy-7.json	E Street archive	2	grouping	right	-	ok	
+messy-7.json	E Street archive	2	duplicate	right	-	ok	
+messy-7.json	E Street archive	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	E Street archive	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	E Street archive	3	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	E Street archive	3	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	E Street archive	3	order	right	wanted	ok	prior=2
+messy-7.json	E Street archive	3	grouping	right	-	ok	
+messy-7.json	E Street archive	3	duplicate	right	-	ok	
+messy-7.json	E Street archive	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	E Street archive	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	E Street archive	4	venue	right	wanted	ok	prior=2 agree=1 known=n against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	E Street archive	4	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	E Street archive	4	order	right	wanted	ok	prior=2
+messy-7.json	E Street archive	4	grouping	right	-	ok	
+messy-7.json	E Street archive	4	duplicate	right	-	ok	
+messy-7.json	来日公演	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=tag
+messy-7.json	来日公演	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	来日公演	0	venue	wrong	wanted	bad	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	来日公演	0	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	来日公演	0	order	right	wanted	ok	prior=2
+messy-7.json	来日公演	0	grouping	right	-	ok	
+messy-7.json	来日公演	0	duplicate	right	-	ok	
+messy-7.json	来日公演	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=tag
+messy-7.json	来日公演	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	来日公演	1	venue	right	wanted	ok	prior=2 agree=0 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	来日公演	1	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	来日公演	1	order	right	wanted	ok	prior=2
+messy-7.json	来日公演	1	grouping	right	-	ok	
+messy-7.json	来日公演	1	duplicate	right	-	ok	
+messy-7.json	来日公演	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=tag
+messy-7.json	来日公演	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	来日公演	2	venue	wrong	wanted	bad	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	来日公演	2	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	来日公演	2	order	right	wanted	ok	prior=2
+messy-7.json	来日公演	2	grouping	right	-	ok	
+messy-7.json	来日公演	2	duplicate	right	-	ok	
+messy-7.json	来日公演	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=tag
+messy-7.json	来日公演	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	来日公演	3	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	来日公演	3	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	来日公演	3	order	right	wanted	ok	prior=2
+messy-7.json	来日公演	3	grouping	right	-	ok	
+messy-7.json	来日公演	3	duplicate	right	-	ok	
+messy-7.json	来日公演	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=tag
+messy-7.json	来日公演	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	来日公演	4	venue	wrong	wanted	bad	prior=2 agree=1 known=n against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	来日公演	4	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	来日公演	4	order	right	wanted	ok	prior=2
+messy-7.json	来日公演	4	grouping	right	-	ok	
+messy-7.json	来日公演	4	duplicate	right	-	ok	
+messy-7.json	front row flat-picking	0	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	front row flat-picking	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	front row flat-picking	0	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	front row flat-picking	0	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	front row flat-picking	0	order	right	wanted	ok	prior=2
+messy-7.json	front row flat-picking	0	grouping	right	-	ok	
+messy-7.json	front row flat-picking	0	duplicate	right	-	ok	
+messy-7.json	front row flat-picking	1	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	front row flat-picking	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	front row flat-picking	1	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	front row flat-picking	1	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	front row flat-picking	1	order	right	wanted	ok	prior=2
+messy-7.json	front row flat-picking	1	grouping	right	-	ok	
+messy-7.json	front row flat-picking	1	duplicate	right	-	ok	
+messy-7.json	front row flat-picking	2	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	front row flat-picking	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	front row flat-picking	2	venue	right	wanted	ok	prior=2 agree=1 known=n against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	front row flat-picking	2	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	front row flat-picking	2	order	right	wanted	ok	prior=2
+messy-7.json	front row flat-picking	2	grouping	right	-	ok	
+messy-7.json	front row flat-picking	2	duplicate	right	-	ok	
+messy-7.json	front row flat-picking	3	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=x slot=n reads=page
+messy-7.json	front row flat-picking	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	front row flat-picking	3	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	front row flat-picking	3	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	front row flat-picking	3	order	right	wanted	ok	prior=2
+messy-7.json	front row flat-picking	3	grouping	right	-	ok	
+messy-7.json	front row flat-picking	3	duplicate	right	-	ok	
+messy-7.json	front row flat-picking	4	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	front row flat-picking	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	front row flat-picking	4	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	front row flat-picking	4	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	front row flat-picking	4	order	right	wanted	ok	prior=2
+messy-7.json	front row flat-picking	4	grouping	right	-	ok	
+messy-7.json	front row flat-picking	4	duplicate	right	-	ok	
+messy-7.json	panic and friends, athens ga	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=folder
+messy-7.json	panic and friends, athens ga	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	panic and friends, athens ga	0	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	panic and friends, athens ga	0	songs	wrong	wanted	bad	prior=1 agree=0 source=tags count=x odd=1 long=y whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	panic and friends, athens ga	0	order	right	wanted	ok	prior=2
+messy-7.json	panic and friends, athens ga	0	grouping	right	-	ok	
+messy-7.json	panic and friends, athens ga	0	duplicate	right	-	ok	
+messy-7.json	panic and friends, athens ga	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=folder
+messy-7.json	panic and friends, athens ga	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	panic and friends, athens ga	1	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	panic and friends, athens ga	1	songs	wrong	wanted	bad	prior=1 agree=0 source=tags count=x odd=1 long=y whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	panic and friends, athens ga	1	order	right	wanted	ok	prior=2
+messy-7.json	panic and friends, athens ga	1	grouping	right	-	ok	
+messy-7.json	panic and friends, athens ga	1	duplicate	right	-	ok	
+messy-7.json	panic and friends, athens ga	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=folder
+messy-7.json	panic and friends, athens ga	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	panic and friends, athens ga	2	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	panic and friends, athens ga	2	songs	right	wanted	ok	prior=2 agree=2 source=text count=x odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	panic and friends, athens ga	2	order	right	wanted	ok	prior=2
+messy-7.json	panic and friends, athens ga	2	grouping	right	-	ok	
+messy-7.json	panic and friends, athens ga	2	duplicate	right	-	ok	
+messy-7.json	panic and friends, athens ga	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=folder
+messy-7.json	panic and friends, athens ga	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	panic and friends, athens ga	3	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	panic and friends, athens ga	3	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	panic and friends, athens ga	3	order	right	wanted	ok	prior=2
+messy-7.json	panic and friends, athens ga	3	grouping	right	-	ok	
+messy-7.json	panic and friends, athens ga	3	duplicate	right	-	ok	
+messy-7.json	panic and friends, athens ga	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=folder
+messy-7.json	panic and friends, athens ga	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	panic and friends, athens ga	4	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	panic and friends, athens ga	4	songs	wrong	wanted	open	prior=1 agree=0 source=tags count=x odd=0 long=y whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	panic and friends, athens ga	4	order	right	wanted	ok	prior=2
+messy-7.json	panic and friends, athens ga	4	grouping	right	-	ok	
+messy-7.json	panic and friends, athens ga	4	duplicate	right	-	ok	
+messy-7.json	panic and friends, athens ga	5	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=folder
+messy-7.json	panic and friends, athens ga	5	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	panic and friends, athens ga	5	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	panic and friends, athens ga	5	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	panic and friends, athens ga	5	order	right	wanted	ok	prior=2
+messy-7.json	panic and friends, athens ga	5	grouping	right	-	ok	
+messy-7.json	panic and friends, athens ga	5	duplicate	right	-	ok	
+messy-7.json	gig tapes, leeds	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=folder
+messy-7.json	gig tapes, leeds	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	gig tapes, leeds	0	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	gig tapes, leeds	0	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	gig tapes, leeds	0	order	right	wanted	ok	prior=2
+messy-7.json	gig tapes, leeds	0	grouping	right	-	ok	
+messy-7.json	gig tapes, leeds	0	duplicate	right	-	ok	
+messy-7.json	gig tapes, leeds	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=folder
+messy-7.json	gig tapes, leeds	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	gig tapes, leeds	1	venue	right	wanted	ok	prior=2 agree=2 known=n against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	gig tapes, leeds	1	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	gig tapes, leeds	1	order	right	wanted	ok	prior=2
+messy-7.json	gig tapes, leeds	1	grouping	right	-	ok	
+messy-7.json	gig tapes, leeds	1	duplicate	right	-	ok	
+messy-7.json	gig tapes, leeds	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=folder
+messy-7.json	gig tapes, leeds	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	gig tapes, leeds	2	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	gig tapes, leeds	2	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	gig tapes, leeds	2	order	right	wanted	ok	prior=2
+messy-7.json	gig tapes, leeds	2	grouping	right	-	ok	
+messy-7.json	gig tapes, leeds	2	duplicate	right	-	ok	
+messy-7.json	gig tapes, leeds	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=folder
+messy-7.json	gig tapes, leeds	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	gig tapes, leeds	3	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	gig tapes, leeds	3	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=y whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	gig tapes, leeds	3	order	right	wanted	ok	prior=2
+messy-7.json	gig tapes, leeds	3	grouping	right	-	ok	
+messy-7.json	gig tapes, leeds	3	duplicate	right	-	ok	
+messy-7.json	gig tapes, leeds	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=folder
+messy-7.json	gig tapes, leeds	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	gig tapes, leeds	4	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	gig tapes, leeds	4	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	gig tapes, leeds	4	order	right	wanted	ok	prior=2
+messy-7.json	gig tapes, leeds	4	grouping	right	-	ok	
+messy-7.json	gig tapes, leeds	4	duplicate	right	-	ok	
+messy-7.json	hårdrock på band	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=page
+messy-7.json	hårdrock på band	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	hårdrock på band	0	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	hårdrock på band	0	songs	wrong	wanted	open	prior=2 agree=2 source=text count== odd=1 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	hårdrock på band	0	order	right	wanted	ok	prior=1
+messy-7.json	hårdrock på band	0	grouping	right	-	ok	
+messy-7.json	hårdrock på band	0	duplicate	right	-	ok	
+messy-7.json	hårdrock på band	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=page
+messy-7.json	hårdrock på band	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	hårdrock på band	1	venue	right	wanted	open	prior=2 agree=2 known=w against=0 odd=n town=u left=0 nights=0 said=n filled=n
+messy-7.json	hårdrock på band	1	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	hårdrock på band	1	order	right	wanted	ok	prior=2
+messy-7.json	hårdrock på band	1	grouping	right	-	ok	
+messy-7.json	hårdrock på band	1	duplicate	right	-	ok	
+messy-7.json	hårdrock på band	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=page
+messy-7.json	hårdrock på band	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	hårdrock på band	2	venue	right	wanted	ok	prior=2 agree=2 known=n against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	hårdrock på band	2	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	hårdrock på band	2	order	right	wanted	ok	prior=2
+messy-7.json	hårdrock på band	2	grouping	right	-	ok	
+messy-7.json	hårdrock på band	2	duplicate	right	-	ok	
+messy-7.json	hårdrock på band	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=page
+messy-7.json	hårdrock på band	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	hårdrock på band	3	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	hårdrock på band	3	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	hårdrock på band	3	order	right	wanted	ok	prior=2
+messy-7.json	hårdrock på band	3	grouping	right	-	ok	
+messy-7.json	hårdrock på band	3	duplicate	right	-	ok	
+messy-7.json	hårdrock på band	4	band	right	wanted	ok	prior=2 agree=2 known=n against=0 odd=n guess=y left=0 nights=0 opens=- slot=y reads=page
+messy-7.json	hårdrock på band	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	hårdrock på band	4	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	hårdrock på band	4	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	hårdrock på band	4	order	right	wanted	ok	prior=2
+messy-7.json	hårdrock på band	4	grouping	right	-	ok	
+messy-7.json	hårdrock på band	4	duplicate	right	-	ok	
+messy-7.json	peach shelf	0	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=n
+messy-7.json	peach shelf	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	peach shelf	0	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	peach shelf	0	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	peach shelf	0	order	right	wanted	ok	prior=2
+messy-7.json	peach shelf	0	grouping	right	-	ok	
+messy-7.json	peach shelf	0	duplicate	right	-	ok	
+messy-7.json	peach shelf	1	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=n
+messy-7.json	peach shelf	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=y
+messy-7.json	peach shelf	1	venue	right	wanted	ok	prior=2 agree=1 known=n against=0 odd=n town=k left=0 nights=0 said=y filled=n
+messy-7.json	peach shelf	1	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=y
+messy-7.json	peach shelf	1	order	right	wanted	ok	prior=2
+messy-7.json	peach shelf	1	grouping	right	-	ok	
+messy-7.json	peach shelf	1	duplicate	right	-	ok	
+messy-7.json	peach shelf	2	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=n
+messy-7.json	peach shelf	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	peach shelf	2	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	peach shelf	2	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	peach shelf	2	order	right	wanted	ok	prior=2
+messy-7.json	peach shelf	2	grouping	right	-	ok	
+messy-7.json	peach shelf	2	duplicate	right	-	ok	
+messy-7.json	peach shelf	3	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	peach shelf	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	peach shelf	3	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	peach shelf	3	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	peach shelf	3	order	right	wanted	ok	prior=2
+messy-7.json	peach shelf	3	grouping	right	-	ok	
+messy-7.json	peach shelf	3	duplicate	right	-	ok	
+messy-7.json	peach shelf	4	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	peach shelf	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	peach shelf	4	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	peach shelf	4	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	peach shelf	4	order	right	wanted	ok	prior=2
+messy-7.json	peach shelf	4	grouping	right	-	ok	
+messy-7.json	peach shelf	4	duplicate	right	-	ok	
+messy-7.json	tags only, no paper	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	tags only, no paper	0	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	tags only, no paper	0	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	tags only, no paper	0	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	tags only, no paper	0	order	right	wanted	ok	prior=2
+messy-7.json	tags only, no paper	0	grouping	right	-	ok	
+messy-7.json	tags only, no paper	0	duplicate	right	-	ok	
+messy-7.json	tags only, no paper	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	tags only, no paper	1	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	tags only, no paper	1	venue	wrong	wanted	bad	prior=2 agree=2 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	tags only, no paper	1	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	tags only, no paper	1	order	right	wanted	ok	prior=2
+messy-7.json	tags only, no paper	1	grouping	right	-	ok	
+messy-7.json	tags only, no paper	1	duplicate	right	-	ok	
+messy-7.json	tags only, no paper	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	tags only, no paper	2	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	tags only, no paper	2	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	tags only, no paper	2	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	tags only, no paper	2	order	right	wanted	ok	prior=2
+messy-7.json	tags only, no paper	2	grouping	right	-	ok	
+messy-7.json	tags only, no paper	2	duplicate	right	-	ok	
+messy-7.json	tags only, no paper	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	tags only, no paper	3	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	tags only, no paper	3	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	tags only, no paper	3	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	tags only, no paper	3	order	right	wanted	ok	prior=2
+messy-7.json	tags only, no paper	3	grouping	right	-	ok	
+messy-7.json	tags only, no paper	3	duplicate	right	-	ok	
+messy-7.json	tags only, no paper	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=- slot=y reads=tag
+messy-7.json	tags only, no paper	4	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	tags only, no paper	4	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	tags only, no paper	4	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	tags only, no paper	4	order	right	wanted	ok	prior=2
+messy-7.json	tags only, no paper	4	grouping	right	-	ok	
+messy-7.json	tags only, no paper	4	duplicate	right	-	ok	
+messy-7.json	numbered blues & soul boxes	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=1 opens=x slot=n reads=label
+messy-7.json	numbered blues & soul boxes	0	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=1 loose=n alone=y line=0 clash=- said=n
+messy-7.json	numbered blues & soul boxes	0	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=1 said=n filled=n
+messy-7.json	numbered blues & soul boxes	0	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=1 alike=n few=n cut=n said=n
+messy-7.json	numbered blues & soul boxes	0	order	right	wanted	ok	prior=2
+messy-7.json	numbered blues & soul boxes	0	grouping	right	-	ok	
+messy-7.json	numbered blues & soul boxes	0	duplicate	right	-	ok	
+messy-7.json	numbered blues & soul boxes	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=x slot=n reads=label
+messy-7.json	numbered blues & soul boxes	1	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	numbered blues & soul boxes	1	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	numbered blues & soul boxes	1	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	numbered blues & soul boxes	1	order	right	wanted	ok	prior=2
+messy-7.json	numbered blues & soul boxes	1	grouping	right	-	ok	
+messy-7.json	numbered blues & soul boxes	1	duplicate	right	-	ok	
+messy-7.json	numbered blues & soul boxes	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=x slot=n reads=label
+messy-7.json	numbered blues & soul boxes	2	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	numbered blues & soul boxes	2	venue	right	wanted	ok	prior=2 agree=1 known=w against=1 odd=y town=r left=0 nights=0 said=n filled=n
+messy-7.json	numbered blues & soul boxes	2	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	numbered blues & soul boxes	2	order	right	wanted	ok	prior=2
+messy-7.json	numbered blues & soul boxes	2	grouping	right	-	ok	
+messy-7.json	numbered blues & soul boxes	2	duplicate	right	-	ok	
+messy-7.json	numbered blues & soul boxes	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=x slot=n reads=label
+messy-7.json	numbered blues & soul boxes	3	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	numbered blues & soul boxes	3	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	numbered blues & soul boxes	3	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	numbered blues & soul boxes	3	order	right	wanted	ok	prior=2
+messy-7.json	numbered blues & soul boxes	3	grouping	right	-	ok	
+messy-7.json	numbered blues & soul boxes	3	duplicate	right	-	ok	
+messy-7.json	the dead, however I named it that day	0	band	wrong	wanted	open	prior=0 agree=0 known=n against=0 odd=n guess=n left=0 nights=0 opens=- slot=n reads=n
+messy-7.json	the dead, however I named it that day	0	date	right	wanted	ok	prior=1 agree=1 known=n against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	the dead, however I named it that day	0	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=y
+messy-7.json	the dead, however I named it that day	0	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	the dead, however I named it that day	0	order	right	wanted	ok	prior=2
+messy-7.json	the dead, however I named it that day	0	grouping	right	-	ok	
+messy-7.json	the dead, however I named it that day	0	duplicate	wrong	wanted	bad	
+messy-7.json	the dead, however I named it that day	1	band	wrong	wanted	open	prior=0 agree=0 known=n against=0 odd=n guess=n left=0 nights=0 opens=- slot=n reads=n
+messy-7.json	the dead, however I named it that day	1	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	the dead, however I named it that day	1	venue	right	-	open	
+messy-7.json	the dead, however I named it that day	1	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	the dead, however I named it that day	1	order	right	wanted	ok	prior=2
+messy-7.json	the dead, however I named it that day	1	grouping	right	-	ok	
+messy-7.json	the dead, however I named it that day	1	duplicate	right	-	ok	
+messy-7.json	the dead, however I named it that day	2	band	wrong	wanted	open	prior=0 agree=0 known=n against=0 odd=n guess=n left=0 nights=0 opens=- slot=n reads=n
+messy-7.json	the dead, however I named it that day	2	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	the dead, however I named it that day	2	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=y
+messy-7.json	the dead, however I named it that day	2	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	the dead, however I named it that day	2	order	right	wanted	ok	prior=2
+messy-7.json	the dead, however I named it that day	2	grouping	right	-	ok	
+messy-7.json	the dead, however I named it that day	2	duplicate	right	-	ok	
+messy-7.json	the dead, however I named it that day	3	band	wrong	wanted	open	prior=0 agree=0 known=n against=0 odd=n guess=n left=0 nights=0 opens=- slot=n reads=n
+messy-7.json	the dead, however I named it that day	3	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	the dead, however I named it that day	3	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=y
+messy-7.json	the dead, however I named it that day	3	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	the dead, however I named it that day	3	order	right	wanted	ok	prior=2
+messy-7.json	the dead, however I named it that day	3	grouping	right	-	ok	
+messy-7.json	the dead, however I named it that day	3	duplicate	right	-	ok	
+messy-7.json	the dead, however I named it that day	4	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=n reads=tag
+messy-7.json	the dead, however I named it that day	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	the dead, however I named it that day	4	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=y
+messy-7.json	the dead, however I named it that day	4	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	the dead, however I named it that day	4	order	right	wanted	ok	prior=2
+messy-7.json	the dead, however I named it that day	4	grouping	right	-	ok	
+messy-7.json	the dead, however I named it that day	4	duplicate	right	-	ok	
+messy-7.json	the dead, however I named it that day	5	band	wrong	wanted	open	prior=0 agree=0 known=n against=0 odd=n guess=n left=1 nights=0 opens=x slot=n reads=n
+messy-7.json	the dead, however I named it that day	5	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	the dead, however I named it that day	5	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	the dead, however I named it that day	5	songs	right	wanted	open	prior=1 agree=0 source=names count=x odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	the dead, however I named it that day	5	order	right	wanted	ok	prior=2
+messy-7.json	the dead, however I named it that day	5	grouping	right	-	ok	
+messy-7.json	the dead, however I named it that day	5	duplicate	right	-	ok	
+messy-7.json	prog, bologna	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=1 opens=b slot=n reads=front
+messy-7.json	prog, bologna	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=1 loose=n alone=n line=f clash=- said=n
+messy-7.json	prog, bologna	0	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=1 said=n filled=n
+messy-7.json	prog, bologna	0	songs	right	wanted	ok	prior=2 agree=2 source=text count=x odd=0 long=n whole=y nights=1 alike=n few=n cut=n said=n
+messy-7.json	prog, bologna	0	order	right	wanted	ok	prior=2
+messy-7.json	prog, bologna	0	grouping	right	-	ok	
+messy-7.json	prog, bologna	0	duplicate	right	-	ok	
+messy-7.json	prog, bologna	1	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=front
+messy-7.json	prog, bologna	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	prog, bologna	1	venue	wrong	wanted	open	
+messy-7.json	prog, bologna	1	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	prog, bologna	1	order	right	wanted	ok	prior=2
+messy-7.json	prog, bologna	1	grouping	right	-	ok	
+messy-7.json	prog, bologna	1	duplicate	right	-	ok	
+messy-7.json	prog, bologna	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	prog, bologna	2	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	prog, bologna	2	venue	right	wanted	ok	prior=2 agree=1 known=n against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	prog, bologna	2	songs	right	wanted	ok	prior=1 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	prog, bologna	2	order	right	wanted	ok	prior=2
+messy-7.json	prog, bologna	2	grouping	right	-	ok	
+messy-7.json	prog, bologna	2	duplicate	right	-	ok	
+messy-7.json	prog, bologna	3	band	right	wanted	ok	prior=2 agree=1 known=y against=1 odd=n guess=n left=1 nights=0 opens=b slot=n reads=n
+messy-7.json	prog, bologna	3	date	right	-	open	
+messy-7.json	prog, bologna	3	venue	right	wanted	ok	prior=1 agree=1 known=w against=1 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	prog, bologna	3	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	prog, bologna	3	order	right	wanted	ok	prior=2
+messy-7.json	prog, bologna	3	grouping	right	-	ok	
+messy-7.json	prog, bologna	3	duplicate	right	-	ok	
+messy-7.json	prog, bologna	4	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	prog, bologna	4	date	right	wanted	open	prior=1 agree=1 known=n against=0 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	prog, bologna	4	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	prog, bologna	4	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	prog, bologna	4	order	right	wanted	ok	prior=2
+messy-7.json	prog, bologna	4	grouping	right	-	ok	
+messy-7.json	prog, bologna	4	duplicate	right	-	ok	
+messy-7.json	bob cats	0	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=n reads=page
+messy-7.json	bob cats	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	bob cats	0	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	bob cats	0	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	bob cats	0	order	right	wanted	ok	prior=2
+messy-7.json	bob cats	0	grouping	right	-	ok	
+messy-7.json	bob cats	0	duplicate	right	-	ok	
+messy-7.json	bob cats	1	band	right	wanted	ok	prior=2 agree=0 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=n reads=n
+messy-7.json	bob cats	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	bob cats	1	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	bob cats	1	songs	right	wanted	open	
+messy-7.json	bob cats	1	order	right	wanted	ok	prior=2
+messy-7.json	bob cats	1	grouping	right	-	ok	
+messy-7.json	bob cats	1	duplicate	right	-	ok	
+messy-7.json	bob cats	2	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=n reads=page
+messy-7.json	bob cats	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	bob cats	2	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	bob cats	2	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	bob cats	2	order	right	wanted	ok	prior=2
+messy-7.json	bob cats	2	grouping	right	-	ok	
+messy-7.json	bob cats	2	duplicate	right	-	ok	
+messy-7.json	bob cats	3	band	right	wanted	ok	prior=2 agree=0 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=n reads=n
+messy-7.json	bob cats	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	bob cats	3	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	bob cats	3	songs	right	wanted	open	
+messy-7.json	bob cats	3	order	right	wanted	ok	prior=2
+messy-7.json	bob cats	3	grouping	right	-	ok	
+messy-7.json	bob cats	3	duplicate	right	-	ok	
+messy-7.json	bob cats	4	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=n reads=page
+messy-7.json	bob cats	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	bob cats	4	venue	right	wanted	ok	prior=2 agree=1 known=n against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	bob cats	4	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	bob cats	4	order	right	wanted	ok	prior=2
+messy-7.json	bob cats	4	grouping	right	-	ok	
+messy-7.json	bob cats	4	duplicate	right	-	ok	
+messy-7.json	itunes jam mp3s	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	itunes jam mp3s	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	itunes jam mp3s	0	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	itunes jam mp3s	0	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	itunes jam mp3s	0	order	right	wanted	ok	prior=2
+messy-7.json	itunes jam mp3s	0	grouping	right	-	ok	
+messy-7.json	itunes jam mp3s	0	duplicate	right	-	ok	
+messy-7.json	itunes jam mp3s	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	itunes jam mp3s	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	itunes jam mp3s	1	venue	right	-	open	prior=0 agree=2 known=w against=0 odd=n town=n left=0 nights=0 said=n filled=y
+messy-7.json	itunes jam mp3s	1	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	itunes jam mp3s	1	order	right	wanted	ok	prior=2
+messy-7.json	itunes jam mp3s	1	grouping	right	-	ok	
+messy-7.json	itunes jam mp3s	1	duplicate	right	-	ok	
+messy-7.json	itunes jam mp3s	2	band	right	wanted	ok	prior=2 agree=0 known=y against=1 odd=n guess=n left=0 nights=0 opens=x slot=n reads=folder
+messy-7.json	itunes jam mp3s	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	itunes jam mp3s	2	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	itunes jam mp3s	2	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	itunes jam mp3s	2	order	right	wanted	ok	prior=2
+messy-7.json	itunes jam mp3s	2	grouping	right	-	ok	
+messy-7.json	itunes jam mp3s	2	duplicate	right	-	ok	
+messy-7.json	itunes jam mp3s	3	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	itunes jam mp3s	3	date	right	wanted	ok	prior=1 agree=2 known=n against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	itunes jam mp3s	3	venue	right	wanted	ok	prior=1 agree=2 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=y
+messy-7.json	itunes jam mp3s	3	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	itunes jam mp3s	3	order	right	wanted	ok	prior=2
+messy-7.json	itunes jam mp3s	3	grouping	right	-	ok	
+messy-7.json	itunes jam mp3s	3	duplicate	right	-	ok	
+messy-7.json	itunes jam mp3s	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=folder
+messy-7.json	itunes jam mp3s	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	itunes jam mp3s	4	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	itunes jam mp3s	4	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	itunes jam mp3s	4	order	right	wanted	ok	prior=2
+messy-7.json	itunes jam mp3s	4	grouping	right	-	ok	
+messy-7.json	itunes jam mp3s	4	duplicate	right	-	ok	
+messy-7.json	itunes jam mp3s	5	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=y reads=tag
+messy-7.json	itunes jam mp3s	5	date	right	wanted	ok	prior=1 agree=2 known=n against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	itunes jam mp3s	5	venue	right	wanted	open	
+messy-7.json	itunes jam mp3s	5	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	itunes jam mp3s	5	order	right	wanted	ok	prior=2
+messy-7.json	itunes jam mp3s	5	grouping	right	-	ok	
+messy-7.json	itunes jam mp3s	5	duplicate	right	-	ok	
+messy-7.json	neil, mostly	0	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=n reads=page
+messy-7.json	neil, mostly	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	neil, mostly	0	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	neil, mostly	0	songs	wrong	wanted	open	prior=1 agree=0 source=text count== odd=1 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	neil, mostly	0	order	right	wanted	ok	prior=2
+messy-7.json	neil, mostly	0	grouping	right	-	ok	
+messy-7.json	neil, mostly	0	duplicate	right	-	ok	
+messy-7.json	neil, mostly	1	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=folder
+messy-7.json	neil, mostly	1	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	neil, mostly	1	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=y
+messy-7.json	neil, mostly	1	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	neil, mostly	1	order	right	wanted	ok	prior=2
+messy-7.json	neil, mostly	1	grouping	right	-	ok	
+messy-7.json	neil, mostly	1	duplicate	right	-	ok	
+messy-7.json	neil, mostly	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=page
+messy-7.json	neil, mostly	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	neil, mostly	2	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=y town=k left=0 nights=0 said=n filled=n
+messy-7.json	neil, mostly	2	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	neil, mostly	2	order	right	wanted	ok	prior=2
+messy-7.json	neil, mostly	2	grouping	right	-	ok	
+messy-7.json	neil, mostly	2	duplicate	right	-	ok	
+messy-7.json	neil, mostly	3	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=y reads=n
+messy-7.json	neil, mostly	3	date	right	-	open	
+messy-7.json	neil, mostly	3	venue	right	wanted	open	
+messy-7.json	neil, mostly	3	songs	right	wanted	ok	prior=1 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	neil, mostly	3	order	right	wanted	ok	prior=2
+messy-7.json	neil, mostly	3	grouping	right	-	ok	
+messy-7.json	neil, mostly	3	duplicate	right	-	ok	
+messy-7.json	live aussie stuff (E drive)	0	band	right	wanted	ok	prior=1 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=folder
+messy-7.json	live aussie stuff (E drive)	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	live aussie stuff (E drive)	0	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=y town=k left=0 nights=0 said=n filled=n
+messy-7.json	live aussie stuff (E drive)	0	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	live aussie stuff (E drive)	0	order	right	wanted	ok	prior=2
+messy-7.json	live aussie stuff (E drive)	0	grouping	right	-	ok	
+messy-7.json	live aussie stuff (E drive)	0	duplicate	right	-	ok	
+messy-7.json	live aussie stuff (E drive)	1	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=n
+messy-7.json	live aussie stuff (E drive)	1	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	live aussie stuff (E drive)	1	venue	right	wanted	ok	prior=0 agree=1 known=n against=0 odd=n town=n left=0 nights=0 said=n filled=y
+messy-7.json	live aussie stuff (E drive)	1	songs	right	wanted	ok	
+messy-7.json	live aussie stuff (E drive)	1	order	right	wanted	ok	prior=2
+messy-7.json	live aussie stuff (E drive)	1	grouping	right	-	ok	
+messy-7.json	live aussie stuff (E drive)	1	duplicate	right	-	ok	
+messy-7.json	live aussie stuff (E drive)	2	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=front
+messy-7.json	live aussie stuff (E drive)	2	date	right	-	open	
+messy-7.json	live aussie stuff (E drive)	2	venue	wrong	wanted	open	prior=0 agree=1 known=n against=0 odd=n town=n left=0 nights=0 said=n filled=y
+messy-7.json	live aussie stuff (E drive)	2	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	live aussie stuff (E drive)	2	order	right	wanted	ok	prior=2
+messy-7.json	live aussie stuff (E drive)	2	grouping	right	-	ok	
+messy-7.json	live aussie stuff (E drive)	2	duplicate	right	-	ok	
+messy-7.json	live aussie stuff (E drive)	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=n reads=page
+messy-7.json	live aussie stuff (E drive)	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	live aussie stuff (E drive)	3	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	live aussie stuff (E drive)	3	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	live aussie stuff (E drive)	3	order	right	wanted	ok	prior=2
+messy-7.json	live aussie stuff (E drive)	3	grouping	right	-	ok	
+messy-7.json	live aussie stuff (E drive)	3	duplicate	right	-	ok	
+messy-7.json	live aussie stuff (E drive)	4	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=n reads=front
+messy-7.json	live aussie stuff (E drive)	4	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	live aussie stuff (E drive)	4	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	live aussie stuff (E drive)	4	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	live aussie stuff (E drive)	4	order	right	wanted	ok	prior=2
+messy-7.json	live aussie stuff (E drive)	4	grouping	right	-	ok	
+messy-7.json	live aussie stuff (E drive)	4	duplicate	right	-	ok	
+messy-7.json	trade cdrs 1999-2003	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	trade cdrs 1999-2003	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	trade cdrs 1999-2003	0	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	trade cdrs 1999-2003	0	songs	wrong	wanted	bad	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	trade cdrs 1999-2003	0	order	right	wanted	ok	prior=2
+messy-7.json	trade cdrs 1999-2003	0	grouping	right	-	ok	
+messy-7.json	trade cdrs 1999-2003	0	duplicate	right	-	ok	
+messy-7.json	trade cdrs 1999-2003	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	trade cdrs 1999-2003	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	trade cdrs 1999-2003	1	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	trade cdrs 1999-2003	1	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=y whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	trade cdrs 1999-2003	1	order	right	wanted	ok	prior=2
+messy-7.json	trade cdrs 1999-2003	1	grouping	right	-	ok	
+messy-7.json	trade cdrs 1999-2003	1	duplicate	right	-	ok	
+messy-7.json	trade cdrs 1999-2003	2	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=2 opens=b slot=n reads=n
+messy-7.json	trade cdrs 1999-2003	2	date	right	wanted	open	prior=2 agree=1 known=y against=0 nights=2 loose=n alone=y line=2 clash=- said=n
+messy-7.json	trade cdrs 1999-2003	2	venue	wrong	wanted	open	prior=2 agree=1 known=n against=0 odd=n town=k left=0 nights=2 said=n filled=n
+messy-7.json	trade cdrs 1999-2003	2	songs	wrong	wanted	open	prior=1 agree=0 source=text count== odd=0 long=y whole=y nights=2 alike=y few=n cut=n said=n
+messy-7.json	trade cdrs 1999-2003	2	order	right	wanted	ok	prior=2
+messy-7.json	trade cdrs 1999-2003	2	grouping	right	-	ok	
+messy-7.json	trade cdrs 1999-2003	2	duplicate	right	-	ok	
+messy-7.json	trade cdrs 1999-2003	3	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=n reads=n
+messy-7.json	trade cdrs 1999-2003	3	date	right	-	open	
+messy-7.json	trade cdrs 1999-2003	3	venue	right	-	open	
+messy-7.json	trade cdrs 1999-2003	3	songs	right	-	open	
+messy-7.json	trade cdrs 1999-2003	3	order	right	-	ok	prior=2
+messy-7.json	trade cdrs 1999-2003	3	grouping	right	-	ok	
+messy-7.json	trade cdrs 1999-2003	3	duplicate	right	-	ok	
+messy-7.json	trade cdrs 1999-2003	4	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	trade cdrs 1999-2003	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	trade cdrs 1999-2003	4	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	trade cdrs 1999-2003	4	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	trade cdrs 1999-2003	4	order	right	wanted	ok	prior=2
+messy-7.json	trade cdrs 1999-2003	4	grouping	right	-	ok	
+messy-7.json	trade cdrs 1999-2003	4	duplicate	right	-	ok	
+messy-7.json	acervo ao vivo, belo horizonte	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=front
+messy-7.json	acervo ao vivo, belo horizonte	0	date	right	wanted	open	prior=1 agree=1 known=n against=0 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	acervo ao vivo, belo horizonte	0	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	acervo ao vivo, belo horizonte	0	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	acervo ao vivo, belo horizonte	0	order	right	wanted	ok	prior=2
+messy-7.json	acervo ao vivo, belo horizonte	0	grouping	right	-	ok	
+messy-7.json	acervo ao vivo, belo horizonte	0	duplicate	right	-	ok	
+messy-7.json	acervo ao vivo, belo horizonte	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=n reads=tag
+messy-7.json	acervo ao vivo, belo horizonte	1	date	right	-	open	
+messy-7.json	acervo ao vivo, belo horizonte	1	venue	right	-	open	
+messy-7.json	acervo ao vivo, belo horizonte	1	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	acervo ao vivo, belo horizonte	1	order	right	wanted	ok	prior=2
+messy-7.json	acervo ao vivo, belo horizonte	1	grouping	right	-	ok	
+messy-7.json	acervo ao vivo, belo horizonte	1	duplicate	right	-	ok	
+messy-7.json	acervo ao vivo, belo horizonte	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	acervo ao vivo, belo horizonte	2	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=2 clash=- said=n
+messy-7.json	acervo ao vivo, belo horizonte	2	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=y town=k left=0 nights=0 said=n filled=n
+messy-7.json	acervo ao vivo, belo horizonte	2	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	acervo ao vivo, belo horizonte	2	order	right	wanted	ok	prior=2
+messy-7.json	acervo ao vivo, belo horizonte	2	grouping	right	-	ok	
+messy-7.json	acervo ao vivo, belo horizonte	2	duplicate	right	-	ok	
+messy-7.json	acervo ao vivo, belo horizonte	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	acervo ao vivo, belo horizonte	3	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	acervo ao vivo, belo horizonte	3	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	acervo ao vivo, belo horizonte	3	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	acervo ao vivo, belo horizonte	3	order	right	wanted	ok	prior=2
+messy-7.json	acervo ao vivo, belo horizonte	3	grouping	right	-	ok	
+messy-7.json	acervo ao vivo, belo horizonte	3	duplicate	right	-	ok	
+messy-7.json	acervo ao vivo, belo horizonte	4	band	right	wanted	open	prior=1 agree=1 known=n against=0 odd=n guess=y left=1 nights=1 opens=b slot=n reads=n
+messy-7.json	acervo ao vivo, belo horizonte	4	date	right	-	open	
+messy-7.json	acervo ao vivo, belo horizonte	4	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=y town=k left=1 nights=1 said=n filled=n
+messy-7.json	acervo ao vivo, belo horizonte	4	songs	right	wanted	open	prior=1 agree=0 source=names count=x odd=0 long=n whole=y nights=1 alike=n few=n cut=n said=n
+messy-7.json	acervo ao vivo, belo horizonte	4	order	right	wanted	ok	prior=2
+messy-7.json	acervo ao vivo, belo horizonte	4	grouping	right	-	ok	
+messy-7.json	acervo ao vivo, belo horizonte	4	duplicate	right	-	ok	
+messy-7.json	new school tapers	0	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	new school tapers	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	new school tapers	0	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	new school tapers	0	songs	wrong	wanted	open	prior=1 agree=0 source=text count== odd=2 long=n whole=y nights=0 alike=y few=n cut=y said=n
+messy-7.json	new school tapers	0	order	right	wanted	ok	prior=2
+messy-7.json	new school tapers	0	grouping	right	-	ok	
+messy-7.json	new school tapers	0	duplicate	right	-	ok	
+messy-7.json	new school tapers	1	band	right	wanted	ok	prior=1 agree=1 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=y reads=n
+messy-7.json	new school tapers	1	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	new school tapers	1	venue	right	wanted	open	
+messy-7.json	new school tapers	1	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	new school tapers	1	order	right	wanted	ok	prior=2
+messy-7.json	new school tapers	1	grouping	right	-	ok	
+messy-7.json	new school tapers	1	duplicate	right	-	ok	
+messy-7.json	new school tapers	2	band	right	wanted	ok	prior=2 agree=0 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=n reads=folder
+messy-7.json	new school tapers	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	new school tapers	2	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	new school tapers	2	songs	right	wanted	ok	prior=1 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	new school tapers	2	order	right	wanted	ok	prior=2
+messy-7.json	new school tapers	2	grouping	right	-	ok	
+messy-7.json	new school tapers	2	duplicate	right	-	ok	
+messy-7.json	new school tapers	3	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=folder
+messy-7.json	new school tapers	3	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	new school tapers	3	venue	wrong	wanted	open	prior=0 agree=2 known=n against=0 odd=n town=n left=0 nights=0 said=n filled=y
+messy-7.json	new school tapers	3	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	new school tapers	3	order	right	wanted	ok	prior=2
+messy-7.json	new school tapers	3	grouping	right	-	ok	
+messy-7.json	new school tapers	3	duplicate	right	-	ok	
+messy-7.json	new school tapers	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	new school tapers	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	new school tapers	4	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	new school tapers	4	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	new school tapers	4	order	right	wanted	ok	prior=2
+messy-7.json	new school tapers	4	grouping	right	-	ok	
+messy-7.json	new school tapers	4	duplicate	right	-	ok	
+messy-7.json	new school tapers	5	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=page
+messy-7.json	new school tapers	5	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	new school tapers	5	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	new school tapers	5	songs	right	wanted	open	
+messy-7.json	new school tapers	5	order	right	wanted	ok	prior=2
+messy-7.json	new school tapers	5	grouping	right	-	ok	
+messy-7.json	new school tapers	5	duplicate	right	-	ok	
+messy-7.json	dj sets + live PAs	0	band	right	wanted	ok	prior=1 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=n reads=n
+messy-7.json	dj sets + live PAs	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	dj sets + live PAs	0	venue	right	wanted	ok	prior=1 agree=1 known=n against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	dj sets + live PAs	0	songs	wrong	wanted	bad	prior=1 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n twin=y
+messy-7.json	dj sets + live PAs	0	order	right	-	ok	prior=2
+messy-7.json	dj sets + live PAs	0	grouping	right	-	ok	
+messy-7.json	dj sets + live PAs	0	duplicate	right	-	ok	
+messy-7.json	dj sets + live PAs	1	band	right	wanted	ok	prior=1 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=n reads=n
+messy-7.json	dj sets + live PAs	1	date	right	wanted	ok	prior=1 agree=1 known=y against=1 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	dj sets + live PAs	1	venue	right	wanted	ok	prior=1 agree=1 known=y against=0 odd=n town=k left=1 nights=0 said=n filled=y
+messy-7.json	dj sets + live PAs	1	songs	wrong	-	bad	prior=1 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n twin=y
+messy-7.json	dj sets + live PAs	1	order	right	-	ok	prior=2
+messy-7.json	dj sets + live PAs	1	grouping	right	-	ok	
+messy-7.json	dj sets + live PAs	1	duplicate	right	-	ok	
+messy-7.json	dj sets + live PAs	2	band	right	wanted	ok	prior=1 agree=1 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=n reads=n
+messy-7.json	dj sets + live PAs	2	date	right	wanted	ok	prior=1 agree=1 known=y against=1 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	dj sets + live PAs	2	venue	right	wanted	ok	prior=1 agree=1 known=n against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	dj sets + live PAs	2	songs	wrong	-	bad	prior=1 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n twin=y
+messy-7.json	dj sets + live PAs	2	order	right	-	ok	prior=2
+messy-7.json	dj sets + live PAs	2	grouping	right	-	ok	
+messy-7.json	dj sets + live PAs	2	duplicate	right	-	ok	
+messy-7.json	dj sets + live PAs	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=front
+messy-7.json	dj sets + live PAs	3	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	dj sets + live PAs	3	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	dj sets + live PAs	3	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	dj sets + live PAs	3	order	right	wanted	ok	prior=2
+messy-7.json	dj sets + live PAs	3	grouping	right	-	ok	
+messy-7.json	dj sets + live PAs	3	duplicate	right	-	ok	
+messy-7.json	concerts, lyon	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=folder
+messy-7.json	concerts, lyon	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	concerts, lyon	0	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	concerts, lyon	0	songs	right	wanted	ok	prior=2 agree=1 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	concerts, lyon	0	order	right	wanted	ok	prior=2
+messy-7.json	concerts, lyon	0	grouping	right	-	ok	
+messy-7.json	concerts, lyon	0	duplicate	right	-	ok	
+messy-7.json	concerts, lyon	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=folder
+messy-7.json	concerts, lyon	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	concerts, lyon	1	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	concerts, lyon	1	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	concerts, lyon	1	order	right	wanted	ok	prior=2
+messy-7.json	concerts, lyon	1	grouping	right	-	ok	
+messy-7.json	concerts, lyon	1	duplicate	right	-	ok	
+messy-7.json	concerts, lyon	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=folder
+messy-7.json	concerts, lyon	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	concerts, lyon	2	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	concerts, lyon	2	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	concerts, lyon	2	order	right	wanted	ok	prior=2
+messy-7.json	concerts, lyon	2	grouping	right	-	ok	
+messy-7.json	concerts, lyon	2	duplicate	right	-	ok	
+messy-7.json	concerts, lyon	3	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=folder
+messy-7.json	concerts, lyon	3	date	right	wanted	ok	prior=1 agree=1 known=n against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	concerts, lyon	3	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	concerts, lyon	3	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	concerts, lyon	3	order	right	wanted	ok	prior=2
+messy-7.json	concerts, lyon	3	grouping	right	-	ok	
+messy-7.json	concerts, lyon	3	duplicate	right	-	ok	
+messy-7.json	concerts, lyon	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=y reads=page
+messy-7.json	concerts, lyon	4	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=1 clash=- said=n
+messy-7.json	concerts, lyon	4	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	concerts, lyon	4	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	concerts, lyon	4	order	right	wanted	ok	prior=2
+messy-7.json	concerts, lyon	4	grouping	right	-	ok	
+messy-7.json	concerts, lyon	4	duplicate	right	-	ok	
+messy-7.json	VPRO en VARA opnames	0	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=n reads=page
+messy-7.json	VPRO en VARA opnames	0	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	VPRO en VARA opnames	0	venue	right	wanted	ok	prior=2 agree=1 known=n against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	VPRO en VARA opnames	0	songs	right	wanted	ok	prior=1 agree=0 source=text count== odd=0 long=y whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	VPRO en VARA opnames	0	order	right	wanted	ok	prior=2
+messy-7.json	VPRO en VARA opnames	0	grouping	right	-	ok	
+messy-7.json	VPRO en VARA opnames	0	duplicate	right	-	ok	
+messy-7.json	VPRO en VARA opnames	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=1 opens=b slot=n reads=page
+messy-7.json	VPRO en VARA opnames	1	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=1 loose=n alone=y line=0 clash=- said=n
+messy-7.json	VPRO en VARA opnames	1	venue	right	wanted	ok	prior=2 agree=2 known=n against=0 odd=y town=k left=0 nights=1 said=n filled=n
+messy-7.json	VPRO en VARA opnames	1	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=1 alike=n few=n cut=n said=n
+messy-7.json	VPRO en VARA opnames	1	order	right	wanted	ok	prior=2
+messy-7.json	VPRO en VARA opnames	1	grouping	right	-	ok	
+messy-7.json	VPRO en VARA opnames	1	duplicate	right	-	ok	
+messy-7.json	VPRO en VARA opnames	2	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=n
+messy-7.json	VPRO en VARA opnames	2	date	right	-	open	
+messy-7.json	VPRO en VARA opnames	2	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=y
+messy-7.json	VPRO en VARA opnames	2	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	VPRO en VARA opnames	2	order	right	wanted	ok	prior=2
+messy-7.json	VPRO en VARA opnames	2	grouping	right	-	ok	
+messy-7.json	VPRO en VARA opnames	2	duplicate	right	-	ok	
+messy-7.json	VPRO en VARA opnames	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=n reads=folder
+messy-7.json	VPRO en VARA opnames	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	VPRO en VARA opnames	3	venue	wrong	wanted	open	prior=0 agree=1 known=n against=1 odd=n town=n left=1 nights=0 said=n filled=y
+messy-7.json	VPRO en VARA opnames	3	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	VPRO en VARA opnames	3	order	right	wanted	ok	prior=2
+messy-7.json	VPRO en VARA opnames	3	grouping	right	-	ok	
+messy-7.json	VPRO en VARA opnames	3	duplicate	right	-	ok	
+messy-7.json	VPRO en VARA opnames	4	band	right	wanted	ok	prior=1 agree=1 known=n against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=n
+messy-7.json	VPRO en VARA opnames	4	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=1 clash=- said=n
+messy-7.json	VPRO en VARA opnames	4	venue	right	wanted	open	prior=2 agree=2 known=n against=0 odd=y town=k left=0 nights=0 said=n filled=n
+messy-7.json	VPRO en VARA opnames	4	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	VPRO en VARA opnames	4	order	right	wanted	ok	prior=2
+messy-7.json	VPRO en VARA opnames	4	grouping	right	-	ok	
+messy-7.json	VPRO en VARA opnames	4	duplicate	right	-	ok	
+messy-7.json	northeast jam shelf	0	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	northeast jam shelf	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	northeast jam shelf	0	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	northeast jam shelf	0	songs	right	wanted	open	
+messy-7.json	northeast jam shelf	0	order	right	wanted	ok	prior=2
+messy-7.json	northeast jam shelf	0	grouping	right	-	ok	
+messy-7.json	northeast jam shelf	0	duplicate	right	-	ok	
+messy-7.json	northeast jam shelf	1	band	right	wanted	ok	prior=2 agree=0 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=n
+messy-7.json	northeast jam shelf	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	northeast jam shelf	1	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	northeast jam shelf	1	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	northeast jam shelf	1	order	right	wanted	ok	prior=2
+messy-7.json	northeast jam shelf	1	grouping	right	-	ok	
+messy-7.json	northeast jam shelf	1	duplicate	right	-	ok	
+messy-7.json	northeast jam shelf	2	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	northeast jam shelf	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	northeast jam shelf	2	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	northeast jam shelf	2	songs	right	wanted	open	prior=2 agree=0 source=text count== odd=2 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	northeast jam shelf	2	order	right	wanted	ok	prior=2
+messy-7.json	northeast jam shelf	2	grouping	right	-	ok	
+messy-7.json	northeast jam shelf	2	duplicate	right	-	ok	
+messy-7.json	northeast jam shelf	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=folder
+messy-7.json	northeast jam shelf	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	northeast jam shelf	3	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=r left=0 nights=0 said=n filled=n
+messy-7.json	northeast jam shelf	3	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	northeast jam shelf	3	order	right	wanted	ok	prior=2
+messy-7.json	northeast jam shelf	3	grouping	right	-	ok	
+messy-7.json	northeast jam shelf	3	duplicate	right	-	ok	
+messy-7.json	northeast jam shelf	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	northeast jam shelf	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	northeast jam shelf	4	venue	right	wanted	open	prior=2 agree=1 known=n against=0 odd=y town=k left=0 nights=0 said=n filled=n
+messy-7.json	northeast jam shelf	4	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	northeast jam shelf	4	order	right	wanted	ok	prior=2
+messy-7.json	northeast jam shelf	4	grouping	right	-	ok	
+messy-7.json	northeast jam shelf	4	duplicate	right	-	ok	
+messy-7.json	northeast jam shelf	5	band	right	wanted	ok	prior=2 agree=1 known=n against=0 odd=y guess=n left=0 nights=0 opens=b slot=n reads=n
+messy-7.json	northeast jam shelf	5	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	northeast jam shelf	5	venue	right	wanted	open	
+messy-7.json	northeast jam shelf	5	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	northeast jam shelf	5	order	right	wanted	ok	prior=2
+messy-7.json	northeast jam shelf	5	grouping	right	-	ok	
+messy-7.json	northeast jam shelf	5	duplicate	right	-	ok	
+messy-7.json	m4a library	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	m4a library	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	m4a library	0	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=y
+messy-7.json	m4a library	0	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	m4a library	0	order	right	wanted	ok	prior=2
+messy-7.json	m4a library	0	grouping	right	-	ok	
+messy-7.json	m4a library	0	duplicate	right	-	ok	
+messy-7.json	m4a library	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	m4a library	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	m4a library	1	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	m4a library	1	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	m4a library	1	order	right	wanted	ok	prior=2
+messy-7.json	m4a library	1	grouping	right	-	ok	
+messy-7.json	m4a library	1	duplicate	right	-	ok	
+messy-7.json	m4a library	2	band	right	wanted	ok	prior=1 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=y reads=n
+messy-7.json	m4a library	2	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=2 clash=- said=y
+messy-7.json	m4a library	2	venue	wrong	wanted	open	prior=2 agree=1 known=n against=0 odd=y town=k left=1 nights=0 said=y filled=n
+messy-7.json	m4a library	2	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=y
+messy-7.json	m4a library	2	order	right	wanted	ok	prior=2
+messy-7.json	m4a library	2	grouping	right	-	ok	
+messy-7.json	m4a library	2	duplicate	right	-	ok	
+messy-7.json	m4a library	3	band	wrong	wanted	bad	prior=1 agree=2 known=n against=1 odd=n guess=n left=0 nights=0 opens=b slot=n reads=n
+messy-7.json	m4a library	3	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=1 clash=- said=n
+messy-7.json	m4a library	3	venue	wrong	wanted	bad	prior=1 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	m4a library	3	songs	wrong	wanted	bad	prior=1 agree=0 source=tags count=- odd=0 long=y whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	m4a library	3	order	right	wanted	ok	prior=2
+messy-7.json	m4a library	3	grouping	right	-	ok	
+messy-7.json	m4a library	3	duplicate	right	-	ok	
+messy-7.json	m4a library	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=y reads=tag
+messy-7.json	m4a library	4	date	right	-	open	
+messy-7.json	m4a library	4	venue	right	wanted	ok	prior=1 agree=1 known=n against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	m4a library	4	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	m4a library	4	order	right	wanted	ok	prior=2
+messy-7.json	m4a library	4	grouping	right	-	ok	
+messy-7.json	m4a library	4	duplicate	right	-	ok	
+messy-7.json	fz concordance	0	band	wrong	wanted	bad	prior=2 agree=2 known=n against=0 odd=n guess=y left=1 nights=0 opens=x slot=n reads=page
+messy-7.json	fz concordance	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	fz concordance	0	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	fz concordance	0	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	fz concordance	0	order	right	wanted	ok	prior=2
+messy-7.json	fz concordance	0	grouping	right	-	ok	
+messy-7.json	fz concordance	0	duplicate	right	-	ok	
+messy-7.json	fz concordance	1	band	wrong	wanted	bad	prior=2 agree=2 known=n against=0 odd=n guess=y left=1 nights=0 opens=x slot=n reads=page
+messy-7.json	fz concordance	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	fz concordance	1	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	fz concordance	1	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=y whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	fz concordance	1	order	right	wanted	ok	prior=2
+messy-7.json	fz concordance	1	grouping	right	-	ok	
+messy-7.json	fz concordance	1	duplicate	right	-	ok	
+messy-7.json	fz concordance	2	band	wrong	wanted	bad	prior=1 agree=1 known=n against=0 odd=n guess=y left=0 nights=0 opens=- slot=n reads=page
+messy-7.json	fz concordance	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	fz concordance	2	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	fz concordance	2	songs	right	wanted	open	
+messy-7.json	fz concordance	2	order	right	wanted	ok	prior=2
+messy-7.json	fz concordance	2	grouping	right	-	ok	
+messy-7.json	fz concordance	2	duplicate	right	-	ok	
+messy-7.json	fz concordance	3	band	right	wanted	ok	prior=2 agree=0 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=n reads=n
+messy-7.json	fz concordance	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	fz concordance	3	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	fz concordance	3	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	fz concordance	3	order	right	wanted	ok	prior=2
+messy-7.json	fz concordance	3	grouping	right	-	ok	
+messy-7.json	fz concordance	3	duplicate	right	-	ok	
+messy-7.json	songwriters & honky tonk	0	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=front
+messy-7.json	songwriters & honky tonk	0	date	right	-	open	
+messy-7.json	songwriters & honky tonk	0	venue	right	wanted	ok	prior=2 agree=1 known=n against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	songwriters & honky tonk	0	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	songwriters & honky tonk	0	order	right	wanted	ok	prior=2
+messy-7.json	songwriters & honky tonk	0	grouping	right	-	ok	
+messy-7.json	songwriters & honky tonk	0	duplicate	right	-	ok	
+messy-7.json	songwriters & honky tonk	1	band	right	wanted	ok	prior=1 agree=1 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=n reads=n
+messy-7.json	songwriters & honky tonk	1	date	right	wanted	ok	
+messy-7.json	songwriters & honky tonk	1	venue	wrong	wanted	bad	
+messy-7.json	songwriters & honky tonk	1	songs	right	wanted	ok	
+messy-7.json	songwriters & honky tonk	1	order	right	wanted	ok	prior=2
+messy-7.json	songwriters & honky tonk	1	grouping	right	-	ok	
+messy-7.json	songwriters & honky tonk	1	duplicate	right	-	ok	
+messy-7.json	songwriters & honky tonk	2	band	right	wanted	open	prior=2 agree=1 known=n against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=n
+messy-7.json	songwriters & honky tonk	2	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	songwriters & honky tonk	2	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	songwriters & honky tonk	2	songs	right	wanted	open	
+messy-7.json	songwriters & honky tonk	2	order	right	wanted	ok	prior=2
+messy-7.json	songwriters & honky tonk	2	grouping	right	-	ok	
+messy-7.json	songwriters & honky tonk	2	duplicate	right	-	ok	
+messy-7.json	songwriters & honky tonk	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=tag
+messy-7.json	songwriters & honky tonk	3	date	right	wanted	ok	prior=1 agree=2 known=n against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	songwriters & honky tonk	3	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	songwriters & honky tonk	3	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	songwriters & honky tonk	3	order	right	wanted	ok	prior=2
+messy-7.json	songwriters & honky tonk	3	grouping	right	-	ok	
+messy-7.json	songwriters & honky tonk	3	duplicate	right	-	ok	
+messy-7.json	bootlegi, katowice	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=1 opens=b slot=n reads=front
+messy-7.json	bootlegi, katowice	0	date	right	wanted	ok	prior=1 agree=1 known=n against=0 nights=1 loose=n alone=y line=2 clash=- said=n
+messy-7.json	bootlegi, katowice	0	venue	right	wanted	open	prior=0 agree=1 known=y against=1 odd=n town=k left=1 nights=1 said=n filled=n
+messy-7.json	bootlegi, katowice	0	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=1 alike=n few=n cut=n said=n
+messy-7.json	bootlegi, katowice	0	order	right	wanted	ok	prior=2
+messy-7.json	bootlegi, katowice	0	grouping	right	-	ok	
+messy-7.json	bootlegi, katowice	0	duplicate	right	-	ok	
+messy-7.json	bootlegi, katowice	1	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=n
+messy-7.json	bootlegi, katowice	1	date	right	wanted	ok	prior=1 agree=1 known=n against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	bootlegi, katowice	1	venue	wrong	wanted	open	
+messy-7.json	bootlegi, katowice	1	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	bootlegi, katowice	1	order	right	wanted	ok	prior=2
+messy-7.json	bootlegi, katowice	1	grouping	right	-	ok	
+messy-7.json	bootlegi, katowice	1	duplicate	right	-	ok	
+messy-7.json	bootlegi, katowice	2	band	right	wanted	ok	prior=2 agree=2 known=n against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=page
+messy-7.json	bootlegi, katowice	2	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	bootlegi, katowice	2	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	bootlegi, katowice	2	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	bootlegi, katowice	2	order	right	wanted	ok	prior=2
+messy-7.json	bootlegi, katowice	2	grouping	right	-	ok	
+messy-7.json	bootlegi, katowice	2	duplicate	right	-	ok	
+messy-7.json	bootlegi, katowice	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=tag
+messy-7.json	bootlegi, katowice	3	date	right	-	open	
+messy-7.json	bootlegi, katowice	3	venue	wrong	wanted	open	prior=2 agree=1 known=w against=0 odd=x town=k left=0 nights=0 said=n filled=y
+messy-7.json	bootlegi, katowice	3	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	bootlegi, katowice	3	order	right	wanted	ok	prior=2
+messy-7.json	bootlegi, katowice	3	grouping	right	-	ok	
+messy-7.json	bootlegi, katowice	3	duplicate	right	-	ok	
+messy-7.json	bootlegi, katowice	4	band	right	wanted	ok	prior=1 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=n
+messy-7.json	bootlegi, katowice	4	date	right	wanted	open	prior=1 agree=1 known=n against=0 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	bootlegi, katowice	4	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	bootlegi, katowice	4	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	bootlegi, katowice	4	order	right	wanted	ok	prior=2
+messy-7.json	bootlegi, katowice	4	grouping	right	-	ok	
+messy-7.json	bootlegi, katowice	4	duplicate	right	-	ok	
+messy-7.json	ween folder by year	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=page
+messy-7.json	ween folder by year	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=1 clash=- said=n
+messy-7.json	ween folder by year	0	venue	right	wanted	ok	prior=2 agree=1 known=n against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	ween folder by year	0	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	ween folder by year	0	order	right	wanted	ok	prior=2
+messy-7.json	ween folder by year	0	grouping	right	-	ok	
+messy-7.json	ween folder by year	0	duplicate	right	-	ok	
+messy-7.json	ween folder by year	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=1 opens=- slot=y reads=page
+messy-7.json	ween folder by year	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=1 loose=n alone=n line=- clash=- said=n
+messy-7.json	ween folder by year	1	venue	right	wanted	ok	prior=2 agree=1 known=n against=0 odd=n town=k left=0 nights=1 said=n filled=n
+messy-7.json	ween folder by year	1	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=1 alike=n few=n cut=n said=n
+messy-7.json	ween folder by year	1	order	right	wanted	ok	prior=2
+messy-7.json	ween folder by year	1	grouping	right	-	ok	
+messy-7.json	ween folder by year	1	duplicate	right	-	ok	
+messy-7.json	ween folder by year	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=1 opens=- slot=y reads=page
+messy-7.json	ween folder by year	2	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=1 loose=n alone=n line=- clash=- said=n
+messy-7.json	ween folder by year	2	venue	wrong	wanted	bad	prior=2 agree=1 known=n against=0 odd=n town=k left=0 nights=1 said=n filled=n
+messy-7.json	ween folder by year	2	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=1 alike=n few=n cut=n said=n
+messy-7.json	ween folder by year	2	order	right	wanted	ok	prior=2
+messy-7.json	ween folder by year	2	grouping	right	-	ok	
+messy-7.json	ween folder by year	2	duplicate	right	-	ok	
+messy-7.json	ween folder by year	3	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=n
+messy-7.json	ween folder by year	3	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	ween folder by year	3	venue	right	wanted	ok	prior=1 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	ween folder by year	3	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	ween folder by year	3	order	right	wanted	ok	prior=2
+messy-7.json	ween folder by year	3	grouping	right	-	ok	
+messy-7.json	ween folder by year	3	duplicate	right	-	ok	
+messy-7.json	ween folder by year	4	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=n
+messy-7.json	ween folder by year	4	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	ween folder by year	4	venue	right	wanted	ok	prior=1 agree=0 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	ween folder by year	4	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	ween folder by year	4	order	right	wanted	ok	prior=2
+messy-7.json	ween folder by year	4	grouping	right	-	ok	
+messy-7.json	ween folder by year	4	duplicate	right	-	ok	
+messy-7.json	phish on the old macbook	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=y reads=tag
+messy-7.json	phish on the old macbook	0	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	phish on the old macbook	0	venue	right	wanted	open	
+messy-7.json	phish on the old macbook	0	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	phish on the old macbook	0	order	right	wanted	ok	prior=2
+messy-7.json	phish on the old macbook	0	grouping	right	-	ok	
+messy-7.json	phish on the old macbook	0	duplicate	right	-	ok	
+messy-7.json	phish on the old macbook	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=y reads=tag
+messy-7.json	phish on the old macbook	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	phish on the old macbook	1	venue	right	wanted	ok	prior=2 agree=0 known=y against=0 odd=n town=k left=1 nights=0 said=n filled=y
+messy-7.json	phish on the old macbook	1	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	phish on the old macbook	1	order	right	wanted	ok	prior=2
+messy-7.json	phish on the old macbook	1	grouping	right	-	ok	
+messy-7.json	phish on the old macbook	1	duplicate	right	-	ok	
+messy-7.json	phish on the old macbook	2	band	right	wanted	ok	prior=1 agree=2 known=y against=0 odd=n guess=n left=0 nights=1 opens=- slot=y reads=n
+messy-7.json	phish on the old macbook	2	date	wrong	wanted	bad	prior=2 agree=1 known=y against=0 nights=1 loose=n alone=y line=2 clash=- said=n
+messy-7.json	phish on the old macbook	2	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=1 said=n filled=n
+messy-7.json	phish on the old macbook	2	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=1 alike=n few=n cut=n said=n
+messy-7.json	phish on the old macbook	2	order	right	wanted	ok	prior=2
+messy-7.json	phish on the old macbook	2	grouping	right	-	ok	
+messy-7.json	phish on the old macbook	2	duplicate	right	-	ok	
+messy-7.json	phish on the old macbook	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=- slot=y reads=tag
+messy-7.json	phish on the old macbook	3	date	right	wanted	ok	prior=1 agree=1 known=n against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	phish on the old macbook	3	venue	right	wanted	open	
+messy-7.json	phish on the old macbook	3	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	phish on the old macbook	3	order	right	wanted	ok	prior=2
+messy-7.json	phish on the old macbook	3	grouping	right	-	ok	
+messy-7.json	phish on the old macbook	3	duplicate	right	-	ok	
+messy-7.json	phish on the old macbook	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=y reads=tag
+messy-7.json	phish on the old macbook	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	phish on the old macbook	4	venue	right	-	open	
+messy-7.json	phish on the old macbook	4	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	phish on the old macbook	4	order	right	wanted	ok	prior=2
+messy-7.json	phish on the old macbook	4	grouping	right	-	ok	
+messy-7.json	phish on the old macbook	4	duplicate	right	-	ok	
+messy-7.json	sound system & stageshow	0	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	sound system & stageshow	0	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=2 clash=- said=n
+messy-7.json	sound system & stageshow	0	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	sound system & stageshow	0	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	sound system & stageshow	0	order	right	wanted	ok	prior=2
+messy-7.json	sound system & stageshow	0	grouping	right	-	ok	
+messy-7.json	sound system & stageshow	0	duplicate	right	-	ok	
+messy-7.json	sound system & stageshow	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	sound system & stageshow	1	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	sound system & stageshow	1	venue	wrong	wanted	bad	prior=2 agree=2 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	sound system & stageshow	1	songs	right	wanted	ok	prior=1 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	sound system & stageshow	1	order	right	wanted	ok	prior=2
+messy-7.json	sound system & stageshow	1	grouping	right	-	ok	
+messy-7.json	sound system & stageshow	1	duplicate	right	-	ok	
+messy-7.json	sound system & stageshow	2	band	wrong	wanted	bad	prior=1 agree=1 known=n against=0 odd=n guess=y left=1 nights=0 opens=x slot=n reads=page
+messy-7.json	sound system & stageshow	2	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	sound system & stageshow	2	venue	right	wanted	open	prior=2 agree=1 known=w against=0 odd=x town=k left=1 nights=0 said=n filled=n
+messy-7.json	sound system & stageshow	2	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	sound system & stageshow	2	order	right	wanted	ok	prior=2
+messy-7.json	sound system & stageshow	2	grouping	right	-	ok	
+messy-7.json	sound system & stageshow	2	duplicate	right	-	ok	
+messy-7.json	sound system & stageshow	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=n reads=n
+messy-7.json	sound system & stageshow	3	date	right	-	open	
+messy-7.json	sound system & stageshow	3	venue	right	-	open	
+messy-7.json	sound system & stageshow	3	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	sound system & stageshow	3	order	right	wanted	ok	prior=2
+messy-7.json	sound system & stageshow	3	grouping	right	-	ok	
+messy-7.json	sound system & stageshow	3	duplicate	right	-	ok	
+messy-7.json	Downloads (old laptop)	0	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=page
+messy-7.json	Downloads (old laptop)	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	Downloads (old laptop)	0	venue	right	wanted	ok	prior=2 agree=1 known=n against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	Downloads (old laptop)	0	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	Downloads (old laptop)	0	order	right	wanted	ok	prior=2
+messy-7.json	Downloads (old laptop)	0	grouping	right	-	ok	
+messy-7.json	Downloads (old laptop)	0	duplicate	right	-	ok	
+messy-7.json	Downloads (old laptop)	1	band	right	wanted	open	prior=0 agree=0 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=n
+messy-7.json	Downloads (old laptop)	1	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	Downloads (old laptop)	1	venue	right	-	open	
+messy-7.json	Downloads (old laptop)	1	songs	right	-	open	
+messy-7.json	Downloads (old laptop)	1	order	right	-	ok	prior=2
+messy-7.json	Downloads (old laptop)	1	grouping	right	-	ok	
+messy-7.json	Downloads (old laptop)	1	duplicate	right	-	ok	
+messy-7.json	Downloads (old laptop)	2	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=1 nights=0 opens=- slot=n reads=n
+messy-7.json	Downloads (old laptop)	2	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	Downloads (old laptop)	2	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=r left=1 nights=0 said=n filled=n
+messy-7.json	Downloads (old laptop)	2	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	Downloads (old laptop)	2	order	right	wanted	ok	prior=2
+messy-7.json	Downloads (old laptop)	2	grouping	right	-	ok	
+messy-7.json	Downloads (old laptop)	2	duplicate	right	-	ok	
+messy-7.json	Downloads (old laptop)	4	band	right	wanted	ok	prior=1 agree=1 known=y against=0 odd=n guess=n left=0 nights=1 opens=x slot=y reads=n
+messy-7.json	Downloads (old laptop)	4	date	right	wanted	ok	prior=1 agree=1 known=y against=1 nights=1 loose=n alone=n line=f clash=- said=n
+messy-7.json	Downloads (old laptop)	4	venue	right	-	open	
+messy-7.json	Downloads (old laptop)	4	songs	right	-	open	
+messy-7.json	Downloads (old laptop)	4	order	right	-	ok	prior=2
+messy-7.json	Downloads (old laptop)	4	grouping	right	-	ok	
+messy-7.json	Downloads (old laptop)	4	duplicate	right	-	ok	
+messy-7.json	Downloads (old laptop)	5	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=x slot=y reads=page
+messy-7.json	Downloads (old laptop)	5	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	Downloads (old laptop)	5	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	Downloads (old laptop)	5	songs	right	wanted	ok	prior=2 agree=0 source=text count=x odd=0 long=n whole=y nights=0 alike=n few=n cut=y said=n
+messy-7.json	Downloads (old laptop)	5	order	right	wanted	ok	prior=1
+messy-7.json	Downloads (old laptop)	5	grouping	right	-	ok	
+messy-7.json	Downloads (old laptop)	5	duplicate	right	-	ok	
+messy-7.json	Downloads (old laptop)	6	band	right	wanted	ok	prior=2 agree=0 known=y against=1 odd=n guess=n left=1 nights=0 opens=b slot=n reads=n
+messy-7.json	Downloads (old laptop)	6	date	right	-	open	
+messy-7.json	Downloads (old laptop)	6	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=1 nights=0 said=n filled=y
+messy-7.json	Downloads (old laptop)	6	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	Downloads (old laptop)	6	order	right	wanted	ok	prior=2
+messy-7.json	Downloads (old laptop)	6	grouping	right	-	ok	
+messy-7.json	Downloads (old laptop)	6	duplicate	right	-	ok	
+messy-7.json	Downloads (old laptop)	7	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=0 opens=b slot=n reads=tag
+messy-7.json	Downloads (old laptop)	7	date	right	wanted	ok	prior=1 agree=1 known=n against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	Downloads (old laptop)	7	venue	right	-	open	
+messy-7.json	Downloads (old laptop)	7	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	Downloads (old laptop)	7	order	right	wanted	ok	prior=2
+messy-7.json	Downloads (old laptop)	7	grouping	right	-	ok	
+messy-7.json	Downloads (old laptop)	7	duplicate	right	-	ok	
+messy-7.json	voice memos dump	0	band	wrong	wanted	bad	prior=2 agree=1 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=n reads=n
+messy-7.json	voice memos dump	0	date	wrong	-	bad	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	voice memos dump	0	venue	right	wanted	open	
+messy-7.json	voice memos dump	0	songs	wrong	-	bad	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=y cut=n said=n
+messy-7.json	voice memos dump	0	order	right	-	open	prior=0
+messy-7.json	voice memos dump	0	grouping	right	wanted	open	
+messy-7.json	voice memos dump	0	duplicate	right	-	ok	
+messy-7.json	voice memos dump	1	band	right	wanted	ok	prior=2 agree=2 known=n against=0 odd=n guess=n left=0 nights=1 opens=b slot=n reads=n
+messy-7.json	voice memos dump	1	date	right	-	open	
+messy-7.json	voice memos dump	1	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=1 said=n filled=n
+messy-7.json	voice memos dump	1	songs	wrong	wanted	open	prior=1 agree=0 source=text count== odd=0 long=y whole=y nights=1 alike=y few=n cut=y said=n
+messy-7.json	voice memos dump	1	order	right	wanted	ok	prior=2
+messy-7.json	voice memos dump	1	grouping	right	-	ok	
+messy-7.json	voice memos dump	1	duplicate	right	-	ok	
+messy-7.json	voice memos dump	2	band	wrong	-	open	prior=1 agree=1 known=n against=0 odd=n guess=y left=0 nights=0 opens=- slot=n reads=n
+messy-7.json	voice memos dump	2	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	voice memos dump	2	venue	right	-	open	
+messy-7.json	voice memos dump	2	songs	right	-	open	
+messy-7.json	voice memos dump	2	order	right	-	ok	prior=2
+messy-7.json	voice memos dump	2	grouping	right	-	ok	
+messy-7.json	voice memos dump	2	duplicate	right	-	ok	
+messy-7.json	voice memos dump	3	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=n reads=n
+messy-7.json	voice memos dump	3	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	voice memos dump	3	venue	right	wanted	open	
+messy-7.json	voice memos dump	3	songs	wrong	-	bad	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=y cut=n said=n
+messy-7.json	voice memos dump	3	order	right	-	open	prior=0
+messy-7.json	voice memos dump	3	grouping	right	wanted	open	
+messy-7.json	voice memos dump	3	duplicate	right	-	ok	
+messy-7.json	voice memos dump	4	lost	askedForHelp			
+messy-7.json	My Music 2001	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=tag
+messy-7.json	My Music 2001	0	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	My Music 2001	0	venue	wrong	wanted	open	prior=0 agree=1 known=w against=0 odd=x town=n left=0 nights=0 said=n filled=y
+messy-7.json	My Music 2001	0	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	My Music 2001	0	order	right	wanted	ok	prior=2
+messy-7.json	My Music 2001	0	grouping	right	-	ok	
+messy-7.json	My Music 2001	0	duplicate	right	-	ok	
+messy-7.json	My Music 2001	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=tag
+messy-7.json	My Music 2001	1	date	right	wanted	ok	prior=1 agree=2 known=n against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	My Music 2001	1	venue	wrong	-	open	prior=1 agree=1 known=w against=0 odd=x town=k left=0 nights=0 said=n filled=n
+messy-7.json	My Music 2001	1	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	My Music 2001	1	order	right	wanted	ok	prior=2
+messy-7.json	My Music 2001	1	grouping	right	-	ok	
+messy-7.json	My Music 2001	1	duplicate	right	-	ok	
+messy-7.json	My Music 2001	2	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=tag
+messy-7.json	My Music 2001	2	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	My Music 2001	2	venue	wrong	-	open	prior=0 agree=1 known=w against=0 odd=x town=n left=0 nights=0 said=n filled=y
+messy-7.json	My Music 2001	2	songs	wrong	wanted	bad	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	My Music 2001	2	order	right	wanted	ok	prior=2
+messy-7.json	My Music 2001	2	grouping	right	-	ok	
+messy-7.json	My Music 2001	2	duplicate	right	-	ok	
+messy-7.json	My Music 2001	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=tag
+messy-7.json	My Music 2001	3	date	right	-	open	
+messy-7.json	My Music 2001	3	venue	right	wanted	ok	prior=1 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=y
+messy-7.json	My Music 2001	3	songs	wrong	wanted	open	prior=1 agree=0 source=tags count=- odd=0 long=y whole=y nights=0 alike=y few=n cut=n said=n
+messy-7.json	My Music 2001	3	order	right	wanted	ok	prior=2
+messy-7.json	My Music 2001	3	grouping	right	-	ok	
+messy-7.json	My Music 2001	3	duplicate	right	-	ok	
+messy-7.json	My Music 2001	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=- slot=y reads=tag
+messy-7.json	My Music 2001	4	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=- clash=- said=n
+messy-7.json	My Music 2001	4	venue	right	wanted	ok	prior=1 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=y
+messy-7.json	My Music 2001	4	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	My Music 2001	4	order	right	wanted	ok	prior=2
+messy-7.json	My Music 2001	4	grouping	right	-	ok	
+messy-7.json	My Music 2001	4	duplicate	right	-	ok	
+messy-7.json	My Music 2001	5	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=y reads=tag
+messy-7.json	My Music 2001	5	date	right	-	open	
+messy-7.json	My Music 2001	5	venue	right	wanted	ok	prior=1 agree=2 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	My Music 2001	5	songs	right	wanted	open	prior=0q agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	My Music 2001	5	order	right	wanted	ok	prior=2
+messy-7.json	My Music 2001	5	grouping	right	-	ok	
+messy-7.json	My Music 2001	5	duplicate	right	-	ok	
+messy-7.json	spindle of cdrs, ripped in one weekend	0	band	wrong	-	bad	prior=2 agree=1 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=n reads=n
+messy-7.json	spindle of cdrs, ripped in one weekend	0	date	right	-	open	
+messy-7.json	spindle of cdrs, ripped in one weekend	0	venue	right	-	open	
+messy-7.json	spindle of cdrs, ripped in one weekend	0	songs	right	-	open	
+messy-7.json	spindle of cdrs, ripped in one weekend	0	order	right	-	ok	prior=2
+messy-7.json	spindle of cdrs, ripped in one weekend	0	grouping	right	wanted	open	
+messy-7.json	spindle of cdrs, ripped in one weekend	0	duplicate	right	-	ok	
+messy-7.json	spindle of cdrs, ripped in one weekend	1	band	wrong	wanted	bad	prior=2 agree=1 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=n reads=n
+messy-7.json	spindle of cdrs, ripped in one weekend	1	date	right	-	open	
+messy-7.json	spindle of cdrs, ripped in one weekend	1	venue	right	wanted	open	
+messy-7.json	spindle of cdrs, ripped in one weekend	1	songs	right	-	open	
+messy-7.json	spindle of cdrs, ripped in one weekend	1	order	right	-	ok	prior=2
+messy-7.json	spindle of cdrs, ripped in one weekend	1	grouping	right	wanted	open	
+messy-7.json	spindle of cdrs, ripped in one weekend	1	duplicate	right	-	ok	
+messy-7.json	spindle of cdrs, ripped in one weekend	2	band	right	wanted	ok	prior=1 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=n
+messy-7.json	spindle of cdrs, ripped in one weekend	2	date	right	wanted	open	prior=0 agree=1 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	spindle of cdrs, ripped in one weekend	2	venue	right	-	open	
+messy-7.json	spindle of cdrs, ripped in one weekend	2	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	spindle of cdrs, ripped in one weekend	2	order	right	wanted	ok	prior=2
+messy-7.json	spindle of cdrs, ripped in one weekend	2	grouping	right	-	ok	
+messy-7.json	spindle of cdrs, ripped in one weekend	2	duplicate	right	-	ok	
+messy-7.json	spindle of cdrs, ripped in one weekend	3	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=n reads=n
+messy-7.json	spindle of cdrs, ripped in one weekend	3	date	right	-	open	
+messy-7.json	spindle of cdrs, ripped in one weekend	3	venue	right	-	open	
+messy-7.json	spindle of cdrs, ripped in one weekend	3	songs	right	wanted	open	
+messy-7.json	spindle of cdrs, ripped in one weekend	3	order	right	-	ok	prior=2
+messy-7.json	spindle of cdrs, ripped in one weekend	3	grouping	right	wanted	open	
+messy-7.json	spindle of cdrs, ripped in one weekend	3	duplicate	right	-	ok	
+messy-7.json	ripped with somebody else's tags	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=page
+messy-7.json	ripped with somebody else's tags	0	date	right	wanted	open	prior=1 agree=1 known=n against=0 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	ripped with somebody else's tags	0	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	ripped with somebody else's tags	0	songs	right	wanted	ok	prior=1 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	ripped with somebody else's tags	0	order	right	wanted	ok	prior=2
+messy-7.json	ripped with somebody else's tags	0	grouping	right	-	ok	
+messy-7.json	ripped with somebody else's tags	0	duplicate	right	-	ok	
+messy-7.json	ripped with somebody else's tags	1	band	right	wanted	ok	prior=1 agree=2 known=y against=1 odd=n guess=n left=1 nights=0 opens=b slot=n reads=page
+messy-7.json	ripped with somebody else's tags	1	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=1 clash=- said=n
+messy-7.json	ripped with somebody else's tags	1	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	ripped with somebody else's tags	1	songs	right	wanted	ok	prior=1 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	ripped with somebody else's tags	1	order	right	wanted	ok	prior=2
+messy-7.json	ripped with somebody else's tags	1	grouping	right	-	ok	
+messy-7.json	ripped with somebody else's tags	1	duplicate	right	-	ok	
+messy-7.json	ripped with somebody else's tags	2	band	right	wanted	ok	prior=1 agree=1 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=n
+messy-7.json	ripped with somebody else's tags	2	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=2 clash=- said=n
+messy-7.json	ripped with somebody else's tags	2	venue	right	wanted	ok	prior=2 agree=0 known=y against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	ripped with somebody else's tags	2	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	ripped with somebody else's tags	2	order	right	wanted	ok	prior=2
+messy-7.json	ripped with somebody else's tags	2	grouping	right	-	ok	
+messy-7.json	ripped with somebody else's tags	2	duplicate	right	-	ok	
+messy-7.json	ripped with somebody else's tags	3	lost	askedForHelp			
+messy-7.json	ripped with somebody else's tags	4	band	right	wanted	open	prior=0 agree=0 known=y against=1 odd=n guess=n left=0 nights=0 opens=b slot=n reads=n
+messy-7.json	ripped with somebody else's tags	4	date	right	wanted	ok	prior=1 agree=1 known=n against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	ripped with somebody else's tags	4	venue	wrong	-	bad	prior=1 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
+messy-7.json	ripped with somebody else's tags	4	songs	right	wanted	ok	prior=1 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	ripped with somebody else's tags	4	order	right	wanted	ok	prior=2
+messy-7.json	ripped with somebody else's tags	4	grouping	right	-	ok	
+messy-7.json	ripped with somebody else's tags	4	duplicate	right	-	ok	
+messy-7.json	ALL LIVE (one folder)	0	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=1 nights=1 opens=x slot=n reads=n
+messy-7.json	ALL LIVE (one folder)	0	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=1 loose=n alone=n line=- clash=- said=n
+messy-7.json	ALL LIVE (one folder)	0	venue	right	wanted	ok	prior=1 agree=1 known=y against=0 odd=n town=k left=1 nights=1 said=n filled=y
+messy-7.json	ALL LIVE (one folder)	0	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=1 alike=n few=n cut=n said=n
+messy-7.json	ALL LIVE (one folder)	0	order	right	wanted	ok	prior=2
+messy-7.json	ALL LIVE (one folder)	0	grouping	right	-	ok	
+messy-7.json	ALL LIVE (one folder)	0	duplicate	right	-	ok	
+messy-7.json	ALL LIVE (one folder)	1	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=1 opens=x slot=n reads=tag
+messy-7.json	ALL LIVE (one folder)	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=1 loose=n alone=n line=- clash=- said=n
+messy-7.json	ALL LIVE (one folder)	1	venue	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n town=k left=1 nights=1 said=n filled=n
+messy-7.json	ALL LIVE (one folder)	1	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=1 alike=n few=n cut=y said=n
+messy-7.json	ALL LIVE (one folder)	1	order	right	wanted	ok	prior=2
+messy-7.json	ALL LIVE (one folder)	1	grouping	right	-	ok	
+messy-7.json	ALL LIVE (one folder)	1	duplicate	right	-	ok	
+messy-7.json	ALL LIVE (one folder)	2	band	wrong	wanted	bad	prior=2 agree=1 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=n reads=page
+messy-7.json	ALL LIVE (one folder)	2	date	wrong	-	bad	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=1 clash=- said=n
+messy-7.json	ALL LIVE (one folder)	2	venue	wrong	-	bad	prior=2 agree=1 known=y against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	ALL LIVE (one folder)	2	songs	right	wanted	open	prior=1q agree=0 source=tags count=x odd=0 long=n whole=n nights=0 alike=y few=n cut=n said=n
+messy-7.json	ALL LIVE (one folder)	2	order	right	-	open	prior=0
+messy-7.json	ALL LIVE (one folder)	2	grouping	right	wanted	open	
+messy-7.json	ALL LIVE (one folder)	2	duplicate	right	-	ok	
+messy-7.json	ALL LIVE (one folder)	3	band	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n guess=n left=1 nights=0 opens=x slot=n reads=page
+messy-7.json	ALL LIVE (one folder)	3	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=y line=1 clash=- said=n
+messy-7.json	ALL LIVE (one folder)	3	venue	right	wanted	ok	prior=2 agree=1 known=y against=0 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	ALL LIVE (one folder)	3	songs	right	wanted	open	prior=1q agree=0 source=tags count=x odd=0 long=n whole=n nights=0 alike=y few=n cut=n said=n
+messy-7.json	ALL LIVE (one folder)	3	order	right	-	open	prior=0
+messy-7.json	ALL LIVE (one folder)	3	grouping	right	wanted	open	
+messy-7.json	ALL LIVE (one folder)	3	duplicate	right	-	ok	
+messy-7.json	ALL LIVE (one folder)	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=1 opens=x slot=n reads=tag
+messy-7.json	ALL LIVE (one folder)	4	date	right	wanted	ok	prior=1 agree=1 known=n against=0 nights=1 loose=n alone=n line=- clash=- said=n
+messy-7.json	ALL LIVE (one folder)	4	venue	right	wanted	ok	prior=1 agree=1 known=y against=0 odd=n town=k left=1 nights=1 said=n filled=n
+messy-7.json	ALL LIVE (one folder)	4	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=1 alike=n few=n cut=n said=n
+messy-7.json	ALL LIVE (one folder)	4	order	right	wanted	ok	prior=2
+messy-7.json	ALL LIVE (one folder)	4	grouping	right	-	ok	
+messy-7.json	ALL LIVE (one folder)	4	duplicate	right	-	ok	
+messy-7.json	recovered drive	0	band	wrong	wanted	bad	prior=1 agree=1 known=y against=1 odd=n guess=n left=1 nights=0 opens=x slot=n reads=page
+messy-7.json	recovered drive	0	date	wrong	wanted	open	prior=1 agree=1 known=y against=1 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	recovered drive	0	venue	wrong	wanted	bad	prior=2 agree=1 known=y against=1 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	recovered drive	0	songs	right	wanted	open	prior=1q agree=0 source=tags count=x odd=0 long=n whole=n nights=0 alike=n few=n cut=n said=n
+messy-7.json	recovered drive	0	order	right	-	open	prior=0
+messy-7.json	recovered drive	0	grouping	right	wanted	open	
+messy-7.json	recovered drive	0	duplicate	right	-	ok	
+messy-7.json	recovered drive	1	band	right	wanted	ok	prior=1 agree=1 known=y against=1 odd=n guess=n left=1 nights=0 opens=x slot=n reads=page
+messy-7.json	recovered drive	1	date	right	wanted	open	prior=1 agree=1 known=y against=1 nights=0 loose=n alone=y line=0 clash=- said=n
+messy-7.json	recovered drive	1	venue	right	wanted	ok	prior=2 agree=1 known=y against=1 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	recovered drive	1	songs	right	wanted	open	prior=1q agree=0 source=tags count=x odd=0 long=n whole=n nights=0 alike=n few=n cut=n said=n
+messy-7.json	recovered drive	1	order	right	-	open	prior=0
+messy-7.json	recovered drive	1	grouping	right	wanted	open	
+messy-7.json	recovered drive	1	duplicate	right	-	ok	
+messy-7.json	recovered drive	2	band	wrong	wanted	open	prior=0 agree=1 known=n against=0 odd=y guess=y left=1 nights=0 opens=x slot=n reads=n
+messy-7.json	recovered drive	2	date	right	-	open	
+messy-7.json	recovered drive	2	venue	right	-	open	
+messy-7.json	recovered drive	2	songs	right	wanted	open	prior=1q agree=0 source=tags count=- odd=0 long=n whole=n nights=0 alike=n few=n cut=n said=n
+messy-7.json	recovered drive	2	order	right	-	open	prior=0
+messy-7.json	recovered drive	2	grouping	right	wanted	open	
+messy-7.json	recovered drive	2	duplicate	right	-	ok	
+messy-7.json	recovered drive	3	band	wrong	-	open	prior=0 agree=1 known=n against=0 odd=y guess=y left=1 nights=0 opens=x slot=n reads=n
+messy-7.json	recovered drive	3	date	right	-	open	
+messy-7.json	recovered drive	3	venue	right	-	open	
+messy-7.json	recovered drive	3	songs	wrong	-	bad	prior=1q agree=0 source=tags count=- odd=0 long=n whole=n nights=0 alike=n few=n cut=n said=n
+messy-7.json	recovered drive	3	order	right	-	open	prior=0
+messy-7.json	recovered drive	3	grouping	right	wanted	open	
+messy-7.json	recovered drive	3	duplicate	right	-	ok	
+messy-7.json	Концерты	0	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=front
+messy-7.json	Концерты	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	Концерты	0	venue	right	wanted	open	prior=2 agree=2 known=n against=0 odd=y town=k left=0 nights=0 said=n filled=n
+messy-7.json	Концерты	0	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	Концерты	0	order	right	wanted	ok	prior=2
+messy-7.json	Концерты	0	grouping	right	-	ok	
+messy-7.json	Концерты	0	duplicate	right	-	ok	
+messy-7.json	Концерты	1	band	right	wanted	ok	prior=1 agree=1 known=y against=1 odd=n guess=n left=1 nights=0 opens=b slot=n reads=n
+messy-7.json	Концерты	1	date	right	-	open	
+messy-7.json	Концерты	1	venue	right	wanted	ok	prior=2 agree=1 known=n against=1 odd=n town=k left=1 nights=0 said=n filled=n
+messy-7.json	Концерты	1	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	Концерты	1	order	right	wanted	ok	prior=2
+messy-7.json	Концерты	1	grouping	right	-	ok	
+messy-7.json	Концерты	1	duplicate	right	-	ok	
+messy-7.json	Концерты	2	lost	askedForHelp			
+messy-7.json	Концерты	3	band	wrong	wanted	open	prior=1 agree=1 known=n against=0 odd=n guess=n left=0 nights=0 opens=b slot=n reads=n
+messy-7.json	Концерты	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
+messy-7.json	Концерты	3	venue	right	wanted	open	prior=1 agree=1 known=n against=0 odd=n town=u left=0 nights=0 said=n filled=n
+messy-7.json	Концерты	3	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n
+messy-7.json	Концерты	3	order	right	wanted	ok	prior=2
+messy-7.json	Концерты	3	grouping	right	-	ok	
+messy-7.json	Концерты	3	duplicate	right	-	ok	

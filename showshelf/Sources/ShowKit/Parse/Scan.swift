@@ -47,6 +47,30 @@ func splitLines(_ s: String) -> [String] {
 }
 
 /// First index of `needle` in `hay` at or after `from`.
+extension StringProtocol {
+    /// The library's own search goes letter by letter and took a sixth of all the time; bytes will do.
+    func contains(_ needle: String) -> Bool {
+        var n = needle
+        return n.withUTF8 { n in
+            guard let first = n.first else { return true }
+            func look(_ h: UnsafeBufferPointer<UInt8>) -> Bool {
+                guard h.count >= n.count else { return false }
+                var i = 0
+                while i <= h.count - n.count {
+                    if h[i] == first {
+                        var k = 1
+                        while k < n.count, h[i + k] == n[k] { k += 1 }
+                        if k == n.count { return true }
+                    }
+                    i += 1
+                }
+                return false
+            }
+            return utf8.withContiguousStorageIfAvailable(look) ?? Bytes(utf8).withUnsafeBufferPointer(look)
+        }
+    }
+}
+
 func find(_ needle: String, in hay: Bytes, from: Int = 0) -> Int? {
     let n = Bytes(needle.utf8)
     guard !n.isEmpty, hay.count >= n.count, from >= 0 else { return nil }

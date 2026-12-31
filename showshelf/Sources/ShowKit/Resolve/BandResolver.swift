@@ -27,6 +27,10 @@ struct BandEvidence {
     var folderName = ""
     /// "ARU" of "ARU GaTheatre 02-05-93 t01"
     var firstWord: String?
+    /// Every year named with a full date
+    var years: Set<Int> = []
+    /// The folders above, folded
+    var shelves: [String] = []
     /// "ask jen who this was"
     var doubts = false
     /// Every file's name starts with the same words.
@@ -116,6 +120,14 @@ enum BandResolver {
         for i in votes.indices where votes[i].isGuess && votes[i].label == "text file" && votes[i].name.utf8.first?.isLower == true && find(". ", in: Bytes(votes[i].name.utf8)) != nil { votes[i].weight *= 0.4 }
         if votes.isEmpty, let g = e.texts.first(where: { $0.isGeneral && $0.bands.count == 1 && Gazetteer.band($0.bands[0]) != nil }) { votes.append(BandVote(name: g.bands[0], weight: 1.8, label: g.label)) }
         votes = votes.map(spelled)
+        // "n1 = 11/20/98"
+        votes.removeAll { v in v.isGuess && v.label == "text file" && v.name.utf8.count < 3 && v.name.utf8.contains(where: \.isDigit) && Gazetteer.band(v.name) == nil }
+        // "Culture + Mighty Diamonds Reggae Sunsplash 87 (Culture only)"
+        if let b = Self.only([e.folderName] + e.topLines) { votes.removeAll { Gazetteer.bandKey($0.name) != Gazetteer.bandKey(b) }; shared = []; votes.append(BandVote(name: b, weight: 4, label: "folder name")) }
+        // "Wilco/Solid Sound 2011", every file tagged Wilco: a name nobody knows beside them is the event's.
+        if let a = e.tags.artist.flatMap(Gazetteer.band), !a.isCommonWord, !e.isSigned, e.parents.contains(where: { $0.bands == [a.name] }) {
+            for i in votes.indices where Gazetteer.band(votes[i].name) == nil && !Facts.related(votes[i].name, a.name) { votes[i].weight *= 0.1 }
+        }
         // "itunes thinks this is …", "What he sang, in order": no name in the place for one, but one we know close by.
         if votes.allSatisfy({ $0.isGuess && Gazetteer.band($0.name) == nil && (isRemark($0.name) || Trust.oddName($0.name)) }) {
             let near = ((e.texts.first?.overrulesNames == true ? [] : [e.folderName]) + e.topLines).map(mentions).first { !$0.isEmpty } ?? []
@@ -170,12 +182,25 @@ enum BandResolver {
         }
         var (band, questions) = weigh(votes, initials: shared, rooms: rooms, said: Set(e.texts.filter(\.saysBand).compactMap { $0.bandGuess ?? $0.bands.first }.map(Gazetteer.bandKey)))
         if let b = band.value, let known = Gazetteer.band(b) { band.value = known.name }
+        // "FZ  77/10/29  NYC": letters that one band alone goes by
+        if let b = band.value, b.utf8.count < 5, Gazetteer.band(b) == nil, case let k = Gazetteer.bands(initials: b.lowercased()), k.count == 1, Gazetteer.isTelling(initials: b.lowercased(), traded: e.isTraderNaming) || e.shelves.contains(foldKey(b)) { band.value = k[0]; questions = band.certainty > .unsure ? [] : questions }
+        // "dead/5-8-77 Barton Hall": the band that called itself The Dead began in 2003.
+        if band.value == "The Dead", !e.years.isEmpty, e.years.allSatisfy({ $0 < 1996 }) { band = Finding("Grateful Dead", .likely, evidence: band.evidence); questions = [] }
         // Filed under "Bob Dylan", and the text adds whoever backed him that year.
         else if let b = band.value, let s = e.parents.first(where: { $0.bands.count == 1 && !$0.fromInitials })?.bands[0], let known = Gazetteer.band(s), Gazetteer.bandKey(b).hasPrefix(Gazetteer.bandKey(known.name) + " and ") { band.value = known.name }
         if e.doubts, band.certainty > .unsure, !e.texts.contains(where: { !$0.bands.isEmpty }), e.tags.artist == nil || e.isSigned, let b = band.value {
             band = Finding(b, .unsure, evidence: band.evidence); questions = [Question(.band, "The notes don't say who this is. Is it \(b)?", choices: [b])]
         }
         return Answer(band: band, questions: questions, rivals: rivals)
+    }
+
+    /// "(Culture only)", "Culture only, the Diamonds are on the other tape"
+    private static func only(_ lines: [String]) -> String? {
+        for l in lines { for bit in splitOn("(", l).flatMap({ splitOn(",", $0) }).flatMap({ splitOn(")", $0) }) {
+            let w = words(bit)
+            if w.count > 1, w.count < 6, w.last == "only", let b = Gazetteer.band(w.dropLast().joined(separator: " ")) { return b.name }
+        } }
+        return nil
     }
 
     /// What a folder calls the band, with the folder above: "Hal" of "tapes/Hal 1997-04-02 Ghent"; nil without a date behind it.

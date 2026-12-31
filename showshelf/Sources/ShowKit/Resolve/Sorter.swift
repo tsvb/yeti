@@ -204,7 +204,7 @@ final class Draft {
             if shared.utf8.count > 3 { let f = NameParser.parse(shared, context: context); lead = f }
         }
         // "20190803_225502 lucinda williams the ark", then "20190803_231140": the phone's owner wrote who and where on the first one.
-        if u.files.count > 1, tags.artist == nil, own?.bands.isEmpty != false, lead?.bands.isEmpty != false, FileNames.isStamped(u.files[0].stem) {
+        if u.files.count > 1 && FileNames.isStamped(u.files[0].stem) || u.files.count == 1 && u.isOneOfMany, tags.artist == nil, own?.bands.isEmpty != false, lead?.bands.isEmpty != false {
             func said(_ f: AudioFile) -> [String] { words(string(Bytes(f.stem.utf8).drop { !$0.isLetter && $0 < 128 })) }
             let w = said(u.files[0])
             if let (b, n) = Gazetteer.bandPrefix(w), !b.isCommonWord, !u.files.dropFirst().contains(where: { f in Gazetteer.bandPrefix(said(f)).map { !$0.0.isCommonWord } ?? false }) {
@@ -449,11 +449,15 @@ final class Draft {
             if let d = f.date?.readings.first?.date, d.month != nil && (f.place != nil || !f.unplaced.isEmpty) || f.place?.place.city != nil { return true }
         }
         if tags.venue != nil { return true }
+        // A phone's own recordings are nobody's album.
+        if signer || Self.isDevice(tags.artist, unit.folder), unit.files.count > 2 { return true }
+        // "Концерт в Киеве", "Konzert Köln"
+        if let a = tags.album, !Set(words(a)).isDisjoint(with: ["концерт", "концерте", "konzert", "koncert", "concierto", "concerto", "concert", "konsert", "ao", "vivo", "directo"]), !words(a).contains("no") { return true }
         // "Son Seals live, ask Ray where this is from"
         if let a = tags.album.map(words), let i = a.lastIndex(of: "live"), i + 1 == a.count || ["at", "in", "from", "on", "ask", "somewhere", "show", "tape", "unknown", "recording", "set"].contains(a[i + 1]) { return true }
         if let a = tags.album.map(words), a.contains("bootleg") || a.contains("boot") || a.contains("unknown") && !a.contains("album") && a.contains(where: { ["show", "gig", "venue", "date", "concert"].contains($0) }) { return true }
         let named = Songs.tagTitles(unit.files).compactMap { $0 }.count
-        if tags.album != nil, named * 2 > unit.files.count { return false }
+        if let a = tags.album, named * 2 > unit.files.count, !(Self.isDevice(tags.artist, unit.folder) && words(a).allSatisfy(Self.shelfWords.contains)) { return false }
         // One or two stray songs are not a show.
         return unit.files.count > 2 || unit.files.contains { ($0.seconds ?? 0) > 1500 }
     }
@@ -535,7 +539,8 @@ final class Draft {
         e.doubts = unit.texts.prefix(3).contains { !$0.isSidecar && Self.wondersWho($0.string) } || Self.wondersWho(unit.folder)
         e.isTraderNaming = unit.files.first.map { $0.ext == "shn" || $0.name.code?.disc != nil } ?? false || own?.shnid != nil
         e.textLines = tags.artist == nil ? [] : unit.texts.filter { !$0.isSidecar }.prefix(3).flatMap { splitLines($0.string) }
-        e.bill = unit.bill?.band
+        e.bill = unit.bill?.band; e.shelves = splitPath(unit.folder).dropLast().map(foldKey)
+        e.years = Set(([own?.date, lead?.date, album?.date, unit.sliceDate, unit.files.first?.name.date] + texts.map(\.date)).compactMap { $0 }.flatMap { $0.readings.map(\.date.year) })
         // Several bands on one bill: each block of songs has its own heading.
         let headings = Set(named.compactMap(\.heading))
         if headings.count == 1, let h = headings.first, let t = texts.first, Set(t.lists.flatMap { $0.tracks.map { $0.heading ?? "" } }).count > 1 { e.heading = Self.bandHeading(h) }
@@ -586,7 +591,8 @@ final class Draft {
         var names: [String: (DateHit, Int)] = [:]
         for f in unit.files { if let d = f.name.date { names[d.dates[0].text, default: (d, 0)].1 += 1 } }
         if unit.sliceDate == nil, let best = names.values.max(by: { $0.1 < $1.1 }), best.1 * 2 >= unit.files.count { add(best.0, own?.date.map { !$0.isComplete || Set($0.dates).isDisjoint(with: best.0.dates) } ?? true ? 2.5 : 1, "file names") }
-        for t in texts { add(t.date, 3, t.label) }
+        let night = unit.texts.lazy.compactMap { t in t.isSidecar ? nil : Pages.night(t.string, splitPath(self.unit.folder).last ?? "") }.first
+        for t in texts { add(night ?? t.date, 3, t.label) }
         for t in unit.texts where !t.isSidecar { if let d = t.nameDate { add(d, 1, "text file's name"); break } }
         if votes.isEmpty { for t in unit.texts where t.isSidecar { if let d = t.nameDate { add(d, 2, "checksum file's name"); break } } }
         add(album?.date, 2, "tags")
@@ -835,6 +841,8 @@ final class Draft {
             // "Harbor Lights 1st set": the set is noted, the name is left.
             if unit.files.count <= 4, f.name.code?.set != nil || f.part != nil, let band, foldKey(t) == foldKey(band) { return true }
             let counts = w.contains { ["part", "pt", "parts", "side", "tape", "set", "half", "1st", "2nd", "3rd"].contains($0) || $0.utf8.allSatisfy(\.isDigit) || ($0.hasPrefix("part") || $0.hasPrefix("pt")) && $0.utf8.last!.isDigit }
+            // "Live at Liquid Room Tokyo", one file
+            if unit.files.count == 1, w.count > 1, let v = venue.map(words), !v.isEmpty, v.allSatisfy({ ["the", "a", "le"].contains($0) || w.contains($0) }) || w.first == "live" && ["at", "in", "from"].contains(w[1]) { return true }
             return counts && w.allSatisfy { known.contains($0) || ["part", "pt", "parts", "side", "tape", "set", "half", "1st", "2nd", "3rd", "live", "a", "b", "of", "the", "first", "second"].contains($0) || $0.utf8.allSatisfy(\.isDigit) || ($0.hasPrefix("part") || $0.hasPrefix("pt")) && $0.utf8.last!.isDigit }
         }
         guard left.filter({ $0 }).count * 10 >= unit.files.count * 8 else { return }

@@ -219,9 +219,16 @@ enum Pages {
         let none = [String?](repeating: nil, count: days.count)
         guard days.count > 1, days.count < 200, text.utf8.count < 100_000 else { return none }
         let lines = splitLines(text).prefix(3000).map { trim($0) }
-        let marks = lines.enumerated().compactMap { i, l -> (at: Int, dates: [ShowDate])? in
+        var marks = lines.enumerated().compactMap { i, l -> (at: Int, dates: [ShowDate])? in
             guard let h = DateScanner.scan(Bytes(l.utf8.prefix(60))).first(where: \.isComplete), h.range.lowerBound < 12 else { return nil }
             return (i, h.dates)
+        }
+        // "10/23 metro, chicago il" and "11/8 irving plaza nyc" on a page about one year
+        if marks.count < 2, let year = days.first?.first?.year, days.allSatisfy({ $0.contains { $0.year == year } }) {
+            marks = lines.enumerated().compactMap { i, l in
+                guard let h = DateScanner.scan(Bytes(l.utf8.prefix(60))).first, h.range.lowerBound < 3, !h.isComplete, !h.monthDay.isEmpty else { return nil }
+                return (i, h.monthDay.compactMap { DateScanner.make(year, $0.0, $0.1) })
+            }
         }
         guard marks.count > 1 else { return none }
         let head = lines[..<marks[0].at].joined(separator: "\n")
@@ -245,6 +252,24 @@ enum Pages {
         guard let top = own.compactMap(\.first).min() else { return none }
         let head = blocks[..<top].flatMap { $0 }.joined(separator: "\n")
         return own.map { $0.count == 1 ? ([blocks[$0[0]][0]] + [head] + blocks[$0[0]].dropFirst()).joined(separator: "\n") : nil }
+    }
+
+    /// "n1 = 11/20/98, n2 = 11/21/98" beside a folder called "Hampton 98 n2"
+    static func night(_ text: String, _ folder: String) -> DateHit? {
+        func number(_ w: ArraySlice<String>) -> Int? {
+            guard let a = w.first else { return nil }
+            if a.utf8.count == 2, a.hasPrefix("n"), let n = Int(a.dropFirst()) { return n }
+            guard ["night", "nite", "day"].contains(a), let b = w.dropFirst().first else { return nil }
+            return Int(b) ?? ["one": 1, "two": 2, "three": 3, "four": 4][b]
+        }
+        let f = words(folder)
+        guard let mine = f.indices.lazy.compactMap({ number(f[$0...]) }).first, text.utf8.count < 50_000 else { return nil }
+        var found: [Int: DateHit] = [:]
+        for l in splitLines(text).prefix(200) { for bit in splitOn(",", l).flatMap({ splitOn(";", $0) }) {
+            let two = splitOn("=", bit).count == 2 ? splitOn("=", bit) : splitOn(":", bit)
+            if two.count == 2, let n = number(words(two[0])[...]), let h = DateScanner.scan(tidy(two[1])).first(where: \.isComplete), h.range.lowerBound < 12, found[n] == nil { found[n] = h }
+        } }
+        return found.count > 1 ? found[mine] : nil
     }
 
     static func nights(_ text: String) -> [Part] {

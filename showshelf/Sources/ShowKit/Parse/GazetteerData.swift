@@ -346,7 +346,8 @@ Paul Butterfield Blues Band|Butterfield Blues Band|pbbb
 Bonnie Raitt||
 Ry Cooder||
 Taj Mahal||
-Frank Zappa|Zappa,Frank Zappa & The Mothers|fz,zappa
+Frank Zappa|Zappa|fz,zappa
+Frank Zappa & The Mothers of Invention|Frank Zappa & The Mothers,FZ & Mothers,FZ & The Mothers,Zappa & Mothers,Zappa & The Mothers|
 Mothers of Invention|The Mothers of Invention|moi
 Captain Beefheart|Captain Beefheart & His Magic Band|
 Dweezil Zappa|Zappa Plays Zappa|zpz
