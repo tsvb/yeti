@@ -114,6 +114,7 @@ enum Duplicates {
             hits += 1; j += 1
         }
         if hits == x.count, x.count > 2 || x.count == y.count { return match }
+        if isTranscode(a, b, x, y) { return match }
         // Favorites pulled out of the show: any order, same titles, same lengths
         guard x.count > 1 else { return nil }
         var used = Set<Int>()
@@ -122,5 +123,20 @@ enum Duplicates {
             used.insert(k)
         }
         return match
+    }
+
+    /// Some MP3s only allow a guess at their length, so a conversion can be up to a second off. Then more must agree: one copy lossy
+    /// and one not, five songs or more, every file named alike, every length within that second. Two tapes started a moment
+    /// apart are off by the same amount on every song; guesses scatter.
+    private static func isTranscode(_ a: Draft, _ b: Draft, _ x: [Double], _ y: [Double]) -> Bool {
+        guard x.count == y.count, x.count > 4 else { return false }
+        func files(_ d: Draft) -> [AudioFile]? {
+            let at = Dictionary(d.unit.files.map { ($0.path, $0) }, uniquingKeysWith: { f, _ in f }), all = d.show.tracks.compactMap { at[$0.file] }
+            return all.count == d.show.tracks.count ? all : nil
+        }
+        guard let p = files(a), let q = files(b), Set(p.map(\.info.codec.isLossless)).count == 1, Set(q.map(\.info.codec.isLossless)).count == 1, p[0].info.codec.isLossless != q[0].info.codec.isLossless,
+              zip(p, q).allSatisfy({ foldKey($0.stem) == foldKey($1.stem) }) else { return false }
+        let off = zip(x, y).map { $1 - $0 }, low = off.min()!, high = off.max()!
+        return low >= -1 && high <= 1 && !(high - low < 0.2 && abs(low + high) > 0.4)
     }
 }

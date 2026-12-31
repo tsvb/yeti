@@ -20,11 +20,20 @@ private let night = "Phish 1997-11-17 McNichols Arena, Denver, CO", lengths = [3
 
 @Test(arguments: [
     lengths.map { $0 + 1.38 },
-    [301.9, 655.1, 412.9, 744.5, 519.2],
+    [301.9, 654.6, 412.9, 744.7, 519.2],
     [301.27, 655.9, 412.44, 743.61, 521.2],
 ]) func anotherTapeOfTheNightStays(_ other: [Double]) {
     let got = shows(folder(night, lengths) + folder("aud/" + night, other, .mp3))
     #expect(got.count == 2 && got.allSatisfy { $0.duplicates.isEmpty && $0.otherSources.count == 1 })
+}
+
+@Test func aConversionWithGuessedLengthsIsPutAway() {
+    let off = [0.47, -0.2, -0.49, 0.41, 0.22]
+    #expect(shows(folder(night, lengths) + folder("car/" + night, zip(lengths, off).map(+), .mp3)).count == 1)
+    // Two lossless files have no guessed lengths.
+    #expect(shows(folder(night, lengths) + folder("aud/" + night, zip(lengths, off).map(+))).count == 2)
+    // Off by the same amount all the way: another deck, started a moment later.
+    #expect(shows(folder(night, lengths) + folder("aud/" + night, lengths.map { $0 + 0.8 }, .mp3)).count == 2)
 }
 
 @Test func earlyAndLateAreTwoShows() {
