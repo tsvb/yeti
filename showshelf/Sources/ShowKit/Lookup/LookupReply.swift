@@ -1,7 +1,8 @@
 /// What the online reader made of a show. Any fact may be missing: the text doesn't say.
 public struct LookupReply: Sendable, Hashable, Codable {
     public enum Basis: String, Sendable, Hashable, Codable {
-        case stated, guess
+        /// `known` is for a place alone: the text states the venue, and the reader knows its town.
+        case stated, known, guess
         /// A word we don't know is no statement.
         public init(from decoder: any Decoder) throws { self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .guess }
     }
@@ -160,19 +161,19 @@ extension Lookup {
     // MARK: Songs
 
     typealias SaidTitle = (title: String, basis: LookupReply.Basis?, quote: String?)
-    /// One title for each track, or nil when a file is missing, named twice or not named.
-    static func titles(_ songs: [LookupReply.Song]?, _ request: LookupRequest, _ s: SortedShow) -> [SaidTitle]? {
+    /// One entry for each track, nil for a song the text has no name for; nil when a file is missing or listed twice, or no song has a name.
+    static func titles(_ songs: [LookupReply.Song]?, _ request: LookupRequest, _ s: SortedShow) -> [SaidTitle?]? {
         guard let songs, isEveryFile(songs.map(\.file), request) else { return nil }
         var out = [SaidTitle?](repeating: nil, count: s.tracks.count)
         for song in songs {
             // One file with several songs: their names joined, for one track or for just as many.
             let on = s.tracks.indices.filter { s.tracks[$0].file == request.files[song.file - 1].path }
             let names = (song.title.map { $0.utf8.count > 8000 ? [] : splitOn(" > ", $0) } ?? []).compactMap { clean($0, 200) }.filter { !TitleCleaner.isGeneric($0) }
-            guard !names.isEmpty, on.count == 1 || on.count == names.count else { return nil }
+            if names.isEmpty { continue }
+            guard on.count == 1 || on.count == names.count else { return nil }
             for (k, i) in on.enumerated() { out[i] = (on.count == 1 ? names.joined(separator: " > ") : names[k], song.basis, song.quote) }
         }
-        let all = out.compactMap(\.self)
-        return all.count == out.count ? all : nil
+        return out.contains { $0 != nil } ? out : nil
     }
 
     private struct Said { var title: String, isChecked: Bool, quote: String? }
@@ -215,7 +216,8 @@ extension Lookup {
             for i in s.tracks.indices { s.tracks[i].title.certainty = .unsure }
             return doubt(.songs, list(s.tracks.compactMap(\.title.value)), &s)
         }
-        guard let said = titles(songs, request, s)?.map({ Said(title: $0.title, isChecked: $0.basis == .stated && sent.holds($0.quote), quote: $0.quote) }) else { return }
+        guard let all = titles(songs, request, s), case let named = all.compactMap(\.self), named.count == all.count else { return }
+        let said = named.map { Said(title: $0.title, isChecked: $0.basis == .stated && sent.holds($0.quote), quote: $0.quote) }
         // One wrong title often means a list that has slipped, so then none of it is used.
         // One misread letter, or a name cut short by its tag: the same line read better.
         let slips = Set(s.tracks.indices.filter { i in s.tracks[i].title.certainty == .likely && said[i].isChecked && isSlip(s.tracks[i].title.value ?? "", said[i].title, said[i].quote, band: s.band.value) })
@@ -381,7 +383,7 @@ struct SentText {
     /// Small letters, with one space at a time and with none.
     private var spaced: [Bytes] = [], packed: [Bytes] = []
     /// The show's own folders, file names, tags and notes as written; not its neighbors'.
-    private var own: [String] = [], all: [String] = []
+    private var own: [String] = [], all: [String] = [], names: [String] = []
 
     init(_ r: LookupRequest) {
         let tags = ([r.sharedTags] + r.files.map(\.tags)).flatMap { ($0 ?? [:]).values }
@@ -391,6 +393,7 @@ struct SentText {
         }
         own = r.folders + r.files.prefix(40).map(\.path) + (r.sharedTags.map { Array($0.values) } ?? []) + r.notes.flatMap { [$0.path] + splitLines($0.text).prefix(200).filter { $0.utf8.count < 300 } }
         all = own + r.nearby
+        names = r.folders.compactMap { splitPath($0).last } + (r.sharedTags.map { t in ["album", "venue", "location"].compactMap { t[$0] } } ?? [])
     }
 
     /// The quote gives the day, and the rest of what was sent the part it lacks: the year in the show's own names, the weekday or
@@ -405,9 +408,12 @@ struct SentText {
             if named.count == 1, h.dates.filter({ DateScanner.weekday($0) == named.first }) == [d] { return true }
             // Written out once, that night needs no other proof.
             if around.contains(where: { $0.isComplete && !$0.isRange && $0.dates == [d] }) { return true }
+            if named.count == 1, let w = named.first, h.dates.contains(where: { DateScanner.weekday($0) == w }) { return false }
+            if around.contains(where: { a in a.isComplete && !a.isRange && a.dates.count == 1 && h.dates.contains(a.dates[0]) }) { return false }
             let possible = h.readings.map(\.style)
             let kinds = Set(all.flatMap { DateScanner.scan(tidy($0)) }.filter { $0.isComplete && !$0.isRange && $0.dates.count == 1 }.compactMap { $0.readings.first?.style }.filter { possible.contains($0) })
-            return kinds == [style]
+            // The reader says which it is, and nothing here is written the other way round.
+            return kinds.isSubset(of: [style])
         }
         guard !hits.contains(where: \.isComplete) else { return false }
         let days = hits.flatMap(\.monthDay)
@@ -447,6 +453,29 @@ struct SentText {
     private static func readable(_ quote: String?) -> (Bytes, Bytes)? {
         guard let quote, quote.utf8.count <= 2000, quote.unicodeScalars.contains(where: isLetterOrDigit) else { return nil }
         return fold(quote)
+    }
+
+    /// Every line of the show's own that has the quote is in doubt itself: "Fox Theatre??", "I think it was the Fox".
+    func isDoubted(_ quote: String?) -> Bool {
+        guard let quote, let q = Self.readable(quote) else { return false }
+        let text = string(q.1), lines = own.filter { find(text, in: Self.fold($0).1) != nil }
+        if !lines.isEmpty, lines.allSatisfy(PlaceParser.isHedged) { return true }
+        return own.contains { l in
+            let k = " " + foldKey(l) + " "
+            return l.utf8.count < 300 && [" venue ", " location ", " where "].contains(where: k.contains) && [" not sure ", " unsure ", " no idea ", " don t know ", " dont know ", " may be wrong ", " might be wrong "].contains(where: k.contains)
+        }
+    }
+
+    /// The town stands somewhere in the text, or the quote has it in a short form.
+    func names(_ city: String, _ quote: String?) -> Bool {
+        holds(city) || quote.flatMap { PlaceParser.parse($0) }.map { !$0.cityFilled && $0.place.city.map { PlaceResolver.sameCity($0, city) } ?? false } ?? false
+    }
+
+    /// The show's own folders and tags name a town, and it is another one.
+    func isElsewhere(_ p: Place) -> Bool {
+        guard let city = p.city else { return false }
+        let towns = names.map { NameParser.parse($0).place }.compactMap { $0 }.filter { $0.knownCity && !$0.cityFilled && !$0.hedged }.compactMap(\.place.city)
+        return !towns.isEmpty && !towns.contains { PlaceResolver.sameCity($0, city) || PlaceResolver.sameArea($0, city) }
     }
 
     static func text(_ quote: String, holds value: String) -> Bool {

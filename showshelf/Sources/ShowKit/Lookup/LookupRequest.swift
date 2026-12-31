@@ -36,7 +36,9 @@ public enum Lookup {
     /// What to send for one show; `files` is everything found under the chosen folder. Built from the files alone, never from the
     /// show's values, so a correction can't get out. nil when the show is sorted, has over 400 files, or has a path that isn't
     /// relative to the chosen folder. Whether two folders hold one tape is for the ear, not for a reader.
-    public static func request(for show: SortedShow, in files: [InputFile]) -> LookupRequest? { show.isSorted || asking(show) == [.duplicate] ? nil : anyRequest(for: show, in: files) }
+    public static func request(for show: SortedShow, in files: [InputFile]) -> LookupRequest? { show.isSorted || isForTheEar(show) ? nil : anyRequest(for: show, in: files) }
+
+    package static func isForTheEar(_ show: SortedShow) -> Bool { asking(show) == [.duplicate] }
 
     /// Sorted shows too, for measuring on made-up ones. The app may only send unsure shows.
     package static func anyRequest(for show: SortedShow, in files: [InputFile]) -> LookupRequest? {

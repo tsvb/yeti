@@ -1,5 +1,5 @@
 /// The app's rule, "the reader leads" (C in `lookup-merge`): on a show the sorter is unsure of, its facts are the second opinion.
-/// A guess still fills nothing by itself, and what the reader can't see stays the sorter's: which files belong together, copies,
+/// A guess fills and settles nothing, and what the reader can't see stays the sorter's: which files belong together, copies,
 /// early or late, the files' order, and which title goes with which file.
 extension Lookup {
     static func lead(_ reply: LookupReply, _ show: SortedShow, _ request: LookupRequest) -> SortedShow {
@@ -72,7 +72,8 @@ extension Lookup {
             if let old, !isSame, rival.isOutranked(f.quote, by: s.band, old) { s.band.certainty = .unsure; return dispute(.band, old, name, &s) }
             s.band = isSame ? agreed(s.band, isForeign(old!) && !isForeign(name) ? old! : name) : Finding(name, .likely, evidence: [label])
         } else if isSame {
-            s.band = agreed(s.band, old!)
+            // A guess settles nothing, not even beside another guess.
+            return suggest(.band, old!, "Is this band “\(old!)”?", s.band.certainty, &s)
         } else if let old, s.band.certainty > .unsure {
             s.band.certainty = .unsure
             return dispute(.band, old, name, &s)
@@ -89,7 +90,8 @@ extension Lookup {
         let old = s.date.value, isChecked = f.basis == .stated && (sent.holds(f.quote, date: d) || sent.holdsInPieces(f.quote, date: d) || sent.settles(f.quote, date: d))
         if let old, old.isComplete, covers(d, old) {
             // The reader says as much or less, and nothing else.
-            if d.isComplete { s.date = agreed(s.date, old); s.questions.removeAll { $0.topic == .date } }
+            if d.isComplete, isChecked { s.date = agreed(s.date, old); s.questions.removeAll { $0.topic == .date } }
+            else if d.isComplete { suggest(.date, old.text, "Is \(Facts.spoken(old)) right?", s.date.certainty, &s) }
             return
         }
         guard d.isComplete else {
@@ -118,28 +120,51 @@ extension Lookup {
             if s.place.certainty > .unsure, !deserves(s.place, rival) { s.place.certainty = .unsure; unsupported(.venue, &s) }
             return
         }
+        // Said once and left open: only the customer answers it.
+        if s.place.certainty == .unsure, s.place.evidence.contains(label), s.questions.contains(where: { $0.topic == .venue }) { return }
         func isTown(_ a: Place, _ b: Place) -> Bool { !differ(Place(city: a.city, region: a.region), Place(city: b.city, region: b.region)) }
-        let isRespelled = old.venue.flatMap { x in p.venue.map { isTown(old, p) && Self.isReworded(x, $0, f.quote) } } ?? false
-        let isSame = isRespelled || !differ(old, p), isChecked = f.basis == .stated && sent.holds(f.quote)
-        // Rooms move and share names: a town the sorter only supposed isn't inherited, unless the text names it.
-        let isTownKnown = p.city != nil || s.place.certainty == .sure || old.city.map(sent.holds) ?? true
-        if isSame, isTownKnown {
-            p.city = p.city ?? old.city; p.region = p.region ?? old.region; p.country = p.country ?? old.country
-            if isRespelled, isForeign(old.venue!), !isForeign(p.venue!) { p.venue = old.venue }
+        let room = old.venue.flatMap { x in p.venue.map { PlaceResolver.sameVenue(x, $0) || isTown(old, p) && isReworded(x, $0, f.quote) } }
+        let isRespelled = room == true && !PlaceResolver.sameVenue(old.venue!, p.venue!)
+        // What the notes themselves doubt is no statement.
+        let isNamed = (f.basis == .stated || f.basis == .known && p.venue != nil) && sent.holds(f.quote) && !sent.isDoubted(f.quote)
+        // A town the reader knows from the room, whatever the reply calls it
+        let isSupplied = p.city.map { c in f.basis == .known || !sent.names(c, f.quote) } ?? false
+        let isAgainst = room != false && !isTown(old, p)
+        if isNamed, isSupplied, isAgainst || sent.isElsewhere(p) {
+            if room == true, isAgainst { s.place.certainty = .unsure; return dispute(.venue, written(old), written(p), &s) }
+            p.city = nil; p.region = nil; p.country = nil
         }
-        guard p.venue != nil else {
-            if isChecked, isSame, old.venue != nil, s.place.certainty > .unsure, deserves(s.place, rival) { s.place.value = Place(venue: old.venue, city: p.city, region: p.region, country: p.country); return }
-            guard isChecked, old.venue != nil || !isSame || !s.place.evidence.contains(label) else { return }
-            s.place = Finding(p, .unsure, evidence: [label])
+        let isSame = isRespelled || !differ(old, p)
+        var isTownOpen = false
+        if p.city == nil, isSame || old.city.map(sent.holds) ?? false {
+            // The reply leaves the town empty. What the sorter has stays, and so does the question when no text names it.
+            isTownOpen = old.city.map { !(isSame && s.place.certainty > .unsure) && !(isSame && sent.holds($0)) } ?? false
+            p.city = old.city; p.region = p.region ?? old.region; p.country = p.country ?? old.country
+        } else if isSame, old.city != nil { p.region = p.region ?? old.region; p.country = p.country ?? old.country }
+        if isRespelled, isForeign(old.venue!), !isForeign(p.venue!) { p.venue = old.venue }
+        guard let venue = p.venue else {
+            if isNamed, isSame, old.venue != nil, s.place.certainty > .unsure, deserves(s.place, rival) { s.place.value = Place(venue: old.venue, city: p.city, region: p.region, country: p.country); return }
+            guard isNamed else { return }
+            // A town answers where, not which room; the sorter's room stays until the customer says.
+            if old.venue != nil, s.place.certainty > .unsure { s.place.certainty = .unsure } else { s.place = Finding(p, .unsure, evidence: [label]) }
             s.questions.removeAll { $0.topic == .venue }
             ask(Question(.venue, "Where in \(p.city ?? "") was this show?", choices: old.venue == nil ? [] : [written(old)]), &s)
             return
         }
-        if isChecked {
+        if isNamed {
             if old.venue != nil, !isSame, rival.isOutranked(f.quote, by: s.place, old.venue) { s.place.certainty = .unsure; return dispute(.venue, written(old), written(p), &s) }
+            let had = s.place
             s.place = isSame && old.venue != nil ? agreed(s.place, p) : Finding(p, .likely, evidence: evidence(s.place, keep: isSame))
+            if isSupplied, had.certainty != .sure || old.city == nil { s.place.certainty = .likely }
+            // There is a Palace in every state: a room without its town is still a question.
+            if isTownOpen || p.city == nil && p.region == nil && !(isSame && old.venue != nil && had.certainty > .unsure) {
+                s.place.certainty = .unsure
+                s.questions.removeAll { $0.topic == .venue }
+                let others = isSame || old.venue == nil ? [] : [written(old)]
+                return ask(Question(.venue, p.city == nil ? "Which town is \(venue) in? Without one, the venue can stand alone." : "Is this the \(venue) in \(p.city!)? No text names the town.", choices: [written(p)] + others), &s)
+            }
         } else if isSame, old.venue != nil {
-            s.place = agreed(s.place, old)
+            return suggest(.venue, written(p), "Was this at \(written(p))?", s.place.certainty, &s)
         } else if s.place.certainty > .unsure {
             s.place.certainty = .unsure
             return dispute(.venue, written(old), written(p), &s)
@@ -166,19 +191,28 @@ extension Lookup {
             let w = foldKey(old), more = " " + foldKey(n.title) + " "
             return !(28...30).contains(old.utf8.count) && n.quote.map { Facts.editDistance(foldKey($0), w, limit: 2) <= 2 } == true && more != " " + w + " " && find(" " + w + " ", in: Bytes(more.utf8)) != nil
         }
-        var open = false, clash: (String, String)?
+        var open = false, unnamed: [Int] = [], clash: (String, String)?
         for i in s.tracks.indices {
-            let n = said[i], t = s.tracks[i].title, old = t.value
+            let t = s.tracks[i].title, old = t.value
+            // No name anywhere for this one; the others keep theirs.
+            guard let n = said[i] else { if t.certainty == .unsure { unnamed.append(i) }; continue }
             let isSame = old.map { foldKey($0) == foldKey(n.title) || Songs.similar(foldKey($0), foldKey(n.title)) >= 0.7 || isReworded($0, n.title, n.quote) } ?? false
             if n.basis == .stated, sent.holds(n.quote) {
                 if let old, !isSame, rival.isOutranked(n.quote, by: t, old) { s.tracks[i].title.certainty = .unsure; clash = clash ?? (old, n.title); continue }
                 s.tracks[i].title = isSame ? agreed(t, isForeign(old!) && !isForeign(n.title) || isOwnWords(old!, n) ? old! : n.title) : Finding(n.title, .likely, evidence: [label])
-            } else if isSame { s.tracks[i].title = agreed(t, old!) }
+            } else if isSame { if t.certainty == .unsure { open = true } }
             else if let old, t.certainty > .unsure { s.tracks[i].title.certainty = .unsure; clash = clash ?? (old, n.title) }
             else { open = true }
         }
         if let (old, new) = clash { ask(Question(.songs, "Is this song “\(old)” or “\(new)”? \(disagree)", choices: [old, new]), &s) }
-        else if open { suggest(.songs, list(said.map(\.title)), "Are these the songs?", .unsure, &s) }
+        else if open {
+            if unnamed.isEmpty { suggest(.songs, list(said.compactMap { $0?.title }), "Are these the songs?", .unsure, &s) }
+            else if !s.questions.contains(where: { $0.topic == .songs }) { ask(Question(.songs, "Are these the songs?"), &s) }
+        } else if let first = unnamed.first {
+            s.questions.removeAll { $0.topic == .songs }
+            let name = Grouping.dirName(s.tracks[first].file).1
+            ask(Question(.songs, unnamed.count == 1 ? "What is the song in “\(name)” called?" : "\(unnamed.count) songs have no name yet, the first in “\(name)”. What are they called?"), &s)
+        }
         else { s.questions.removeAll { $0.topic == .songs } }
     }
 }

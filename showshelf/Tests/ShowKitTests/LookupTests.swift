@@ -226,7 +226,7 @@ struct LookupMergeTests {
         #expect(try go(list, titles("text file")).tracks.map(\.title.value) == ["Drums", "Copper Wire", nil])
     }
 
-    // MARK: Rule C, which only the measuring command uses
+    // MARK: Rule C, the app's
 
     private func lead(_ r: R, _ s: SortedShow, _ more: [InputFile] = []) throws -> SortedShow {
         let q = try #require(Lookup.anyRequest(for: s, in: files() + more)), once = Lookup.merge(r, into: s, request: q, disagreement: .readerLeads)
@@ -263,8 +263,8 @@ struct LookupMergeTests {
         let s = try lead(R(band: .init("Marlow Kites", .stated, quote: "Marlow Kites"), place: .init(venue: "Fennimore Hall", .stated, quote: "Fennimore Hall")),
                          show(band: Finding("The Marlow Kites", .likely, evidence: ["tags"]), place: Finding(Place(venue: "Fennimore", city: "Dunmore"), .likely, evidence: ["tags"])))
         #expect(s.band == Finding("Marlow Kites", .sure, evidence: ["tags", "online lookup"]) && s.place.value == Place(venue: "Fennimore Hall", city: "Dunmore") && s.place.certainty == .sure)
-        // A town the text doesn't name, and nobody was sure of, is not passed on.
-        #expect(try lead(R(place: .init(venue: "Fennimore Hall", .stated, quote: "Fennimore Hall")), show(place: Finding(Place(venue: "Fennimore Hall", city: "Easton"), .likely))).place.value?.city == nil)
+        // An empty town in the reply takes nothing away.
+        #expect(try lead(R(place: .init(venue: "Fennimore Hall", .stated, quote: "Fennimore Hall")), show(place: Finding(Place(venue: "Fennimore Hall", city: "Easton"), .likely))).place.value?.city == "Easton")
     }
 
     /// "Paper Lanterns" stands in the folder's name only; the page about this show says something else.
@@ -279,7 +279,12 @@ struct LookupMergeTests {
 
     @Test func underCAGuessNeedsTheSortersAgreement() throws {
         func band(_ c: Certainty, _ name: String?) throws -> SortedShow { try lead(R(band: .init("Marlow Kites", .guess, quote: "")), show(band: Finding(name, c, evidence: ["tags"]), questions: [ask])) }
-        #expect(try band(.unsure, "Marlow Kites").band.certainty == .likely && band(.unsure, "Marlow Kites").questions.isEmpty)
+        // One guess beside another is still a guess.
+        #expect(try band(.unsure, "Marlow Kites").band.certainty == .unsure && band(.unsure, "Marlow Kites").questions.first?.choices.first == "Marlow Kites")
+        for c in [Certainty.likely, .sure] { #expect(try band(c, "Marlow Kites").band == Finding("Marlow Kites", c, evidence: ["tags"])) }
+        let same = try lead(R(date: .init("1991-11-02", .guess, quote: ""), songs: (1...3).map { .init(file: $0, "Song \($0)", .guess, quote: "") }),
+                            show(date: Finding(ShowDate(1991, 11, 2), .unsure), titles: (1...3).map { Finding("Song \($0)", .unsure) }))
+        #expect(same.date.certainty == .unsure && same.tracks.allSatisfy { $0.title.certainty == .unsure } && same.questions.map(\.topic) == [.date, .songs])
         #expect(try band(.unsure, nil).band.value == nil && band(.unsure, nil).questions.first?.choices.first == "Marlow Kites")
         for c in [Certainty.likely, .sure] { let s = try band(c, "Paper Lanterns"); #expect(s.band == Finding("Paper Lanterns", .unsure, evidence: ["tags"]) && s.questions.count == 1) }
         let nowhere = try lead(R(date: .init("1991-11-03", .stated, quote: "2 Nov 1991")), show(date: Finding(ShowDate(1991, 11, 2), .sure)))
@@ -367,10 +372,77 @@ struct LookupMergeTests {
     }
 
     @Test func otherwiseNoneAre() throws {
-        for r in [songs([1, 2]), songs([1, 2, 2]), songs([0, 1, 2]), songs([1, 2, 4]), songs([1, 2, .max]), songs([1, 2, 3], ["Copper Wire", nil, "Tin Roof Waltz"]),
-                  R(songs: [.init(file: 1, "Copper Wire", .stated, quote: "Copper Wire")]), R(songs: []), songs([1, 2, 3], ["Copper Wire", "Track 2", "Tin Roof Waltz"])] {
+        for r in [songs([1, 2]), songs([1, 2, 2]), songs([0, 1, 2]), songs([1, 2, 4]), songs([1, 2, .max]), songs([1, 2, 3], [nil, nil, nil]),
+                  R(songs: [.init(file: 1, "Copper Wire", .stated, quote: "Copper Wire")]), R(songs: [])] {
             #expect(try merged(r, show()) == show())
         }
+    }
+
+    @Test func oneSongWithoutANameLeavesTheOthers() throws {
+        let sorters = show(titles: [Finding("Copper Wire", .likely, evidence: ["text file"]), .unknown, Finding("Waltz", .unsure)], questions: [Question(.songs, "?")])
+        for title in [nil, "Track 2"] {
+            let s = try merged(songs([1, 2, 3], ["Copper Wire", title, "Tin Roof Waltz"]), sorters)
+            #expect(s.tracks.map(\.title.value) == ["Copper Wire", nil, "Tin Roof Waltz"] && s.tracks.map(\.title.certainty) == [.sure, .unsure, .likely])
+            #expect(s.questions.map(\.text) == ["What is the song in “t02.flac” called?"])
+        }
+    }
+
+    // MARK: Venue and town
+
+    private let hall = Finding(Place(venue: "Fennimore Hall"), .unsure, evidence: ["text file"])
+    private func place(_ city: String?, _ basis: R.Basis, region: String? = nil, quote: String = "Fennimore Hall", venue: String? = "Fennimore Hall") -> R {
+        R(place: .init(venue: venue, city: city, region: region, basis, quote: quote))
+    }
+    private let where_ = Question(.venue, "Which town?")
+
+    @Test func aTownKnownFromTheRoomIsLikely() throws {
+        let s = try lead(place("Wexton", .known, region: "Ohio"), show(place: hall, questions: [where_]))
+        #expect(s.place.value == Place(venue: "Fennimore Hall", city: "Wexton", region: "Ohio") && s.place.certainty == .likely && s.questions.isEmpty)
+        // Called stated, but no text has it: the same
+        #expect(try lead(place("Wexton", .stated), show(place: Finding(hall.value, .likely))).place.certainty == .likely)
+        // The room itself must stand in the text.
+        #expect(try lead(place("Wexton", .known, quote: "nowhere"), show(place: hall, questions: [where_])).questions.count == 1)
+    }
+
+    @Test func aKnownTownYieldsToTheFilesAndTheSorter() throws {
+        let s = try lead(place("Wexton", .known), show(place: Finding(Place(venue: "Fennimore Hall", city: "Dunmore"), .sure, evidence: ["text file"])))
+        #expect(s.place.value?.city == "Dunmore" && s.place.certainty == .unsure && s.questions.first?.choices == ["Fennimore Hall, Dunmore", "Fennimore Hall, Wexton"])
+        // The folder names a town of its own.
+        let f = "Box 3/Marlow Kites, Boston, MA 1991-11-02"
+        let mine = (1...3).map { song("\(f)/t0\($0).flac") } + [note("\(f)/info.txt", "Marlow Kites\nFennimore Hall")]
+        var there = show(place: hall, questions: [where_]); there.folders = [f]; there.textFile = "\(f)/info.txt"
+        for i in there.tracks.indices { there.tracks[i].file = "\(f)/t0\(i + 1).flac" }
+        let q = try #require(Lookup.anyRequest(for: there, in: mine)), after = Lookup.merge(place("Chicago", .known), into: there, request: q)
+        #expect(after.place.value?.city != "Chicago" && after.place.certainty == .unsure && after.questions.count == 1)
+    }
+
+    @Test func aRoomWithoutItsTownKeepsItsQuestion() throws {
+        let s = try lead(place(nil, .stated), show(place: hall, questions: [where_]))
+        #expect(s.place.value?.venue == "Fennimore Hall" && s.place.certainty == .unsure && s.questions.map(\.topic) == [.venue])
+        // The sorter's own town, which it only supposed
+        let supposed = Finding(Place(venue: "Fennimore Hall", city: "Easton"), .unsure, evidence: ["folder name"])
+        let t = try lead(place(nil, .stated), show(place: supposed, questions: [where_]))
+        #expect(t.place.value?.city == "Easton" && t.place.certainty == .unsure && t.questions.count == 1)
+        // The text does name it.
+        #expect(try lead(place(nil, .stated), show(place: Finding(Place(venue: "Fennimore Hall", city: "Dunmore"), .unsure), questions: [where_])).questions.isEmpty)
+        #expect(try lead(place(nil, .stated), show(place: Finding(hall.value, .likely))).questions.isEmpty, "the sorter had no question")
+    }
+
+    @Test func aRoomTheNotesDoubtStaysAQuestion() throws {
+        func go(_ line: String) throws -> SortedShow { try lead(place("Easton", .stated, quote: "Harbor Tent", venue: "Harbor Tent"), show(questions: [where_]), [note("\(folder)/x.txt", line)]) }
+        #expect(try go("Harbor Tent, Easton").questions.isEmpty)
+        for line in ["Harbor Tent, Easton??", "I think it was Harbor Tent in Easton", "Harbor Tent, Easton\nnot sure about the venue"] { #expect(try go(line).questions.count == 1 && go(line).place.certainty == .unsure) }
+    }
+
+    @Test func aStatedDateSettlesTheTwoReadings() throws {
+        let plain = [note("Box 5/hc/x.txt", "Harbor Choir 11/9/89")] + (1...3).map { song("Box 5/hc/t0\($0).flac") }
+        var s = show(date: Finding(ShowDate(1989, 11, 9), .unsure), questions: [Question(.date, "?")])
+        s.folders = ["Box 5/hc"]; s.textFile = "Box 5/hc/x.txt"
+        for i in s.tracks.indices { s.tracks[i].file = "Box 5/hc/t0\(i + 1).flac" }
+        let q = try #require(Lookup.anyRequest(for: s, in: plain))
+        func go(_ d: String, _ b: R.Basis = .stated) -> SortedShow { Lookup.merge(R(date: .init(d, b, quote: "11/9/89")), into: s, request: q) }
+        #expect(go("1989-09-11").date == Finding(ShowDate(1989, 9, 11), .likely, evidence: ["online lookup"]) && go("1989-11-09").questions.isEmpty)
+        #expect(go("1989-09-12").questions.count == 1 && go("1989-09-11", .guess).questions.count == 1)
     }
 
     @Test func guessedSongsAreSuggested() throws {
@@ -473,7 +545,7 @@ struct LookupMergeTests {
     @Test func readsTheContractsReply() throws {
         let text = #"{"version":1,"band":{"value":"Marlow Kites","basis":"certain","quote":"x"},"date":null,"place":{"venue":null,"city":"Dunmore","region":null,"country":null,"basis":"stated","quote":"Dunmore"},"songs":null,"order":null,"contains":"oneShow","allowance":{"left":480}}"#
         let r = try JSONDecoder().decode(R.self, from: Data(text.utf8))
-        #expect(r.band?.basis == .guess && r.place?.city == "Dunmore" && r.allowance?.left == 480)
+        #expect(R.Basis(rawValue: "known") == .known && r.band?.basis == .guess && r.place?.city == "Dunmore" && r.allowance?.left == 480)
     }
 }
 

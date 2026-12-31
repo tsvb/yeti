@@ -826,9 +826,13 @@ enum PlaceParser {
     }
 
     /// Guesswork written down as such keeps its town, if one is named, and loses its certainty.
-    private static func hedge(_ s: String) -> ParsedPlace? {
+    static func isHedged(_ s: String) -> Bool {
         let l = Bytes(s.utf8).map(\.lower)
-        guard l.contains(63) || ["unsure", "not sure", "maybe ", "i think", "probably", "possibly", "i guess", "could be "].contains(where: { find($0, in: l) != nil }) else { return nil }
+        return l.contains(63) || ["unsure", "not sure", "maybe ", "i think", "probably", "possibly", "i guess", "could be "].contains { find($0, in: l) != nil }
+    }
+    private static func hedge(_ s: String) -> ParsedPlace? {
+        guard isHedged(s) else { return nil }
+        let l = Bytes(s.utf8).map(\.lower)
         var out = ParsedPlace(); out.hedged = true
         // One mark after an otherwise clean line leaves the name in place, mark and all, to be asked about.
         if l.last == 63, l.filter({ $0 == 63 }).count == 1, find("(?", in: l) == nil {

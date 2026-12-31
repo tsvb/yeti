@@ -23,8 +23,10 @@ extension CLI {
             for (i, c) in corpus.cases.enumerated() {
                 let files = c.files.map(\.input)
                 for show in Sorter.sort(files).shows where every || !show.isSorted {
+                    // As the app does: a question for the ear alone, whether two folders hold one tape, is not sent.
+                    if !every, Lookup.isForTheEar(show) { continue }
                     asked += 1
-                    guard let request = Lookup.anyRequest(for: show, in: files) else { continue }
+                    guard let request = every ? Lookup.anyRequest(for: show, in: files) : Lookup.request(for: show, in: files) else { continue }
                     let data = try encoder.encode(request)
                     try data.write(to: folder.appendingPathComponent(fileName(path, i, show)))
                     sizes.append(data.count)
@@ -49,7 +51,7 @@ extension CLI {
         for (i, c) in corpus.cases.enumerated() {
             let files = c.files.map(\.input), old = Sorter.sort(files)
             var pairs: [(Int, LookupReply, LookupRequest)] = []
-            for (k, show) in old.shows.enumerated() where every || !show.isSorted {
+            for (k, show) in old.shows.enumerated() where every || !show.isSorted && !Lookup.isForTheEar(show) {
                 wanted += 1
                 let file = replies.appendingPathComponent(fileName(path, i, show))
                 guard FileManager.default.fileExists(atPath: file.path) else { unanswered += 1; continue }

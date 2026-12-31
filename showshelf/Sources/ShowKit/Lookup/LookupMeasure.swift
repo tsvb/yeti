@@ -12,12 +12,12 @@ extension Lookup {
         for i in s.tracks.indices { s.tracks[i].title = .unknown }
         s.questions.removeAll { $0.topic != .duplicate && $0.topic != .grouping }
         guard let reply, let request else { return s }
-        func sure(_ b: LookupReply.Basis?) -> Certainty { b == .stated || acceptingGuesses ? .likely : .unsure }
+        func sure(_ b: LookupReply.Basis?) -> Certainty { b == .stated || b == .known || acceptingGuesses ? .likely : .unsure }
         if reply.contains == .severalShows { s.questions.append(Question(.grouping, "")) }
         if let f = reply.band { s.band = Finding(clean(f.value, 120), sure(f.basis)) }
         if let f = reply.date, let d = f.value.flatMap(day) { s.date = Finding(d, d.isComplete ? sure(f.basis) : .unsure) }
         if let p = place(reply.place) { s.place = Finding(p, p.venue == nil ? .unsure : sure(reply.place?.basis)) }
-        for (i, t) in (titles(reply.songs, request, s) ?? []).enumerated() { s.tracks[i].title = Finding(t.title, sure(t.basis)) }
+        for (i, t) in (titles(reply.songs, request, s) ?? []).enumerated() { if let t { s.tracks[i].title = Finding(t.title, sure(t.basis)) } }
         if let order = reply.order, isEveryFile(order, request) {
             s.tracks = played(order, request, s)
             for i in s.tracks.indices { s.tracks[i].number = i + 1 }
@@ -28,7 +28,7 @@ extension Lookup {
 
     package static func relation(_ reply: LookupReply?, _ s: SortedShow, _ request: LookupRequest?, _ topic: Question.Topic) -> Relation {
         guard let reply, let request else { return .silent }
-        func differs(_ b: LookupReply.Basis?) -> Relation { b == .stated ? .stated : .guess }
+        func differs(_ b: LookupReply.Basis?) -> Relation { b == .stated || b == .known ? .stated : .guess }
         switch topic {
         case .band:
             guard let f = reply.band, let new = clean(f.value, 120) else { return .silent }
@@ -45,7 +45,7 @@ extension Lookup {
             return key(old) == key(new) ? .same : .alike
         case .songs:
             guard let new = titles(reply.songs, request, s) else { return .silent }
-            let unlike = zip(s.tracks, new).filter { foldKey($0.title.value ?? "") != foldKey($1.title) }
+            let unlike = zip(s.tracks, new).compactMap { t, n in n.map { (t, $0) } }.filter { foldKey($0.title.value ?? "") != foldKey($1.title) }
             if unlike.isEmpty { return .same }
             let far = unlike.filter { Songs.similar(foldKey($0.title.value ?? ""), foldKey($1.title)) < 0.7 }
             return far.isEmpty ? .alike : differs(far.allSatisfy { $0.1.basis == .stated } ? .stated : .guess)
