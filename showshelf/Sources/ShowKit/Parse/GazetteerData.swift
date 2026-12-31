@@ -567,6 +567,367 @@ Nick Cave||
 Ryan Montbleau||
 Panic! at the Disco|Panic at the Disco|
 At the Drive-In||
+Bill Evans||
+Sonny Rollins||
+Dexter Gordon||
+Art Blakey & The Jazz Messengers|Art Blakey and the Jazz Messengers,Art Blakey,The Jazz Messengers,Art Blakey's Jazz Messengers|
+Ornette Coleman||
+Eric Dolphy||
+Cecil Taylor||
+Pharoah Sanders|Pharoah Saunders|
+Archie Shepp||
+Albert Ayler||
+McCoy Tyner||
+Joe Henderson||
+Wayne Shorter||
+Freddie Hubbard||
+Lee Morgan||
+Horace Silver||
+Hank Mobley||
+Jackie McLean||
+Bobby Hutcherson||
+Cedar Walton||
+Max Roach||
+Elvin Jones||
+Tony Williams Lifetime||
+Keith Jarrett||
+Gary Burton||
+Jaco Pastorius||
+Larry Coryell||
+John Abercrombie||
+Ralph Towner||
+Oregon||
+Jan Garbarek||
+Enrico Rava||
+Tomasz Stańko||
+Esbjörn Svensson Trio|E.S.T.|
+Brad Mehldau||
+Joshua Redman||
+Kurt Rosenwinkel||
+Dave Holland||
+Dave Douglas||
+Bill Frisell||
+John Zorn||
+Masada||
+Naked City||
+Steve Lacy||
+Mal Waldron||
+Chet Baker||
+Stan Getz||
+Gerry Mulligan||
+Dave Brubeck||
+Paul Desmond||
+Oscar Peterson||
+Ahmad Jamal||
+Dizzy Gillespie||
+Charlie Parker||
+Duke Ellington||
+Count Basie||
+Ella Fitzgerald||
+Billie Holiday||
+Sarah Vaughan||
+Nina Simone||
+Betty Carter||
+Rahsaan Roland Kirk|Roland Kirk|
+Yusef Lateef||
+Art Ensemble of Chicago|The Art Ensemble of Chicago|
+Anthony Braxton||
+Sam Rivers||
+Don Cherry||
+Lester Bowie||
+World Saxophone Quartet||
+Abdullah Ibrahim|Dollar Brand|
+Hugh Masekela||
+Hiromi|Hiromi Uehara|
+Kamasi Washington||
+Robert Glasper||
+Snarky Puppy||
+The Bad Plus||
+Vijay Iyer||
+Peter Brötzmann||
+Evan Parker||
+Albert Mangelsdorff||
+Schlippenbach Trio|Alexander von Schlippenbach Trio|
+Klaus Doldinger's Passport||
+Nucleus||
+Joan Baez||
+Pete Seeger||
+Phil Ochs||
+Tom Paxton||
+Dave Van Ronk||
+Tim Hardin||
+Nanci Griffith||
+Emmylou Harris||
+Iris DeMent||
+Greg Brown||
+Bill Morrissey||
+Cheryl Wheeler||
+Patty Larkin||
+Dar Williams||
+Suzanne Vega||
+Shawn Colvin||
+Tracy Chapman||
+Judy Collins||
+Gordon Lightfoot||
+Bert Jansch||
+John Renbourn||
+Sandy Denny||
+John Martyn||
+Martin Carthy||
+Christy Moore||
+Planxty||
+The Bothy Band||
+The Chieftains||
+Clannad||
+The Dubliners||
+The Pogues||
+The Waterboys||
+Billy Bragg||
+Kate Wolf||
+Utah Phillips|U. Utah Phillips|
+Stan Rogers||
+Hazel Dickens & Alice Gerrard|Hazel & Alice|
+Doc Watson||
+Doc & Merle Watson||
+Flatt & Scruggs||
+The Stanley Brothers||
+Ralph Stanley||
+Jimmy Martin||
+The Country Gentlemen||
+The Seldom Scene||
+J.D. Crowe & the New South|J.D. Crowe|
+Lonesome River Band||
+IIIrd Tyme Out|Russell Moore & IIIrd Tyme Out|
+Tim O'Brien||
+Hot Rize||
+Uncle Earl||
+The Klezmatics||
+Anthrax||
+Exodus||
+Testament||
+Kreator||
+Sodom||
+Destruction||
+Celtic Frost||
+Bathory||
+Venom||
+Mercyful Fate||
+King Diamond||
+Motörhead||
+Saxon||
+Diamond Head||
+Dio||
+Accept||
+Scorpions||
+Manowar||
+Candlemass||
+Saint Vitus||
+Pentagram||
+Sepultura||
+Cannibal Corpse||
+Morbid Angel||
+Obituary||
+Deicide||
+Napalm Death||
+Carcass||
+Bolt Thrower||
+Entombed||
+Dismember||
+At the Gates||
+In Flames||
+Meshuggah||
+Mayhem||
+Darkthrone||
+Emperor||
+Immortal||
+Gorgoroth||
+Neurosis||
+Eyehategod||
+Lamb of God||
+Burn the Priest||
+Mastodon||
+Pantera||
+Type O Negative||
+Voivod||
+GWAR||
+Municipal Waste||
+Minor Threat||
+Circle Jerks||
+Dead Kennedys||
+Descendents||
+Meat Puppets||
+Cro-Mags||
+Agnostic Front||
+D.R.I.||
+Suicidal Tendencies||
+Corrosion of Conformity||
+Misfits|The Misfits|
+The Damned||
+Buzzcocks||
+Stiff Little Fingers||
+The Undertones||
+Gang of Four||
+Wire||
+The Fall||
+Killing Joke||
+Bauhaus||
+Siouxsie and the Banshees|Siouxsie & The Banshees,Siouxsie|
+Subhumans||
+Discharge||
+The Exploited||
+The Ex||
+Avail||
+Brian Eno||
+Status Quo||
+Procol Harum||
+The J. Geils Band||
+Dave Mason||
+Wet Willie||
+NRBQ||
+The Modern Lovers||
+Suicide||
+Talk Talk||
+Echo & the Bunnymen||
+The Psychedelic Furs||
+Cocteau Twins||
+Dead Can Dance||
+My Bloody Valentine||
+Ride||
+Slowdive||
+The Jesus and Mary Chain||
+Spacemen 3||
+Spiritualized||
+Mercury Rev||
+The Wedding Present||
+Teenage Fanclub||
+Swans||
+The Breeders||
+Throwing Muses||
+Low||
+Codeine||
+Slint||
+Tortoise||
+Stereolab||
+Boards of Canada||
+Aphex Twin||
+The Birthday Party||
+Einstürzende Neubauten||
+The Jayhawks||
+Calexico||
+Giant Sand||
+Lucero||
+Neko Case||
+Big Thief||
+Bettie Serveert||
+Daryll-Ann||
+Shearwater||
+Sharon Van Etten||
+MJ Lenderman||
+Neu!||
+Faust||
+Amon Düül II||
+Ash Ra Tempel||
+Popol Vuh||
+Embryo||
+Guru Guru||
+Ange||
+Univers Zero||
+Banco del Mutuo Soccorso||
+Area||
+Le Orme||
+Perigeo||
+Goblin||
+Fabrizio De André|Fabrizio De Andre,De André,DeAndre|
+Paolo Conte||
+Lucio Dalla||
+Lucio Battisti||
+Franco Battiato||
+Serge Gainsbourg||
+Jacques Brel||
+Georges Brassens||
+Noir Désir||
+Mano Negra||
+Manu Chao||
+Paco de Lucía||
+Camarón de la Isla||
+Triana||
+Héroes del Silencio||
+Soda Stereo||
+Charly García||
+Luis Alberto Spinetta||
+Serú Girán||
+Mercedes Sosa||
+Astor Piazzolla||
+Víctor Jara||
+Inti-Illimani||
+Silvio Rodríguez||
+Buena Vista Social Club||
+Café Tacvba|Café Tacuba|
+Caifanes||
+Os Mutantes|Mutantes|
+Caetano Veloso||
+Gilberto Gil||
+Gal Costa||
+Milton Nascimento||
+Jorge Ben||
+Hermeto Pascoal||
+Egberto Gismonti||
+Chico Science & Nação Zumbi||
+Fela Kuti||
+King Sunny Adé||
+Ali Farka Touré||
+Toumani Diabaté||
+Salif Keita||
+Youssou N'Dour||
+Orchestra Baobab||
+Tinariwen||
+Mdou Moctar||
+Bombino||
+Mulatu Astatke||
+Miriam Makeba||
+Ladysmith Black Mambazo||
+Lee "Scratch" Perry||
+Ravi Shankar||
+Anoushka Shankar||
+Ali Akbar Khan||
+Nusrat Fateh Ali Khan||
+Zakir Hussain||
+Trilok Gurtu||
+Yellow Magic Orchestra||
+Ryuichi Sakamoto||
+Boredoms||
+Boris||
+Acid Mothers Temple||
+Fishmans||
+はっぴいえんど|Happy End|
+四人囃子|Yonin Bayashi|
+Kronos Quartet||
+Philip Glass Ensemble||
+Steve Reich||
+Penguin Cafe Orchestra||
+Yo-Yo Ma||
+Silk Road Ensemble||
+Glenn Gould||
+Vladimir Horowitz||
+Martha Argerich||
+Arvo Pärt||
+Jacques Loussier Trio|Jacques Loussier|
+Nigel Kennedy||
+Ludovico Einaudi||
+Nils Frahm||
+Max Richter||
+Son House||
+Mississippi John Hurt||
+Skip James||
+Etta James||
+Aretha Franklin||
+Otis Redding||
+Al Green||
+Curtis Mayfield||
+Sam & Dave||
+Earth, Wind & Fire||
+Gil Scott-Heron||
+Chicago Transit Authority||
 """
 
 /// main band|bands its members lead or led

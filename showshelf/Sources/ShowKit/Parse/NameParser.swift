@@ -145,7 +145,7 @@ enum NameParser {
     /// `settled`: other names already say who played, so leftover words are not a band.
     static func parse(_ raw: String, context: [String: String] = [:], settled: Bool = false) -> NameFacts {
         var f = NameFacts()
-        var s = dropGroupTag(tidy(splitCamel(raw)))
+        var s = dropGroupTag(dropCatalog(tidy(splitCamel(raw))))
         s = dropLeadIn(afterCorrection(s))
         for m in ["an evening with ", "a night with ", "an acoustic evening with ", "the return of ", "peel session ", "peel sessions ", "bbc session ", "radio session "] where string(s.utf8.prefix(m.utf8.count).map(\.lower)) == m { s = string(s.utf8.dropFirst(m.utf8.count)) }
         // "Wire@Bottom Line"
@@ -256,6 +256,18 @@ enum NameParser {
             if c == 45, !(i > 0 && b[i - 1].isDigit && i + 1 < b.count && b[i + 1].isDigit) { out += [32, 45, 32] } else { out.append(c) }
         }
         return string(out)
+    }
+
+    /// "#047 Minutemen", "015 Et Cetera - …": the number on the box
+    private static func dropCatalog(_ s: String) -> String {
+        let b = Bytes(s.utf8), hash = b.first == 35
+        var i = hash ? 1 : 0
+        while i < b.count, b[i].isDigit { i += 1 }
+        let n = i - (hash ? 1 : 0)
+        guard hash ? n > 0 && n < 5 : n == 3 && b[0] == 48, i < b.count, [32, 46, 45, 95, 41].contains(b[i]) else { return s }
+        while i < b.count, [32, 46, 45, 95, 41].contains(b[i]) { i += 1 }
+        guard i < b.count, b[i].isLetter || b[i] >= 0x80 else { return s }
+        return string(b[i...])
     }
 
     /// "Band-Live_In_Town-FM-2003-GROUP": the last bit signs the copy.
@@ -429,11 +441,13 @@ enum NameParser {
         }
         var b = Bytes((firstPlayer(s) ?? s).utf8)
         let l = b.map(\.lower)
-        for m in [" (", " [", " opening for ", " opens for ", " supporting ", " w/ ", " with special guest", " with guest", " featuring ", " feat. ", " feat ", " ft. ", ", solo", ", acoustic", ", live", " - solo", " - acoustic", " - live"] {
+        for m in [" (", " [", " opening for ", " opens for ", " supporting ", " w/ ", " with special guest", " with guest", " featuring ", " feat. ", " feat ", " ft. ", ", from ", ", solo", ", acoustic", ", live", " - solo", " - acoustic", " - live"] {
             if let i = find(m, in: l), i > 1, i < b.count { b = Bytes(b[..<i]) }
         }
         var w = string(b).split(separator: " ").map(String.init)
         while w.count > 2, let e = w.last, ["solo", "acoustic", "unplugged", "live"].contains(foldKey(e)) { w.removeLast() }
+        // "AVAIL hometown show"
+        while w.count > 1, let e = w.last.map(foldKey), ["show", "gig", "hometown", "homecoming"].contains(e), e != "show" || ["hometown", "homecoming", "reunion", "farewell", "last", "first", "secret", "entire", "whole", "full"].contains(foldKey(w[w.count - 2])) { w.removeLast() }
         return trim(w.joined(separator: " "), " ,-:")
     }
 
@@ -559,7 +573,7 @@ enum NameParser {
             // Words wholly in brackets add to a name; they aren't one.
             if seg.hasPrefix("("), seg.hasSuffix(")"), PlaceParser.parse(seg).strength < 2 { continue }
             let k = foldKey(seg)
-            if k.isEmpty || DateScanner.isFullDayName(k) { continue }
+            if k.isEmpty || DateScanner.isFullDayName(k) || pieces.count > 1 && f.date == nil && DateScanner.isDayName(k) && k.utf8.count > 2 { continue }
             for m in ["best of ", "the best of ", "very best of "] where k.hasPrefix(m) && !Bytes(seg.utf8).contains(46) { seg = seg.split(separator: " ").dropFirst(m.split(separator: " ").count).joined(separator: " ") }
             if k == "live" || k == "unknown" || k == "unknown artist" || k == "various" || k == "bootlegs" || k == "live shows" || k == "shows" { if k == "live" { f.saysLive = true }; continue }
             if k.hasPrefix("shnid"), let id = k.split(whereSeparator: { !$0.isNumber }).first { f.shnid = String(id); continue }
@@ -659,6 +673,16 @@ enum NameParser {
             if strength == 0, dateFirst, !settled, f.bands.isEmpty, f.bandGuess == nil, unknown.isEmpty, placeParts.count > 1 || placeParts.count == 1 && PlaceParser.parse(placeParts[0]).strength >= 4 && PlaceParser.parse(placeParts[0]).place.city != nil, pieces.last == p, !isEventTalk(seg), !isAboutCopy(words(seg)), !seg.utf8.contains(44) { unknown.append((seg, true)); continue }
             if strength > 0 || !placeParts.isEmpty { placeParts.append(seg); continue }
             if isEventTalk(seg) || !seg.utf8.contains(32) && seg.utf8.filter(\.isDigit).count >= 4 || ["le", "am", "den", "il", "el", "on", "der", "vom", "the", "at", "in", "from", "by", "and"].contains(foldKey(seg)) { continue }
+            // "1974.08.05 四人囃子 日比谷野音": who, then where
+            if dateFirst, !settled, f.bands.isEmpty, unknown.isEmpty, !seg.utf8.contains(where: { $0.isLetter }), case let two = seg.split(separator: " ").map(String.init), two.count > 1 {
+                if !takeBand(two[0]) { f.bandGuess = two[0] }
+                placeParts.append(two[1...].joined(separator: " ")); continue
+            }
+            // "daryll-ann, ekko utrecht, 03-05-1996"
+            if beforeDate, !settled, f.bands.isEmpty, unknown.isEmpty, case let two = splitOn(", ", seg), two.count == 2, unturned(seg) == seg, !words(seg).contains("and"), words(two[1]).count < 5, !words(two[1]).isEmpty {
+                if !takeBand(two[0]) { unknown.append((two[0], true)) }
+                placeParts.append(two[1]); continue
+            }
             unknown.append((seg, beforeDate))
         }
         // What stands before the date is the band; what stands after it is where they played.

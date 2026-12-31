@@ -9,7 +9,8 @@ enum Gazetteer {
         "band", "who", "gong", "journey", "zero", "camel", "taste", "faces", "queen", "television", "eagles", "stones", "police", "cure",
         "pulp", "wings", "outlaws", "styx", "tool", "utopia", "cream", "slip", "duo", "word", "national", "free", "trax", "lotus", "clash",
         "jam", "garcia", "reconstruction", "caravan", "blur", "muse", "particle", "genesis", "cracker", "guster", "dispatch", "lettuce",
-        "conspirator", "soulive", "love", "boston", "meters", "motet", "werks", "radiators", "television", "doors", "prince", "shakti", "dead", "panic", "dylan", "mule", "biscuits", "springsteen", "floyd", "sabbath", "maiden", "priest", "tull", "airplane", "creedence"]
+        "conspirator", "soulive", "love", "boston", "meters", "motet", "werks", "radiators", "television", "doors", "prince", "shakti", "dead", "panic", "dylan", "mule", "biscuits", "springsteen", "floyd", "sabbath", "maiden", "priest", "tull", "airplane", "creedence",
+        "low", "ride", "area", "wire", "magma", "ange", "dio", "saxon", "exodus", "testament", "destruction", "discharge", "dismember", "obituary", "carcass", "immortal", "emperor", "suicide", "avail", "oregon", "nucleus", "masada", "embryo", "faust", "goblin", "triana", "boris", "swans", "pixies", "tortoise", "slade", "accept", "venom", "sodom", "mayhem", "misfits", "subhumans", "pentagram", "scorpions", "happy end", "fall", "ex", "pogues", "entombed", "damned", "undertones", "exploited", "descendents", "replacements", "breeders", "waterboys", "dubliners", "mutantes", "bathory", "anthrax", "pentangle", "planxty", "slint", "codeine"]
 
     private static let bands: (names: [String: Band], initials: [String: [String]]) = {
         var names: [String: Band] = [:], initials: [String: [String]] = [:]

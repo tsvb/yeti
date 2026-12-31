@@ -5,11 +5,20 @@ public enum Sorter {
         let habits = learnHabits(units), neighbors = Set(units.lazy.flatMap { BandResolver.spelledOut($0) })
         var beside: [String: Set<String>] = [:]
         for u in units { if let a = TagSummary(u.files).artist, let m = BandResolver.shelfMark(u.folder) { beside[m, default: []].insert(a) } }
+        // One name in the tags of many bands' folders, and in none of their names: whoever burned the discs.
+        var tagged: [String: (names: Set<String>, isNamed: Bool)] = [:]
+        for u in units {
+            guard let a = TagSummary(u.files).artist, Gazetteer.band(a) == nil, let last = splitPath(u.folder).last(where: { NameParser.part($0)?.stem.isEmpty != true }) else { continue }
+            let k = Gazetteer.bandKey(a), f = NameParser.parse(last)
+            tagged[k, default: ([], false)].isNamed = tagged[k]?.isNamed == true || (" " + foldKey(u.folder) + " ").contains(" " + k + " ") || u.texts.contains { (" " + foldKey(string(Bytes($0.string.utf8.prefix(600)))) + " ").contains(" " + k + " ") }
+            if let n = f.bands.count == 1 && !f.fromInitials ? f.bands[0] : f.bandGuess, !Facts.related(n, a) { tagged[k]!.names.insert(Gazetteer.bandKey(n)) }
+        }
+        let signers = Set(tagged.filter { !$0.value.isNamed && $0.value.names.count > 1 }.keys)
         var drafts: [Draft] = [], loose: [String] = []
         for u in units {
             let d = Draft(u)
             for d in d.partition().map({ $0.map { Draft($0) } }) ?? [d] {
-                if d.isShow { d.decide(habits, neighbors: neighbors, siblings: BandResolver.shelfMark(d.unit.folder).flatMap { beside[$0] } ?? []); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
+                if d.isShow { if let a = d.tags.artist, signers.contains(Gazetteer.bandKey(a)) { d.signer = true }; d.decide(habits, neighbors: neighbors, siblings: BandResolver.shelfMark(d.unit.folder).flatMap { beside[$0] } ?? []); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
             }
         }
         return Duplicates.settle(drafts, loose: loose)
@@ -68,6 +77,8 @@ final class Draft {
     /// Names taken for the band only because of where they stand in a folder's name.
     private var guesses: Set<String> = []
     private var drawer: String?
+    /// The artist tag is the name of whoever burned the discs.
+    var signer = false
 
     init(_ u: Unit) {
         unit = u
@@ -274,6 +285,8 @@ final class Draft {
             }
             let halves = splitOn(" - ", tidy(splitOn("_", c).joined(separator: " ")))
             let s = trim(halves.dropFirst().allSatisfy { NameParser.isEventTalk($0) || words($0).last == "run" || PlaceParser.parse($0).strength >= 2 } ? halves[0] : c, "-,."), w = words(s)
+            // ライブ音源: "live recordings"
+            if s.contains("ライブ") || s.contains("音源") || s.contains("ブート") { continue }
             // "2010s", "90s"
             if w.count == 1, w[0].hasSuffix("s"), w[0].dropLast().utf8.allSatisfy(\.isDigit) { continue }
             // A year or a bare number is a shelf within the band's.
@@ -288,7 +301,14 @@ final class Draft {
 
     /// The band a heading over some songs names, if it does.
     static func bandHeading(_ h: String) -> String? {
-        let name = trim(splitOn(",", splitOn(": ", NameParser.afterCorrection(h)).last ?? h)[0], "\"-")
+        var name = trim(splitOn(",", splitOn(": ", NameParser.afterCorrection(h)).last ?? h)[0], "\"-")
+        // "LRB = Lonesome River Band"
+        if case let two = splitOn(" = ", name), two.count == 2 { name = trim(two[1]) }
+        // "SAM AND DAVE  SUNDAY AUG 31"
+        var w = name.split(separator: " ").map(String.init)
+        if let d = DateScanner.scan(name).first, d.range.lowerBound > 3, !d.isYearOnly { w = string(Bytes(name.utf8)[..<d.range.lowerBound]).split(separator: " ").map(String.init) }
+        while w.count > 1, let e = w.last, DateScanner.isFullDayName(foldKey(e)) { w.removeLast() }
+        name = w.joined(separator: " ")
         guard name.utf8.contains(where: { $0 >= 0x80 || $0.isLetter }), NameParser.showOfDay(foldKey(name)) == nil, TitleCleaner.time(Bytes(name.utf8), 0) == nil,
               PlaceParser.parse(name).strength < 2, NameParser.part(name) == nil, !DateScanner.scan(name).contains(where: \.isComplete) else { return nil }
         return Gazetteer.band(name)?.name ?? name
@@ -339,6 +359,27 @@ final class Draft {
 
     // MARK: Votes
 
+    /// "Janine's iPhone", "Taped By Gary", and "Dot" in "Dot's Music": whose machine it was
+    private static func isDevice(_ artist: String?, _ folder: String) -> Bool {
+        guard let a = artist, Gazetteer.band(a) == nil else { return false }
+        let w = words(a), k = foldKey(a)
+        if let l = w.last, w.count > 1, ["iphone", "ipad", "phone", "ipod", "macbook", "laptop", "computer", "recorder", "zoom", "pixel", "galaxy"].contains(l) { return true }
+        if ["taped by ", "recorded by ", "ripped by ", "burned by ", "from "].contains(where: k.hasPrefix) { return true }
+        guard w.count < 3, let top = splitPath(folder).first(where: { foldKey($0).hasPrefix(k) || foldKey($0).hasPrefix(k + "s ") }) else { return false }
+        let rest = Set(words(top))
+        return !rest.isDisjoint(with: ["music", "iphone", "tapes", "stuff", "drive", "cds", "recordings", "laptop", "computer", "collection", "shows", "bootlegs", "archive"]) && Bytes(top.utf8).contains(39)
+    }
+
+    /// "ask jen who this was", "no idea who that is"
+    private static func wondersWho(_ text: String) -> Bool {
+        let b = Bytes(text.utf8.prefix(3000)).map { $0 == 10 || $0 == 13 ? 32 : $0.lower }
+        return ["not sure who", "who this was", "who this is", "who that is", "who that was", "who it is", "who it was", "no idea who", "who they are", "who they were", "who the band"].contains { m in
+            guard let i = find(m, in: b) else { return false }
+            let near = words(string(b[max(0, i - 10)..<min(b.count, i + 40)]))
+            return !near.contains { ["opener", "opened", "opening", "guest", "guests", "taper", "taped", "tapers", "drummer", "singer", "guitarist", "recorded", "sat", "did", "made", "mixed", "mastered"].contains($0) }
+        }
+    }
+
     /// "swans" of "swans_1.flac", "swans_2.flac": a word every file starts with
     private static func sharedStem(_ files: [AudioFile]) -> String? {
         guard files.count > 1 else { return nil }
@@ -351,12 +392,21 @@ final class Draft {
         var e = BandEvidence(folder: own, parents: parents, fileNames: lead, cue: cue, album: album, texts: texts, tags: tags)
         e.cueNamesPerformer = unit.texts.contains { $0.ext == "cue" && $0.cue.performer != nil }
         e.fileInitials = unit.files.first?.name.initials
+        e.isSigned = signer || Self.isDevice(tags.artist, unit.folder)
+        e.topLines = texts.prefix(2).flatMap { t in unit.texts.first { $0.path == t.path }.map { splitLines($0.string).lazy.filter { $0.utf8.contains(where: \.isWord) }.prefix(4) }.map(Array.init) ?? [] }
+        e.doubts = unit.texts.prefix(3).contains { !$0.isSidecar && Self.wondersWho($0.string) } || Self.wondersWho(unit.folder)
         e.isTraderNaming = unit.files.first.map { $0.ext == "shn" || $0.name.code?.disc != nil } ?? false || own?.shnid != nil
         e.textLines = tags.artist == nil ? [] : unit.texts.filter { !$0.isSidecar }.prefix(3).flatMap { splitLines($0.string) }
         e.bill = unit.bill?.band
         // Several bands on one bill: each block of songs has its own heading.
         let headings = Set(named.compactMap(\.heading))
         if headings.count == 1, let h = headings.first, let t = texts.first, Set(t.lists.flatMap { $0.tracks.map { $0.heading ?? "" } }).count > 1 { e.heading = Self.bandHeading(h) }
+        // "LRB = Lonesome River Band", and the files are LRB1, LRB2
+        if unit.files.count > 0, case let mark = foldKey(string(Bytes(unit.files[0].stem.utf8).prefix { !$0.isDigit })), mark.utf8.count > 1, unit.files.allSatisfy({ foldKey($0.stem).hasPrefix(mark) }) {
+            for t in unit.texts.prefix(3) where !t.isSidecar {
+                for l in splitLines(t.string).prefix(300) { if case let two = splitOn(" = ", l), two.count == 2, foldKey(two[0]) == mark, two[1].utf8.count < 60, let n = Self.bandHeading(two[1]) { e.heading = n } }
+            }
+        }
         e.shelf = Self.shelfName(unit.folder); e.drawer = drawer
         e.fileStem = Self.sharedStem(unit.files); e.isLeadShared = Set(unit.files.map(\.name.lead)).count == 1
         // "downloads" is where the files are, not who made them.

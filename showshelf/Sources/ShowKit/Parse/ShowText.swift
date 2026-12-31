@@ -31,6 +31,8 @@ struct ShowText: Sendable {
     var path = ""
     var bands: [String] = []
     var bandGuess: String?
+    /// "ARTISTA: AREA": the page has a line for it.
+    var saysBand = false
     var date: DateHit?
     /// Every complete date anywhere in the file.
     var allDates: Set<ShowDate> = []
@@ -710,7 +712,7 @@ enum ShowTextParser {
         "location": "location", "show": "any", "title": "any", "album": "any", "event": "any", "performance": "any"]
     /// What a column headed by this word holds
     static func labelKind(_ s: String) -> String? { labels[foldKey(s)] }
-    private static let notShowLabels: Set<String> = ["label", "matrix no", "catalog", "catalogue", "cat no", "etiqueta", "sello", "casa", "transfer", "transferred", "transferred by", "transfer date", "lineage", "source", "sources", "source info", "taper", "taped by", "recorded by", "recording", "recording info", "notes", "note",
+    private static let notShowLabels: Set<String> = ["channel", "shown", "streamed", "first shown", "station", "network", "repeated", "label", "matrix no", "catalog", "catalogue", "cat no", "etiqueta", "sello", "casa", "transfer", "transferred", "transferred by", "transfer date", "lineage", "source", "sources", "source info", "taper", "taped by", "recorded by", "recording", "recording info", "notes", "note",
         "conversion", "equipment", "gear", "mics", "microphones", "processing", "editing", "mastering", "mastered by", "seeded by", "uploaded", "uploaded by", "upload date", "generation", "comments", "released", "release date", "encoded",
         "file info", "info", "lineup", "line up", "personnel", "players", "musicians", "the band", "members", "band members", "the musicians", "the players", "performers", "featuring", "who s who", "whos who", "cast", "extraction", "tracked by", "tracking", "remaster", "patched", "mix", "mixed by", "taper location", "mic location", "location of mics", "thanks", "artwork", "md5", "shntool", "quality", "sound quality", "rating", "genre", "format", "length", "total time", "total", "duration", "tour", "website", "www", "url", "etree", "torrent", "produced by", "engineer"]
 
@@ -886,6 +888,12 @@ enum ShowTextParser {
 
     private static func headerEnd(_ lines: [Line], _ first: Int) -> Int { first < lines.count ? first : 0 }
 
+    /// "SIDE A: THE FALL, Riley Smith Hall, Leeds" says the same without the side.
+    private static func onSide(_ l: Line) -> Line {
+        for m in ["side a: ", "side b: ", "both sides: ", "side one: ", "side two: ", "side 1: ", "side 2: "] where l.bytes.count > m.utf8.count + 3 && l.bytes.prefix(m.utf8.count).map(\.lower) == Array(m.utf8) { return line(string(l.bytes.dropFirst(m.utf8.count))) }
+        return l
+    }
+
     private static func header(_ lines: [Line], _ first: Int, _ context: [String: String], _ out: inout ShowText) {
         var placeLines: [String] = [], labelled = Set<String>(), pending: String?
         var unlabelled = 0, skipping = false, blankRun = 0
@@ -895,9 +903,14 @@ enum ShowTextParser {
             guard let h, h.isComplete || !(h.readings.isEmpty) else { return }
             if out.date == nil || (strong && !labelled.contains("date")) || (!(out.date!.isComplete) && h.isComplete) { out.date = h }
         }
-        for (n, l) in lines.prefix(400).enumerated() {
+        for (n, whole) in lines.prefix(400).enumerated() {
+            let l = onSide(whole)
             if l.blank { blankRun += 1; if blankRun > 0, skipping { skipping = false }; continue }
             let inHeader = n < first
+            // "C90 112  TDK AD   Dolby B in"
+            if inHeader, case let w = Set(words(l.text)), !w.isDisjoint(with: ["tdk", "maxell", "basf", "memorex", "dolby", "xlii", "xl2"]), !DateScanner.scan(l.bytes).contains(where: \.isComplete), !l.bytes.contains(44) || w.contains("dolby") { continue }
+            // The heads of a forwarded mail
+            if inHeader, l.bytes.count < 200, let c = l.bytes.firstIndex(of: 58), c < 8, ["subject", "fwd", "fw", "re", "cc", "to"].contains(foldKey(string(l.bytes[..<c]))) || l.key.hasPrefix("from ") && (l.bytes.contains(34) || l.bytes.contains(64)) { continue }
             defer { blankRun = 0 }
             if inHeader, NameParser.isPlayer(l.text) { pending = nil; continue }
             // "Fleetwood Mac tribute" under the name of the band that does it
@@ -931,6 +944,10 @@ enum ShowTextParser {
             if l.bytes.first == 34, l.bytes.last == 34 || l.bytes.last == 44, l.key.split(separator: " ").count > 1, find(" with ", in: l.bytes) == nil, unlabelled > 0 || lines[(n + 1)...].prefix(4).contains(where: { !DateScanner.scan($0.bytes).isEmpty }) { continue }
             // "Thad Jones / Mel Lewis Orchestra"
             if unlabelled == 0, out.bands.isEmpty, l.bytes.count < 70, case let two = splitOn("/", l.text), two.count == 2, let e = words(two[1]).last, ["orchestra", "quartet", "quintet", "sextet", "trio", "group", "band", "duo"].contains(e), DateScanner.scan(l.bytes).isEmpty, two.allSatisfy({ words($0).count > 1 && PlaceParser.parse($0).strength == 0 }) { out.bands = [Gazetteer.band(l.text)?.name ?? l.text]; unlabelled += 1; continue }
+            // "LRB = Lonesome River Band" heads one band's songs, not the page.
+            if inHeader, unlabelled > 0, find(" = ", in: l.bytes) != nil, DateScanner.scan(l.bytes).isEmpty { continue }
+            // "Dev: ok here's what we played sat"
+            if inHeader, let c = l.bytes.prefix(14).firstIndex(of: 58), c > 1, c + 2 < l.bytes.count, l.bytes[c + 1] == 32, l.bytes[c + 2].isLower, !l.bytes[..<c].contains(32), l.bytes[0].isUpper, l.key.split(separator: " ").count > 4, !DateScanner.scan(l.bytes).contains(where: \.isComplete) { continue }
             var gearless = l.bytes.contains(62) ? NameParser.withoutGear(l.text) : l.text
             if l.bytes.first == 34, l.bytes.last == 34 { gearless = trim(gearless, "\"") }
             // "Bijou Theatre, Knoxville, TN - taped by A. Person"
@@ -938,6 +955,10 @@ enum ShowTextParser {
             // "Bill Graham Presents" says who sold the tickets.
             if unlabelled < 3, l.key.hasSuffix(" presents") || l.key.hasSuffix(" present") { continue }
             var f = NameParser.parse(gearless, context: context)
+            // "Bill Monroe's Bean Blossom Festival, Bean Blossom, Indiana" under a name: the folder was called after the place.
+            if f.bands.count == 1, !f.fromInitials, Gazetteer.band(f.bands[0]) == nil, unlabelled > 0, !out.loose.isEmpty || out.bandGuess != nil || !out.bands.isEmpty, Gazetteer.bandKey(gearless) != Gazetteer.bandKey(f.bands[0]), l.bytes.contains(44), !out.bands.contains(f.bands[0]) {
+                f = NameParser.parse(gearless, settled: true)
+            }
             // "Marlow Pines (Chicago, IL)" on top: who, and where they are from unless nothing below says otherwise.
             if unlabelled == 0, f.date == nil, l.bytes.last == 41 || l.bytes.last == 93, let o = l.bytes.lastIndex(where: { $0 == 40 || $0 == 91 }), o > 2 {
                 var home = string(l.bytes[(o + 1)..<(l.bytes.count - 1)])
@@ -957,7 +978,7 @@ enum ShowTextParser {
             }
             // "Nueva York, NY, 1 de julio": a state right behind it makes it a town.
             if let g = f.bandGuess, let p = f.place, p.place.venue == nil, p.place.city == nil, p.place.region != nil, l.text.hasPrefix(g + ", ") { f.bandGuess = nil; f.place = PlaceParser.parse(l.text); if f.place?.place.city == nil { f.place?.place = Place(city: g, region: p.place.region, country: p.place.country) } }
-            if let g = f.bandGuess, NameParser.isEventTalk(g) { f.bandGuess = nil }
+            if let g = f.bandGuess, NameParser.isEventTalk(g) || !g.utf8.contains(where: { $0.isWord || $0 >= 0x80 }) { f.bandGuess = nil }
             // "18.12.1983 DORTMUND (D) WESTFALENHALLE" under the band's name
             if let g = f.bandGuess, Gazetteer.isCity(g), f.date != nil, !out.loose.isEmpty || !out.bands.isEmpty || out.bandGuess != nil {
                 f.bandGuess = nil
@@ -1015,7 +1036,7 @@ enum ShowTextParser {
             switch kind {
             case "band":
                 guard !labelled.contains("band"), !foldKey(value).hasPrefix("various"), !foldKey(value).hasPrefix("unknown") else { return }
-                labelled.insert("band")
+                labelled.insert("band"); out.saysBand = true
                 let value = NameParser.afterCorrection(value)
                 if let b = Gazetteer.band(value) { out.bands = [b.name]; out.bandGuess = nil }
                 else if let c = context[Gazetteer.bandKey(value)] { out.bands = []; out.bandGuess = c }
