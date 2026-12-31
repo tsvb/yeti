@@ -257,3 +257,12 @@ func tagFuzz(name: String) throws {
         }
     }
 }
+
+@Test func tagMP3InformationFrameIsNotMusic() throws {
+    let b = TagFixtures.bytes("cbr.mp3")
+    let start = Int(try #require(ID3.end(ByteReader(MemorySource(b)), at: 0)))
+    let h = try #require(MPEGReader.header(b, start))
+    let without = Array(b[..<start]) + Array(b[(start + h.size)...])
+    let a = try #require(try read(bytes: without)), c = try read("cbr.mp3")
+    #expect(a.encoderDelay == nil && c.encoderDelay != nil && a.audioHash == c.audioHash)
+}

@@ -54,11 +54,13 @@ enum MPEGReader {
         info.codec = .mp3
         info.sampleRate = h.sampleRate
         info.channels = h.channels
-        info.audioHash = PayloadHash.sampled(r, start: first, end: end, prefix: "mp3")
         let payload = end - first
 
         let xing = offset + h.sideEnd
-        if head.starts("Xing", at: xing) || head.starts("Info", at: xing) {
+        let hasXing = head.starts("Xing", at: xing) || head.starts("Info", at: xing), hasVBRI = head.starts("VBRI", at: offset + 36)
+        // Tools add or rewrite the information frame without touching the music, so it stays out of the hash.
+        info.audioHash = PayloadHash.sampled(r, start: first + (hasXing || hasVBRI ? Int64(h.size) : 0), end: end, prefix: "mp3")
+        if hasXing {
             let flags = head.be(xing + 4, 4)
             var at = xing + 8, frames: Int64?, bytes: Int64?
             if flags & 1 != 0 { frames = head.be(at, 4); at += 4 }
@@ -86,7 +88,7 @@ enum MPEGReader {
                 return info
             }
         }
-        if head.starts("VBRI", at: offset + 36) {
+        if hasVBRI {
             let frames = head.be(offset + 36 + 14, 4)
             if frames > 0, frames < 1 << 31 { info.frames = frames * Int64(h.samples); return info }
         }
