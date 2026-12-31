@@ -51,6 +51,16 @@ import Testing
         #expect(p.mac.paired.isEmpty && p.phone.paired.isEmpty && p.phoneSecrets.count == 0)
     }
 
+    @Test(arguments: [true, false]) func aPairingThatCannotBeSavedSaysSo(onMac: Bool) async throws {
+        let p = try Pair()
+        defer { p.stop() }
+        (onMac ? p.macSecrets : p.phoneSecrets).isBroken = true
+        p.mac.beginPairing()
+        p.phone.pair(scanned: try #require(p.mac.pairingPayload))
+        try await until("told") { (onMac ? p.mac : p.phone).failure?.contains("couldn't be saved") == true }
+        #expect(p.phone.paired.isEmpty)
+    }
+
     @Test func resumesInTheMiddleOfAFile() async throws {
         let p = try Pair()
         defer { p.stop() }
@@ -114,7 +124,7 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: p.phoneFolder.url.appending(path: "Copied Shows/" + SyncNames.key(for: "one")).path))
         #expect(try p.macLibrary.bytes("one") == before)
         p.relaunch()
-        try await until("back") { p.phone.isConnected && p.mac.isConnected }
+        try await until("back: \(p.mac.state), \(p.phone.state), \(p.transport.connections)") { p.phone.isConnected && p.mac.isConnected }
         #expect(p.phone.onPhone == ["two"])
         // Chosen again on the Mac, it comes back.
         p.mac.setWanted(true, showID: "one")
@@ -159,10 +169,14 @@ import Testing
         let source = p.macLibrary.shows.removeValue(forKey: "one")
         p.macLibrary.changed()
         p.relaunch()
-        try await until("back") { p.phone.isConnected && p.mac.isConnected }
+        try await until("back: \(p.mac.state), \(p.phone.state), \(p.transport.connections)") { p.phone.isConnected && p.mac.isConnected }
         try await Task.sleep(for: .milliseconds(200))
         #expect(p.phone.onPhone == ["one"])
         p.macLibrary.shows["one"] = source
+        p.macLibrary.changed()
+        p.macLibrary.shows["one"]!.show.tracks[0].title = .init("After the drive came back", .sure)
+        p.macLibrary.changed()
+        try await until("in step again") { p.phoneLibrary.copies.first?.show.tracks[0].title.value == "After the drive came back" }
         try p.expectWholeCopy("one")
     }
 

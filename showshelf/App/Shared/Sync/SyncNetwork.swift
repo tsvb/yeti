@@ -17,12 +17,19 @@ struct SyncNetwork: SyncTransport {
     }
 
     static func parameters(keys: [SyncKey], suites: [UInt16] = suites, version: tls_protocol_version_t = .TLSv12) -> NWParameters {
+        parameters(pairs: keys.map { ($0.secret, $0.identity) }, suites: suites, version: version)
+    }
+    static func parameters(pairs: [(secret: [UInt8], identity: String)], suites: [UInt16] = suites, version: tls_protocol_version_t = .TLSv12) -> NWParameters {
         let tls = NWProtocolTLS.Options(), options = tls.securityProtocolOptions
         func data(_ bytes: [UInt8]) -> __DispatchData { bytes.withUnsafeBytes { DispatchData(bytes: $0) } as __DispatchData }
-        for key in keys { sec_protocol_options_add_pre_shared_key(options, data(key.secret), data(Array(key.identity.utf8))) }
+        for pair in pairs { sec_protocol_options_add_pre_shared_key(options, data(pair.secret), data(Array(pair.identity.utf8))) }
         // Network.framework offers pre-shared keys in TLS 1.2 only. With a random 256-bit key that is sound.
         sec_protocol_options_set_min_tls_protocol_version(options, version)
         sec_protocol_options_set_max_tls_protocol_version(options, version)
+        // Each connection proves the key anew. A remembered session would let a forgotten phone straight back in, and the
+        // system shares remembered sessions between all connections to the same address.
+        sec_protocol_options_set_tls_resumption_enabled(options, false)
+        sec_protocol_options_set_tls_tickets_enabled(options, false)
         for suite in suites { if let suite = tls_ciphersuite_t(rawValue: suite) { sec_protocol_options_append_tls_ciphersuite(options, suite) } }
         let tcp = NWProtocolTCP.Options()
         tcp.enableKeepalive = true
@@ -122,20 +129,30 @@ final class SyncConnection: SyncLink {
 
     static func problem(_ error: NWError) -> SyncProblem {
         switch error {
+        // Closed in the middle of the handshake: the Mac app is quitting, or the Wi-Fi went. Not a verdict on the key.
+        case .tls(errSSLClosedGraceful), .tls(errSSLClosedAbort), .tls(errSSLClosedNoNotify), .tls(errSSLNetworkTimeout): .dropped
         case .tls: .refused
         case .dns(let code) where code == DNSServiceErrorType(kDNSServiceErr_PolicyDenied): .notAllowed
         default: .dropped
         }
     }
 
+    private var isKeyed: Bool {
+        guard let tls = connection.metadata(definition: NWProtocolTLS.definition) as? NWProtocolTLS.Metadata else { return false }
+        return SyncNetwork.suites.contains(sec_protocol_metadata_get_negotiated_tls_ciphersuite(tls.securityProtocolMetadata).rawValue)
+            && !sec_protocol_metadata_get_early_data_accepted(tls.securityProtocolMetadata)
+    }
+
     /// Ready means the other end proved it holds the key.
     func open() async throws {
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (waiting: CheckedContinuation<Void, any Error>) in
-                let once = Once(waiting)
-                connection.stateUpdateHandler = { state in
+                let once = Once(waiting) { [connection] in connection.stateUpdateHandler = nil }
+                connection.stateUpdateHandler = { [self] state in
                     switch state {
-                    case .ready: once.finish(.success(()))
+                    case .ready:
+                        // Only suites that prove the key are offered. Look anyway: this is the one lock on the door.
+                        once.finish(isKeyed ? .success(()) : .failure(SyncProblem.refused))
                     case .waiting(let error), .failed(let error): once.finish(.failure(Self.problem(error)))
                     case .cancelled: once.finish(.failure(SyncProblem.dropped))
                     default: break
@@ -152,10 +169,12 @@ final class SyncConnection: SyncLink {
     private final class Once: @unchecked Sendable {
         private let lock = NSLock()
         private var waiting: CheckedContinuation<Void, any Error>?
-        init(_ waiting: CheckedContinuation<Void, any Error>) { self.waiting = waiting }
+        private let after: @Sendable () -> Void
+        init(_ waiting: CheckedContinuation<Void, any Error>, after: @escaping @Sendable () -> Void) { self.waiting = waiting; self.after = after }
         func finish(_ result: Result<Void, any Error>) {
-            let waiting = lock.withLock { defer { self.waiting = nil }; return self.waiting }
-            waiting?.resume(with: result)
+            guard let waiting = lock.withLock({ defer { self.waiting = nil }; return self.waiting }) else { return }
+            after()
+            waiting.resume(with: result)
         }
     }
 

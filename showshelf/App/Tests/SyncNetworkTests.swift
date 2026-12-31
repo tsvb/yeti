@@ -8,9 +8,9 @@ import Testing
 func testTransport() -> any SyncTransport { SyncNetwork(loopback: .init()) }
 
 @Suite(.serialized) struct SyncNetworkTests {
-    private func listen(_ port: SyncNetwork.LoopbackPort, _ keys: [SyncKey]) async throws -> (any SyncListening, AsyncStream<any SyncLink>) {
+    private func listen(_ port: SyncNetwork.LoopbackPort, _ keys: [SyncKey], _ tally: Tally = Tally()) async throws -> (any SyncListening, AsyncStream<any SyncLink>) {
         let (stream, more) = AsyncStream<any SyncLink>.makeStream()
-        let listener = try SyncNetwork(loopback: port).listen(macID: "MAC", keys: keys, accept: { more.yield($0) }, failed: { _ in })
+        let listener = try SyncNetwork(loopback: port).listen(macID: "MAC", keys: keys, accept: { tally.add(); more.yield($0) }, failed: { _ in })
         for _ in 0..<500 where port.spot.port == 0 { try await Task.sleep(for: .milliseconds(10)) }
         #expect(port.spot.port != 0)
         return (listener, stream)
@@ -35,6 +35,37 @@ func testTransport() -> any SyncTransport { SyncNetwork(loopback: .init()) }
             await #expect(throws: (any Error).self) { try await mac.receive() }
         }
         await #expect(throws: SyncProblem.refused) { _ = try await SyncNetwork(loopback: port).connect(to: spot(port), key: .random()) }
+    }
+
+    /// Strangers, tried right after a good connection so that nothing remembered from it can help them.
+    @Test func nothingButTheRightKeyUnderTheRightNameGetsIn() async throws {
+        let port = SyncNetwork.LoopbackPort(), key = SyncKey.random(), other = SyncKey.random()
+        let accepted = Tally(), (listener, stream) = try await listen(port, [key], accepted)
+        defer { listener.stop() }
+        let good = try await SyncNetwork(loopback: port).connect(to: spot(port), key: key)
+        try await good.send(.working)
+
+        let anyone = NWProtocolTLS.Options()
+        sec_protocol_options_set_verify_block(anyone.securityProtocolOptions, { _, _, done in done(true) }, .global())
+        let strangers: [(String, NWParameters)] = [
+            ("unknown key", SyncNetwork.parameters(keys: [other])),
+            ("right key, wrong name", SyncNetwork.parameters(pairs: [(key.secret, other.identity)])),
+            ("right name, wrong key", SyncNetwork.parameters(pairs: [(other.secret, key.identity)])),
+            ("no key, our suite", SyncNetwork.parameters(pairs: [])),
+            ("no key, every usual suite, any certificate", NWParameters(tls: anyone)),
+        ]
+        for (who, parameters) in strangers {
+            let end = await Stranger.knock(port.spot.port, parameters)
+            #expect(!end.isReady && end.bytes == 0, "\(who) got in")
+        }
+        let plain = await Stranger.knock(port.spot.port, .tcp, saying: try SyncFrame.encode(.getShow(id: "x")))
+        #expect(plain.bytes <= 7, "at most a TLS alert, never one of our messages")
+
+        // The Mac's side was handed the good connection and nobody else's.
+        var links = stream.makeAsyncIterator()
+        let mac = try #require(await links.next())
+        #expect(try await mac.receive() == .working)
+        #expect(accepted.count == 1)
     }
 
     /// Someone on the network flips one bit on its way past.
@@ -66,6 +97,36 @@ func testTransport() -> any SyncTransport { SyncNetwork(loopback: .init()) }
         #expect(try keychain.key(for: "a") == second)
         try keychain.remove("a")
         #expect(try keychain.key(for: "a") == nil)
+    }
+}
+
+private final class Tally: @unchecked Sendable {
+    private let lock = NSLock()
+    private var n = 0
+    var count: Int { lock.withLock { n } }
+    func add(_ more: Int = 1) { lock.withLock { n += more } }
+}
+
+/// Knocks with settings of its own, bypassing our client code and its checks.
+private enum Stranger {
+    static func knock(_ port: UInt16, _ parameters: NWParameters, saying words: [UInt8] = [1]) async -> (isReady: Bool, bytes: Int) {
+        let connection = NWConnection(to: .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!), using: parameters)
+        let ready = Tally(), bytes = Tally(), over = Tally()
+        connection.stateUpdateHandler = { state in
+            switch state {
+            case .ready:
+                ready.add()
+                connection.send(content: Data(words), completion: .contentProcessed { _ in })
+            case .waiting, .failed, .cancelled: over.add()
+            default: break
+            }
+        }
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 4_096) { data, _, _, _ in bytes.add(data?.count ?? 0); over.add() }
+        connection.start(queue: .global())
+        for _ in 0..<300 where over.count == 0 { try? await Task.sleep(for: .milliseconds(10)) }
+        connection.stateUpdateHandler = nil
+        connection.cancel()
+        return (ready.count > 0, bytes.count)
     }
 }
 

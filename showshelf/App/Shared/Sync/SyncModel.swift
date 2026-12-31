@@ -131,7 +131,8 @@ final class SyncModel {
     /// The device can no longer connect. Copies already on a phone stay there.
     func forget(device name: String) {
         guard let device = settings.devices.first(where: { $0.name == name }) else { return }
-        try? secrets.remove(device.id)
+        // The device is out either way: a key with no entry in the list is never used.
+        do { try secrets.remove(device.id); notice = nil } catch { notice = "Its old key is still in the Keychain, unused. \(Self.words(error))" }
         settings.devices.removeAll { $0.id == device.id }
         save()
         if role == .mac {
@@ -223,7 +224,11 @@ final class SyncModel {
 
     private func restartListening() {
         listener?.stop(); listener = nil
-        let keys = settings.devices.compactMap { try? secrets.key(for: $0.id) } + invitations
+        var keys = invitations
+        do { for device in settings.devices { if let key = try secrets.key(for: device.id) { keys.append(key) } } } catch {
+            state = .failed("Your paired devices couldn't be read. \(Self.words(error))")
+            return
+        }
         // With no key there is nobody to let in, so don't open a door.
         guard !keys.isEmpty else { return refreshMacState() }
         do {
@@ -282,7 +287,12 @@ final class SyncModel {
         if isPairing {
             // From here on a fresh key: whoever photographed the screen has nothing.
             let key = SyncKey.random()
-            try secrets.save(key, for: id)
+            do { try secrets.save(key, for: id) } catch {
+                endInvitation()
+                restartListening()
+                state = .failed("Pairing couldn't be saved on this Mac. \(Self.words(error))")
+                throw error
+            }
             if !isKnown { settings.devices.append(.init(id: id, name: settings.freeName(name, for: id), lastSeen: .now)) }
             save()
             try await link.send(.welcome(key: key.secret))
@@ -450,13 +460,16 @@ final class SyncModel {
         state = .looking
         notice = nil
         work = Task { [weak self] in
-            var code = code, wait = 1.0
+            var code = code, wait = 1.0, refusals = 0
             while !Task.isCancelled {
                 guard let self else { return }
                 do {
-                    try await self.visit(&code) { wait = 1 }
+                    try await self.visit(&code) { wait = 1; refusals = 0 }
                 } catch where Task.isCancelled {
                     return
+                } catch SyncProblem.refused where code == nil && refusals < 2 {
+                    // Pairing again is a nuisance, so be certain. The Mac may be changing its keys this moment.
+                    refusals += 1
                 } catch SyncProblem.refused {
                     self.giveUp(code == nil ? "Your Mac doesn't recognize this device any more. Pair again." :
                         "That code no longer works. Show a new one on the Mac.")
@@ -496,7 +509,7 @@ final class SyncModel {
         defer { hint.cancel() }
         for try await spots in transport.browse() {
             var wasRefused = false
-            for (spot, key) in candidates(spots, code) {
+            for (spot, key) in try candidates(spots, code) {
                 let link: any SyncLink
                 do { link = try await transport.connect(to: spot, key: key) }
                 catch SyncProblem.refused { wasRefused = true; continue }
@@ -513,21 +526,25 @@ final class SyncModel {
             try Task.checkCancellation()
             // A typed code is tried on every Mac around, so one refusal says nothing until all have been tried.
             if wasRefused { throw SyncProblem.refused }
-            if !candidates(spots, code).isEmpty { throw SyncProblem.dropped }
+            if try !candidates(spots, code).isEmpty { throw SyncProblem.dropped }
         }
         try Task.checkCancellation()
     }
 
-    private func candidates(_ spots: [SyncSpot], _ code: PairingCode?) -> [(SyncSpot, SyncKey)] {
-        switch code {
-        case .scanned(let mac, let key): return spots.filter { $0.macID == mac }.map { ($0, SyncKey(secret: key)) }
+    private func candidates(_ spots: [SyncSpot], _ code: PairingCode?) throws -> [(SyncSpot, SyncKey)] {
+        return switch code {
+        case .scanned(let mac, let key): spots.filter { $0.macID == mac }.map { ($0, SyncKey(secret: key)) }
         case .typed(let plain):
-            let key = SyncKey(typed: plain)
-            return spots.map { ($0, key) }
+            spots.map { ($0, SyncKey(typed: plain)) }
         case nil:
             // Most recently used Mac first.
-            return settings.devices.sorted { $0.lastSeen > $1.lastSeen }.flatMap { device in
-                (try? secrets.key(for: device.id)).flatMap { key in spots.filter { $0.macID == device.id }.map { ($0, key) } } ?? []
+            try settings.devices.sorted { $0.lastSeen > $1.lastSeen }.flatMap { device -> [(SyncSpot, SyncKey)] in
+                let here = spots.filter { $0.macID == device.id }
+                guard !here.isEmpty else { return [] }
+                do {
+                    guard let key = try secrets.key(for: device.id) else { return [] }
+                    return here.map { ($0, key) }
+                } catch { throw SyncProblem.show("The pairing with your Mac couldn't be read. \(Self.words(error))") }
             }
         }
     }
@@ -542,7 +559,9 @@ final class SyncModel {
         case .welcome(let fresh):
             if isPairing {
                 guard fresh.count == 32 else { throw SyncProblem.nonsense }
-                try secrets.save(SyncKey(secret: fresh), for: macID)
+                do { try secrets.save(SyncKey(secret: fresh), for: macID) } catch {
+                    throw SyncProblem.show("Pairing couldn't be saved on this device. \(Self.words(error))")
+                }
                 settings.devices.removeAll { $0.id == macID }
                 settings.devices.append(.init(id: macID, name: settings.freeName(name, for: macID), lastSeen: .now))
             } else if let at = settings.devices.firstIndex(where: { $0.id == macID }) { settings.devices[at].lastSeen = .now }

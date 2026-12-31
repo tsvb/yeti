@@ -1,6 +1,13 @@
 import Foundation
 import Security
 
+struct KeychainProblem: LocalizedError, Equatable {
+    var status: OSStatus
+    var errorDescription: String? {
+        "The Keychain could not be used: \(SecCopyErrorMessageString(status, nil) as String? ?? "no reason given") (\(status))"
+    }
+}
+
 /// Keys never leave this device: not in backups, not in iCloud. Readable after the first unlock, so copying can go on
 /// while the phone is locked.
 struct SyncKeychain: SyncSecrets {
@@ -16,10 +23,11 @@ struct SyncKeychain: SyncSecrets {
     private func attempt(_ body: (Bool) -> OSStatus) throws -> OSStatus {
         var status = body(true)
         #if os(macOS)
-        if status == errSecMissingEntitlement { status = body(false) }
+        // Without that signature, adding is refused but looking just finds nothing.
+        if status == errSecMissingEntitlement || status == errSecItemNotFound { status = body(false) }
         #endif
         guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+            throw KeychainProblem(status: status)
         }
         return status
     }
@@ -31,7 +39,8 @@ struct SyncKeychain: SyncSecrets {
             q[kSecReturnData] = true
             return SecItemCopyMatching(q as CFDictionary, &found)
         }
-        guard status == errSecSuccess, let data = found as? Data, data.count == 32 else { return nil }
+        guard status == errSecSuccess else { return nil }
+        guard let data = found as? Data, data.count == 32 else { throw KeychainProblem(status: errSecDecode) }
         return SyncKey(secret: [UInt8](data))
     }
 

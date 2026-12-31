@@ -24,7 +24,7 @@ import Testing
             if case .failed(let e) = c.state { end = "failed \(e)"; break }
             try await Task.sleep(for: .milliseconds(10))
         }
-        print("PROBE", String(suite, radix: 16), version.rawValue, end)
+        print("MEASURE: PROBE", String(suite, radix: 16), version.rawValue, end)
         c.cancel(); listener.cancel()
     }
 }

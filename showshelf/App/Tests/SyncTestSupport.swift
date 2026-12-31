@@ -16,9 +16,11 @@ final class TempFolder: Sendable {
 final class MemorySecrets: SyncSecrets, @unchecked Sendable {
     private let lock = NSLock()
     private var keys: [String: SyncKey] = [:]
+    /// A Keychain that won't take anything.
+    var isBroken = false
     var count: Int { lock.withLock { keys.count } }
     func key(for device: String) -> SyncKey? { lock.withLock { keys[device] } }
-    func save(_ key: SyncKey, for device: String) { lock.withLock { keys[device] = key } }
+    func save(_ key: SyncKey, for device: String) throws { if isBroken { throw CocoaError(.fileWriteNoPermission) }; lock.withLock { keys[device] = key } }
     func remove(_ device: String) { lock.withLock { keys[device] = nil } }
 }
 
@@ -178,10 +180,10 @@ extension SyncModel {
 
 struct TookTooLong: Error { var what: String }
 
-@MainActor func until(_ what: String, seconds: Double = 30, _ isTrue: () throws -> Bool) async throws {
+@MainActor func until(_ what: @autoclosure () -> String, seconds: Double = 30, _ isTrue: () throws -> Bool) async throws {
     let end = ContinuousClock.now + .seconds(seconds)
     while try !isTrue() {
-        guard ContinuousClock.now < end else { throw TookTooLong(what: what) }
+        guard ContinuousClock.now < end else { throw TookTooLong(what: what()) }
         try await Task.sleep(for: .milliseconds(5))
     }
 }
