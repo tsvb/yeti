@@ -107,78 +107,36 @@ jobs:
           }
           EOF
           swift "$RUNNER_TEMP/screen.swift" || true  # smaller pictures are better than none
-      - name: Set up the tools below
-        run: |
-          cat > "$RUNNER_TEMP/tools.sh" <<'EOF'
-          walk() { # name, destination, extra arguments
-            local name=$1 dest=$2; shift 2
-            xcodebuild test -project ShowShelf.xcodeproj -scheme "$SCHEME" -destination "$dest" "$@" \
-              -derivedDataPath build -resultBundlePath "$name.xcresult" CODE_SIGN_IDENTITY=- \
-              | tee "$name.log" | grep -E 'error|warning:|passed|failed|TOUCH|SIZE:|STATE:|CALM:|\*\*' || { tail -60 "$name.log"; return 1; }
-          }
-          boot() { # name pattern: the newest matching simulator, alone and booted
-            local id
-            xcrun simctl shutdown all
-            id=$(xcrun simctl list devices available -j | jq -r --arg want "$1" '[.devices | to_entries | sort_by(.key) | reverse[] | select(.key | contains("iOS")) | .value[] | select(.name | test($want))][0].udid // empty')
-            [ -n "$id" ] || { xcrun simctl list devices available >&2; return 1; }
-            xcrun simctl boot "$id" >&2 && xcrun simctl bootstatus "$id" -b >/dev/null
-            echo "$id" > "$RUNNER_TEMP/device"
-          }
-          # The first sound on a new simulator sometimes finds its audio service not answering, and the system then stops the app
-          # (AURemoteIO::Initialize, RPC timeout). Plays once and says what happened. The tests that follow get no second try.
-          wake() {
-            local id pid
-            id=$(cat "$RUNNER_TEMP/device")
-            [ -d build/Build/Products/Debug-iphonesimulator/ShowShelf.app ] || xcodebuild build-for-testing -project ShowShelf.xcodeproj -scheme "$SCHEME" \
-              -destination "id=$id" -derivedDataPath build CODE_SIGN_IDENTITY=- > wake-build.log || { grep error: wake-build.log; return 0; }
-            xcrun simctl install "$id" build/Build/Products/Debug-iphonesimulator/ShowShelf.app
-            pid=$(xcrun simctl launch "$id" com.timvbs.showshelf -demo YES -screen nowplaying | sed 's/.*: //')
-            sleep 45
-            if kill -0 "$pid" 2>/dev/null; then echo "WAKE: the first sound played, the app is still running"; else echo "WAKE: THE APP STOPPED at its first sound"; sleep 5; fi
-            find ~/Library/Logs/DiagnosticReports -name 'ShowShelf*.ips' | while read -r f; do
-              tail -n +2 "$f" | jq -r '"WAKE CRASH: \(.exception.type) \(.termination.indicator)", (.threads[.faultingThread].frames[:24][] | "WAKE CRASH:   \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")")'
-              mkdir -p wake-crashes; mv "$f" wake-crashes/
-            done
-            xcrun simctl terminate "$id" com.timvbs.showshelf 2>/dev/null; return 0
-          }
-          # The first launches on a new simulator are slow enough to turn a tap into a long press (see CalmTests). A tap that
-          # does nothing after this is the app's fault, and fails.
-          calm() {
-            xcodebuild test -project ShowShelf.xcodeproj -scheme "$SCHEME" -destination "id=$(cat "$RUNNER_TEMP/device")" \
-              -only-testing:ShowShelfUITests-iOS/CalmTests -derivedDataPath build CODE_SIGN_IDENTITY=- > calm.log 2>&1 || echo "CALM: could not be measured"
-            grep 'CALM:' calm.log || tail -5 calm.log
-          }
-          EOF
       - name: Walk through the Mac app
         if: matrix.platform == 'mac'
-        run: set -o pipefail; source "$RUNNER_TEMP/tools.sh"; walk mac 'platform=macOS'
+        run: set -o pipefail; source ./ui-tools.sh; walk mac 'platform=macOS'
       - name: "iPhone: first sound on the new simulator (a report, not a test)"
         if: ${{ !cancelled() && matrix.platform == 'iphone' }}
-        run: source "$RUNNER_TEMP/tools.sh"; boot '^iPhone [0-9]+ Pro$' && wake
+        run: source ./ui-tools.sh; boot '^iPhone [0-9]+ Pro$' && wake
       - name: "iPhone: wait until the new simulator is calm (not a test)"
         if: ${{ !cancelled() && matrix.platform == 'iphone' }}
-        run: source "$RUNNER_TEMP/tools.sh"; calm
+        run: source ./ui-tools.sh; calm
       - name: "iPhone: walk through the app"
         if: ${{ !cancelled() && matrix.platform == 'iphone' }}
-        run: set -o pipefail; source "$RUNNER_TEMP/tools.sh"; walk iphone "id=$(cat "$RUNNER_TEMP/device")" -skip-testing:ShowShelfUITests-iOS/CalmTests
+        run: set -o pipefail; source ./ui-tools.sh; walk iphone "id=$(cat "$RUNNER_TEMP/device")" -skip-testing:ShowShelfUITests-iOS/CalmTests
       - name: "Large iPhone: first sound on the new simulator (a report, not a test)"
         if: ${{ !cancelled() && matrix.platform == 'iphone' }}
-        run: source "$RUNNER_TEMP/tools.sh"; boot '^iPhone [0-9]+ Pro Max$' && wake
+        run: source ./ui-tools.sh; boot '^iPhone [0-9]+ Pro Max$' && wake
       - name: "Large iPhone: wait until the new simulator is calm (not a test)"
         if: ${{ !cancelled() && matrix.platform == 'iphone' }}
-        run: source "$RUNNER_TEMP/tools.sh"; calm
+        run: source ./ui-tools.sh; calm
       - name: "Large iPhone: walk through the app"
         if: ${{ !cancelled() && matrix.platform == 'iphone' }}
-        run: set -o pipefail; source "$RUNNER_TEMP/tools.sh"; walk iphone-large "id=$(cat "$RUNNER_TEMP/device")" -only-testing:ShowShelfUITests-iOS/ScreenTests/testPicturesForTheStore
+        run: set -o pipefail; source ./ui-tools.sh; walk iphone-large "id=$(cat "$RUNNER_TEMP/device")" -only-testing:ShowShelfUITests-iOS/ScreenTests/testPicturesForTheStore
       - name: "iPad: first sound on the new simulator (a report, not a test)"
         if: ${{ !cancelled() && matrix.platform == 'iphone' }}
-        run: source "$RUNNER_TEMP/tools.sh"; boot '^iPad Pro 13-inch' && wake
+        run: source ./ui-tools.sh; boot '^iPad Pro 13-inch' && wake
       - name: "iPad: wait until the new simulator is calm (not a test)"
         if: ${{ !cancelled() && matrix.platform == 'iphone' }}
-        run: source "$RUNNER_TEMP/tools.sh"; calm
+        run: source ./ui-tools.sh; calm
       - name: "iPad: walk through the app"
         if: ${{ !cancelled() && matrix.platform == 'iphone' }}
-        run: set -o pipefail; source "$RUNNER_TEMP/tools.sh"; walk ipad "id=$(cat "$RUNNER_TEMP/device")" -only-testing:ShowShelfUITests-iOS/ScreenTests/testPicturesForTheStore -only-testing:ShowShelfUITests-iOS/PathTests
+        run: set -o pipefail; source ./ui-tools.sh; walk ipad "id=$(cat "$RUNNER_TEMP/device")" -only-testing:ShowShelfUITests-iOS/ScreenTests/testPicturesForTheStore -only-testing:ShowShelfUITests-iOS/PathTests
       - name: Collect the pictures
         if: always()
         run: |
@@ -213,7 +171,8 @@ jobs:
             showshelf/App/store
             showshelf/App/*.log
 
-  # The release toolchain. Its runners are scarce, so it confirms what the jobs above already passed.
+  # The release toolchain. Its runners are scarce, so it confirms what the jobs above already passed,
+  # and is the only place the iPhone app runs on iOS 27.
   release-toolchain:
     # One at a time per kind; a newer commit takes the waiting place, never a running one's.
     concurrency: { group: "showshelf-${{ github.ref }}-27-${{ matrix.scheme }}", cancel-in-progress: false }
@@ -228,6 +187,7 @@ jobs:
           - { scheme: ShowShelf-iOS, dest: "generic/platform=iOS Simulator", action: build }
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      SCHEME: ShowShelfUITests-iOS  # for the walkthrough
     defaults: { run: { working-directory: showshelf/App } }
     steps:
       - uses: actions/checkout@v4
@@ -259,6 +219,22 @@ jobs:
           xcodebuild ${{ matrix.action }} -project ShowShelf.xcodeproj -scheme ${{ matrix.scheme }} \
             -destination '${{ matrix.dest }}' -derivedDataPath build CODE_SIGN_IDENTITY=- ${{ matrix.action == 'test' && '-skip-testing:ShowShelfTests/UnlockAppStoreTests' || '' }} \
             | tee build.log | grep -E 'MEASURE:|PAGE:|error|warning:|passed|failed|Test |\*\*|✘|✔' || { tail -60 build.log; exit 1; }
+      # iOS 27.0, because Xcode 27.1 is not promised to drive a newer system than its own.
+      - name: "iPhone: say which simulators there are, and start one on iOS 27"
+        if: matrix.action == 'build'
+        timeout-minutes: 15
+        run: xcrun simctl list runtimes; xcrun simctl list devices available | grep -E '^--|iPhone'; source ./ui-tools.sh; boot '^iPhone [0-9]+ Pro$' iOS-27-0 && wake
+      - name: "iPhone: wait until the new simulator is calm (not a test)"
+        if: matrix.action == 'build'
+        timeout-minutes: 20
+        run: source ./ui-tools.sh; calm
+      # Everything the everyday iPhone job does except the store's pictures, which open the same five screens again.
+      - name: "iPhone: walk through the app on iOS 27"
+        if: matrix.action == 'build'
+        timeout-minutes: 40
+        run: |
+          set -o pipefail; source ./ui-tools.sh
+          walk iphone "id=$(cat "$RUNNER_TEMP/device")" -skip-testing:ShowShelfUITests-iOS/CalmTests -skip-testing:ShowShelfUITests-iOS/ScreenTests/testPicturesForTheStore
       - name: Say where the app crashed, if it did
         if: failure()
         run: |
@@ -267,3 +243,20 @@ jobs:
             tail -n +2 "$f" | jq -r '"CRASH: \(.exception.type) \(.termination.indicator) \(.asi // {} | tostring)",
               (.threads[.faultingThread].frames[:24][] | "CRASH:   \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")")'
           done
+      - name: Collect the pictures
+        if: ${{ !cancelled() && matrix.action == 'build' }}
+        run: |
+          [ -d iphone.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path iphone.xcresult --output-path raw
+          mkdir -p screens
+          jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' raw/manifest.json | while IFS=$'\t' read -r file name; do
+            case "$name" in iphone-*) cp "raw/$file" "screens/${name%%_*}.png" ;; esac
+          done
+          ls screens
+      - if: ${{ !cancelled() && matrix.action == 'build' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-iphone-27
+          path: |
+            showshelf/App/screens
+            showshelf/App/*.log
