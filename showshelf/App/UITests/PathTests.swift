@@ -74,8 +74,9 @@ final class PathTests: XCTestCase {
         demo.press("save-edit")
         XCTAssertTrue(demo.element("save-edit").waitForNonExistence(timeout: 10))
         // On the show's own page, behind the sheet.
-        let band = demo.app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Band unknown' OR value CONTAINS 'Band unknown'"))
-        XCTAssertTrue(band.firstMatch.waitForExistence(timeout: 10))
+        let band = demo.expect("show-band")
+        XCTAssertTrue([band.label, band.title, band.value as? String ?? ""].contains("Band unknown"),
+                      "The page says label “\(band.label)”, title “\(band.title)”, value \(band.value ?? "none")")
     }
 
     @MainActor func testSettleAQuestion() {
@@ -121,17 +122,19 @@ final class PathTests: XCTestCase {
 
 #if os(iOS)
 /// Not a check of the app. On a simulator that has only just started, the first launch took 23 to 33 seconds to settle and one
-/// touch took 8 seconds to deliver, which the system may take for a long press. This opens the app until a launch settles in
-/// under 6 seconds, at most 8 times, and says how it went. The tests after it get no second tries because of it.
+/// touch took 8 seconds to deliver, which the system may take for a long press. This opens the app until two launches in
+/// a row settle in under 8 seconds (6.4 is usual on the large ones), at most 8 times, and says how it went. The tests after it get no second tries because of it.
 final class CalmTests: XCTestCase {
     @MainActor func testWaitUntilTheSimulatorIsCalm() {
+        var quick = 0
         for turn in 1...8 {
             let start = Date()
             let demo = DemoApp()
             let seconds = Date().timeIntervalSince(start)
             demo.app.terminate()
             print("CALM: launch \(turn) settled in \(String(format: "%.1f", seconds)) s")
-            if seconds < 6 { return }
+            quick = seconds < 8 ? quick + 1 : 0
+            if quick == 2 { return }
         }
         print("CALM: STILL SLOW after 8 launches")
     }

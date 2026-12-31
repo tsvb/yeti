@@ -135,6 +135,7 @@ private struct ShowDetail: View {
                 .buttonStyle(.plain)
                 .disabled(show.band.value == nil)
                 .accessibilityHint("Shows everything by this band")
+                .accessibilityIdentifier("show-band")
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(ShelfText.spine(show.date.value))
                         .font(.spineLarge).lineLimit(1).minimumScaleFactor(0.5)
