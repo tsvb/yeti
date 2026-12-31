@@ -21,6 +21,10 @@ enum TitleCleaner {
             guard let i = find(m, in: b), i < 24, let k = Optional(foldKey(string(b[..<i]))), beforeSong.contains(k), b[(i + m.utf8.count)...].first(where: { $0.isWord })?.isLower == false, Self.time(Bytes(trimmed(b[(i + m.utf8.count)...], "[(")), 0) == nil else { continue }
             notes.append(k); set(b[(i + m.utf8.count)...]); break
         }
+        // "Set was Copper Kettle, …", "Setlist (II): Slow Boat"
+        for m in ["set was ", "setlist was ", "set list was ", "ii): ", "i): ", "songs: "] where b.count > m.utf8.count + 1 && b.prefix(m.utf8.count).map(\.lower) == Bytes(m.utf8) && !b[m.utf8.count].isLower { set(b[m.utf8.count...]); break }
+        // "Long Suite   ** one track, no clean place to cut **"
+        if b.count > 8, b.suffix(2) == [42, 42], let i = find(" **", in: b), i > 2, i + 6 < b.count, b[(i + 3)...].contains(32) { notes.append(string(trimmed(b[(i + 3)..<(b.count - 2)]))); set(b[..<i]) }
         // 'TITLE "Copper Kettle"', "Copper Kettle.flac"
         if b.count > 8, b.prefix(5).map(\.lower) == Bytes("title".utf8), let q = b.prefix(9).firstIndex(of: 34), b[5..<q].allSatisfy({ !$0.isWord }) { set(b[q...]) }
         if b.count > 6, let d = b.lastIndex(of: 46), b.count - d <= 5, ["flac", "mp3", "wav", "shn", "m4a", "ape", "ogg", "aif", "aiff"].contains(string(b[(d + 1)...].map(\.lower))) { set(b[..<d]) }
@@ -181,7 +185,7 @@ enum TitleCleaner {
         while i < b.count {
             if b[i].isDigit || b[i] == 91 || b[i] == 40, i == 0 || !b[i - 1].isWord && b[i - 1] != 58 && b[i - 1] != 46, let (_, e) = time(b, i), e == b.count {
                 var cut = i
-                while cut > 0, b[cut - 1] == 32 || b[cut - 1] == 45 || b[cut - 1] == 46 || b[cut - 1] == 61 || b[cut - 1] == 126 || b[cut - 1] == 44 { cut -= 1 }
+                while cut > 0, b[cut - 1] == 32 || b[cut - 1] == 45 || b[cut - 1] == 46 || b[cut - 1] == 61 || b[cut - 1] == 64 || b[cut - 1] == 126 || b[cut - 1] == 44 { cut -= 1 }
                 // Keep the dots of "Mr." and "..." only when it isn't a dot leader.
                 if cut < i, b[cut] == 46, cut + 3 >= i || (cut + 1 < i && b[cut + 1] != 46) { cut += 1; if cut + 1 < i, b[cut] == 46 { while cut < i, b[cut] == 46 { cut += 1 } } }
                 return (i, cut)
@@ -263,6 +267,9 @@ enum TitleCleaner {
             if w.count >= 4, w.contains(where: { ["bc", "because", "anyway", "wrote", "mic", "taper", "tape", "somebody", "guy", "crowd", "audience", "singalong", "lol", "lost", "bridge", "band", "stage"].contains($0) }) { return true }
         }
         if case let p = splitOn(" - ", inner), p.count > 1, foldKey(p[0]).hasSuffix(" cover") { return true }
+        // "(K. Stone sings)"
+        let told = inner.split(separator: " ")
+        if told.count > 2, told.last!.utf8.first!.isLower, told.contains(where: { let b = Bytes($0.utf8); return b.count == 2 && b[0].isUpper && b[1] == 46 }) { return true }
         // "(instrumental, take 2)"
         let parts = splitOn(", ", inner)
         if parts.count > 1, parts.allSatisfy({ let p = foldKey($0); return p == "instrumental" || p == "acoustic" || isNote($0) }) { return true }
@@ -303,6 +310,11 @@ enum TitleCleaner {
     }
 
     private static let genericWords: Set<String> = ["track", "faixa", "titel", "title", "piste", "audiotrack", "audio", "untitled", "unknown", "traccia", "pista", "spur", "trk", "song", "tr", "t", "no", "nr", "number", "トラック", "трек", "дорожка", "sang", "spår", "lied", "utwor", "utwór"]
+    static func isUnreadable(_ s: String) -> Bool {
+        let w = words(s)
+        return w.count == 1 && ["ilegible", "illegible", "illisible", "unleserlich", "unreadable", "nieczytelne", "illeggibile"].contains(w[0])
+    }
+
     /// "Track 01", "Unknown", "gd77-05-08d1t01": names that say nothing.
     static func isGeneric(_ s: String) -> Bool {
         let w = foldKey(s).split(separator: " ")

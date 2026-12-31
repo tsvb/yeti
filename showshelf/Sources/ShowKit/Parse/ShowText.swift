@@ -45,6 +45,8 @@ struct ShowText: Sendable {
     var hashes: [String: String] = [:]
     var fileOrder: [String] = []
     var hasBothShows = false
+    /// The lines as they were read, for other ways to read them
+    var page: [String] = []
     /// How many audio files stand next to the text.
     var files = 0
     /// The writer explains that the date everybody has is wrong, and gives the right one.
@@ -125,6 +127,10 @@ enum ShowTextParser {
     private static func dayLists(_ lines: [Line]) -> [(at: Int, date: String, songs: String)]? {
         var out: [(at: Int, date: String, songs: String)] = []
         for (n, l) in lines.enumerated() where !l.blank && l.bytes.contains(where: \.isDigit) {
+            // "15th: Slow Boat / Kite / Wren" under "MARCH 15 & 16 1985"
+            let d = l.bytes.prefix { $0.isDigit }
+            if (1...2).contains(d.count), l.bytes.count > d.count + 4, ["st:", "nd:", "rd:", "th:"].contains(string(l.bytes[d.count..<(d.count + 3)].map(\.lower))), let v = Int(string(d)), splitSongs(string(l.bytes[(d.count + 3)...])).count >= 3,
+               let date = lines[..<n].lazy.filter({ !$0.blank }).flatMap({ DateScanner.scan($0.bytes) }).flatMap(\.dates).first(where: { $0.day == v && $0.isComplete }) { out.append((n, date.text, string(trimmed(l.bytes[(d.count + 3)...])))); continue }
             guard let h = DateScanner.scan(l.bytes).first, h.range.lowerBound <= 1, h.isComplete || !h.monthDay.isEmpty else { if out.count == 1 { return nil }; continue }
             let rest = string(trimmed(l.bytes[h.range.upperBound...], "-:=)"))
             guard splitSongs(rest).count >= 3, averageWords(rest) < 6 else { continue }
@@ -276,7 +282,7 @@ enum ShowTextParser {
         if full.count > 3, full.filter({ $0.utf8.first == 62 }).count * 10 >= full.count * 4 {
             source = source.map { l in string(l.utf8.drop { $0 == 62 || $0 == 32 }) }
         }
-        source = withoutMarkup(source)
+        source = SourceLines.tidied(withoutMarkup(source))
         // Songs set in columns read down each column, which their numbers show.
         var table: [(Int, [String])] = []
         // "S E T   O N E"
@@ -300,6 +306,12 @@ enum ShowTextParser {
         }
         func flushTable() {
             guard !table.isEmpty else { return }
+            // Each column counts from one: a disc or a side apiece
+            let own = table.map { $0.1.compactMap { c in Int(c.prefix { $0.isNumber }) } }
+            if table.count > 1, own.allSatisfy({ $0.count > 1 && Set($0).count == 1 }) {
+                for k in 0..<own.map(\.count).max()! { lines.append(line("Disc \(k + 1)")); for r in table where k < r.1.count { let c = r.1[k]; lines.append(Line(text: c, bytes: Bytes(c.utf8), key: foldKey(c), blank: false)) } }
+                table.removeAll(); return
+            }
             let cells = table.flatMap(\.1).map { c in (Int(c.prefix { $0.isNumber }) ?? 0, c) }
             for (_, c) in Set(cells.map(\.0)).count == cells.count ? cells.sorted(by: { $0.0 < $1.0 }) : cells { lines.append(Line(text: c, bytes: Bytes(c.utf8), key: foldKey(c), blank: false)) }
             table.removeAll()
@@ -507,6 +519,8 @@ enum ShowTextParser {
             blanks = 0; cur.append(c)
         }
         if !cur.isEmpty { cells.append(tidy(string(cur))) }
+        // "1.   Copper Kettle      1.   Slow Boat"
+        if cells.count == 4 || cells.count == 6, stride(from: 0, to: cells.count, by: 2).allSatisfy({ cells[$0] == cells[0] }), cells[0].utf8.first!.isDigit, cells[0].utf8.count < 4, cells[0].hasSuffix(".") || cells[0].hasSuffix(")") { return stride(from: 0, to: cells.count, by: 2).map { cells[$0] + " " + cells[$0 + 1] } }
         guard cells.count >= 2, cells.count < 9, !cells.contains(where: { (cells.count < 4 && !$0.utf8.contains(where: \.isLetter)) || $0.utf8.count > 70 || $0.utf8.contains(62) && cells.count == 2 }) else { return nil }
         // A label, a file name or a position in front of its value
         let a = cells[0]
@@ -566,7 +580,7 @@ enum ShowTextParser {
     }
 
     private static func parse(_ lines: [Line], path: String, context: [String: String], stems: Set<String>, _ known: ShowText) -> ShowText {
-        var out = known; out.path = path
+        var out = known; out.path = path; out.page = lines.map(\.text)
         for (n, l) in lines.enumerated() where !l.blank && l.bytes.contains(where: \.isDigit) && l.bytes.count < 200 {
             for h in DateScanner.scan(l.bytes) where h.isComplete { if h.dates.count == 1 { out.allDates.insert(h.dates[0]) } }
             if n > 3000 { break }
@@ -599,6 +613,23 @@ enum ShowTextParser {
         let keys = footnotes(lines, from: min(first, lines.count))
         lists(lines, from: headerEnd(lines, first), keys, stems, bare, &out)
         if known.files >= 4, !out.lists.contains(where: { $0.tracks.count == known.files || $0.numbered && $0.tracks.count * 2 > known.files }), let l = fitted(lines, known.files, keys) { out.lists.append(l) }
+        if known.files >= 3, !out.lists.contains(where: { $0.tracks.count == known.files }) {
+            // The last line or two may be talk: "Can't spell 'em all out, my hands hurt."
+            func isTalk(_ t: TextTrack) -> Bool {
+                if words(t.title).count > 5 || t.title.hasSuffix(".") { return true }
+                guard let i = find(": ", in: Bytes(t.title.utf8)) else { return false }
+                return Bytes(t.title.utf8)[i + 2].isLower
+            }
+            let long = out.lists.first { l in
+                let more = l.tracks.count - known.files
+                return !l.numbered && (more == 1 || more == 2) && l.tracks.suffix(more).allSatisfy(isTalk)
+            }
+            if let long { out.lists.append(TrackList(tracks: Array(long.tracks.prefix(known.files)), numbered: false)) }
+        }
+        // "BIODTL", "PITB": when the writer shortens three or more, he surely means these.
+        for i in out.lists.indices where out.lists[i].tracks.count(where: { shortened[$0.title] != nil }) >= 3 {
+            for k in out.lists[i].tracks.indices { if let t = shortened[out.lists[i].tracks[k].title] { out.lists[i].tracks[k].title = t } }
+        }
         footer(lines, first, context, stems, &out)
         sourceInfo(lines, &out)
         remarks(lines, &out)
@@ -714,6 +745,15 @@ enum ShowTextParser {
         return (found, rest)
     }
 
+    /// The set or disc a line opens, and what else it says
+    static func heading(_ s: String) -> (set: SetName?, disc: Int?, rest: String) {
+        guard let (m, rest) = marks(line(s)) else { return (nil, nil, s) }
+        var set: SetName?, disc: Int?
+        for x in m { switch x { case .set(let n): set = n; case .disc(let d): disc = d; default: break } }
+        return (set, disc, rest)
+    }
+    static func couldBeSung(_ s: String) -> Bool { let l = line(s); return isSongLike(l) && !isChat(l) && !isSourceLine(l) }
+
     /// "Total time 78:44", "total: 63 min", but not "Total Eclipse"
     private static func isTotal(_ k: String) -> Bool {
         let w = k.split(separator: " ")
@@ -757,8 +797,8 @@ enum ShowTextParser {
             if t1.0 == "the", toks.count > 2, let n = smallNumber(toks[2].0), n > 0, n < 9 { return done(.set(.set(n)), toks[2].1) }
         case "main" where t1.0 == "set": return done(.set(.set(1)), t1.1)
         case "tape" where t1.0 == "side", "cassette" where t1.0 == "side": return (.list, b.count, true)
-        case "primo" where t1.0 == "tempo" || t1.0 == "set", "prima" where t1.0 == "parte", "erstes" where t1.0 == "set", "erster" where t1.0 == "teil", "primera" where t1.0 == "parte", "premiere" where t1.0 == "partie", "eerste" where t1.0 == "set": return done(.set(.set(1)), t1.1)
-        case "secondo" where t1.0 == "tempo" || t1.0 == "set", "seconda" where t1.0 == "parte", "zweites" where t1.0 == "set", "zweiter" where t1.0 == "teil", "segunda" where t1.0 == "parte", "deuxieme" where t1.0 == "partie", "tweede" where t1.0 == "set": return done(.set(.set(2)), t1.1)
+        case "primo" where t1.0 == "tempo" || t1.0 == "set", "prima" where t1.0 == "parte", "erstes" where t1.0 == "set", "erster" where t1.0 == "teil", "primera" where t1.0 == "parte", "première" where t1.0 == "partie", "premiere" where t1.0 == "partie", "eerste" where t1.0 == "set": return done(.set(.set(1)), t1.1)
+        case "secondo" where t1.0 == "tempo" || t1.0 == "set", "seconda" where t1.0 == "parte", "zweites" where t1.0 == "set", "zweiter" where t1.0 == "teil", "segunda" where t1.0 == "parte", "deuxième" where t1.0 == "partie", "deuxieme" where t1.0 == "partie", "tweede" where t1.0 == "set": return done(.set(.set(2)), t1.1)
         case "teil", "parte", "partie": if whole, let n = smallNumber(t1.0), n < 9 { return (.set(.set(n)), b.count, true) }
         case "setlist", "tracklist", "tracklisting", "tracks", "songs", "temas", "canciones", "titres", "chansons", "titelliste", "titel", "lieder", "stucke", "stücke", "canzoni", "brani", "scaletta", "musicas", "músicas", "nummers", "utwory", "låtar", "låter", "skladby", "repertorio", "セットリスト", "曲目": return done(.list, t0.1)
         case "real", "correct", "actual", "right", "true": // "Real songs:"
@@ -766,7 +806,7 @@ enum ShowTextParser {
         case "track" where t1.0 == "list" || t1.0 == "listing": return done(.list, t1.1)
         case "song" where t1.0 == "list": return done(.list, t1.1)
         case "played", "songs played", "they": if t0.0 == "played", t0.1 < b.count, b[t0.1] == 58 { return (.list, t0.1 + 1, true) }
-        case "side", "face", "seite", "lato", "kant", "sida": // "Side B: Like a Road, Deal", "side one - Wren / Kite"
+        case "side", "face", "seite", "lado", "strona", "lato", "kant", "sida": // "Side B: Like a Road, Deal", "side one - Wren / Kite"
             if t1.0.utf8.count == 1 || smallNumber(t1.0) != nil, t1.1 + 2 < b.count, b[t1.1] == 32, b[t1.1 + 1] == 45, b[t1.1 + 2] == 32 { return (.list, t1.1 + 2, true) }
             if whole, toks.count == 2, t1.0.utf8.count == 1 || smallNumber(t1.0) != nil { return (.list, b.count, true) }
             if t1.0.utf8.count == 1 || smallNumber(t1.0) != nil, t1.1 < b.count, b[t1.1] == 58 { return (.list, t1.1 + 1, true) }
@@ -955,6 +995,16 @@ enum ShowTextParser {
             if !tail.isEmpty, tail.count < l.bytes.count { marksSeen.insert(tail) }
             return numberedTrack(l, stems)?.2 != nil
         }
+        // One long file: each line with the time its song begins, up from zero
+        if files < 3 {
+            func begins(_ l: Line) -> Double? { l.blank || l.bytes.count > 100 ? nil : TitleCleaner.time(l.bytes, 0)?.0 ?? TitleCleaner.clean(l.text).seconds }
+            let zeros = lines.indices.prefix(200).filter { begins(lines[$0]) == 0 }
+            if zeros.count == 1, let n = zeros.first {
+                var e = n + 1, last = 0.0
+                while e < lines.count, let t = begins(lines[e]), t > last { last = t; e += 1 }
+                if e - n >= 3 { return n..<e }
+            }
+        }
         var best: Range<Int>?, start: Int?, runs: [Range<Int>] = []
         let dated = lines.firstIndex { !$0.blank && DateScanner.scan($0.bytes).contains(where: \.isComplete) } ?? lines.count
         let roomed = lines.prefix(60).firstIndex { !$0.blank && PlaceParser.parse($0.text).strength >= 3 } ?? lines.count
@@ -1017,6 +1067,10 @@ enum ShowTextParser {
         }
         return nil
     }
+
+    private static let shortened: [String: String] = [
+        "BIODTL": "Beat It on Down the Line", "PITB": "Playing in the Band", "GDTRFB": "Goin' Down the Road Feeling Bad", "OMSN": "One More Saturday Night", "TLEO": "They Love Each Other", "FOTD": "Friend of the Devil", "NMB": "New Minglewood Blues",
+        "NFA": "Not Fade Away", "FOTM": "Fire on the Mountain", "UJB": "Uncle John's Band", "WRS": "Weather Report Suite", "LLR": "Looks Like Rain", "TOO": "The Other One", "SOTM": "Standing on the Moon", "HOTW": "Help on the Way", "YEM": "You Enjoy Myself", "DWD": "Down with Disease", "CDT": "Chalk Dust Torture", "BOAF": "Birds of a Feather", "SOAMS": "Split Open and Melt"]
 
     private static func headerEnd(_ lines: [Line], _ first: Int) -> Int { first < lines.count ? first : 0 }
 
@@ -1324,6 +1378,7 @@ enum ShowTextParser {
             var c = TitleCleaner.clean(text, footnotes: keys)
             // "????? (instrumental)"
             if !c.title.utf8.contains(where: \.isWord), c.title.utf8.contains(63) { c.title = "Unknown" }
+            if TitleCleaner.isUnreadable(c.title) { c.title = "Unknown" }
             guard !c.title.isEmpty, c.title.utf8.contains(where: \.isWord) else { return nil }
             // "Sleeping Giant (NOT HERE, drive died before I copied it)"
             let b = Bytes(c.title.utf8)
@@ -1378,7 +1433,7 @@ enum ShowTextParser {
                     return code.firm && code.track > p.track && code.track <= p.track + 4
                 }()
                 // "Disc 1 track 4 has some static", down among the notes
-                if follows, !(!active && numbered.count >= 3 && Bytes(t.utf8).first(where: \.isWord)?.isLower == true) {
+                if follows, !(!active && numbered.count >= 3 && Bytes(t.utf8).first(where: \.isWord)?.isLower == true && (!l.small || numbered.contains { $0.number == code.track && $0.disc == code.disc ?? disc })) {
                     if narrativeSet { set = nil; narrativeSet = false }
                     let keepDisc = disc, keepSet = set
                     if let d = code.disc { disc = d } else if code.track > 100, code.track < 1000 { disc = code.track / 100 }
@@ -1556,6 +1611,13 @@ enum ShowTextParser {
     static func dropFronts(_ l: inout TrackList) {
         let n = l.tracks.count
         guard n >= 3 else { return }
+        // "CUT 1 Copper Kettle", "file 2 Slow Boat"
+        let cuts = l.tracks.enumerated().compactMap { i, t -> (String, Int)? in
+            let w = t.title.split(separator: " ", omittingEmptySubsequences: true)
+            guard w.count > 2, let v = Int(w[1].filter(\.isNumber)), v == i + 1, w[1].utf8.count < 4 else { return nil }
+            return (foldKey(String(w[0])), v)
+        }
+        if cuts.count == n, Set(cuts.map(\.0)).count == 1 { for i in l.tracks.indices { l.tracks[i].title = trim(l.tracks[i].title.split(separator: " ").dropFirst(2).joined(separator: " "), " -:.") } }
         // "1 - Copper Kettle", "2 - Slow Boat"
         var want = 1, at: [Int?] = [], hits = 0
         for t in l.tracks {
@@ -1696,7 +1758,7 @@ enum ShowTextParser {
 
     /// Splits "A, B > C -> D" at commas and segues outside brackets, leaving ">" on the song it follows.
     static func splitSongs(_ s: String) -> [String] { if let p = barred(s) { return p.flatMap { cut($0, commas: false, segues: true) } }; return cut(slashes(s), commas: true, segues: true) }
-    static func splitCommas(_ s: String) -> [String] { if let p = barred(s) { return p }; return cut(slashes(s), commas: true, segues: false) }
+    static func splitCommas(_ s: String) -> [String] { if let p = barred(s) { return p }; if splitOn("; ", s).count > 2 { return splitOn(";", s).map { trim($0) }.filter { $0.utf8.contains(where: \.isWord) } }; return cut(slashes(s), commas: true, segues: false) }
 
     /// "River's Rising / Hot Corn, Cold Corn / Better": where strokes part the songs, a comma is part of a title.
     private static func barred(_ s: String) -> [String]? {

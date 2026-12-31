@@ -856,8 +856,10 @@ final class Draft {
             let tagBand = tags.artist.map { a in band.value.map { Facts.related($0, a) } ?? true } ?? (tags.album == nil || album?.date?.isComplete == true)
             let tagDate = album?.date.map { h in !h.isComplete || date.value.map { h.dates.contains($0) } ?? true } ?? true
             let textDate = texts.first?.date.map { h in !h.isComplete || date.value.map { h.dates.contains($0) } ?? true } ?? true
-            let r = Songs.titles(files, lists: lists, textTrusted: textDate && !texts.isEmpty, tagsTrusted: tagBand && tagDate)
+            let r = Songs.titles(files, lists: lists, textTrusted: textDate && !texts.isEmpty, tagsTrusted: tagBand && tagDate,
+                                 pages: texts.map(\.page), facts: Set([band.value, place.value?.venue, place.value?.city, place.value?.region, place.value?.country].compactMap { $0 }.flatMap(words)))
             tracks = r.tracks
+            if let l = r.list { lists = [l] }
             if let q = r.question { questions.append(q) }
         }
         if let q = order.question { questions.append(q) }

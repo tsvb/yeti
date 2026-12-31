@@ -216,7 +216,8 @@ enum Repair {
             t = out
         }
         if t.contains("'''") { t = splitOn("'''", t).joined() }
-        if t.contains("**") { t = splitLines(t).map { l in let p = splitOn("**", l); return p.count > 2 && p.count % 2 == 1 ? p.joined() : l }.joined(separator: "\n") }
+        // "** no clean place to cut **", with spaces inside, is a remark.
+        if t.contains("**") { t = splitLines(t).map { l in let p = splitOn("**", l); return p.count > 2 && p.count % 2 == 1 && !p.indices.contains { $0 % 2 == 1 && p[$0].hasPrefix(" ") } ? p.joined() : l }.joined(separator: "\n") }
         return t
     }
 

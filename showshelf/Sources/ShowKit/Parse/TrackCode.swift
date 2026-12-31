@@ -54,6 +54,8 @@ struct TrackCode: Hashable, Sendable {
                 return TrackCode(set: w == "enc" ? .encore(1) : .soundcheck, track: n, end: skipSeps(k, 6), explicit: true, firm: true)
             }
             if w == "enc" || w == "encore", j0 >= e { return TrackCode(set: .encore(1), track: 1, end: e, explicit: true, firm: true) }
+            // "E-01 Copper Kettle" beside "1-01" and "2-01"
+            if w == "e", j0 + 3 < e, b[j0] == 45, b[j0 + 1].isDigit, b[j0 + 2].isDigit, !b[j0 + 3].isWord, let (n, k) = number(j0 + 1) { return TrackCode(set: .encore(1), track: n, end: skipSeps(k, 6), explicit: true, firm: true) }
             if w == "e" || w == "encore" {
                 guard w == "encore" || (j0 < e && (b[j0].isDigit)) else { return nil }
                 if let (n, k) = number(w == "e" ? j0 : skipSeps(j0)) {
@@ -257,6 +259,18 @@ enum FileNames {
                 return (d, t)
             }
             if !p.contains(where: { $0 == nil }) { for n in out.indices { out[n].code = TrackCode(disc: p[n]!.0, track: p[n]!.1, explicit: true, firm: true); out[n].label = foldKey(body[n]); body[n] = "" } }
+        }
+        // "g1_1" … "g1_4", "g2_1", "g2_2": disc and track behind the band's letter
+        if names.count >= 4 {
+            let p = body.map { s -> (Int, Int, String)? in
+                let b = Bytes(s.utf8), a = b.prefix { $0.isLetter }, d = b.dropFirst(a.count).prefix { $0.isDigit }, j = a.count + d.count
+                guard (1...4).contains(a.count), d.count == 1, j + 1 < b.count, b[j] == 95 || b[j] == 45 || b[j] == 32, b.count - j < 4, let v = Int(string(d)), let t = Int(string(b[(j + 1)...])) else { return nil }
+                return (v, t, string(a.map(\.lower)))
+            }.compactMap { $0 }
+            let discs = Set(p.map(\.0))
+            if p.count == names.count, Set(p.map(\.2)).count == 1, discs.count > 1, discs == Set(1...discs.count), discs.allSatisfy({ d in let t = p.filter { $0.0 == d }.map(\.1).sorted(); return t == Array(1...t.count) }) {
+                for n in out.indices { out[n].code = TrackCode(disc: p[n].0, track: p[n].1, explicit: true, firm: true); out[n].label = foldKey(body[n]); body[n] = "" }
+            }
         }
         // "Temperance Reel in G (tk6)"
         if names.count >= 3 {

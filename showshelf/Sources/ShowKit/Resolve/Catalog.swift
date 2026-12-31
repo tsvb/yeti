@@ -31,10 +31,11 @@ enum Catalog {
         for (n, all, day) in rows {
             // One sentence rather than columns: read it as any heading.
             if all.count < 2 { out[n] = trim(all.map(\.1).joined().split(separator: "\u{1}", omittingEmptySubsequences: true).joined(separator: day), " -,;|"); continue }
-            var band: [String] = [], place: [String] = []
+            var band: [String] = [], place: [String] = [], songs: String?
             for (k, c) in all.enumerated() {
                 let t = trim(string(Bytes(c.1.utf8).map { $0 == 1 ? 32 : $0 }), " -,;|")
                 guard t.utf8.contains(where: \.isLetter) else { continue }
+                if splitOn("; ", t).count > 2 { songs = t; continue }
                 let col = kinds.count > 1 ? kinds.min { abs($0.at - c.0) < abs($1.at - c.0) } : nil
                 if let col, abs(col.at - c.0) < 3 {
                     if col.kind == "band" { band.append(t) } else if ["venue", "city", "location"].contains(col.kind) { place.append(t) }
@@ -44,6 +45,7 @@ enum Catalog {
             var page = "Date: " + day
             if let b = band.first { page = "Artist: " + b + "\n" + page }
             if !place.isEmpty { page += "\nLocation: " + place.joined(separator: ", ") }
+            if let songs { page += "\nSongs: " + songs }
             out[n] = page
         }
         return out

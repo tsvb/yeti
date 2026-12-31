@@ -42,6 +42,19 @@ enum Songs {
     }
 
     /// Titles from tags, once numbers and repeated words are gone.
+    /// Files whose title an old disk or an old tag cut short: "How Mountain Girls C#73F7", or long ones that all end at one length.
+    private static func cutOff(_ files: [AudioFile]) -> Set<Int> {
+        var out: Set<Int> = []
+        for (i, f) in files.enumerated() {
+            let b = Bytes(f.stem.utf8)
+            if b.count > 8, b[b.count - 5] == 35, b.suffix(4).allSatisfy({ $0.isDigit || $0 >= 65 && $0 <= 70 }) || f.info.tags.title?.hasSuffix("..") == true && f.info.tags.title?.hasSuffix("...") == false { out.insert(i) }
+        }
+        let long = files.map(\.stem.count), most = long.max() ?? 0, full = long.indices.filter { long[$0] == most }
+        // Even lengths by chance are rare, and digits or a bracket end a name that is whole.
+        if most > 24, full.count >= 3, full.count * 10 >= files.count * 4, full.allSatisfy({ files[$0].stem.last!.isLetter || files[$0].stem.last!.isPunctuation && files[$0].stem.last != ")" }), Set(full.map { String(files[$0].stem.suffix(5)) }).count == full.count { out.formUnion(full) }
+        return out
+    }
+
     static func tagTitles(_ files: [AudioFile]) -> [CleanTitle?] {
         let raw = files.map { f in f.info.tags.title.map { tidy($0) } }
         let present = raw.compactMap { $0 }.count
@@ -120,7 +133,7 @@ enum Songs {
     }
 
     /// The text's songs laid against the files in running order. `agreed` is false when the text seems to be about another show.
-    static func titles(_ files: [AudioFile], lists: [TrackList], textTrusted: Bool, tagsTrusted: Bool) -> (tracks: [SortedTrack], question: Question?, agreed: Bool?) {
+    static func titles(_ files: [AudioFile], lists: [TrackList], textTrusted: Bool, tagsTrusted: Bool, pages: [[String]] = [], facts: Set<String> = []) -> (tracks: [SortedTrack], question: Question?, agreed: Bool?, list: TrackList?) {
         let n = files.count
         let tags = tagTitles(files)
         // A folder of many shows hides what one show's own names share.
@@ -192,9 +205,18 @@ enum Songs {
             if best == nil || how > best!.how || (how == best!.how && share > best!.share) { best = (list, pairs, share, how) }
         }
 
+        // Layout rules only propose where nothing but the count speaks for them.
+        var doubt = false, used: TrackList?
+        if ownCount * 2 < n, best.map({ $0.how < 4 }) ?? true, let c = Readings.pick(files, pages: pages, facts: facts, known: lists), best.map({ $0.list.tracks.count == n || $0.list.tracks.count * 2 < n }) ?? true || c.worth >= 2.6 {
+            if best.map({ $0.list.tracks.map(\.title) != c.list.tracks.map(\.title) }) ?? true { best = (c.list, (0..<n).map { $0 }, 0, c.timesFit ? 3 : 2); used = c.list }
+            doubt = !c.isClear
+        }
+
         func result(_ make: (Int) -> (Finding<String>, TextTrack?, CleanTitle?)) -> [SortedTrack] {
             (0..<n).map { i in
-                let (title, t, o) = make(i)
+                var (title, t, o) = make(i)
+                // "When It Rains It P.."
+                if let v = title.value, v.hasSuffix(".."), !v.hasSuffix("...") { title.certainty = .unsure }
                 return SortedTrack(number: i + 1, set: t?.set ?? files[i].name.code?.set ?? files[i].part?.set, title: title, segue: t?.segue ?? o?.segue ?? false,
                                    file: files[i].path, seconds: files[i].seconds, note: t?.note ?? o?.note)
             }
@@ -203,6 +225,7 @@ enum Songs {
             var out = result { i in own[i].map { (Finding($0.title, certainty, evidence: [ownLabel]), nil, $0) } ?? (.unknown, nil, nil) }
             for i in out.indices.dropLast() where own[i + 1]?.segueBefore == true { out[i].segue = true }
             for i in split { out[i].title.certainty = .unsure }
+            for i in cutOff(files) where out[i].title.value != nil { out[i].title.certainty = .unsure }
             return out
         }
         func disagreement(_ i: Int) -> Question {
@@ -210,21 +233,21 @@ enum Songs {
         }
 
         guard let b = best else {
-            if ownCount == n, let i = split.first { return (plain(.likely), disagreement(i), nil) }
-            if ownCount == n { return (plain(conflict ? .unsure : .likely), conflict ? Question(.songs, "The tags and the file names give different songs. Which are right?", choices: ["Tags", "File names"]) : nil, nil) }
-            if ownCount > 0 { return (plain(.likely), Question(.songs, "\(n - ownCount) of these \(n) files have no song name. What are they?"), nil) }
+            if ownCount == n, let i = split.first { return (plain(.likely), disagreement(i), nil, used) }
+            if ownCount == n { return (plain(conflict ? .unsure : .likely), conflict ? Question(.songs, "The tags and the file names give different songs. Which are right?", choices: ["Tags", "File names"]) : nil, nil, used) }
+            if ownCount > 0 { return (plain(.likely), Question(.songs, "\(n - ownCount) of these \(n) files have no song name. What are they?"), nil, used) }
             let q = lists.first.map { "The text file lists \($0.tracks.count) songs but there are \(n) files. Which songs go where?" } ?? "What songs are these?"
-            return (plain(.unsure), Question(.songs, q), nil)
+            return (plain(.unsure), Question(.songs, q), nil, used)
         }
         if b.how == 1 {
             // Same number of songs, different songs. Believe the one that belongs to this show.
             if textTrusted, !tagsTrusted || (conflict && ownLabel == "tags") {
-                return (result { i in let t = b.list.tracks[i]; return (Finding(t.title, .likely, evidence: ["text file"]), t, nil) }, nil, true)
+                return (result { i in let t = b.list.tracks[i]; return (Finding(t.title, .likely, evidence: ["text file"]), t, nil) }, nil, true, used)
             }
-            if tagsTrusted, !textTrusted { return (plain(.likely), nil, false) }
-            return (plain(.unsure), Question(.songs, "The text file and the \(ownLabel) list different songs. Which are right?", choices: ["Text file", ownLabel == "tags" ? "Tags" : "File names"]), false)
+            if tagsTrusted, !textTrusted { return (plain(.likely), nil, false, used) }
+            return (plain(.unsure), Question(.songs, "The text file and the \(ownLabel) list different songs. Which are right?", choices: ["Text file", ownLabel == "tags" ? "Tags" : "File names"]), false, used)
         }
-        let certainty: Certainty = b.how >= 3 ? .sure : .likely
+        let certainty: Certainty = doubt ? .unsure : b.how >= 3 ? .sure : .likely
         func m(_ l: TrackList) -> Int { l.tracks.count }
         // The text names this very file, whose tag only says the file's name over again.
         if b.how == 5 { for i in own.indices where b.pairs[i] != nil { if let o = own[i], case let k = foldKey(o.title), k == foldKey(files[i].stem) || foldKey(files[i].stem).hasPrefix(k) && ownKeys.filter({ $0 == k }).count > 1 { own[i] = nil } } }
@@ -241,6 +264,8 @@ enum Songs {
             let off = (0..<n).filter { similar(ownKeys[$0]!, keys[$0]) < 0.34 && !alike.contains($0) }
             if off.count > 1, off.count * 2 <= n, off.allSatisfy({ i in off.contains { similar(ownKeys[i]!, keys[$0]) >= 0.9 } }) { traded = Set(off) }
         }
+        let odd = Readings.oddOnes(b.list.tracks.map(\.title))
+        var loose: [String] = []
         let tracks = result { i in
             if let o = own[i], split.contains(i) || traded.contains(i) { return (Finding(o.title, .unsure, evidence: [ownLabel]), nil, o) }
             guard let j = b.pairs[i] else {
@@ -253,12 +278,17 @@ enum Songs {
             // "lil wing" stands where the text has "Little Wing": one word shared and the same place in line.
             let near = own[i].map { similar(foldKey($0.title), foldKey(t.title)) } ?? 1
             if let o = own[i], near < 0.6, near < 0.34 || m(b.list) != n { return (Finding(o.title, .likely, evidence: [ownLabel]), t, o) }
+            let isLoose = own[i] == nil && (odd.contains(j) || Readings.hasResidue(t.title))
+            if isLoose { loose.append(t.title) }
+            if doubt || isLoose { return (Finding(t.title, .unsure, evidence: ["text file"]), t, own[i]) }
             return (Finding(own[i].map { alike.contains(i) && near >= 0.75 && near < 0.99 && foldKey($0.title).utf8.count >= foldKey(t.title).utf8.count - 1 ? $0.title : better(t.title, $0.title) } ?? t.title, certainty, evidence: own[i] == nil ? ["text file"] : ["text file", ownLabel]), t, own[i])
         }
-        if let i = split.first { return (tracks, disagreement(i), true) }
-        if !traded.isEmpty { return (tracks, Question(.songs, "The text file and the \(ownLabel) have \(traded.count) songs in a different order. Which is right?", choices: ["Text file", ownLabel == "tags" ? "Tags" : "File names"]), true) }
+        if let i = split.first { return (tracks, disagreement(i), true, used) }
+        if !traded.isEmpty { return (tracks, Question(.songs, "The text file and the \(ownLabel) have \(traded.count) songs in a different order. Which is right?", choices: ["Text file", ownLabel == "tags" ? "Tags" : "File names"]), true, used) }
         let q = missing == 0 && unnamed > 0 ? Question(.songs, unnamed == 1 ? "The text file has no name for one of these songs. What is it?" : "The text file has no names for \(unnamed) of these songs. What are they?") : missing > 0 ? Question(.songs, missing == 1 ? "One file here isn't in the text file's list of songs. What is it?" : "\(missing) files here aren't in the text file's list of songs. What are they?") : nil
-        return (tracks, q, true)
+        if doubt, q == nil { return (tracks, Question(.songs, "The song list can be read in more than one way. Are these songs right?"), true, used) }
+        if let l = loose.first, q == nil { return (tracks, Question(.songs, loose.count == 1 ? "Is “\(l)” the right name for that song?" : "Something extra may stand beside some song names, as in “\(l)”. Are they right?"), true, used) }
+        return (tracks, q, true, used)
     }
 
     /// A file between two matched neighbors takes the one song left between them.
