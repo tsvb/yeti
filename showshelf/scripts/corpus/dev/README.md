@@ -1,6 +1,6 @@
 # Development corpus
 
-About 160 made-up folders of traded live recordings, with answers, for finding bugs in the sorter. It is not the
+162 made-up folders of traded live recordings, with answers, for finding bugs in the sorter. It is not the
 final check: that uses other folders, which nobody building the engine has seen.
 
 **Everything here is invented.** Band, venue and song names are real, used as plain facts. The pairing of band, date,
@@ -27,8 +27,11 @@ Extra keys, present only where needed:
 - `venueAlso`: other names in the folder that are just as right (a festival and its stage).
 - `day`: `early` or `late`. `partialDate`: what is known of a date that is not fully revealed, such as `1984-07`.
 - `notSongs`: positions (from 0) of tracks the folder calls intro, banter, tuning and the like. Their wording doesn't matter.
-- `bandAlso`, `cityAlso`, `regionAlso`: other correct names, such as a romanized one.
+- `bandAlso`, `cityAlso`, `regionAlso`: other correct names, such as a romanized one, or
+  the city of a famous venue when the folder leaves the city out.
 - `dupEither`: the two copies are equally good (say SHN and FLAC), so keeping either is right.
 - `repeatedFiles`: the same track downloaded twice into one folder.
 - `starts`: seconds at which each song begins, for one-file shows whose timings are given.
 - `loose` (beside `shows`): studio albums and strays, which are not shows.
+
+Score them with `swift run showsort score-corpus Tests/ShowKitTests/Corpus/dev-*.json --detail`.

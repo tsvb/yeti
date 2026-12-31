@@ -1139,7 +1139,7 @@ galactic 4-29-99 tipitinas 05 «Church».mp3
     p = c.paths("")
     # "kt" is not a known band code and nothing spells it out.
     c.show("", None, "1998-05-02", None, None, None, s[:4], files=p[:4])
-    c.show("", "Galactic", "1999-04-29", "Tipitina's", None, None, s[4:], files=p[4:])
+    c.show("", "Galactic", "1999-04-29", "Tipitina's", None, None, s[4:], files=p[4:], cityAlso=["New Orleans"])
 
 
 @case("doc-watson-merlefest-html-saved")

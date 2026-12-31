@@ -154,7 +154,7 @@ def _(c):
 12 «Red Hot Mama».mp3
 13 «Climb to Safety».mp3
 """, codec="mp3", kbps=128, artist="Widespread Panic")
-    c.show(d, "Widespread Panic", "1996-06-28", "Red Rocks", None, None, s)
+    c.show(d, "Widespread Panic", "1996-06-28", "Red Rocks", None, None, s, cityAlso=["Morrison"])
 
 
 @case("two-cds-dragged-into-one-mac-folder")
@@ -598,7 +598,7 @@ def _(c):
 06-«Timebomb».flac""")]:
         d = root + sub
         s = c.audio(d, names, span=(140, 380))
-        c.show(d, band, day, "9:30 Club", None, None, s)
+        c.show(d, band, day, "9:30 Club", None, None, s, cityAlso=["Washington"])
 
 
 @case("festival-set-on-year-shelf")
