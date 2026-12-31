@@ -54,6 +54,8 @@ struct ShowText: Sendable {
     var folderName: String?
     /// The writer says they don't know the date.
     var doubtsDate = false
+    /// Days it was on the air, which needn't be the day it was played
+    var aired: [DateHit] = []
     /// "Saturday, June 6": a day whose year stands elsewhere.
     var monthDays: [(Int, Int)] = []
     /// Words in the header nobody could place.
@@ -89,6 +91,7 @@ enum ShowTextParser {
         var hashes = ShowText(); hashes.files = files ?? stems.count
         let lines = readLines(raw, &hashes)
         let index = shelfList(raw, context)
+        if let sides = sides(lines) { return sides.map { parse($0, path: path, context: context, stems: stems, hashes) } }
         let cuts = sections(lines, stems)
         if cuts.count < 2, let days = dayLists(lines) {
             let shared = Array(lines[..<days[0].at])
@@ -124,6 +127,33 @@ enum ShowTextParser {
             out.append((n, string(l.bytes[h.range]), rest))
         }
         return out.count > 1 && out.count < 60 ? out : nil
+    }
+
+    /// "SIDE A: One Band, Lyceum, London, 21 June 1981" over its songs, then "SIDE B: Another, …": two nights on one tape.
+    private static func sides(_ lines: [Line]) -> [[Line]]? {
+        guard lines.count < 1000 else { return nil }
+        var starts: [(at: Int, rest: String)] = [], next = 0
+        for (n, l) in lines.enumerated() where !l.blank && l.bytes.count < 200 {
+            var w = l.key.split(separator: " ").map(String.init), named = false
+            if let f = w.first, ["side", "seite", "face", "lato", "cara", "kant"].contains(f), w.count > 1 { w.removeFirst(); named = true }
+            guard let f = w.first, let k = ["a": 0, "1": 0, "one": 0, "b": 1, "2": 1, "two": 1, "c": 2, "3": 2, "d": 3, "4": 3][f], k == next else { continue }
+            guard let at = l.bytes.firstIndex(where: { $0 == 58 || $0 == 45 }), at < 12 || named && w.count == 1 else { if named, w.count == 1 { starts.append((n, "")); next += 1 }; continue }
+            let rest = string(trimmed(l.bytes[(at + 1)...], " -:"))
+            guard named || DateScanner.scan(rest).contains(where: \.isComplete) else { continue }
+            starts.append((n, rest)); next += 1
+        }
+        guard starts.count > 1 else { return nil }
+        var out: [[Line]] = [], seen = Set<ShowDate>(), undated = 0
+        for (k, s) in starts.enumerated() {
+            // "a1 Middle Mass", "b2 …": numbers from one again on every side
+            let mark = Bytes("abcd".utf8)[min(k, 3)]
+            let part = (s.rest.isEmpty ? [] : [line(s.rest)]) + lines[(s.at + 1)..<(k + 1 < starts.count ? starts[k + 1].at : lines.count)].map { l in l.bytes.count > 3 && l.bytes[0].lower == mark && l.bytes[1].isDigit ? line(string(l.bytes[1...])) : l }
+            // "SIDE B: wiped"
+            if part.count(where: { !$0.blank }) < 2 { continue }
+            guard let d = part.filter({ !$0.blank }).prefix(4).lazy.compactMap({ DateScanner.scan($0.bytes).first(where: \.isComplete) }).first, seen.isDisjoint(with: d.dates) else { undated += 1; out.append(part); continue }
+            seen.formUnion(d.dates); out.append(part)
+        }
+        return out.count == 1 || out.count > 1 && undated == 0 ? out : nil
     }
 
     /// The first whole date near the top that isn't about the tape.
@@ -231,6 +261,7 @@ enum ShowTextParser {
     private static func readLines(_ raw: String, _ out: inout ShowText) -> [Line] {
         var lines: [Line] = []
         var source = splitLines(raw).prefix(6000).map { $0 }
+        (source, out.aired) = AirDates.settle(source)
         // Text pasted from an email reply
         let full = source.filter { $0.utf8.contains { $0 > 32 } }
         if full.count > 3, full.filter({ $0.utf8.first == 62 }).count * 10 >= full.count * 4 {
@@ -677,6 +708,8 @@ enum ShowTextParser {
         "venue": "venue", "place": "venue", "where": "venue", "hall": "venue", "venue location": "venue", "club": "venue", "venue name": "venue", "site": "venue",
         "city": "city", "town": "city", "city state": "city", "state": "city", "country": "city", "venue city": "city", "city country": "city", "ort": "city",
         "location": "location", "show": "any", "title": "any", "album": "any", "event": "any", "performance": "any"]
+    /// What a column headed by this word holds
+    static func labelKind(_ s: String) -> String? { labels[foldKey(s)] }
     private static let notShowLabels: Set<String> = ["transfer", "transferred", "transferred by", "transfer date", "lineage", "source", "sources", "source info", "taper", "taped by", "recorded by", "recording", "recording info", "notes", "note",
         "conversion", "equipment", "gear", "mics", "microphones", "processing", "editing", "mastering", "mastered by", "seeded by", "uploaded", "uploaded by", "upload date", "generation", "comments", "released", "release date", "encoded",
         "file info", "info", "lineup", "line up", "personnel", "players", "musicians", "the band", "members", "band members", "the musicians", "the players", "performers", "featuring", "who s who", "whos who", "cast", "extraction", "tracked by", "tracking", "remaster", "patched", "mix", "mixed by", "taper location", "mic location", "location of mics", "thanks", "artwork", "md5", "shntool", "quality", "sound quality", "rating", "genre", "format", "length", "total time", "total", "duration", "tour", "website", "www", "url", "etree", "torrent", "produced by", "engineer"]

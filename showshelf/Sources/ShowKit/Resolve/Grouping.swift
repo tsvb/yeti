@@ -24,6 +24,8 @@ final class Unit {
     /// Date carried by this slice's own file names or tags.
     var sliceDate: DateHit?
     /// Extra songs from another night at the end of a folder.
+    /// "1 Doc Watson", "2 Tim O'Brien": the number is only the folder's place in line.
+    var isNumbered = false
     var isFiller = false, isElsewhere = false
     init(folder: String) { self.folder = folder }
     var dirs: [String] {
@@ -54,6 +56,7 @@ final class TextFile {
     lazy var string: String = TextFileDecoding.decode(bytes, ext: ext)
     lazy var nameDate: DateHit? = DateScanner.scan(stem).first(where: \.isComplete)
     lazy var isShelfList: Bool = !isSidecar && ShowTextParser.shelfList(string, [:]).count > 1
+    lazy var catalog: [Int: String] = isSidecar || bytes.count > 1_000_000 ? [:] : Catalog.pages(string)
     lazy var hashList = ShowTextParser.parseHashList(string)
     lazy var cue = CueSheet.parse(string)
     lazy var playlist = PlayList.parse(string)
@@ -141,6 +144,17 @@ enum Grouping {
             guard list.values.contains(where: { a in list.values.contains { $0.isDisjoint(with: a) } }) else { continue }
             for f in files where f.audio != nil || f.text != nil { let d = dirName(f.path).0; if home(d).key == key, home(d).part != nil { homes[d] = Home(folder: d, key: d, format: "", part: nil) } }
         }
+        // "Tape 29", "Tape 30" under a list that gives each number a night of its own
+        let folders = Set(files.lazy.filter { $0.audio != nil }.map { dirName($0.path).0 })
+        var above: [String: [String]] = [:]
+        for d in folders { let (p, name) = dirName(d); if Catalog.number(ofFolder: name) != nil { above[p, default: []].append(d) } }
+        if !above.isEmpty { for f in files { if let t = f.text, !t.isEmpty, t.count < 1_000_000 {
+            let (dir, name) = dirName(f.path), (st, ext) = stem(name)
+            guard let below = above[dir], below.count > 1 else { continue }
+            let list = TextFile(path: f.path, dir: dir, stem: st, ext: ext, bytes: t).catalog
+            let hit = below.filter { list[Catalog.number(ofFolder: dirName($0).1)!] != nil }
+            if hit.count > 1 { for d in hit { homes[d] = Home(folder: d, key: d, format: "", part: nil) } }
+        } } }
         var groups: [String: [AudioFile]] = [:], order: [String] = []
         var texts: [String: [TextFile]] = [:], images: [String: [String]] = [:]
 
@@ -178,6 +192,11 @@ enum Grouping {
             units.append(contentsOf: split(u))
         }
 
+        // Neighbors that all begin with a number of their own
+        var row: [String: [(Unit, Int)]] = [:]
+        for u in units { let (p, name) = dirName(u.folder); if name.utf8.first?.isDigit == true, let n = Int(name.prefix { $0.isNumber }), name.utf8.prefix(5).contains(32) || name.utf8.prefix(4).contains(46), name.utf8.contains(where: \.isLetter), n < 2000 { row[p, default: []].append((u, n)) } }
+        for list in row.values where list.count > 1 && Set(list.map(\.1)).count == list.count { for (u, _) in list { u.isNumbered = true } }
+
         // Text files that sit above the shows go to the show they name.
         var byFolder: [String: [Unit]] = [:]
         for u in units {
@@ -189,6 +208,13 @@ enum Grouping {
             guard let below = byFolder[key.hasSuffix("\u{1}") ? "" : key], below.count < 5000 else { continue }
             for t in list {
                 if below.count > 1, t.isShelfList { for u in below { u.lists.append(t) }; continue }
+                if !t.catalog.isEmpty {
+                    let mine = below.map { u in splitPath(u.folder).dropFirst(splitPath(key).count).first.flatMap(Catalog.number(ofFolder:)).flatMap { t.catalog[$0] } }
+                    if mine.contains(where: { $0 != nil }) {
+                        for (u, p) in zip(below, mine) { if let p { u.texts.append(TextFile(path: t.path, dir: t.dir, stem: t.stem, ext: "txt", bytes: Bytes(p.utf8))) } }
+                        continue
+                    }
+                }
                 if below.count == 1 { below[0].texts.append(t); continue }
                 var taken = false
                 let k = foldKey(t.stem), compact = k.split(separator: " ").joined()
@@ -214,7 +240,7 @@ enum Grouping {
 
     private static func slice(_ u: Unit, _ files: [AudioFile]) -> Unit {
         let s = Unit(folder: u.folder)
-        s.files = files; s.texts = u.texts; s.images = u.images; s.showOfDay = u.showOfDay; s.isSlice = true; s.sliceDate = u.sliceDate; s.isFiller = u.isFiller; s.isElsewhere = u.isElsewhere; s.labels = u.labels; s.repeats = u.repeats.filter { r in files.contains { $0.dir == r.dir } }
+        s.files = files; s.texts = u.texts; s.images = u.images; s.showOfDay = u.showOfDay; s.isSlice = true; s.sliceDate = u.sliceDate; s.isFiller = u.isFiller; s.isNumbered = u.isNumbered; s.isElsewhere = u.isElsewhere; s.labels = u.labels; s.repeats = u.repeats.filter { r in files.contains { $0.dir == r.dir } }
         return s
     }
 

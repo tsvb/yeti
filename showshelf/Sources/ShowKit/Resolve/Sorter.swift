@@ -15,11 +15,25 @@ public enum Sorter {
         return Duplicates.settle(drafts, loose: loose)
     }
 
+    private static let dayFirstWords: Set<String> = ["fecha", "data", "datum", "dato", "enregistre le", "enregistre", "date du concert", "diffuse le", "aufnahme", "aufgenommen", "aufgenommen am", "sendung", "grabado", "grabado el", "emitido", "registrato", "registrato il", "opgenomen", "gravado em", "paiva", "le", "wann", "konzert"]
+
     /// How each collection writes its numeric dates, by parent folder and overall.
     private static func learnHabits(_ units: [Unit]) -> [String: DateHabit] {
         var out: [String: DateHabit] = [:]
         for u in units {
             let c = splitPath(u.folder)
+            // The pages show how their writer puts dates, most of all when they aren't in English.
+            for t in u.texts.prefix(3) where !t.isSidecar && t.bytes.count < 100_000 {
+                var h = DateHabit()
+                for l in splitLines(t.string).prefix(25) where l.utf8.count < 200 && l.utf8.contains(where: \.isDigit) {
+                    for d in DateScanner.scan(l) where d.isComplete {
+                        guard d.dates.count == 1, let s = d.readings.first?.style else { if let c = l.utf8.firstIndex(of: 58), dayFirstWords.contains(foldKey(String(l[..<c]))) { h.dayFirst += 1 }; continue }
+                        if s == .monthFirst { h.monthFirst += 1 } else if s == .dayFirst { h.dayFirst += 1 }
+                    }
+                }
+                let parent = c.dropLast().joined(separator: "/")
+                out[parent, default: DateHabit()].monthFirst += h.monthFirst; out[parent, default: DateHabit()].dayFirst += h.dayFirst
+            }
             guard let last = c.last, let h = DateScanner.scan(tidy(last)).first(where: \.isComplete), h.dates.count == 1, let s = h.readings.first?.style, s == .monthFirst || s == .dayFirst || s == .shortYearFirst else { continue }
             let parent = c.dropLast().joined(separator: "/")
             if s == .monthFirst { out[parent, default: DateHabit()].monthFirst += 1 } else if s == .dayFirst { out[parent, default: DateHabit()].dayFirst += 1 } else { out[parent, default: DateHabit()].yearFirst += 1 }
@@ -72,7 +86,8 @@ final class Draft {
                 if !b.isEmpty, k.contains(" " + foldKey(name) + " "), context[b] == nil { context[b] = Gazetteer.band(name)?.name ?? name; guesses.insert(b) }
             }
         }
-        let parts = comps.reversed().prefix(5).map { NameParser.part($0).flatMap { $0.stem.isEmpty ? nil : $0.stem } ?? $0 }
+        var parts = comps.reversed().prefix(5).map { NameParser.part($0).flatMap { $0.stem.isEmpty ? nil : $0.stem } ?? $0 }
+        if u.isNumbered, !parts.isEmpty, DateScanner.scan(parts[0]).first?.range.lowerBound != 0 { parts[0] = trim(String(parts[0].drop { $0.isNumber }), " .-_") }
         // A folder above that is nothing but the band's name settles who played.
         let above = parts.dropFirst().first { p in Gazetteer.band(p).map { !$0.isCommonWord || comps.count > 2 } ?? false || tags.artist.map { Gazetteer.bandKey($0) == Gazetteer.bandKey(p) } ?? false }
         for (n, c) in parts.enumerated() { let f = NameParser.parse(c, context: context, settled: n == 0 && above != nil); if n == 0 || !f.bands.isEmpty { learn(f) } }
@@ -189,7 +204,8 @@ final class Draft {
         }
         guard t.date != nil || t.place != nil else { return }
         t.isGeneral = true; t.lists = []; t.showOfDay = nil
-        if t.date?.isRange == true || t.date?.isComplete != true { t.date = nil }
+        if let span = t.date, let d = Weekend.day(folder: splitPath(unit.folder).last ?? "", page: file.string, span) { t.date = DateHit(range: 0..<0, readings: [.init(date: d, style: .named)]) }
+        else if t.date?.isRange == true || t.date?.isComplete != true { t.date = nil }
         texts.append(t)
     }
 
@@ -307,6 +323,9 @@ final class Draft {
             if let p = f.place, p.knownVenue || p.strength >= 4 { return true }
         }
         if tags.venue != nil { return true }
+        // "Son Seals live, ask Ray where this is from"
+        if let a = tags.album.map(words), let i = a.lastIndex(of: "live"), i + 1 == a.count || ["at", "in", "from", "on", "ask", "somewhere", "show", "tape", "unknown", "recording", "set"].contains(a[i + 1]) { return true }
+        if let a = tags.album.map(words), a.contains("bootleg") || a.contains("boot") || a.contains("unknown") && !a.contains("album") && a.contains(where: { ["show", "gig", "venue", "date", "concert"].contains($0) }) { return true }
         let named = Songs.tagTitles(unit.files).compactMap { $0 }.count
         if tags.album != nil, named * 2 > unit.files.count { return false }
         // One or two stray songs are not a show.
@@ -516,6 +535,8 @@ final class Draft {
             dv.removeAll { v in v.label != "folder name" && v.label != "file names" && v.label != "tags" && !v.dates.contains(d) && v.dates.contains { $0.month == d.month && $0.day == d.day && $0.year != d.year && (backed || $0.year > 2029) } }
         }
         var (date, dateQ) = Facts.date(dv, partial: partial, habit: habits[parent] ?? habits["\u{1}"] ?? DateHabit(), place: place.value)
+        // Only the day it went out on the air is known.
+        if dv.isEmpty, partial.isEmpty, let a = texts.lazy.flatMap(\.aired).first?.dates.first { dateQ = [Question(.date, "The notes only say when this was broadcast (\(Facts.spoken(a))). When was it played?")] }
         if fixed != nil, date.certainty == .sure { date.certainty = .likely }
         // The person who had the tape says they don't know.
         if date.certainty > .unsure, let d = date.value, fixed == nil, texts.contains(where: \.doubtsDate) || Self.asksDate(unit.folder) {

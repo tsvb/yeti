@@ -9,6 +9,8 @@ struct DateHit: Sendable {
     /// "05-08" with no year: every (month, day) it could be, month-first reading first.
     var monthDay: [(Int, Int)] = []
     var isRange = false
+    /// "April 24-27": 27
+    var lastDay: Int?
     /// The text names a day of the week that no reading falls on.
     var weekdayConflict = false
     var weekdayAgreed = false
@@ -63,6 +65,31 @@ enum DateScanner {
         for (i, row) in rows.enumerated() { for w in row.split(separator: " ") { t[foldKey(String(w))] = i + 1 } }
         return t
     }()
+
+    /// "Feburary 9, 1999", "12 Magio 1987": one slip in a long month name, with a year not far behind it.
+    private static func misspelled(_ w: String, _ b: Bytes, _ end: Int) -> Int? {
+        guard w.utf8.count >= 5, w.utf8.count <= 11, end + 5 <= b.count, !["match", "marsh", "larch", "mayor", "jules", "julie", "april s"].contains(w) else { return nil }
+        var i = end, digits = 0, year = false
+        while i < b.count, i < end + 11 {
+            if b[i].isDigit { digits += 1; year = year || digits == 4 } else { digits = 0; if b[i].isLetter, !["s", "n", "r", "t"].contains(string([b[i].lower])), !["d", "h"].contains(string([b[i].lower])) { return nil } }
+            i += 1
+        }
+        guard year else { return nil }
+        let a = Bytes(w.utf8)
+        var found = Set<Int>()
+        for (n, m) in monthNames where n.utf8.count >= 5 && abs(n.utf8.count - a.count) <= 1 && n.utf8.first == a.first { if oneSlip(a, Bytes(n.utf8)) { found.insert(m) } }
+        return found.count == 1 ? found.first : nil
+    }
+
+    private static func oneSlip(_ a: Bytes, _ b: Bytes) -> Bool {
+        var i = 0
+        while i < a.count, i < b.count, a[i] == b[i] { i += 1 }
+        if a.count == b.count {
+            if a[(i + 1)...].elementsEqual(b[(i + 1)...]) { return true }
+            return i + 1 < a.count && a[i] == b[i + 1] && a[i + 1] == b[i] && a[(i + 2)...].elementsEqual(b[(i + 2)...])
+        }
+        return a.count > b.count ? a[(i + 1)...].elementsEqual(b[i...]) : b[(i + 1)...].elementsEqual(a[i...])
+    }
 
     private static let dayNames: [String: Int] = {
         var t: [String: Int] = [:]
@@ -185,7 +212,7 @@ enum DateScanner {
             }
             if c.isLetter {
                 if let (w, end) = word(b, i) {
-                    if let m = monthNames[w], let hit = fromMonth(b, i, end, m) { hits.append(hit); i = hit.range.upperBound; continue }
+                    if let m = monthNames[w] ?? misspelled(w, b, end), let hit = fromMonth(b, i, end, m) { hits.append(hit); i = hit.range.upperBound; continue }
                     if let d = dayNames[w] { days.append((i, d)) }
                     i = end
                 } else { while i < b.count, b[i].isLetter { i += 1 } }
@@ -232,7 +259,7 @@ enum DateScanner {
         j = gap(b, j)
         if j < b.count, b[j].isLetter, j > a.end || hadOrdinal || a.digits == 4 || true, var (w, end) = word(b, j) {
             if w == "of" || w == "de", let next = word(b, gap(b, end)) { w = next.0; end = next.1 }
-            if let m = monthNames[w], !(a.digits == 4 && !years.contains(a.value)) {
+            if let m = monthNames[w] ?? misspelled(w, b, end), !(a.digits == 4 && !years.contains(a.value)) {
                 var k = gap(b, end)
                 if let (of, e) = word(b, k), of == "de" || of == "of" || of == "del" { k = gap(b, e) }
                 if a.digits == 4 {
@@ -322,7 +349,7 @@ enum DateScanner {
         guard !out.isEmpty else { return nil }
         if ranges, end + 2 < b.count, b[end] == 45, let r = number(b, end + 1), r.digits == 2, r.value > c.value, r.value <= 31, a.digits == 4 || a.value > 31,
            r.end >= b.count || !(b[r.end].isDigit || b[r.end] == 46 || b[r.end] == 45) { end = r.end; isRange = true }
-        return DateHit(range: i..<end, readings: out, isRange: isRange)
+        return DateHit(range: i..<end, readings: out, isRange: isRange, lastDay: isRange ? Int(string(b[(end - 2)..<end])) : nil)
     }
 
     private static func fromMonth(_ b: Bytes, _ i: Int, _ end: Int, _ m: Int) -> DateHit? {
@@ -338,15 +365,15 @@ enum DateScanner {
         }
         guard d.digits <= 2, d.value >= 1, d.value <= 31 else { return nil }
         let e = ordinal(b, d.end)
-        var isRange = false
+        var isRange = false, lastDay: Int?
         var k = gap(b, e)
         // "May 8-9, 1977"
         if k > e, let r = number(b, k), r.digits <= 2, r.value > d.value, r.value <= 31 {
             let k2 = gap(b, ordinal(b, r.end))
-            if let y = number(b, k2), y.digits == 4 { k = k2; isRange = true }
+            if let y = number(b, k2), y.digits == 4 { k = k2; isRange = true; lastDay = r.value }
         }
         if let y = number(b, k), k > e, boundary(b, y.end), y.digits == 4 || y.digits == 2, let date = make(fullYear(y.value, digits: y.digits), m, d.value) {
-            return DateHit(range: i..<y.end, readings: [.init(date: date, style: .named)], isRange: isRange)
+            return DateHit(range: i..<y.end, readings: [.init(date: date, style: .named)], isRange: isRange, lastDay: lastDay)
         }
         return DateHit(range: i..<e, monthDay: [(m, d.value)])
     }
