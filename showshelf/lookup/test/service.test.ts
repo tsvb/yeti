@@ -23,13 +23,14 @@ const make = (o: { milliseconds?: number; meter?: Meter } = {}) => service({
 let server = await host((r) => make()(r));
 const post = (body: unknown = sample(), headers: Record<string, string> = {}, init: RequestInit = {}) =>
   fetch(`${server.url}/v1/read`, { method: "POST", headers: { authorization: `Bearer ${token}`, ...headers }, body: typeof body === "string" ? body : JSON.stringify(body), ...init });
-const counts = () => [...meter.counts.values()];
+/** Shows this month, shows today, calls today. */
+const counts = () => ["month", "day", "calls"].flatMap((c) => [...meter.counts].filter(([k]) => k.startsWith(`lookup:${c}:`)).map(([, n]) => n));
 async function fails(response: Response, status: number, error: string) {
   assert.equal(response.status, status);
   assert.deepEqual(await response.json(), { error });
 }
 
-beforeEach(() => { meter = new MemoryMeter({ perMonth: 5, perDay: 50 }); lines = []; model.asked.length = 0; model.state.turns = [message(answer)]; model.state.hungUp = 0; });
+beforeEach(() => { meter = new MemoryMeter({ perMonth: 5, perDay: 50, callsPerDay: 40 }); lines = []; model.asked.length = 0; model.state.turns = [message(answer)]; model.state.hungUp = 0; });
 after(async () => { await server.close(); await model.close(); apple.close(); });
 
 test("a good request gets the contract's reply, and asks the model as intended", async () => {
@@ -97,7 +98,7 @@ test("allowanceUsed and busy under parallel requests: exactly the limit gets thr
   assert.ok(Number(no.headers.get("retry-after")) > 0);
   await fails(no, 429, "allowanceUsed");
 
-  meter = new MemoryMeter({ perMonth: 50, perDay: 3 }); model.asked.length = 0;
+  meter = new MemoryMeter({ perMonth: 50, perDay: 3, callsPerDay: 40 }); model.asked.length = 0;
   const day = await Promise.all(Array.from({ length: 12 }, () => post()));
   assert.equal(day.filter((r) => r.status === 200).length, 3);
   assert.equal(model.asked.length, 3);
@@ -112,7 +113,7 @@ test("busy when the model's service is, and the count is given back", async () =
     const r = await post();
     assert.equal(r.headers.get("retry-after"), "1");
     await fails(r, 429, "busy");
-    assert.deepEqual(counts(), [0, 0]);
+    assert.deepEqual(counts(), [0, 0, 0]);
   }
 });
 
@@ -120,7 +121,7 @@ test("unavailable when the model's service fails or refuses the request, and the
   for (const e of [apiError(400, "invalid_request_error"), apiError(401, "authentication_error"), apiError(500, "api_error")]) {
     model.state.turns = [{ ...e, headers: { "retry-after-ms": "1" } }];
     await fails(await post(), 503, "unavailable");
-    assert.deepEqual(counts(), [0, 0]);
+    assert.deepEqual(counts(), [0, 0, 0]);
   }
 });
 
@@ -130,7 +131,7 @@ test("a refusal or a reply cut off is a clean error, even when the text looks co
     await fails(await post(), 503, "unavailable");
     assert.equal(model.asked.length, 1);
     assert.equal(lines.at(-1)!.why, why);
-    assert.deepEqual(counts(), [0, 1], "the customer gets it back; the day keeps it, because it was paid for");
+    assert.deepEqual(counts(), [0, 1, 1], "the customer gets it back; the day and the calls keep it, because it was paid for");
   }
 });
 
@@ -145,7 +146,43 @@ test("a reply of the wrong shape is tried once more, and no more than that", asy
   meter.counts.clear(); model.asked.length = 0; model.state.turns = [bad[0]!];
   await fails(await post(), 503, "unavailable");
   assert.equal(model.asked.length, 2);
-  assert.deepEqual(counts(), [0, 1]);
+  assert.deepEqual(counts(), [0, 1, 2], "the second try is a second call");
+
+  meter.counts.clear(); model.state.turns = [bad[0]!, apiError(529, "overloaded_error")];
+  await fails(await post(), 429, "busy");
+  assert.deepEqual(counts(), [0, 1, 1], "only the call that was turned down is given back");
+});
+
+test("a request that always fails stops at the purchase's own calls, alone and in parallel, and holds up nobody else", async () => {
+  const stranger = apple.sign(transaction({ originalTransactionId: "700000000000002" }));
+  const failures = [message(answer, { stop_reason: "refusal" }), message(answer, { stop_reason: "max_tokens" }), message("not json")];
+  for (const turn of failures) for (const parallel of [false, true]) {
+    meter = new MemoryMeter({ perMonth: 100, perDay: 50, callsPerDay: 5 }); model.asked.length = 0; model.state.turns = [turn];
+    const replies: Response[] = [];
+    if (parallel) replies.push(...await Promise.all(Array.from({ length: 25 }, () => post())));
+    else for (let i = 0; i < 25; i++) replies.push(await post());
+    assert.equal(model.asked.length, 5, "exactly the limit reached the model");
+    assert.ok(replies.every((r) => r.status === 503 || r.status === 429));
+    const last = parallel ? replies.find((r) => r.status === 429)! : replies.at(-1)!;
+    const wait = Number(last.headers.get("retry-after"));
+    assert.ok(wait > 0 && wait <= 86_400);
+    await fails(last, 429, "busy");
+    assert.ok(lines.some((l) => l.why === "callsLimit" && l.calls === 0));
+    const [month, day, calls] = counts();
+    assert.deepEqual([month, calls], [0, 5]);
+    assert.ok(day! <= 5);
+    model.state.turns = [message(answer)];
+    assert.equal((await post(sample(), { authorization: `Bearer ${stranger}` })).status, 200);
+  }
+});
+
+test("a lost connection or a timeout at the provider may have been paid for, so it is not given back or tried again unseen", async () => {
+  for (const turn of ["drop", apiError(504, "timeout_error")] as const) {
+    meter.counts.clear(); model.asked.length = 0; model.state.turns = [turn];
+    await fails(await post(), 503, "unavailable");
+    assert.equal(model.asked.length, 1);
+    assert.deepEqual(counts(), [0, 1, 1]);
+  }
 });
 
 test("after a fallback the last text block is the answer and every attempt's tokens are logged", async () => {
@@ -169,7 +206,7 @@ test("a caller who hangs up stops the model call and keeps the count", async () 
   assert.equal(model.state.hungUp, 1);
   assert.equal(model.asked.length, 1, "not tried again");
   assert.equal(lines[0]!.why, "left");
-  assert.deepEqual(counts(), [1, 1]);
+  assert.deepEqual(counts(), [1, 1, 1]);
 });
 
 test("a model that never answers ends in time, once", async () => {
@@ -177,17 +214,20 @@ test("a model that never answers ends in time, once", async () => {
   const r = await make({ milliseconds: 200 })(new Request("http://x/v1/read", { method: "POST", headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(sample()) }));
   await fails(r, 503, "unavailable");
   assert.equal(model.asked.length, 1);
-  assert.deepEqual(counts(), [0, 1]);
+  assert.deepEqual(counts(), [0, 1, 1]);
 });
 
 test("without its count the service does not call the model", async () => {
-  const broken: Meter = { take: () => Promise.reject(new Error("down")), giveBack: () => Promise.reject(new Error("down")) };
+  const down = () => Promise.reject(new Error("down")), broken: Meter = { take: down, again: down, giveBack: down };
   const ask = (m: Meter) => make({ meter: m })(new Request("http://x/v1/read", { method: "POST", headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(sample()) }));
   await fails(await ask(broken), 503, "unavailable");
   assert.equal(model.asked.length, 0);
   model.state.turns = [apiError(400, "invalid_request_error")];
-  await fails(await ask({ take: (p, n) => meter.take(p, n), giveBack: broken.giveBack }), 503, "unavailable");
+  await fails(await ask({ take: (p, n) => meter.take(p, n), again: down, giveBack: down }), 503, "unavailable");
   assert.equal(lines.at(-1)!.giveBackFailed, true);
+  model.asked.length = 0; model.state.turns = [message("not json")];
+  await fails(await ask({ take: (p, n) => meter.take(p, n), again: down, giveBack: (t, c) => meter.giveBack(t, c) }), 503, "unavailable");
+  assert.equal(model.asked.length, 1, "no second try that cannot be counted");
 });
 
 const env = {
@@ -207,6 +247,10 @@ test("any missing or unusable setting turns the service off, the model name and 
   for (const name of Object.keys(env)) { await off({ [name]: undefined }, name); await off({ [name]: " " }, name); }
   await off({ LOOKUP_EFFORT: "huge" }, "LOOKUP_EFFORT");
   await off({ LOOKUP_DAILY_LIMIT: "0" }, "LOOKUP_DAILY_LIMIT");
+  await off({ LOOKUP_DAILY_CALLS_PER_PURCHASE: "50" }, "LOOKUP_DAILY_CALLS_PER_PURCHASE");
+  await off({ LOOKUP_DAILY_CALLS_PER_PURCHASE: "many" }, "LOOKUP_DAILY_CALLS_PER_PURCHASE");
+  assert.equal(readSettings(env).settings?.limits.callsPerDay, 5, "a tenth of the day unless set");
+  assert.equal(readSettings({ ...env, LOOKUP_DAILY_CALLS_PER_PURCHASE: "20" }).settings?.limits.callsPerDay, 20);
   await off({ LOOKUP_ID_KEY: "short" }, "LOOKUP_ID_KEY");
   await off({ LOOKUP_ALLOW_SANDBOX: "true" }, "LOOKUP_ALLOW_SANDBOX");
   const { LOOKUP_APPLE_APP_ID: _, UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: tok, ...rest } = env;

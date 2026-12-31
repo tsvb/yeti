@@ -42,6 +42,7 @@ Enter these in the host's own settings page. **Never put a key in the repository
 | `LOOKUP_ALLOW_SANDBOX` | `yes` accepts test purchases (TestFlight and sandbox). Default `no`. Test purchases are free, so never leave this on in public. |
 | `LOOKUP_MONTHLY_LIMIT` | Shows per purchase per calendar month, UTC |
 | `LOOKUP_DAILY_LIMIT` | Shows per day for the whole service, UTC. This is what caps the bill. |
+| `LOOKUP_DAILY_CALLS_PER_PURCHASE` | Calls to the model per purchase per day, UTC. Default: a tenth of `LOOKUP_DAILY_LIMIT`, at least 2. Must be below `LOOKUP_DAILY_LIMIT`. |
 | `LOOKUP_ID_KEY` | A random secret of at least 32 characters, from `openssl rand -hex 32`. Changing it starts every allowance again. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | The store for the counts. `KV_REST_API_URL` and `KV_REST_API_TOKEN` work too. |
 
@@ -74,15 +75,16 @@ Removing a setting works too, but only after another deployment.
 ## Limits
 
 - A show is counted before the model is called. The check and the count are one step inside Redis, so parallel requests can never pass a limit together: with 3 shows left and 20 requests at once, exactly 3 are read and 17 get `allowanceUsed`.
-- If the read fails, the customer's count is given back. The day's count is given back only when nothing was paid for: a refusal, a cut-off reply, a badly shaped reply and a timeout still count toward the day.
-- A caller who hangs up stops the model call, but both counts stay. Otherwise hanging up would be a way to read without limit.
+- The same step counts each purchase's calls to the model that day. When they are used up the answer is `busy` until the next day (UTC). A second try after a badly shaped reply is a second call, counted before it is made; if none is left, there is no second try. This keeps one purchase from using up the whole service's day, by failing again and again or otherwise. It also bounds a big library: with the default, one customer can read about a tenth of the daily limit in a day, and the rest on the days after.
+- If the read fails, the monthly allowance is given back. The day's count and the call are given back only when the provider turned the call down with an error, so nothing was paid for. A refusal, a cut-off or badly shaped reply, a timeout and a lost connection stay counted.
+- A caller who hangs up stops the model call, but every count stays. Otherwise hanging up would be a way to read without limit.
 - If the service is stopped in the middle of a read, that show stays counted.
-- One show is one model call, or two when the first reply had the wrong shape. The daily limit counts shows, so allow for twice as many calls at worst. The spend limit from step 1 is the second line of defense.
+- One show is one model call, or two when the first reply had the wrong shape. Nothing else is tried again. The daily limit counts shows, so allow for twice as many calls at worst. The spend limit from step 1 is the second line of defense.
 - If the store does not answer, nothing is read.
 
 ## What is kept and logged
 
-- **Store:** for each purchase, one count per month under a keyed hash (HMAC-SHA256) of the original transaction id and the month, and one count per day for the service. Each expires an hour after its month or day ends.
+- **Store:** for each purchase, one count per month under a keyed hash (HMAC-SHA256) of the original transaction id and the month; one count of calls per day under such a hash of the id and the day; and one count per day for the service. Each expires an hour after its month or day ends.
 - **Log:** one line per request, with status, fixed words for the reason, time, sizes and token counts. Never text, replies, the token or an address. The host keeps its own request log, which can include callers' addresses; see its settings.
 - **Nothing else.** The model provider may keep requests for up to 30 days.
 
@@ -90,7 +92,7 @@ Removing a setting works too, but only after another deployment.
 
 ## The purchase check
 
-It uses Apple's `@apple/app-store-server-library` with online checks off: the certificate chain up to Apple's root, the signature, the bundle id, the product id, the environment, and no revocation date. Being offline has a limit: a transaction the app fetched *before* a refund still passes, because only a newly signed one carries the revocation. The monthly allowance bounds what that is worth.
+It uses Apple's `@apple/app-store-server-library` with online checks off: the certificate chain up to Apple's root, the signature, the bundle id, the product id, the environment, and no revocation date. Being offline has a limit: a transaction the app fetched *before* a refund still passes, because only a newly signed one carries the revocation. In the same way, a transaction that is shared or stolen passes for whoever holds it. All of them count as one purchase, so together they get one monthly allowance and one day's calls, whatever the number of people or devices.
 
 The root certificates in `certs/` came from <https://www.apple.com/certificateauthority/> on December 31, 2026. SHA-256 fingerprints:
 

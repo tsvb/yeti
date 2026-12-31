@@ -77,7 +77,7 @@ export const host = (handler: (r: Request) => Promise<Response>) => listen((req,
 // --- Claude ---
 
 export type Asked = { headers: IncomingMessage["headers"]; url: string; body: any };
-type Turn = { status?: number; headers?: Record<string, string>; body?: object } | "hang";
+type Turn = { status?: number; headers?: Record<string, string>; body?: object } | "hang" | "drop";
 
 export const message = (answer: unknown, changes: object = {}) => ({
   body: {
@@ -97,6 +97,7 @@ export async function claude() {
     asked.push({ headers: req.headers, url: req.url!, body: JSON.parse(await all(req)) });
     const turn = state.turns.length > 1 ? state.turns.shift()! : state.turns[0]!;
     if (turn === "hang") { res.on("close", () => state.hungUp++); return; }
+    if (turn === "drop") { res.destroy(); return; }
     res.writeHead(turn.status ?? 200, { "content-type": "application/json", ...turn.headers });
     res.end(JSON.stringify(turn.body));
   });

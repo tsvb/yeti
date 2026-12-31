@@ -22,13 +22,15 @@ export class ReadError extends Error {
   }
 }
 
-export type Reader = (r: ShowRequest, spent: Spent, gone: AbortSignal) => Promise<{ answer: Answer; dropped: number }>;
+/** `again` is awaited before a second call to the model, and throws when there may not be one. */
+export type Reader = (r: ShowRequest, spent: Spent, gone: AbortSignal, again: () => Promise<void>) => Promise<{ answer: Answer; dropped: number }>;
 
 export function reader(o: { model: string; effort: Effort; apiKey: string; baseURL?: string; milliseconds: number }): Reader {
-  // The SDK's own log could hold parts of a request, so it stays off.
-  const client = new Anthropic({ apiKey: o.apiKey, logLevel: "off", maxRetries: 1, timeout: o.milliseconds, ...(o.baseURL ? { baseURL: o.baseURL } : {}) });
+  // The SDK's own log could hold parts of a request, so it stays off. So do its retries: they would be calls to the model
+  // that no count sees, and the app tries again later by itself.
+  const client = new Anthropic({ apiKey: o.apiKey, logLevel: "off", maxRetries: 0, timeout: o.milliseconds, ...(o.baseURL ? { baseURL: o.baseURL } : {}) });
 
-  return async (r, spent, gone) => {
+  return async (r, spent, gone, again) => {
     const outOfTime = AbortSignal.timeout(o.milliseconds);
     const signal = AbortSignal.any([gone, outOfTime]);
     const ask = async () => {
@@ -59,6 +61,7 @@ export function reader(o: { model: string; effort: Effort; apiKey: string; baseU
     try {
       try { return await ask(); } catch (e) {
         if (!(e instanceof ShapeError)) throw e;
+        await again();
         return await ask();
       }
     } catch (e) {

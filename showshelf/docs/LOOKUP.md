@@ -56,6 +56,7 @@ Going over a limit is `tooLarge`: 400 files, 400 folders, 50 notes, 40 tags in o
 - Unknown date parts are `??`, as in `ShowDate.text`. `contains` is `oneShow`, `severalShows` or `notAShow`.
 
 Errors: `{ "error": "<code>" }` with 400 `badRequest`, 401 `notUnlocked`, 413 `tooLarge`, 429 `allowanceUsed` or `busy` (with `Retry-After`), 503 `unavailable`. `allowanceUsed` and `busy` both carry `Retry-After`, in seconds.
+`busy` can mean a short wait, or that today's calls are used up, by this purchase or by the whole service: then `Retry-After` runs to midnight UTC.
 
 ## What the engine does with a reply
 A confident wrong answer is still the worst result, so the reply is evidence to be checked, never the truth.
@@ -67,6 +68,6 @@ A confident wrong answer is still the worst result, so the reply is evidence to 
 6. The customer's own corrections always win, and a later lookup never replaces them.
 
 ## What the service keeps
-Per purchase, a count of shows read this month. Not the text, the reply, the address or a name. Logs hold sizes, times and status codes only.
+Per purchase, a count of shows read this month and a count of calls to the model today. Not the text, the reply, the address or a name. Logs hold sizes, times and status codes only.
 The model provider may keep requests for up to 30 days; the permission sheet and the privacy page say so.
-A monthly allowance per purchase and a daily limit for the whole service are settings, so a mistake or misuse cannot run up a bill.
+A monthly allowance per purchase, a daily limit of model calls per purchase and a daily limit for the whole service are settings, so a mistake or misuse cannot run up a bill.

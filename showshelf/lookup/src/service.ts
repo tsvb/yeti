@@ -1,4 +1,4 @@
-import type { Meter, Taken } from "./meter.ts";
+import type { Count, Meter, Refused, Taken } from "./meter.ts";
 import { ReadError, type Reader, type Spent } from "./reader.ts";
 import { checkRequest, maxBytes, RequestError, type ShowRequest } from "./request.ts";
 
@@ -64,22 +64,37 @@ export function service(parts: Parts | null, log = (line: LogLine) => console.lo
     line.files = show.files.length; line.notes = show.notes.length;
     if (request.signal.aborted) throw new Stop("unavailable", "left");
 
+    const limit = (r: Refused) => new Stop(r.limit === "month" ? "allowanceUsed" : "busy", `${r.limit}Limit`, r.retryAfter);
     let taken: Taken;
     try { taken = await parts.meter.take(purchase, new Date()); } catch { throw new Stop("unavailable", "meter"); }
-    if (!taken.ok) throw new Stop(taken.why, "limit", taken.retryAfter);
+    if (!taken.ok) throw limit(taken);
+    const { ticket, left } = taken;
+
+    let counted = 1;
+    const again = async () => {
+      let more;
+      try { more = await parts.meter.again(ticket, new Date()); } catch { throw new Stop("unavailable", "meter"); }
+      if (!more.ok) throw limit(more);
+      counted++;
+    };
 
     try {
-      const { answer, dropped } = await parts.read(show, line, request.signal);
+      const { answer, dropped } = await parts.read(show, line, request.signal, again);
       line.dropped = dropped;
-      return Response.json({ version: 1, ...answer, allowance: { left: taken.left } }, { headers });
+      return Response.json({ version: 1, ...answer, allowance: { left } }, { headers });
     } catch (e) {
-      const why = e instanceof ReadError ? e.why : "error";
-      // A caller who hangs up keeps the count: otherwise hanging up would be a way to read without limit.
-      // The day's count protects the bill, so it is given back only when nothing was paid for.
+      const why = e instanceof ReadError || e instanceof Stop ? e.why : "error";
+      // A caller who hangs up keeps every count: otherwise hanging up would be a way to read without limit.
       if (why !== "left") {
-        const paid = line.calls > 0 || why === "outOfTime";
-        try { await parts.meter.giveBack(taken.ticket, !paid); } catch { line.giveBackFailed = true; }
+        const back: Count[] = ["month"];
+        // The other two protect the bill. A call is given back only when the provider itself turned it down: after a
+        // timeout or a lost connection nobody knows whether it was paid for.
+        const turnedDown = e instanceof ReadError && e.status >= 400 && e.status !== 408 && e.status !== 504 && counted > line.calls;
+        if (turnedDown) back.push("calls");
+        if (turnedDown && line.calls === 0) back.push("day");
+        try { await parts.meter.giveBack(ticket, back); } catch { line.giveBackFailed = true; }
       }
+      if (e instanceof Stop) throw e;
       if (e instanceof ReadError) line.provider = e.status;
       throw e instanceof ReadError && why === "busy" ? new Stop("busy", why, e.retryAfter) : new Stop("unavailable", why);
     }
