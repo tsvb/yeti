@@ -55,3 +55,30 @@ final class PathTests: XCTestCase {
     }
     #endif
 }
+
+/// The app as a new listener meets it: no demo, the real library, engine and player, on the bundled samples.
+final class SampleTests: XCTestCase {
+    @MainActor func testSamplesAreSortedAndPlayFromFirstRun() {
+        continueAfterFailure = false
+        let demo = DemoApp(isReal: true)
+        demo.press("try-samples")
+        let wanted = NSPredicate(format: "label CONTAINS 'Gristmill Telegraph' AND label CONTAINS 'Tamarack Grange Hall'")
+        let label = demo.app.descendants(matching: .any).matching(wanted).firstMatch
+        XCTAssertTrue(label.waitForExistence(timeout: 60), "The sample show was not sorted")
+        #if os(macOS)
+        label.click()
+        #else
+        label.tap()
+        #endif
+        demo.press("play-show")
+        #if os(iOS)
+        demo.press("mini-player")
+        #endif
+        let elapsed = demo.expect("elapsed")
+        func clock() -> String { elapsed.label.isEmpty ? elapsed.value as? String ?? "" : elapsed.label }
+        let deadline = Date.now.addingTimeInterval(30)
+        while clock() < "0:03" || clock().hasPrefix("–"), Date.now < deadline { Thread.sleep(forTimeInterval: 0.5) }
+        XCTAssertGreaterThanOrEqual(clock(), "0:03", "The song never moved")
+        XCTAssertFalse(clock().hasPrefix("–"))
+    }
+}

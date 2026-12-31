@@ -14,11 +14,19 @@ struct FoldersPage: View {
                 Button("Add a Folder…", systemImage: "folder.badge.plus") { app.isChoosingFolder = true }
                 Button("Look for New Shows", systemImage: "arrow.clockwise") { app.rescan() }
                     .disabled(app.folders.isEmpty || app.scan != .idle)
+                if app.sampleFolder == nil { Button("Add the Sample Shows", systemImage: "sparkles") { app.addSamples() } }
             }
             if app.scan != .idle { Section { ScanBanner() } }
             if !app.loose.isEmpty {
                 Section {
-                    ForEach(app.loose, id: \.self) { Text($0).font(.callout).textSelection(.enabled) }
+                    ForEach(app.loose) { file in
+                        HStack {
+                            Text(file.path).font(.callout).textSelection(.enabled)
+                            Spacer()
+                            Button("Play \(file.path)", systemImage: "play.circle") { app.play(file) }
+                                .labelStyle(.iconOnly).buttonStyle(.borderless).frame(minWidth: 44, minHeight: 44)
+                        }
+                    }
                 } header: { Text("Not Part of a Show") } footer: { Text("Audio that doesn’t seem to belong to any live show.") }
             }
         }
@@ -26,7 +34,13 @@ struct FoldersPage: View {
         .confirmationDialog("Remove “\(removing?.name ?? "")” from the shelf?", isPresented: Binding { removing != nil } set: { if !$0 { removing = nil } },
                             titleVisibility: .visible, presenting: removing) { folder in
             Button("Remove Folder", role: .destructive) { app.removeFolder(folder.id) }
-        } message: { _ in Text("Its shows leave the shelf. The files stay where they are.") }
+        } message: { folder in
+            if folder.id == app.sampleFolder?.id {
+                Text("The sample shows are deleted from this device. You can add them again here.")
+            } else {
+                Text("Its shows leave the shelf. The files stay where they are.")
+            }
+        }
         .accessibilityIdentifier("folders")
     }
 
@@ -41,10 +55,17 @@ struct FoldersPage: View {
                         if isMissing { Text("Not connected. \(shows.count) shows") } else { Text("\(shows.count) shows") }
                     }
                     .font(.footnote).foregroundStyle(.secondary)
+                    if app.unreadable(folder.id) > 0 {
+                        Text("\(app.unreadable(folder.id)) files could not be read").font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if app.waitingInCloud(folder.id) > 0 {
+                        Text("\(app.waitingInCloud(folder.id)) files are still in the cloud").font(.footnote).foregroundStyle(.secondary)
+                        Button("Download Them") { app.downloadMissing(folder.id) }.buttonStyle(.borderless).font(.footnote)
+                    }
                 }
-            } icon: { Image(systemName: isMissing ? "externaldrive.badge.xmark" : folder.isAppOwned ? "iphone" : "folder") }
+            } icon: { Image(systemName: isMissing ? "externaldrive.badge.xmark" : folder.id == app.sampleFolder?.id ? "sparkles" : folder.isAppOwned ? "iphone" : "folder") }
             Spacer()
-            if !folder.isAppOwned {
+            if !folder.isAppOwned || folder.id == app.sampleFolder?.id {
                 Button("Remove \(folder.name)…", systemImage: "minus.circle") { removing = folder }
                     .labelStyle(.iconOnly).buttonStyle(.borderless).frame(minWidth: 44, minHeight: 44)
             }

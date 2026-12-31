@@ -54,7 +54,7 @@ private struct ShowDetail: View {
     }
 
     /// A copy the app made itself, so it is the app's to delete. The listener's own files never are.
-    private var isOnThisPhoneOnly: Bool { app.folders.first { $0.id == item.folderID }?.isAppOwned ?? false }
+    private var isOnThisPhoneOnly: Bool { !app.isSample(item) && app.folders.contains { $0.id == item.folderID && $0.isAppOwned } }
 
     @ViewBuilder private var list: some View {
         #if os(macOS)
@@ -133,7 +133,10 @@ private struct ShowDetail: View {
             if !item.isAvailable {
                 Label("The folder or drive holding this show isn’t connected.", systemImage: "externaldrive.badge.xmark").font(.callout)
             }
-            if app.needsALook.contains(where: { $0.id == item.id }) {
+            if app.isSample(item) {
+                Label("A sample. The band and the music are made up.", systemImage: "sparkles").font(.callout)
+            }
+            if !item.isSettled {
                 Label("Some of this is a guess. Check it under Needs a Look.", systemImage: "questionmark.circle").font(.callout)
             }
             HStack {

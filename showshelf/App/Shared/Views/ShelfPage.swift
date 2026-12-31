@@ -29,6 +29,7 @@ struct ShelfPage: View {
 
     private var rows: some View {
         List {
+            SampleBanner().listRowSeparator(.hidden)
             if let header { header }
             ForEach(sections) { section in
                 Section {
@@ -57,6 +58,7 @@ struct ShelfPage: View {
             ScrollViewReader { scroller in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 14) {
+                        SampleBanner()
                         if let header { header }
                         ForEach(sections) { section in
                             Section {

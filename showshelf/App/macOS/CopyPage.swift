@@ -4,10 +4,16 @@ import SwiftUI
 struct CopyPage: View {
     @Environment(ShelfModel.self) private var app
 
+    /// The samples stay out: the iPhone app has its own.
+    private var shows: [ShelfShow] {
+        app.shows.filter { !app.isSample($0) }.sorted { ShelfOrder.precedes($0, $1, newestFirst: false) }
+    }
+
     var body: some View {
         List {
             Section {
                 SyncStatusRow()
+                if let notice = app.sync.notice { Text(notice).font(.callout) }
                 PairedDevices()
             } header: { Text("Connection") } footer: { Text("Your Mac and iPhone need to be on the same Wi-Fi network. Shows go straight from one to the other.") }
             if let payload = app.pairingPayload {
@@ -19,7 +25,7 @@ struct CopyPage: View {
                             Text("2. In Settings, choose Copy from Your Mac.")
                             Text("3. Point the camera at this code.")
                             Text("No camera? Type this instead:").foregroundStyle(.secondary).padding(.top, 6)
-                            Text(payload).font(.spineSmall).textSelection(.enabled).accessibilityIdentifier("pairing-code")
+                            Text(app.pairingCode ?? payload).font(.spineSmall).textSelection(.enabled).accessibilityIdentifier("pairing-code")
                         }
                     }
                     .padding(.vertical, 8)
@@ -28,8 +34,8 @@ struct CopyPage: View {
                 Section { Button(app.pairedDevices.isEmpty ? "Pair an iPhone" : "Pair Another iPhone") { app.beginPairing() }.accessibilityIdentifier("pair") }
             }
             Section {
-                if app.shows.isEmpty { Text("Add a folder first.").foregroundStyle(.secondary) }
-                ForEach(app.shows.sorted { ShelfOrder.precedes($0, $1, newestFirst: false) }) { item in
+                if shows.isEmpty { Text("Add a folder first.").foregroundStyle(.secondary) }
+                ForEach(shows) { item in
                     Toggle(isOn: Binding { app.wantedOnPhone.contains(item.id) } set: { app.setWanted($0, item.id) }) {
                         HStack {
                             Text(ShelfText.spine(item.show.date.value)).font(.spineSmall)
@@ -46,6 +52,7 @@ struct CopyPage: View {
                 }
             } header: { Text("Shows to Copy") } footer: { Text("Turning a show off removes only the copy on the iPhone.") }
         }
+        .onDisappear { app.sync.endPairing() }
         .navigationTitle("iPhone")
         .accessibilityIdentifier("phone-page")
     }

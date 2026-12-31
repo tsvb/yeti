@@ -132,6 +132,116 @@
           }
         }
       }
+    },
+    "%lld questions about this show": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld question about this show"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld questions about this show"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files could not be read": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld file could not be read"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files could not be read"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files are still in the cloud": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld file is still in the cloud"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files are still in the cloud"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld shows did not fit on this iPhone.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld show did not fit on this iPhone."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld shows did not fit on this iPhone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld shows need the full version…": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld show needs the full version…"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld shows need the full version…"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version": "1.0"

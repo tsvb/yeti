@@ -36,21 +36,21 @@ final class ShelfModel {
     var tab: PhoneTab = .shows
     var tabPaths: [PhoneTab: [Route]] = [:]
 
-    /// Answers given so far to a show with several questions, kept while the listener looks elsewhere.
-    var lookDrafts: [String: ShowEdit] = [:]
-
     #if DEBUG
     let demo: DemoShelf?
     #endif
 
-    init(library: LibraryStore = LibraryStore(), player: PlayerModel = PlayerModel(),
-         unlock: UnlockStore = UnlockStore(), sync: SyncModel = SyncModel()) {
-        self.library = library
-        self.player = player
-        self.unlock = unlock
-        self.sync = sync
+    init() {
+        library = LibraryStore()
+        unlock = UnlockStore()
+        sync = SyncModel()
         #if DEBUG
-        demo = DemoShelf.fromLaunchArguments()
+        let demo = DemoShelf.fromLaunchArguments()
+        self.demo = demo
+        // The demo must not disturb what was really playing.
+        player = demo == nil ? PlayerModel() : PlayerModel(store: PlaybackStateStore(fileURL: nil))
+        #else
+        player = PlayerModel()
         #endif
         player.resolveURL = { [weak self] item in
             guard let self else { throw CocoaError(.fileNoSuchFile) }
@@ -68,8 +68,11 @@ final class ShelfModel {
             return
         }
         #endif
+        unlock.knownIDs = { [weak library] id in library?.knownIDs(for: id) ?? [] }
         await library.load()
         isReady = true
+        problem = library.recordsProblem
+        sync.connect(library: library, unlock: unlock)
         await unlock.load()
     }
 
@@ -87,11 +90,11 @@ final class ShelfModel {
         #endif
         return library.folders
     }
-    var loose: [String] {
+    var loose: [LooseFile] {
         #if DEBUG
         if let demo { return demo.loose }
         #endif
-        return library.loose
+        return library.looseFiles
     }
     var scan: LibraryStore.ScanState {
         #if DEBUG
@@ -101,7 +104,7 @@ final class ShelfModel {
     }
     var needsALook: [ShelfShow] {
         #if DEBUG
-        if let demo { return demo.shows.filter { !($0.show.isSorted || $0.isEdited) } }
+        if let demo { return demo.shows.filter { !$0.isSettled } }
         #endif
         return library.needsALook
     }
@@ -114,7 +117,12 @@ final class ShelfModel {
     }
     var isEmpty: Bool { folders.isEmpty && shows.isEmpty }
 
-    func show(_ id: String) -> ShelfShow? { shows.first { $0.id == id } }
+    func show(_ id: String) -> ShelfShow? {
+        #if DEBUG
+        if let demo { return demo.shows.first { $0.id == id } }
+        #endif
+        return library.show(id: id)
+    }
     func shows(by band: String) -> [ShelfShow] { shows.filter { $0.show.band.value == band } }
 
     func search(_ text: String) -> [ShelfShow] {
@@ -140,7 +148,37 @@ final class ShelfModel {
         }
     }
 
-    func removeFolder(_ id: UUID) { library.removeFolder(id) }
+    func removeFolder(_ id: UUID) {
+        if id == sampleFolder?.id { return removeSamples() }
+        library.removeFolder(id)
+    }
+
+    /// The folder the sample shows are in, once the listener asks for them.
+    var sampleFolder: LibraryFolder? { folders.first(where: SampleShows.isSampleFolder) }
+    func isSample(_ show: ShelfShow) -> Bool { show.folderID == sampleFolder?.id }
+
+    func addSamples() {
+        Task {
+            do { try await library.addFolder(try await SampleShows.unpack(), isAppOwned: true) } catch {
+                problem = String(localized: "The sample shows could not be added. \(error.localizedDescription)")
+            }
+        }
+    }
+
+    func removeSamples() {
+        guard let folder = sampleFolder else { return }
+        let ids = Set(shows.filter { $0.folderID == folder.id }.map(\.id))
+        if let playing = player.current, ids.contains(playing.showID) { player.clear() }
+        library.removeFolder(folder.id)
+        Task { await SampleShows.delete() }
+    }
+
+    /// Files a cloud drive has not brought to this device yet, by folder.
+    func waitingInCloud(_ id: UUID) -> Int { library.reports[id]?.notDownloaded.count ?? 0 }
+    func unreadable(_ id: UUID) -> Int { library.reports[id]?.unreadable.count ?? 0 }
+    func downloadMissing(_ id: UUID) {
+        do { try library.downloadMissing(in: id) } catch { problem = error.localizedDescription }
+    }
     func rescan() { Task { await library.rescan() } }
     func cancelScan() { library.cancelScan() }
 
@@ -151,7 +189,6 @@ final class ShelfModel {
         return library.edit(for: id)
     }
     func apply(_ edit: ShowEdit, to id: String) {
-        lookDrafts[id] = nil
         #if DEBUG
         if let demo { return demo.apply(edit, to: id) }
         #endif
@@ -197,6 +234,13 @@ final class ShelfModel {
         player.play(items, startAt: items.firstIndex { $0.trackNumber == track } ?? 0)
     }
 
+    func play(_ file: LooseFile) {
+        #if DEBUG
+        if demo != nil { return player.play([QueueItem(showID: "loose", trackNumber: 1, title: file.path, band: "", showLine: "", file: file.path, seconds: 60)]) }
+        #endif
+        player.play([library.queueItem(for: file)])
+    }
+
     func queue(_ show: ShelfShow, _ place: QueuePlace) {
         guard player.current != nil else { return play(show) }
         guard let items = playable(show) else { return }
@@ -212,7 +256,8 @@ final class ShelfModel {
             problem = String(localized: "The folder or drive holding this show isn’t connected. Connect it and try again.")
             return nil
         }
-        guard mayUse(show.id) else {
+        let isSample = isSample(show)
+        guard isSample || mayUse(show.id) else {
             sheet = .unlock
             return nil
         }
@@ -221,7 +266,7 @@ final class ShelfModel {
             problem = String(localized: "There is nothing to play in this show.")
             return nil
         }
-        use(show.id)
+        if !isSample { use(show.id) }
         return items
     }
 
@@ -243,7 +288,7 @@ final class ShelfModel {
         #if DEBUG
         if let demo { return max(0, UnlockStore.freeShows - demo.freeShowIDs.count) }
         #endif
-        return max(0, UnlockStore.freeShows - unlock.freeShowIDs.count)
+        return unlock.freeShowsLeft
     }
     /// True when playing this show would not need the purchase.
     func mayUse(_ id: String) -> Bool {
@@ -307,15 +352,17 @@ final class ShelfModel {
         #if DEBUG
         if let demo { return demo.beginPairing() }
         #endif
-        sync.startSharing()
         sync.beginPairing()
     }
+    /// The code to type when there is no camera.
+    var pairingCode: String? {
+        #if DEBUG
+        if let demo { return demo.pairingPayload }
+        #endif
+        return sync.pairingCode
+    }
+    /// The sync work counts chosen shows against the free allowance and refuses the ones that don't fit.
     func setWanted(_ on: Bool, _ id: String) {
-        if on, !mayUse(id) {
-            sheet = .unlock
-            return
-        }
-        if on { use(id) }
         #if DEBUG
         if let demo {
             if on { demo.wanted.insert(id) } else { demo.wanted.remove(id) }
@@ -323,11 +370,13 @@ final class ShelfModel {
         }
         #endif
         sync.setWanted(on, showID: id)
+        if on, !sync.wanted.contains(id) { sheet = .unlock }
     }
 
     // MARK: Getting around
 
     func open(show id: String) {
+        guard show(id) != nil else { return }
         #if os(macOS)
         if path.last != .show(id) { path.append(.show(id)) }
         #else

@@ -4,8 +4,8 @@ import XCTest
 struct DemoApp {
     let app = XCUIApplication()
 
-    init(screen: String = "shelf", appearance: String = "light", extra: [String] = []) {
-        app.launchArguments = ["-demo", "-screen", screen, "-appearance", appearance, "-ApplePersistenceIgnoreState", "YES",
+    init(screen: String = "shelf", appearance: String = "light", extra: [String] = [], isReal: Bool = false) {
+        app.launchArguments = (isReal ? [] : ["-demo"]) + ["-screen", screen, "-appearance", appearance, "-ApplePersistenceIgnoreState", "YES",
                                "-shelfSort", "band", "-shelfNewestFirst", "NO", "-shelfLayout", "cards"] + extra
         app.launch()
     }

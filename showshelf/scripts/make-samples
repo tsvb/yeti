@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Makes the sample shows that ship in the app: invented bands, original music written by this script.
+
+    make-samples <output folder>
+
+Each show is composed as one unbroken recording and then cut into songs, so any gap the player adds between
+songs can be heard. Standard library only. The Mac's own `afconvert` turns the result into FLAC; without it the
+songs stay WAV, which is enough for tests elsewhere."""
+import array, math, os, shutil, subprocess, sys, tempfile, wave
+
+RATE = 22050
+NOTE = {n: i for i, n in enumerate("C C# D D# E F F# G G# A A# B".split())}
+CHORDS = {"": (0, 4, 7), "m": (0, 3, 7), "7": (0, 4, 7, 10), "m7": (0, 3, 7, 10)}
+
+# Song: title, chords (one bar each), beats per minute, runs into the next song. Bars repeat to fill `bars`.
+SHOWS = [
+    {"folder": "gt1994-08-12.sbd.flac16", "band": "Gristmill Telegraph", "date": "1994-08-12", "venue": "Tamarack Grange Hall", "city": "Lower Quill, VT",
+     "source": "SBD > DAT > FLAC", "taper": "J. Marchetti",
+     "sets": [("Set 1", [("Slow Canal", "G Em7 C D7", 96, 10, False), ("Eleven Bridges", "Am F C G", 112, 12, True), ("Salt and Kerosene", "Dm Bb F C", 112, 12, False)]),
+              ("Encore", [("Winter Wheat", "C Am F G7", 84, 8, False)])]},
+    {"folder": "Low Pines Committee - 2011-03-05 - Saltworks, Brackwater, MA", "band": "Low Pines Committee", "date": "2011-03-05", "venue": "Saltworks",
+     "city": "Brackwater, MA", "source": "Audience > 24/48 recorder > FLAC", "taper": "R. Pell",
+     "sets": [("Set 1", [("Paper Weather", "E A E B7", 120, 12, True), ("Marigold Engine", "C#m A E B", 120, 12, True), ("Harbor Light Waltz", "A F#m D E", 120, 12, False)])]},
+]
+
+
+def split(name):
+    root = name[:2] if len(name) > 1 and name[1] in "#b" else name[:1]
+    pitch = NOTE["A#"] if root == "Bb" else NOTE[root]
+    return pitch, CHORDS[name[len(root):]]
+
+
+CACHE = {}
+
+
+def pluck(midi, seconds, gain, partials, decay):
+    """One note: a few harmonics, each fading faster than the last."""
+    key = (midi, seconds, gain, partials, decay)
+    if key not in CACHE:
+        freq, count = 440 * 2 ** ((midi - 69) / 12), int(seconds * RATE)
+        out = [0.0] * count
+        for h in range(1, partials + 1):
+            step, level, fade = math.tau * freq * h / RATE, gain / h ** 1.4, math.exp(-decay * h ** 0.6 / RATE)
+            for i in range(count):
+                out[i] += level * math.sin(step * i)
+                level *= fade
+        # Soft edges, so no note clicks.
+        for i in range(min(60, count)): out[i] *= i / 60
+        for i in range(min(600, count)): out[count - 1 - i] *= i / 600
+        CACHE[key] = out
+    return CACHE[key]
+
+
+def add(mix, start, note):
+    end = min(len(mix), start + len(note))
+    mix[start:end] = [a + b for a, b in zip(mix[start:end], note)]
+
+
+def compose(show):
+    """The whole show as one list of samples, and where each song starts."""
+    songs = [s for _, group in show["sets"] for s in group]
+    lengths = [round(60 / bpm * 4 * RATE) * bars for _, _, bpm, bars, _ in songs]
+    mix, starts, at = [0.0] * sum(lengths), [], 0
+    for (title, chords, bpm, bars, runs_on), length in zip(songs, lengths):
+        starts.append(at)
+        beat, chords = 60 / bpm, chords.split()
+        for bar in range(bars):
+            pitch, shape = split(chords[bar % len(chords)])
+            bar_at = at + round(beat * 4 * RATE) * bar
+            ending = bar == bars - 1 and not runs_on
+            place = lambda beats: bar_at + int(beats * beat * RATE)
+            for b in ([0] if ending else [0, 1.5, 2, 3.5]):
+                add(mix, place(b), pluck(36 + pitch % 12, beat * (4 if ending else 1.6), 0.30, 4, 2.2))
+            for n in shape: add(mix, place(0), pluck(48 + pitch % 12 + n, beat * 4, 0.07, 3, 1.1))
+            if ending: continue
+            pattern = [0, 1, 2, 1, 0, 2, 1, 2]
+            for i, p in enumerate(pattern):
+                octave = 12 if (bar + i + len(title)) % 5 == 0 else 0
+                add(mix, place(i * 0.5), pluck(60 + pitch % 12 + shape[p] + octave, beat * 1.4, 0.13, 5, 3.6))
+            for b in (0, 2): add(mix, place(b), pluck(28, 0.16, 0.34, 1, 26))
+        at += length
+    peak = max(abs(v) for v in mix)
+    return [v / peak * 0.8 for v in mix], starts + [at]
+
+
+def write(samples, path):
+    # Whole multiples of 4: quieter detail than anyone can hear, and a much smaller FLAC.
+    data = array.array("h", (round(v * 8191) * 4 for v in samples))
+    if sys.byteorder == "big": data.byteswap()
+    with tempfile.TemporaryDirectory() as scratch:
+        plain = os.path.join(scratch, "song.wav")
+        with wave.open(plain, "wb") as out:
+            out.setnchannels(1); out.setsampwidth(2); out.setframerate(RATE); out.writeframes(data.tobytes())
+        if shutil.which("afconvert"):
+            subprocess.run(["afconvert", "-f", "flac", "-d", "flac", plain, path + ".flac"], check=True)
+        else:
+            shutil.copyfile(plain, path + ".wav")
+
+
+def main(target):
+    shutil.rmtree(target, ignore_errors=True)
+    for show in SHOWS:
+        folder = os.path.join(target, show["folder"])
+        os.makedirs(folder)
+        mix, starts = compose(show)
+        lines = [show["band"], show["date"], show["venue"], show["city"], "", f"Source: {show['source']}", f"Taper: {show['taper']}"]
+        number = 0
+        for name, songs in show["sets"]:
+            lines += ["", name]
+            for title, _, _, _, runs_on in songs:
+                write(mix[starts[number]:starts[number + 1]], os.path.join(folder, f"{number + 1:02d} {title}"))
+                number += 1
+                lines.append(f"{number:02d}. {title}{' >' if runs_on else ''}")
+        lines += ["", "Notes: A sample. The band, the show and the music are all made up."]
+        with open(os.path.join(folder, "info.txt"), "w") as out: out.write("\n".join(lines) + "\n")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2: sys.exit(__doc__)
+    main(sys.argv[1])

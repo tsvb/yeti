@@ -61,7 +61,9 @@ extension LibraryStore: SyncLibrary {
     }
 
     func copiesChanged(in folder: URL, shows copies: [CopiedShow]) async {
-        if folders.contains(where: \.isAppOwned) { await rescan() } else if !copies.isEmpty { try? await addFolder(folder) }
+        // Other folders can be app-owned too (the sample shows), so ask for this one. Adding it again reads it again.
+        let isKnown = folders.contains { $0.isAppOwned && $0.name == folder.lastPathComponent }
+        if isKnown || !copies.isEmpty { try? await addFolder(folder, isAppOwned: true) }
         for copy in copies {
             if let edit = copy.edit, self.edit(for: copy.id) == nil { apply(edit, to: copy.id) }
         }

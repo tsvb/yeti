@@ -56,6 +56,7 @@ struct PurchaseButtons: View {
             } else {
                 Button("Try Again") { Task { await app.unlock.load() } }.controlSize(.large)
             }
+            if app.unlock.isPending { Label("Waiting for approval. It unlocks by itself.", systemImage: "hourglass").font(.callout) }
             if let error = app.unlock.errorText { Label(error, systemImage: "exclamationmark.triangle").font(.callout) }
             HStack {
                 Button("Restore Purchase") { app.restore() }.buttonStyle(.borderless).frame(minHeight: 44).accessibilityIdentifier("restore")

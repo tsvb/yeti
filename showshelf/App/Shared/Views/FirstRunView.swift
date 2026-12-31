@@ -24,6 +24,11 @@ struct FirstRunView: View {
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
                 .accessibilityIdentifier("add-folder")
+                Button { app.addSamples() } label: { Text("Try the Sample Shows").frame(maxWidth: .infinity, minHeight: 28) }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .padding(.top, -16)
+                    .accessibilityIdentifier("try-samples")
                 #if os(iOS)
                 NavigationLink("Copy shows from your Mac instead", value: ShelfModel.Route.copyFromMac)
                     .frame(maxWidth: .infinity, minHeight: 44)

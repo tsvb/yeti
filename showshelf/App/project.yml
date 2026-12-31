@@ -27,6 +27,16 @@ targetTemplates:
   App:
     type: application
     dependencies: [{ package: ShowKit }]
+    postBuildScripts:
+      # Invented bands and music written by the script, so there is something to play before a folder is added.
+      - name: Make the sample shows
+        basedOnDependencyAnalysis: false
+        script: |
+          set -e
+          made="$DERIVED_FILE_DIR/Samples" script="$PROJECT_DIR/../scripts/make-samples"
+          if [ ! -d "$made" ] || [ "$script" -nt "$made" ]; then /usr/bin/env -u SDKROOT /usr/bin/python3 "$script" "$made"; fi
+          rsync -a --delete "$made/" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Samples/"
+    settings: { ENABLE_USER_SCRIPT_SANDBOXING: "NO" }
     info:
       properties: &info
         CFBundleName: $(APP_DISPLAY_NAME)

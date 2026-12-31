@@ -1,12 +1,13 @@
 import ShowKit
 import SwiftUI
 
-/// One show and one question at a time. Nothing is saved until the show's last question is settled.
+/// One show and one question at a time. Each answer is saved as it is given; the next
+/// question is whatever is still open.
 struct NeedsALookPage: View {
     @Environment(ShelfModel.self) private var app
     @State private var skipped: Set<String> = []
-    /// Questions already settled, per show, so leaving and coming back does not start over.
-    @State private var steps: [String: Int] = [:]
+    /// Questions answered with "it's right", per show. The show is settled once nothing else is open.
+    @State private var passed: [String: Set<Question.Topic>] = [:]
     @AccessibilityFocusState private var isQuestionFocused: Bool
 
     private var waiting: [ShelfShow] { app.needsALook }
@@ -36,9 +37,8 @@ struct NeedsALookPage: View {
     }
 
     private func card(_ item: ShelfShow) -> some View {
-        let questions = LookQuestions.all(for: item.show)
-        let step = min(steps[item.id] ?? 0, max(questions.count - 1, 0))
-        let question = questions.isEmpty ? nil : questions[step]
+        let questions = open(item)
+        let question = questions.first
         return VStack(alignment: .leading, spacing: 20) {
             Text("\(waiting.count) shows to look at").font(.subheadline).foregroundStyle(.secondary)
             ShowLabel(item: item, isRuled: true).padding(16).card()
@@ -50,14 +50,14 @@ struct NeedsALookPage: View {
                     .accessibilityFocused($isQuestionFocused)
                     .accessibilityIdentifier("question")
                 if questions.count > 1 {
-                    Text("Question \(step + 1) of \(questions.count)").font(.footnote).foregroundStyle(.secondary)
+                    Text("\(questions.count) questions about this show").font(.footnote).foregroundStyle(.secondary)
                 }
             }
             VStack(spacing: 10) {
                 ForEach(question?.choices ?? [], id: \.self) { choice in
-                    Button { settle(item, with: choice.answer, step: step, of: questions.count) } label: { wide(Text(choice.label)) }
+                    Button { settle(item, with: choice.answer) } label: { wide(Text(choice.label)) }
                 }
-                Button { confirm(item) } label: { wide(Text("It’s right as it is")) }.accessibilityIdentifier("right-as-is")
+                Button { pass(item, question) } label: { wide(isUnknown(question, in: item.show) ? Text("I don’t know") : Text("It’s right as it is")) }.accessibilityIdentifier("right-as-is")
                 Button { app.sheet = .edit(item.id) } label: { wide(Text("Let me type it…")) }.accessibilityIdentifier("type-it")
             }
             .buttonStyle(.bordered)
@@ -100,24 +100,38 @@ struct NeedsALookPage: View {
         }
     }
 
-    private func settle(_ item: ShelfShow, with answer: LookQuestion.Answer, step: Int, of count: Int) {
-        var edit = app.lookDrafts[item.id] ?? app.savedEdit(for: item.id) ?? ShowEdit()
-        LookQuestions.apply(answer, to: &edit)
-        if step + 1 < count {
-            app.lookDrafts[item.id] = edit
-            steps[item.id] = step + 1
-        } else {
-            edit.isConfirmed = true
-            app.apply(edit, to: item.id)
-        }
-        isQuestionFocused = true
+    private func open(_ item: ShelfShow) -> [LookQuestion] {
+        LookQuestions.all(for: item.show).filter { !(passed[item.id]?.contains($0.topic) ?? false) }
     }
 
-    /// Settles this whole show, keeping any answers already given.
-    private func confirm(_ item: ShelfShow) {
-        var edit = app.lookDrafts[item.id] ?? app.savedEdit(for: item.id) ?? ShowEdit()
-        edit.isConfirmed = true
+    private func isUnknown(_ question: LookQuestion?, in show: SortedShow) -> Bool {
+        switch question?.topic {
+        case .band: show.band.value == nil
+        case .date: show.date.value == nil
+        case .venue: show.place.value == nil
+        default: false
+        }
+    }
+
+    private func settle(_ item: ShelfShow, with answer: LookQuestion.Answer) {
+        var edit = app.savedEdit(for: item.id) ?? ShowEdit()
+        LookQuestions.apply(answer, to: &edit)
         app.apply(edit, to: item.id)
+        finish(item.id)
+    }
+
+    private func pass(_ item: ShelfShow, _ question: LookQuestion?) {
+        if let question { passed[item.id, default: []].insert(question.topic) }
+        finish(item.id)
+    }
+
+    /// Confirms the show when every open question has been answered one way or the other.
+    private func finish(_ id: String) {
+        if let item = app.needsALook.first(where: { $0.id == id }), open(item).isEmpty {
+            var edit = app.savedEdit(for: id) ?? ShowEdit()
+            edit.isConfirmed = true
+            app.apply(edit, to: id)
+        }
         isQuestionFocused = true
     }
 }

@@ -15,6 +15,13 @@ struct CopyPage: View {
             if !app.pairedDevices.isEmpty || app.syncState != .off {
                 Section("Connection") {
                     SyncStatusRow()
+                    if app.sync.mustStayOpen { Text("Keep this app open until the copy finishes.").font(.callout) }
+                    if let notice = app.sync.notice { Text(notice).font(.callout) }
+                    if !app.sync.noRoom.isEmpty { Text("\(app.sync.noRoom.count) shows did not fit on this iPhone.").font(.callout) }
+                    if !app.sync.needUnlock.isEmpty {
+                        Button("\(app.sync.needUnlock.count) shows need the full version…") { app.sheet = .unlock }
+                    }
+                    ForEach(app.sync.problems.sorted { $0.key < $1.key }, id: \.key) { Text($0.value).font(.callout) }
                     PairedDevices()
                     if !app.pairedDevices.isEmpty { Button("Copy Now", systemImage: "arrow.down.circle") { app.sync.syncNow() } }
                 }

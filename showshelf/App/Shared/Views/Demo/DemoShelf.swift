@@ -10,7 +10,7 @@ import ShowKit
 final class DemoShelf {
     var shows: [ShelfShow]
     var folders: [LibraryFolder]
-    var loose = ["Unsorted/tape hiss test.wav", "Unsorted/untitled 04.mp3", "Unsorted/voice memo.m4a"]
+    var loose: [LooseFile]
     var scan: LibraryStore.ScanState = .idle
     var edits: [String: ShowEdit] = [:]
     var isUnlocked = false
@@ -32,6 +32,7 @@ final class DemoShelf {
     init() {
         let drive = LibraryFolder(name: "Live Tapes", bookmark: Data()), old = LibraryFolder(name: "Old Drive", bookmark: Data())
         folders = [drive, old]
+        loose = ["Unsorted/tape hiss test.wav", "Unsorted/untitled 04.mp3", "Unsorted/voice memo.m4a"].map { LooseFile(folderID: drive.id, path: $0) }
         shows = Self.invent(drive: drive.id, old: old.id)
         found = Dictionary(shows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         freeShowIDs = Set(shows.prefix(1).map(\.id))
@@ -103,6 +104,7 @@ final class DemoShelf {
         guard let index = shows.firstIndex(where: { $0.id == id }), let original = found[id] else { return }
         shows[index].show = original.show
         shows[index].isEdited = false
+        shows[index].isConfirmed = false
     }
 
     func apply(_ edit: ShowEdit, to id: String) {
@@ -110,10 +112,11 @@ final class DemoShelf {
         guard let index = shows.firstIndex(where: { $0.id == id }) else { return }
         edits[id] = edit
         shows[index].isEdited = true
+        shows[index].isConfirmed = edit.isConfirmed
         var show = shows[index].show
-        if let band = edit.band { show.band = Finding(band, .sure, evidence: ["You"]) }
-        if let date = edit.date { show.date = Finding(date, .sure, evidence: ["You"]) }
-        if let place = edit.place { show.place = Finding(place, .sure, evidence: ["You"]) }
+        if let band = edit.band { show.questions.removeAll { $0.topic == .band }; show.band = Finding(band, .sure, evidence: ["You"]) }
+        if let date = edit.date { show.questions.removeAll { $0.topic == .date }; show.date = Finding(date, .sure, evidence: ["You"]) }
+        if let place = edit.place { show.questions.removeAll { $0.topic == .venue }; show.place = Finding(place, .sure, evidence: ["You"]) }
         for (number, title) in edit.titles {
             for track in show.tracks.indices where show.tracks[track].number == number {
                 show.tracks[track].title = Finding(title, .sure, evidence: ["You"])
@@ -202,7 +205,7 @@ final class DemoShelf {
         shelf.insert(audience, at: 1)
         shelf[4].show.place = .unknown
         shelf[4].show.place.evidence = []
-        shelf[4].isEdited = true
+        shelf[4].isConfirmed = true
 
         // Three that need a person.
         var who = item("look-band", folder: drive, band: nil, date: ShowDate(1996, 3, 2), place: places[2], seed: 23)

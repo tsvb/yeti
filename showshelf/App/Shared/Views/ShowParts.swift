@@ -25,6 +25,7 @@ struct ShowLabel: View {
     var showsBand = true
     var isRuled = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(ShelfModel.self) private var app
 
     private var show: SortedShow { item.show }
     private var lines: Int? { typeSize.isAccessibilitySize ? nil : 1 }
@@ -68,6 +69,7 @@ struct ShowLabel: View {
         var parts = [ShelfText.spoken(show)]
         if show.date.certainty == .likely { parts.append(String(localized: "date likely")) }
         if show.place.certainty == .likely { parts.append(String(localized: "venue likely")) }
+        if app.isSample(item) { parts.append(String(localized: "sample")) }
         if item.isFavorite { parts.append(String(localized: "favorite")) }
         if !item.isAvailable { parts.append(String(localized: "not connected")) }
         return parts.joined(separator: ", ")
@@ -79,9 +81,11 @@ private extension String {
 }
 
 struct ShowMarks: View {
+    @Environment(ShelfModel.self) private var app
     var item: ShelfShow
     var body: some View {
         HStack(spacing: 6) {
+            if app.isSample(item) { Text("Sample").font(.caption) }
             if !item.isAvailable { Image(systemName: "externaldrive.badge.xmark").help("Not connected") }
             if !item.show.otherSources.isEmpty { Image(systemName: "square.on.square").help("More than one tape of this night") }
             if item.isFavorite { Image(systemName: "star.fill").foregroundStyle(.tint).help("Favorite") }
@@ -159,8 +163,29 @@ struct ShowActions: View {
         }
         Button("Edit Details…", systemImage: "pencil") { app.sheet = .edit(item.id) }
         #if os(macOS)
-        Toggle("Copy to iPhone", isOn: Binding { app.wantedOnPhone.contains(item.id) } set: { app.setWanted($0, item.id) })
+        if !app.isSample(item) { Toggle("Copy to iPhone", isOn: Binding { app.wantedOnPhone.contains(item.id) } set: { app.setWanted($0, item.id) }) }
         #endif
+    }
+}
+
+/// While the only shows are the samples, says so, and offers the way on.
+struct SampleBanner: View {
+    @Environment(ShelfModel.self) private var app
+
+    var body: some View {
+        if app.sampleFolder != nil, app.folders.count == 1 {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("These are sample shows, made up so you can look around. They don’t count toward your \(UnlockStore.freeShows) free shows.").font(.callout)
+                HStack {
+                    Button("Add a Folder…") { app.isChoosingFolder = true }
+                    Button("Remove Samples") { app.removeSamples() }.accessibilityIdentifier("remove-samples")
+                }
+                .buttonStyle(.bordered)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .card()
+        }
     }
 }
 
