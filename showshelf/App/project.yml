@@ -54,7 +54,7 @@ targets:
   ShowShelf:
     templates: [App]
     platform: macOS
-    sources: [Shared, macOS]
+    sources: [Shared, macOS, { path: ../store/privacy.html, buildPhase: resources }, { path: ../store/support.html, buildPhase: resources }]
     info:
       path: macOS-Info.plist
       properties:
@@ -75,7 +75,7 @@ targets:
   ShowShelf-iOS:
     templates: [App]
     platform: iOS
-    sources: [Shared, iOS]
+    sources: [Shared, iOS, { path: ../store/privacy.html, buildPhase: resources }, { path: ../store/support.html, buildPhase: resources }]
     settings: { TARGETED_DEVICE_FAMILY: "1,2" }
     info:
       path: iOS-Info.plist

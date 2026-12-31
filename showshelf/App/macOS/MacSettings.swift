@@ -8,7 +8,10 @@ struct MacSettings: View {
         TabView {
             Form {
                 Section("Purchase") { PurchaseStatus() }
-                Section { Text("Nothing leaves your devices. There is no account and no tracking.").foregroundStyle(.secondary) }
+                Section {
+                    LabeledContent("Version", value: AppInfo.version)
+                    HelpLinks()
+                } header: { Text("About") } footer: { Text("Nothing leaves your devices. There is no account and no tracking.") }
             }
             .formStyle(.grouped)
             .tabItem { Label("General", systemImage: "gearshape") }

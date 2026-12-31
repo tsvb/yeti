@@ -1,3 +1,6 @@
+#if os(iOS)
+import UIKit
+#endif
 import XCTest
 
 /// Opens each main screen in both appearances and keeps a picture of it. CI publishes the pictures.
@@ -43,6 +46,26 @@ final class ScreenTests: XCTestCase {
         }
     }
     #endif
+
+    /// The App Store's shots, for whichever device this runs on. See store/screenshots.md.
+    @MainActor func testPicturesForTheStore() {
+        continueAfterFailure = true
+        #if os(macOS)
+        let shots = [("shelf", "shelf"), ("show", "show-page"), ("needslook", "question"), ("nowplaying", "elapsed"), ("edit", "save-edit")]
+        let device = "mac"
+        #else
+        let shots = [("shelf", "shelf"), ("show", "show-page"), ("needslook", "question"), ("nowplaying", "elapsed"), ("edit", "save-edit")]
+        let width = Int(XCUIScreen.main.screenshot().image.size.width * XCUIScreen.main.screenshot().image.scale)
+        let device = "\(UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone")-\(width)"
+        #endif
+        for (number, shot) in shots.enumerated() {
+            let demo = DemoApp(screen: shot.0)
+            demo.expect(shot.1, "On \(shot.0).")
+            Thread.sleep(forTimeInterval: 1)
+            keep(demo.app, named: "store-\(device)-\(number + 1)-\(shot.0)")
+            demo.app.terminate()
+        }
+    }
 
     @MainActor private func keep(_ app: XCUIApplication, named name: String) {
         #if os(macOS)

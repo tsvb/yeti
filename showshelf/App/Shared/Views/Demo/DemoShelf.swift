@@ -2,6 +2,9 @@
 import Foundation
 import Observation
 import ShowKit
+#if os(macOS)
+import AppKit
+#endif
 
 /// `-demo` fills the shelf with invented shows, so every screen can be seen and tested without a library.
 /// `-screen <name>` opens one of them and `-appearance light|dark` sets the look.
@@ -41,6 +44,10 @@ final class DemoShelf {
     }
 
     func open(in app: ShelfModel) {
+        #if os(macOS)
+        // One of the sizes the App Store takes for Mac screenshots.
+        DispatchQueue.main.async { NSApp.windows.first { $0.isVisible && $0.canBecomeMain }?.setContentSize(NSSize(width: 1440, height: 900 - 28)) }
+        #endif
         guard let featured = shows.first else { return }
         switch Self.screen {
         case "show": app.open(show: featured.id)
@@ -160,15 +167,15 @@ final class DemoShelf {
 
     private static let songs = ["Tollbooth Stomp", "Slow Canal", "Eleven Bridges", "Paper Weather", "Copper Moon Rag", "Gristmill Road",
                                 "Lantern on the Levee", "Half a Mile of Rain", "Sleeping Porch", "Marigold Engine", "Old Number Nine Pine",
-                                "Drums", "Ferry to Nowhere", "Salt and Kerosene", "Little Brass Key", "Winter Wheat", "The Long Way Down Alder",
+                                "Drums", "Ferry to Nowhere", "Salt and Kerosene", "Little Brass Key", "Barley in the Snow", "The Long Way Down Alder",
                                 "Quarter Past Blue", "Pocketful of Gravel", "Harbor Light Waltz"]
     private static let places = [Place(venue: "Alder Street Ballroom", city: "Fenwick", region: "OR"),
                                  Place(venue: "Tamarack Grange Hall", city: "Lower Quill", region: "VT"),
-                                 Place(venue: "The Copper Room", city: "Port Ansel", region: "CA"),
+                                 Place(venue: "The Copperwick Room", city: "Port Ansel", region: "CA"),
                                  Place(venue: "Millrace Amphitheater", city: "Dunmarrow", region: "CO"),
-                                 Place(venue: "Hobart College Field House", city: "East Tilden", region: "NY"),
-                                 Place(venue: "Saltworks", city: "Brackwater", region: "MA"),
-                                 Place(venue: "Union Depot Theatre", city: "Carrow", region: "OH")]
+                                 Place(venue: "Tilden Hollow Field House", city: "East Tilden", region: "NY"),
+                                 Place(venue: "Quillback Hall", city: "Brackwater", region: "MA"),
+                                 Place(venue: "Carrow Depot Theatre", city: "Carrow", region: "OH")]
 
     private static func invent(drive: UUID, old: UUID) -> [ShelfShow] {
         let tours: [(band: String, dates: [ShowDate])] = [
@@ -214,7 +221,7 @@ final class DemoShelf {
         var when = item("look-date", folder: drive, band: "Low Pines Committee", date: ShowDate(2012, 7, 8), place: places[5], seed: 27)
         when.show.date.certainty = .unsure
         when.show.questions = [Question(.date, "Is this July 8 or August 7? The folder says 7-8-12 and the text file says 8/7/12.", choices: ["2012-07-08", "2012-08-07"]),
-                               Question(.venue, "Which room was it?", choices: ["Saltworks, Brackwater, MA", "The Copper Room, Port Ansel, CA"])]
+                               Question(.venue, "Which room was it?", choices: ["Quillback Hall, Brackwater, MA", "The Copperwick Room, Port Ansel, CA"])]
         var order = item("look-songs", folder: drive, band: "Velvet Tollbooth", date: ShowDate(1984, 9, 1), place: places[3], seed: 31)
         order.show.order = .unsure
         order.show.tracks[4].title = .unknown

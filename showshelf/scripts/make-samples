@@ -17,8 +17,8 @@ SHOWS = [
     {"folder": "gt1994-08-12.sbd.flac16", "band": "Gristmill Telegraph", "date": "1994-08-12", "venue": "Tamarack Grange Hall", "city": "Lower Quill, VT",
      "source": "SBD > DAT > FLAC", "taper": "J. Marchetti",
      "sets": [("Set 1", [("Slow Canal", "G Em7 C D7", 96, 10, False), ("Eleven Bridges", "Am F C G", 112, 12, True), ("Salt and Kerosene", "Dm Bb F C", 112, 12, False)]),
-              ("Encore", [("Winter Wheat", "C Am F G7", 84, 8, False)])]},
-    {"folder": "Low Pines Committee - 2011-03-05 - Saltworks, Brackwater, MA", "band": "Low Pines Committee", "date": "2011-03-05", "venue": "Saltworks",
+              ("Encore", [("Barley in the Snow", "C Am F G7", 84, 8, False)])]},
+    {"folder": "Low Pines Committee - 2011-03-05 - Quillback Hall, Brackwater, MA", "band": "Low Pines Committee", "date": "2011-03-05", "venue": "Quillback Hall",
      "city": "Brackwater, MA", "source": "Audience > 24/48 recorder > FLAC", "taper": "R. Pell",
      "sets": [("Set 1", [("Paper Weather", "E A E B7", 120, 12, True), ("Marigold Engine", "C#m A E B", 120, 12, True), ("Harbor Light Waltz", "A F#m D E", 120, 12, False)])]},
 ]

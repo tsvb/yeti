@@ -178,7 +178,8 @@ private struct SettingsTab: View {
             }
             Section("Purchase") { PurchaseStatus() }
             Section {
-                LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+                LabeledContent("Version", value: AppInfo.version)
+                HelpLinks()
             } header: { Text("About") } footer: { Text("Nothing leaves your devices. There is no account and no tracking.") }
         }
         .navigationTitle("Settings")

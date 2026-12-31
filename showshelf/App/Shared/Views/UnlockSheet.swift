@@ -11,8 +11,14 @@ struct UnlockSheet: View {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Play your whole shelf").font(.largeTitle.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                        Text("You’ve used your \(UnlockStore.freeShows) free shows. One purchase opens the rest, on your Mac and your iPhone. No subscription.")
-                            .foregroundStyle(.secondary)
+                        Group {
+                            if app.freeShowsLeft == 0 {
+                                Text("You’ve used your \(UnlockStore.freeShows) free shows. One purchase opens the rest, on your Mac and your iPhone. No subscription.")
+                            } else {
+                                Text("Your first \(UnlockStore.freeShows) shows are free, and you have \(app.freeShowsLeft) left. One purchase opens the rest, on your Mac and your iPhone. No subscription.")
+                            }
+                        }
+                        .foregroundStyle(.secondary)
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         Label("Play every show you own", systemImage: "play.circle")
@@ -20,7 +26,7 @@ struct UnlockSheet: View {
                         Label("Both devices, paid once", systemImage: "checkmark.circle")
                     }
                     PurchaseButtons()
-                    Text("Always free: sorting, browsing and fixing your whole collection, and the \(UnlockStore.freeShows) shows you’ve already played.")
+                    Text("Always free: sorting, browsing and fixing your whole collection, and your first \(UnlockStore.freeShows) shows.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -72,12 +78,19 @@ struct PurchaseButtons: View {
 /// For Settings: where the listener stands.
 struct PurchaseStatus: View {
     @Environment(ShelfModel.self) private var app
+    /// Its own sheet, because the Mac's Settings is a window of its own.
+    @State private var isUnlocking = false
+
     var body: some View {
         if app.isUnlocked {
             Label("Everything is unlocked. Thank you.", systemImage: "checkmark.circle")
         } else {
             LabeledContent("Free shows left") { Text("\(app.freeShowsLeft) of \(UnlockStore.freeShows)").monospacedDigit() }
-            PurchaseButtons()
+            Button("Unlock Everything…") { isUnlocking = true }
+                .accessibilityIdentifier("unlock-from-settings")
+                .sheet(isPresented: $isUnlocking) { UnlockSheet().environment(app) }
+            Button("Restore Purchase") { app.restore() }.disabled(app.unlock.isWorking).accessibilityIdentifier("restore")
+            if let error = app.unlock.errorText { Label(error, systemImage: "exclamationmark.triangle").font(.callout) }
         }
     }
 }

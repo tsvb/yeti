@@ -29,6 +29,8 @@ struct CopyPage: View {
                         }
                     }
                     .padding(.vertical, 8)
+                    Text("Nothing happens here until an iPhone scans or types the code. The code works once, for ten minutes. If the iPhone can’t find this Mac, check that both are on the same Wi-Fi and that Local Network is allowed in Privacy & Security on each.")
+                        .font(.callout).foregroundStyle(.secondary)
                 }
             } else {
                 Section { Button(app.pairedDevices.isEmpty ? "Pair an iPhone" : "Pair Another iPhone") { app.beginPairing() }.accessibilityIdentifier("pair") }

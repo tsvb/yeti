@@ -20,7 +20,7 @@ import Testing
     let shows = library.shows.map(\.show).sorted { ($0.date.value ?? ShowDate(0)) < ($1.date.value ?? ShowDate(0)) }
     #expect(shows.map { $0.band.value } == ["Gristmill Telegraph", "Low Pines Committee"])
     #expect(shows.map { $0.date.value?.text } == ["1994-08-12", "2011-03-05"])
-    #expect(shows.map { $0.place.value?.venue } == ["Tamarack Grange Hall", "Saltworks"])
-    #expect(shows.first?.tracks.map { $0.title.value } == ["Slow Canal", "Eleven Bridges", "Salt and Kerosene", "Winter Wheat"])
+    #expect(shows.map { $0.place.value?.venue } == ["Tamarack Grange Hall", "Quillback Hall"])
+    #expect(shows.first?.tracks.map { $0.title.value } == ["Slow Canal", "Eleven Bridges", "Salt and Kerosene", "Barley in the Snow"])
     #expect(shows.first?.tracks.map(\.segue) == [false, true, false, false])
 }

@@ -30,6 +30,14 @@ struct CopyPage: View {
                 Text("On your Mac, open \(AppInfo.name), choose iPhone in the sidebar, then Pair an iPhone.")
                 scanner
             } header: { Text("Scan the Code") } footer: { Text("Both devices need to be on the same Wi-Fi network. Shows go straight from one to the other.") }
+            if isAlone {
+                Section("No Mac Found Yet") {
+                    Label("Open \(AppInfo.name) on your Mac and keep it open.", systemImage: "macbook")
+                    Label("Use the same Wi-Fi on both. Guest and hotel networks often keep devices apart.", systemImage: "wifi")
+                    Label("Allow Local Network for this app in the Settings app, under Privacy & Security.", systemImage: "network")
+                }
+                .font(.callout)
+            }
             Section("Or Type It") {
                 TextField("Code from your Mac", text: $typed)
                     .font(.spineSmall)
@@ -39,6 +47,11 @@ struct CopyPage: View {
                 Button("Connect") { app.sync.pair(scanned: typed.trimmingCharacters(in: .whitespacesAndNewlines)) }
                     .disabled(ShelfText.filled(typed) == nil)
                     .accessibilityIdentifier("connect")
+            }
+            Section {
+                Button("Add a Folder…", systemImage: "folder.badge.plus") { app.isChoosingFolder = true }
+            } header: { Text("No Mac?") } footer: {
+                Text("This page needs \(AppInfo.name) on a Mac. Without one, add shows from Files, iCloud Drive or a USB drive.")
             }
         }
         .navigationTitle("Copy from Your Mac")
@@ -56,6 +69,14 @@ struct CopyPage: View {
             }
         }
         .accessibilityIdentifier("copy-page")
+    }
+
+    /// Trying, but no Mac has answered.
+    private var isAlone: Bool {
+        switch app.syncState {
+        case .looking, .failed: true
+        default: false
+        }
     }
 
     @ViewBuilder private var scanner: some View {
