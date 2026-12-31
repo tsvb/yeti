@@ -62,6 +62,20 @@ import Testing
         try checkLossy(name, (1...3).map { try Fixture.bundled("split-\($0).\(ext)") }, signal, [0, 40_001, 90_007, 132_300])
     }
 
+    @Test func shortenFilesPlayAsOneSignal() throws {
+        let signal = try Fixture.read(Fixture.bundled("split-reference.flac")), rig = Rig()
+        let tracks = try (1...3).map { track(try Fixture.bundled("split-\($0).shn")) }
+        rig.load(tracks)
+        let heard = rig.render()
+        report("Shorten", heard, signal, joins: [40_001, 90_007])
+        expectSame(heard, signal)
+
+        let seek = Rig()
+        seek.load([tracks[1]], at: 0.5)
+        let from = 40_001 + 22_050
+        #expect(Compare.worst(seek.render(20_000)[0][300...], signal[0][(from + 300)...]) == 0)
+    }
+
     private func checkLossy(_ name: String, _ urls: [URL], _ signal: Stereo, _ cuts: [Int]) throws {
         for (n, url) in urls.enumerated() {
             let raw = try AVAudioFile(forReading: url)

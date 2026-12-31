@@ -34,12 +34,13 @@ func openReader(_ url: URL) throws -> any PCMReader {
         throw files.fileExists(atPath: folder) ? PlaybackProblem.missingFile : .missingFolder
     }
     do {
+        if url.pathExtension.lowercased() == "shn" { return try ShortenReader(url) }
         return try AppleReader(url)
     } catch let problem as PlaybackProblem {
         throw problem
     } catch {
         let kind = url.pathExtension.lowercased()
-        let known = ["flac", "m4a", "mp4", "aac", "mp3", "wav", "wave", "aif", "aiff", "aifc", "caf"]
+        let known = ["shn", "flac", "m4a", "mp4", "aac", "mp3", "wav", "wave", "aif", "aiff", "aifc", "caf"]
         throw known.contains(kind) ? PlaybackProblem.damaged : .unsupported(kind.isEmpty ? "these" : ".\(kind)")
     }
 }
@@ -94,6 +95,71 @@ final class AppleReader: PCMReader {
         default: (codec, bits) = ("Audio", nil)
         }
         return .init(codec: codec, sampleRate: asbd.mSampleRate, channels: Int(asbd.mChannelsPerFrame), bitDepth: bits)
+    }
+}
+
+/// Old trading-era files, which no Apple device can open by itself.
+final class ShortenReader: PCMReader {
+    private struct FileSource: ByteSource {
+        let handle: FileHandle
+        let count: Int64
+        init(_ url: URL) throws {
+            handle = try FileHandle(forReadingFrom: url)
+            count = Int64(try handle.seekToEnd())
+        }
+        func read(at offset: Int64, length: Int) throws -> [UInt8] {
+            guard offset >= 0, offset < count, length > 0 else { return [] }
+            try handle.seek(toOffset: UInt64(offset))
+            return [UInt8](try handle.read(upToCount: length) ?? Data())
+        }
+    }
+
+    private var decoder: ShortenDecoder<FileSource>
+    /// Decoded but not yet handed over.
+    private var held: [[Int32]] = []
+    private var heldFrom = 0
+    private let scale: Float
+    let length: Int64
+    let signal: PlayerModel.Signal
+    private(set) var position: Int64 = 0
+    var sampleRate: Double { signal.sampleRate }
+
+    init(_ url: URL) throws {
+        decoder = try ShortenDecoder(source: FileSource(url))
+        scale = 1 / Float(1 << (decoder.bitDepth - 1))
+        signal = .init(codec: "Shorten", sampleRate: Double(decoder.sampleRate), channels: decoder.channels, bitDepth: decoder.bitDepth)
+        if let frames = decoder.totalFrames {
+            length = frames
+        } else {
+            // No usable header inside: the only way to know the length is to go through it once.
+            while try decoder.nextBlock() != nil {}
+            length = decoder.position
+            try decoder.seek(toFrame: 0)
+        }
+        guard length > 0, decoder.channels > 0, sampleRate > 0 else { throw PlaybackProblem.damaged }
+    }
+
+    func seek(to frame: Int64) throws {
+        held = []; heldFrom = 0
+        position = min(max(frame, 0), length)
+        try decoder.seek(toFrame: position)
+    }
+
+    func read(_ count: Int, into left: inout [Float], _ right: inout [Float]) throws -> Int {
+        let wanted = Int(min(Int64(count), length - position))
+        var got = 0
+        while got < wanted {
+            if held.isEmpty || heldFrom >= held[0].count {
+                guard let block = try decoder.nextBlock() else { break }
+                held = block; heldFrom = 0
+            }
+            let n = min(wanted - got, held[0].count - heldFrom), range = heldFrom..<heldFrom + n
+            left += held[0][range].map { Float($0) * scale }
+            right += held[held.count > 1 ? 1 : 0][range].map { Float($0) * scale }
+            heldFrom += n; got += n
+        }
+        position += Int64(got)
+        return got
     }
 }
 
