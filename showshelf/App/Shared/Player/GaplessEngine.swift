@@ -575,7 +575,7 @@ final class GaplessEngine: @unchecked Sendable {
 
     /// Frames rendered since the node last started.
     private var offlineRendered: Int64 {
-        guard let now = node.lastRenderTime, let time = node.playerTime(forNodeTime: now) else { return 0 }
+        guard let now = node.lastRenderTime, now.isSampleTimeValid, let time = node.playerTime(forNodeTime: now) else { return 0 }
         return max(0, time.sampleTime) + 4096
     }
 }

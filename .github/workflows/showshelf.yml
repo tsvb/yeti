@@ -49,7 +49,8 @@ jobs:
           path: showshelf/App/build.log
 
   screens:
-    needs: mac  # no pictures of an app that does not compile
+    needs: mac
+    if: ${{ !cancelled() }}  # a failed unit test elsewhere must not hide the screens
     name: ${{ matrix.name }}
     runs-on: macos-26
     timeout-minutes: 45
