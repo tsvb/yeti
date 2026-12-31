@@ -27,7 +27,7 @@ struct AppShell: View {
 
 /// The system's own slot above the tab bar, on iPhone with iOS 26.1 and later. Not on iPad, where the tabs are at the top:
 /// there most touches on the slot never reached the button in it (9 of 12 lost, then 6 of 12, on iPadOS 26).
-private let usesSystemSlot: Bool = {
+@MainActor private let usesSystemSlot: Bool = {
     if #available(iOS 26.1, *) { UIDevice.current.userInterfaceIdiom == .phone } else { false }
 }()
 
