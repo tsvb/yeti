@@ -9,7 +9,11 @@ CASES = []
 MARK = re.compile(r"«([^»|]*)(?:\|([^»]*))?»")
 PREFIX = {"shorten": "shorten", "wav": "wav", "aiff": "aiff", "alac": "alac", "aac": "aac", "mp3": "mp3",
           "vorbis": "vorbis", "opus": "opus", "wavpack": "wavpack", "ape": "ape", "dsd": "dsd"}
-RATIO = {"flac": .58, "shorten": .63, "alac": .6, "wavpack": .57, "ape": .55, "wav": 1, "aiff": 1}
+RATIO = {"flac": .58, "shorten": .63, "alac": .6, "wavpack": .57, "ape": .55, "wav": 1, "aiff": 1, "dsd": 1}
+
+
+TALK = {"intro", "outro", "crowd", "banter", "tuning", "talk", "interview", "encore break", "announcement", "ansage",
+        "countdown", "band introductions", "dj outro", "dj intro", "introduction"}
 
 
 def strip(s):
@@ -179,6 +183,9 @@ class Case:
             songs = None
         a = {"folders": folders, "band": band, "date": date, "venue": venue, "city": city, "region": region,
              "songs": songs, "duplicateOf": dup}
+        talk = [i for i, x in enumerate(songs or []) if x and x.lower() in TALK]
+        if talk:
+            a["notSongs"] = talk
         a.update({k: v for k, v in more.items() if v is not None})
         self.shows.append(a)
 

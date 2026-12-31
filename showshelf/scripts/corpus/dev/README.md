@@ -16,8 +16,9 @@ the same output every time. In the sources, `«Song»` marks what a careful stra
 - `null` means the folder does not reveal it, and "unknown" is the right result. A guess is wrong.
 - `songs` has one entry per track, in playing order, without segue arrows, footnotes or numbers. A `null` entry is a
   track the folder does not name (often crowd noise or tuning). Where one file holds a whole show there is one entry per song.
-- `region` is a US state, Canadian province or Australian state code; elsewhere the country. `null` region beside a
-  known city means only that nobody wrote it down: filling in the correct one is not a mistake.
+- A `null` city or region beside a known venue or city means only that nobody wrote it down. Filling in the correct one
+  is not a mistake.
+- `region` is a US state, Canadian province or Australian state code; elsewhere the country.
 - `folders` are the folders that hold this copy's audio. `""` is the chosen folder itself.
 - `duplicateOf` is the first folder of the copy to keep. A different taper's recording of the same night is not a duplicate.
 
@@ -25,5 +26,9 @@ Extra keys, present only where needed:
 - `files`: this show's files, when a folder holds more than one show.
 - `venueAlso`: other names in the folder that are just as right (a festival and its stage).
 - `day`: `early` or `late`. `partialDate`: what is known of a date that is not fully revealed, such as `1984-07`.
+- `notSongs`: positions (from 0) of tracks the folder calls intro, banter, tuning and the like. Their wording doesn't matter.
+- `bandAlso`, `cityAlso`, `regionAlso`: other correct names, such as a romanized one.
+- `dupEither`: the two copies are equally good (say SHN and FLAC), so keeping either is right.
+- `repeatedFiles`: the same track downloaded twice into one folder.
 - `starts`: seconds at which each song begins, for one-file shows whose timings are given.
 - `loose` (beside `shows`): studio albums and strays, which are not shows.
