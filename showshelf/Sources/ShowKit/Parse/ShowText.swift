@@ -791,6 +791,8 @@ enum ShowTextParser {
     /// Songs without numbers or headings: the longest block of short lines, below whatever dates and places head it.
     private static func bareList(_ lines: [Line], _ files: Int) -> Range<Int>? {
         var best: Range<Int>?, start: Int?, runs: [Range<Int>] = []
+        let dated = lines.firstIndex { !$0.blank && DateScanner.scan($0.bytes).contains(where: \.isComplete) } ?? lines.count
+        let roomed = lines.prefix(60).firstIndex { !$0.blank && PlaceParser.parse($0.text).strength >= 3 } ?? lines.count
         for (n, l) in (lines + [Line(text: "", bytes: [], key: "", blank: true)]).prefix(1000).enumerated() {
             func sung(_ l: Line) -> Bool { !l.blank && isSongLike(l) && !isChat(l) && l.key.split(separator: " ").count <= 9 }
             // One long title in small letters between two songs is a song too.
@@ -799,10 +801,9 @@ enum ShowTextParser {
             if !ok, let s = start {
                 var a = s
                 // Once the date has been given, a town in a title is only a title.
-                let headed = lines[..<s].contains { !$0.blank && DateScanner.scan($0.bytes).contains(where: \.isComplete) }
+                let headed = dated < s
                 if headed {
-                    let placed = lines[..<s].contains { !$0.blank && PlaceParser.parse($0.text).strength >= 3 }
-                    for k in s..<n where DateScanner.scan(lines[k].bytes).contains(where: \.isComplete) || !placed && k - s < 4 && PlaceParser.parse(lines[k].text).strength >= 4 { a = k + 1 }
+                    for k in s..<n where DateScanner.scan(lines[k].bytes).contains(where: \.isComplete) || roomed >= s && k - s < 4 && PlaceParser.parse(lines[k].text).strength >= 4 { a = k + 1 }
                 }
                 else { for k in s..<n where DateScanner.scan(lines[k].bytes).contains(where: { $0.isComplete || k - s < 4 && k - s < n - k }) || (k - s < 4 && PlaceParser.parse(lines[k].text).strength >= 4) { a = k + 1 } }
                 // The first line of all names the band, unless every line is needed for a file.
