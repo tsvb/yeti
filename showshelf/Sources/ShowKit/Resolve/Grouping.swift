@@ -419,7 +419,7 @@ enum Grouping {
         guard u.files.count > 1, u.files.count < 500 else { return nil }
         var seen = Set<String>()
         for f in u.files {
-            guard let (b, n) = Gazetteer.bandPrefix(words(f.stem).filter { !$0.utf8.allSatisfy(\.isDigit) }), !b.isCommonWord, n > 1 || b.name.utf8.count > 4, words(f.stem).count > n, f.seconds.map({ $0 > 900 }) ?? false, seen.insert(b.name).inserted else { return nil }
+            guard f.seconds.map({ $0 > 900 }) ?? false, let (b, n) = Gazetteer.bandPrefix(words(f.stem).filter { !$0.utf8.allSatisfy(\.isDigit) }), !b.isCommonWord, n > 1 || b.name.utf8.count > 4, words(f.stem).count > n, seen.insert(b.name).inserted else { return nil }
         }
         return u.files.map { f in
             let s = slice(u, [f]); s.sliceDate = f.name.date; s.isOneOfMany = true; s.files[0].name.lead = ""

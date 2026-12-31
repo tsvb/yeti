@@ -24,6 +24,9 @@ enum Asides {
                 let k = l.lowercased()
                 if notTheShow.contains(where: { k.contains($0) }) { return nil }
                 if let f = found, f.dates != h.dates { return nil }
+                // "20 e 21 de julho de 1969"
+                let before = words(string(Bytes(tidy(l).utf8)[..<h.range.lowerBound])).suffix(2)
+                if h.isRange || before.count == 2 && Int(before.first!).map({ (1...31).contains($0) }) == true && before.last!.utf8.count < 4 && !before.last!.utf8.contains(where: \.isDigit) { return nil }
                 found = h
             }
         }

@@ -82,7 +82,8 @@ enum Gazetteer {
         var hit: Band?
         for size in (k.utf8.count - 2)...(k.utf8.count + 2) { for (n, b) in spellings[w.count * 256 + size] ?? [] {
             // A single word has to start right.
-            if n.count == 1, n[0][0] != w[0][0] { continue }
+            if n[0][0] != w[0][0], n.count == 1 || k.utf8.count < 17 { continue }
+            if n.count == 2, n[0][0] != w[0][0], n[1] != w[1] { continue }
             var off = 0
             // One odd letter is a slip when the rest of a long name is right.
             let right = zip(w, n).reduce(0) { $0 + ($1.0 == $1.1 ? $1.0.count : 0) }

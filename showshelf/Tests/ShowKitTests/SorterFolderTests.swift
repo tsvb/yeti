@@ -99,3 +99,19 @@ private let three = ["01 One.flac", "02 Two.flac", "03 Three.flac"]
 @Test func aBroadcastDateIsNotTheShows() {
     #expect(!sorted(three.map { "TV/Harbor Lights/" + $0 }, texts: ["TV/Harbor Lights/p.txt": "HARBOR LIGHTS\nChannel: BBC4\nShown: 14 November 2009 (repeat, no idea when it was filmed)\n"]).joined().contains("2009"))
 }
+
+private func asked(_ folder: String) -> (room: String?, certainty: Certainty?, questions: Int) {
+    let files = three.map { n -> InputFile in var a = AudioInfo(); a.sampleRate = 44100; a.frames = 44100 * 240; return InputFile(path: folder + "/" + n, size: 1000 + Int64(n.utf8.count), audio: a) }
+    let show = Sorter.sort(files).shows.first
+    return (show?.place.value?.venue, show?.place.certainty, show?.questions.filter { q in q.topic == .venue }.count ?? 0)
+}
+
+@Test func whatIsLeftOfAFolderNameIsOfferedAsTheRoom() {
+    let a = asked("gigs/big thief - marlow arms - 24 may 2017")
+    #expect(a.room?.lowercased() == "marlow arms" && a.certainty == .unsure && a.questions == 1)
+    #expect(asked("gigs/big thief - summer tour - 24 may 2017").room == nil)
+}
+
+@Test func twoNightsInOneLineAreNotADate() {
+    #expect(!sorted(three.map { "tapes/box 9/" + $0 }, texts: ["tapes/box 9/note.txt": "Caetano Veloso & Gilberto Gil\nTeatro Castro Alves, Salvador, Bahia\n20 e 21 de julho de 1969\n"]).joined().contains("1969-07-21 "))
+}

@@ -281,7 +281,7 @@ enum DateScanner {
 
     /// "30 X 1965"
     private static func roman(_ b: Bytes, _ i: Int, _ a: (value: Int, digits: Int, end: Int)) -> DateHit? {
-        guard a.digits < 3, (1...31).contains(a.value), a.end < b.count, b[a.end] == 32 || b[a.end] == 46 else { return nil }
+        guard a.digits < 3, (1...31).contains(a.value), a.end < b.count, b[a.end] == 32 || b[a.end] == 46, a.end + 1 < b.count, case let c = b[a.end + 1], c == 73 || c == 86 || c == 88 else { return nil }
         let w = b[(a.end + 1)...].prefix { $0 == 73 || $0 == 86 || $0 == 88 }, k = a.end + 1 + w.count
         guard let m = ["I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10, "XI": 11, "XII": 12][string(Bytes(w))], k < b.count, b[k] == 32 || b[k] == 46, let y = number(b, k + 1), y.digits == 4, years.contains(y.value), let d = make(y.value, m, a.value) else { return nil }
         return DateHit(range: i..<y.end, readings: [.init(date: d, style: .named)])

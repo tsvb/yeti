@@ -226,6 +226,12 @@ final class Draft {
     /// A comment holds a whole info file on one line; give each part its own.
     /// "**BLACK STAR** lyricist lounge"
     private static func starless(_ s: String) -> String { s.contains("**") ? splitOn("**", s).map { trim($0) }.filter { !$0.isEmpty }.joined(separator: " - ") : s }
+    private static let noRoom: Set<String> = ["tour", "summer", "spring", "fall", "winter", "autumn", "night", "set", "show", "shows", "tape", "tapes", "disc", "cd", "album", "unknown", "recording", "recordings", "demo", "demos", "best", "greatest", "vol", "volume", "part", "early", "late", "acoustic", "electric", "solo", "band", "trio", "quartet", "last", "first", "final", "again", "copy", "my", "for", "from", "with", "live", "misc", "untitled", "new", "various", "complete", "voice", "recorder", "memos", "memo", "phone", "gig", "gigs", "midnight"]
+    private static func couldBeRoom(_ s: String, _ band: String) -> Bool {
+        let w = words(s)
+        return !w.isEmpty && w.count < 6 && s.utf8.count > 3 && !w.contains(where: noRoom.contains) && !w.contains { $0.utf8.contains(where: \.isDigit) } && !NameParser.isAboutCopy(w) && !w.allSatisfy(shelfWords.contains)
+            && !Facts.related(s, band) && DateScanner.seasonYears(s) == nil && !w.contains { DateScanner.monthNumber($0) != nil || DateScanner.isDayName($0) }
+    }
     private static let shortWords: Set<String> = ["mt", "st", "ft", "dr", "mr", "mrs", "ms", "jr", "sr", "vs", "feat", "ave", "u", "s"]
     private static func asLines(_ c: String) -> String {
         var out = "", from = 0
@@ -749,6 +755,19 @@ final class Draft {
             let mine = Set(dv.flatMap(\.dates))
             for t in unit.lists + unit.texts.filter({ t in texts.contains { $0.path == t.path && !$0.index.isEmpty } }) {
                 if let f = ShowTextParser.shelfList(t.string, context).first(where: { !mine.isDisjoint(with: $0.date?.dates ?? []) }), let p = f.place { places.append(PlaceVote(place: p, weight: 2.5, label: "your list “\(t.stem)”")); break }
+            }
+        }
+        // "big thief - shacklewell arms - 24 may 2017": band and day are known, so what is left is where, or at least worth asking about.
+        if band.certainty > .unsure, let b = band.value, places.allSatisfy({ $0.place.place == Place() }), !dv.isEmpty || !partial.isEmpty {
+            for (f, label) in [(own, "folder name"), (album, "tags"), (lead, "file names")] {
+                guard let left = f?.unplaced.first(where: { Self.couldBeRoom($0, b) }) else { continue }
+                var p = ParsedPlace(), w = left.split(separator: " ").map(String.init)
+                // "blue note chicago ellington", "Jazz Alley Seattle"
+                let names = Set(words(b))
+                while w.count > 1, names.contains(foldKey(w[w.count - 1])) { w.removeLast() }
+                for n in [2, 1] where w.count > n && Gazetteer.isCity(w.suffix(n).joined(separator: " ")) { p.place.city = presentable(w.suffix(n).joined(separator: " ")); p.knownCity = true; w.removeLast(n); break }
+                p.place.venue = w.joined(separator: " ")
+                places.append(PlaceVote(place: p, weight: 1, label: label)); break
             }
         }
         var (place, placeQ) = PlaceResolver.resolve(places, band: band.certainty > .unsure ? band.value : nil)

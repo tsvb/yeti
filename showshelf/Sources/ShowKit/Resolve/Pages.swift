@@ -285,7 +285,7 @@ enum Pages {
         let lines = splitLines(text).prefix(500).map { trim($0) }
         var marks: [(at: Int, date: ShowDate, rest: String)] = []
         let whole = lines.enumerated().compactMap { i, l -> (at: Int, date: ShowDate, rest: String)? in
-            guard l.utf8.count < 140, l.first?.isLowercase != true || l.utf8.contains(where: \.isDigit), !isFootnote(l) else { return nil }
+            guard l.utf8.count < 140, l.utf8.count(where: \.isDigit) > 2, l.first?.isLowercase != true || l.utf8.contains(where: \.isDigit), !isFootnote(l) else { return nil }
             let h = DateScanner.scan(l).filter(\.isComplete)
             return h.count == 1 && h[0].dates.count == 1 && !h[0].isRange && h[0].lastDay == nil ? (i, h[0].dates[0], "") : nil
         }
