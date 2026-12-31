@@ -1,0 +1,136 @@
+// The reply in docs/LOOKUP.md: the shape the model must return, and the checks on what it did return.
+import type { ShowRequest } from "./request.ts";
+
+export type Basis = "stated" | "guess";
+export type Fact = { value: string; basis: Basis; quote: string };
+export type Place = { venue: string | null; city: string | null; region: string | null; country: string | null; basis: Basis; quote: string };
+export type Song = { file: number; title: string; basis: Basis; quote: string };
+export type Answer = {
+  band: Fact | null; date: Fact | null; place: Place | null; songs: Song[] | null; order: number[] | null;
+  contains: "oneShow" | "severalShows" | "notAShow";
+};
+
+const kinds = ["oneShow", "severalShows", "notAShow"] as const;
+const exact = (properties: Record<string, object>) =>
+  ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
+const orNull = (schema: object) => ({ anyOf: [schema, { type: "null" }] });
+const text = { type: "string" }, textOrNull = { type: ["string", "null"] };
+const basis = { type: "string", enum: ["stated", "guess"] };
+const fact = orNull(exact({ value: text, basis, quote: text }));
+
+/** What the model fills in. `version` and `allowance` are the service's own. */
+export const answerSchema = exact({
+  contains: { type: "string", enum: [...kinds] },
+  band: fact,
+  date: fact,
+  place: orNull(exact({ venue: textOrNull, city: textOrNull, region: textOrNull, country: textOrNull, basis, quote: text })),
+  songs: orNull({ type: "array", items: exact({ file: { type: "integer" }, title: text, basis, quote: text }) }),
+  order: orNull({ type: "array", items: { type: "integer" } }),
+});
+
+/** The reply does not have the agreed shape. Worth one more try. */
+export class ShapeError extends Error {}
+
+const max = { name: 200, title: 2000, quote: 500 };
+const hidden = /[\p{Cc}\p{Cs}\u2028\u2029\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/u;
+const clean = (s: string, limit: number) => {
+  const t = s.trim();
+  return t && t.length <= limit && !hidden.test(t) ? t : null;
+};
+/** As the app compares quotes: ignoring case and spacing. */
+const squash = (s: string) => s.toLowerCase().replace(/[\s\p{Cc}\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]+/gu, "");
+
+function shape(ok: unknown): asserts ok { if (!ok) throw new ShapeError("reply shape"); }
+function fields(v: unknown, names: string[]): Record<string, unknown> {
+  shape(typeof v === "object" && v !== null && !Array.isArray(v));
+  shape(Object.keys(v).length === names.length && names.every((n) => Object.hasOwn(v, n)));
+  return v as Record<string, unknown>;
+}
+
+/**
+ * Checks a parsed reply against the request it answers. The wrong shape throws. Within the right shape, a fact that
+ * breaks a rule becomes `null` and a quote that was never sent makes its fact a guess; `dropped` counts both.
+ */
+export function checkAnswer(json: unknown, r: ShowRequest, now: Date): { answer: Answer; dropped: number } {
+  let dropped = 0;
+  // Neighbor folders are other shows, so a quote found only there is no evidence about this one.
+  const sent = [
+    ...r.folders, ...Object.values(r.sharedTags),
+    ...r.files.flatMap((f) => [f.path, ...Object.values(f.tags)]),
+    ...r.notes.flatMap((n) => [n.path, n.text]),
+  ].map(squash);
+  const wasSent = (quote: string) => { const q = squash(quote); return q.length > 1 && sent.some((s) => s.includes(q)); };
+
+  const evidence = (f: Record<string, unknown>): { basis: Basis; quote: string } => {
+    shape((f.basis === "stated" || f.basis === "guess") && typeof f.quote === "string");
+    const quote = clean(f.quote, max.quote) ?? "";
+    if (quote && wasSent(quote)) return { basis: f.basis, quote };
+    if (f.basis === "stated" || f.quote) dropped++;
+    return { basis: "guess", quote: "" };
+  };
+  const drop = () => { dropped++; return null; };
+
+  const factOf = (v: unknown, read: (s: string) => string | null): Fact | null => {
+    if (v === null) return null;
+    const f = fields(v, ["value", "basis", "quote"]);
+    shape(typeof f.value === "string");
+    const e = evidence(f), value = read(f.value);
+    return value === null ? drop() : { value, ...e };
+  };
+
+  const placeOf = (v: unknown): Place | null => {
+    if (v === null) return null;
+    const p = fields(v, ["venue", "city", "region", "country", "basis", "quote"]);
+    const part = (x: unknown) => {
+      shape(x === null || typeof x === "string");
+      return x === null ? null : clean(x, max.name) ?? drop();
+    };
+    const parts = { venue: part(p.venue), city: part(p.city), region: part(p.region), country: part(p.country) };
+    const e = evidence(p);
+    return Object.values(parts).some((x) => x !== null) ? { ...parts, ...e } : null;
+  };
+
+  const everyFileOnce = (numbers: number[]) =>
+    numbers.length === r.files.length && new Set(numbers).size === numbers.length &&
+    numbers.every((n) => n >= 1 && n <= r.files.length);
+
+  const songsOf = (v: unknown): Song[] | null => {
+    if (v === null) return null;
+    shape(Array.isArray(v));
+    const songs = v.map((s) => {
+      const f = fields(s, ["file", "title", "basis", "quote"]);
+      shape(Number.isInteger(f.file) && typeof f.title === "string");
+      return { file: f.file as number, title: clean(f.title, max.title) ?? "", ...evidence(f) };
+    });
+    if (!everyFileOnce(songs.map((s) => s.file)) || songs.some((s) => !s.title)) return drop();
+    return songs.sort((a, b) => a.file - b.file);
+  };
+
+  const orderOf = (v: unknown): number[] | null => {
+    if (v === null) return null;
+    shape(Array.isArray(v) && v.every((n) => Number.isInteger(n)));
+    return everyFileOnce(v) ? v : drop();
+  };
+
+  const a = fields(json, ["contains", "band", "date", "place", "songs", "order"]);
+  const contains = kinds.find((k) => k === a.contains);
+  shape(contains);
+  const answer: Answer = {
+    band: factOf(a.band, (s) => clean(s, max.name)), date: factOf(a.date, (s) => showDate(s, now)),
+    place: placeOf(a.place), songs: songsOf(a.songs), order: orderOf(a.order), contains,
+  };
+  if (contains === "notAShow") Object.assign(answer, { band: null, date: null, place: null, songs: null, order: null });
+  return { answer, dropped };
+}
+
+/** "1991-11-02" or with "??" for an unknown month or day. Must be a real date that is not in the future. */
+function showDate(s: string, now: Date): string | null {
+  const m = /^(\d{4})-(\d\d|\?\?)-(\d\d|\?\?)$/.exec(s.trim());
+  if (!m) return null;
+  const known = (part: string) => (part === "??" ? 1 : Number(part));
+  const year = Number(m[1]), month = known(m[2]!), day = known(m[3]!);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (year < 1880 || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  // A day of grace: it is already tomorrow somewhere.
+  return date.getTime() <= now.getTime() + 86_400_000 ? m[0] : null;
+}

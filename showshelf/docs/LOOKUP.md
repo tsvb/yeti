@@ -30,7 +30,10 @@ One show per request. `Authorization: Bearer <signed StoreKit transaction for th
 }
 ```
 `files` are the audio files in the sorter's order, `n` from 1. A tag that is the same on every file is sent once, in `sharedTags`.
-`nearby` is at most 12 names of neighboring folders. Notes are cut at 24 KB each and 60 KB together, and `cut` says so. `asking` lists the open topics.
+`nearby` is at most 12 names of neighboring folders. Notes are cut at 24 KB each and 60 KB together, and `cut` says so. `asking` lists the open topics, by their names in `Question.Topic`.
+Tag values are always strings, numbers included (`"track": "3"`). `sharedTags`, `nearby`, `notes`, `asking`, and a file's `seconds` and `tags` may be left out.
+A field not named here is refused as `badRequest`, so nothing extra can be sent by mistake.
+Going over a limit is `tooLarge`: 400 files, 400 folders, 50 notes, 40 tags in one set, 24 KB in one tag, 64 bytes in a tag's name, 1 KB in one path.
 
 ## Reply: 200
 ```json
@@ -47,10 +50,12 @@ One show per request. `Authorization: Bearer <signed StoreKit transaction for th
 ```
 - Any fact, and any part of `place`, may be `null`: the text does not say.
 - `basis` is `stated` (the text says it, abbreviations included) or `guess` (worked out, or known from elsewhere).
-- `quote` is copied exactly from one name, tag or note that was sent.
+- `quote` is copied exactly from one name, tag or note that was sent. It is always a string, and empty for a guess with nothing to quote.
+- `songs` names every audio file exactly once, or is `null`. A file with several songs has their titles joined with ` > `. A song spread over several files has the same title on each.
+- `order` holds every file number exactly once, or is `null`. With `notAShow`, every fact is `null`.
 - Unknown date parts are `??`, as in `ShowDate.text`. `contains` is `oneShow`, `severalShows` or `notAShow`.
 
-Errors: `{ "error": "<code>" }` with 400 `badRequest`, 401 `notUnlocked`, 413 `tooLarge`, 429 `allowanceUsed` or `busy` (with `Retry-After`), 503 `unavailable`.
+Errors: `{ "error": "<code>" }` with 400 `badRequest`, 401 `notUnlocked`, 413 `tooLarge`, 429 `allowanceUsed` or `busy` (with `Retry-After`), 503 `unavailable`. `allowanceUsed` and `busy` both carry `Retry-After`, in seconds.
 
 ## What the engine does with a reply
 A confident wrong answer is still the worst result, so the reply is evidence to be checked, never the truth.
