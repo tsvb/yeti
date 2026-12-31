@@ -51,7 +51,10 @@ final class GaplessEngine: @unchecked Sendable {
 
     // Graph
     private var engine = AVAudioEngine()
-    private var node = AVAudioPlayerNode()
+    /// Two, taking turns after a fade: the mixer eases every volume change, so a node just turned back up would soften
+    /// the first notes of what follows.
+    private var nodes = [AVAudioPlayerNode(), AVAudioPlayerNode()]
+    private var node: AVAudioPlayerNode { nodes[0] }
     private var connected: AVAudioFormat?
     private var volume: Float = 1
     private var configObserver: (any NSObjectProtocol)?
@@ -206,7 +209,7 @@ final class GaplessEngine: @unchecked Sendable {
             readPlayhead()
             dropNode()
             engine = AVAudioEngine()
-            node = AVAudioPlayerNode()
+            nodes = [AVAudioPlayerNode(), AVAudioPlayerNode()]
             connected = nil
             pump()
         }
@@ -381,7 +384,9 @@ final class GaplessEngine: @unchecked Sendable {
         node.volume = 0
         fadeCount += 1
         let id = fadeCount
-        fade = Fade(id: id, resumeAt: playhead, discard: discard)
+        // The next buffer the output asks for is the one that fades; go on after it, so that nothing is heard twice.
+        let resumeAt = min(playhead + outputQuantum, scheduled.last { isPlanned($0) }?.end ?? playhead)
+        fade = Fade(id: id, resumeAt: resumeAt, discard: discard)
         if mode == .live {
             queue.asyncAfter(deadline: .now() + 0.04) { [self] in if fade?.id == id { endFade() } }
         }
@@ -398,7 +403,10 @@ final class GaplessEngine: @unchecked Sendable {
     private func dropNode(keep: Bool = true, from: Int64? = nil) {
         let isDiscarding = !keep || fade?.discard == true
         epoch += 1
-        if connected != nil { node.stop(); node.volume = 1 }
+        if connected != nil {
+            node.stop()
+            if fade != nil { node.volume = 1; nodes.swapAt(0, 1) }
+        }
         isNodeActive = false
         fade = nil
         stopTimer()
@@ -424,8 +432,10 @@ final class GaplessEngine: @unchecked Sendable {
         case .offline:
             do { try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4096) } catch { return false }
         }
-        if node.engine == nil { engine.attach(node) }
-        engine.connect(node, to: engine.mainMixerNode, format: format)
+        for node in nodes {
+            if node.engine == nil { engine.attach(node) }
+            engine.connect(node, to: engine.mainMixerNode, format: format)
+        }
         engine.mainMixerNode.outputVolume = volume
         connected = format
         return true
@@ -505,6 +515,17 @@ final class GaplessEngine: @unchecked Sendable {
         return max(0, time.sampleTime)
     }
 
+    /// How many frames the output takes at a time.
+    private var outputQuantum: Int64 {
+        guard mode == .live else { return offlineQuantum }
+        #if os(iOS)
+        return Int64(AVAudioSession.sharedInstance().ioBufferDuration * rate)
+        #else
+        guard let device, let frames = device.bufferFrames else { return 512 }
+        return Int64(Double(frames) * rate / engine.outputNode.outputFormat(forBus: 0).sampleRate)
+        #endif
+    }
+
     private func afterLatency(_ work: @escaping @Sendable () -> Void) {
         let latency = mode == .live && engine.isRunning ? engine.outputNode.presentationLatency : 0
         if latency > 0.02 { queue.asyncAfter(deadline: .now() + latency, execute: work) } else { work() }
@@ -543,6 +564,8 @@ final class GaplessEngine: @unchecked Sendable {
 
     // MARK: - Offline rendering
 
+    private var offlineQuantum: Int64 = 0
+
     struct OfflineState: Sendable { var isFinished: Bool, isIdle: Bool, bufferedSeconds: Double }
 
     var offlineState: OfflineState {
@@ -566,6 +589,7 @@ final class GaplessEngine: @unchecked Sendable {
                     guard let buffer = AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: AVAudioFrameCount(frames)),
                           (try? engine.renderOffline(AVAudioFrameCount(frames), to: buffer)) == .success,
                           let data = buffer.floatChannelData else { return nil }
+                    offlineQuantum = Int64(frames)
                     if fade != nil {
                         fade?.rendered += frames
                         if fade!.rendered >= 2048 { endFade() }
@@ -596,6 +620,11 @@ struct OutputDevice: Equatable {
     var isAlive: Bool {
         var alive = UInt32(0)
         return Self.read(id, kAudioDevicePropertyDeviceIsAlive, &alive) && alive != 0
+    }
+
+    var bufferFrames: UInt32? {
+        var frames = UInt32(0)
+        return Self.read(id, kAudioDevicePropertyBufferFrameSize, &frames) && frames > 0 ? frames : nil
     }
 
     private static func read(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, _ value: inout UInt32) -> Bool {

@@ -35,7 +35,9 @@ func openReader(_ url: URL) throws -> any PCMReader {
     }
     do {
         if url.pathExtension.lowercased() == "shn" { return try ShortenReader(url) }
-        return try AppleReader(url)
+        let plain = try AppleReader(url)
+        if ["m4a", "mp4", "m4b", "mov"].contains(url.pathExtension.lowercased()), let exact = MovieFileReader(url, plain: plain) { return exact }
+        return plain
     } catch let problem as PlaybackProblem {
         throw problem
     } catch {
@@ -164,7 +166,7 @@ final class ShortenReader: PCMReader {
 }
 
 /// Mono goes to both sides. Anything past two channels (surround) is folded in, scaled so it can't clip.
-private func mixToStereo(_ data: UnsafePointer<UnsafeMutablePointer<Float>>, channels: Int, frames: Int,
+func mixToStereo(_ data: UnsafePointer<UnsafeMutablePointer<Float>>, channels: Int, frames: Int,
                          into left: inout [Float], _ right: inout [Float]) {
     let l = UnsafeBufferPointer(start: data[0], count: frames)
     let r = UnsafeBufferPointer(start: data[channels > 1 ? 1 : 0], count: frames)

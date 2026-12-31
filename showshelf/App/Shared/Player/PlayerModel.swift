@@ -409,7 +409,7 @@ final class PlayerModel {
         order.repeatMode = RepeatMode(rawValue: saved.repeatMode) ?? .off
         repeatMode = order.repeatMode
         duration = current?.seconds ?? 0
-        if saved.position > 1, duration == 0 || saved.position < duration - 1 {
+        if saved.position > 1, duration == 0 || saved.position < duration {
             resumePosition = saved.position
             currentTime = saved.position
             savedPosition = saved.position

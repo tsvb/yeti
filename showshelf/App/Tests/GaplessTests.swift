@@ -76,6 +76,29 @@ import Testing
         #expect(Compare.worst(seek.render(20_000)[0][300...], signal[0][(from + 300)...]) == 0)
     }
 
+    /// Apple Lossless written by ffmpeg notes its length only to the nearest 1/1000 s where Core Audio looks for it.
+    @Test func roundedLengthsInMovieFilesAreMadeExact() throws {
+        let signal = try Fixture.read(Fixture.bundled("split-reference.flac")), cuts = [0, 40_001, 90_007, 132_300]
+        let urls = try (1...3).map { try Fixture.bundled("split-alac-\($0).m4a") }, rig = Rig()
+        for (n, url) in urls.enumerated() {
+            let raw = try AVAudioFile(forReading: url).length, ours = try Fixture.read(url)[0].count
+            measure("Apple Lossless (ffmpeg) file \(n + 1): Core Audio length \(raw), true length \(cuts[n + 1] - cuts[n]), our length \(ours)")
+        }
+        rig.load(urls.map { track($0) })
+        let heard = rig.render()
+        report("Apple Lossless (ffmpeg)", heard, signal, joins: cuts[1...2])
+        expectSame(heard, signal)
+
+        for name in ["split-alac-2.m4a", "split-2.m4a"] {
+            let url = try Fixture.bundled(name), whole = try Fixture.read(url)[0], reader = try openReader(url)
+            var l: [Float] = [], r: [Float] = []
+            try reader.seek(to: 20_011)
+            _ = try reader.read(10_000, into: &l, &r)
+            measure("\(name): after a seek the samples differ from a straight read by at most \(Compare.worst(l[...], whole[20_011...]))")
+            #expect(l.count == 10_000 && Compare.worst(l[...], whole[20_011...]) < 0.001)
+        }
+    }
+
     private func checkLossy(_ name: String, _ urls: [URL], _ signal: Stereo, _ cuts: [Int]) throws {
         for (n, url) in urls.enumerated() {
             let raw = try AVAudioFile(forReading: url)
@@ -188,8 +211,10 @@ import Testing
         rig.engine.play()
         heard += rig.render()[0]
         let lag = Compare.lag(heard, signal[0], at: 120_000, reach: 8_000)
-        measure("pause and resume: \(lag) samples of song repeated or silent, steepest step \(Compare.steepest(heard[79_000..<paused + 2_000])) (natural \(Compare.steepest(signal[0][79_000..<84_000])))")
-        #expect((0...8_000).contains(lag))
+        // What the pause added must be silence, not a piece of the song played again.
+        let silent = heard[79_000..<paused + 4_096].count { $0 == 0 }
+        measure("pause and resume: \(lag - silent) samples of song repeated, \(silent) silent while easing out, steepest step \(Compare.steepest(heard[79_000..<paused + 2_000])) (natural \(Compare.steepest(signal[0][79_000..<84_000])))")
+        #expect(abs(lag - silent) <= 8)
         #expect(Compare.steepest(heard[79_000..<paused + 2_000]) <= Compare.steepest(signal[0][79_000..<84_000]) * 1.05)
     }
 
@@ -205,6 +230,7 @@ import Testing
         let start = try #require((98_000..<108_000).first { Compare.worst(heard[($0 + 2_000)..<($0 + 4_000)], signal[0][102_003...]) == 0 })
         let head = Compare.worst(heard[start..<start + 2_000], signal[0][100_003..<102_003])
         measure("skip 2,003 samples before a join: next song starts \(start - 98_000) samples later, its first 2,000 samples differ by at most \(head)")
+        #expect(head == 0)
         #expect(Compare.worst(heard[start + 2_000..<start + 190_000], signal[0][102_003...]) == 0)
         #expect(rig.isFinished)
     }
