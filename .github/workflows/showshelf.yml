@@ -222,7 +222,7 @@ jobs:
               cd "$GITHUB_WORKSPACE/$side/showshelf/App"
               xcodebuild test-without-building -project ShowShelf.xcodeproj -scheme ShowShelf -destination platform=macOS -derivedDataPath build \
                 -only-testing:ShowShelfTests/InterfaceSwapTests > run.log 2>&1 || true
-              if grep -qE 'precondition failure|crash' run.log; then result=CRASHED; grep -E 'precondition|PAGE: swap|✔ Test swap' run.log | grep -B2 precondition
+              if grep -qE 'precondition failure|crash' run.log; then result=CRASHED; grep -E 'precondition|PAGE: swap|✔ Test swap' run.log | grep -B2 precondition || true
               elif grep -q '✔ Test run with .* passed' run.log; then result=passed
               else result=unclear; tail -5 run.log; fi
               echo "COUNT: $side $turn $result" | tee -a "$RUNNER_TEMP/count"
