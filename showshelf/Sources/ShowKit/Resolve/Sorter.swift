@@ -236,8 +236,8 @@ final class Draft {
             if shared.utf8.count > 3 { let f = NameParser.parse(shared, context: context); lead = f }
         }
         // "Wilco - Hey Marie (Bottom Line 2-20-95)", "Wilco - Slow Boat (Bottom Line 2-20-95)": what stands around the titles is about the show.
-        if u.files.count > 2, own?.place == nil, lead?.place == nil, let around = Self.around(u.files.map(\.stem)) {
-            let f = NameParser.parse(around.front + " - " + around.back, context: context)
+        if u.files.count > 2, own?.place == nil, lead?.place == nil, let ends = Self.around(u.files.map(\.stem)) {
+            let f = NameParser.parse(ends.front + " - " + ends.back, context: context)
             if f.place?.place.venue != nil || f.place?.place.city != nil, lead == nil || f.bands == lead!.bands || lead!.bands.isEmpty { lead = f }
         }
         // "20190803_225502 lucinda williams the ark", then "20190803_231140": the phone's owner wrote who and where on the first one.

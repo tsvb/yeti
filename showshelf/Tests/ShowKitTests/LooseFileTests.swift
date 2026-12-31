@@ -39,4 +39,17 @@ struct LooseFileTests {
         #expect(!asks(["wb tape side 2", "wb tape side 1"]))
         #expect(asks(["wb tape side 4", "wb tape side 9"]), "some are missing, or it is no count")
     }
+
+    /// Splitting by bytes must give what the library gives.
+    @Test func splitAsTheLibraryDoes() {
+        for t in ["", " ", "a b", "  a  b ", "caf\u{E9} b", "a \u{301}b c", "a\r\nb", "a \r\n b", "\u{600} a", "日本 a", "👩‍👩‍👧 x y", "e\u{301} b,c , d"] {
+            for c: Character in [" ", ",", "\n", "\r\n", "é"] {
+                for omit in [true, false] {
+                    let want = t.split(maxSplits: .max, omittingEmptySubsequences: omit) { $0 == c }
+                    #expect(t.split(separator: c, omittingEmptySubsequences: omit) == want, "\(t.debugDescription)")
+                    #expect(("x" + t + "y").dropFirst().dropLast().split(separator: c, omittingEmptySubsequences: omit) == want)
+                }
+            }
+        }
+    }
 }
