@@ -6,7 +6,7 @@ import ShowKit
 import AppKit
 #endif
 
-/// `-demo` fills the shelf with invented shows, so every screen can be seen and tested without a library.
+/// `-demo YES` fills the shelf with invented shows, so every screen can be seen and tested without a library.
 /// `-screen <name>` opens one of them and `-appearance light|dark` sets the look.
 /// Bands, venues, towns and songs are all made up.
 @MainActor @Observable

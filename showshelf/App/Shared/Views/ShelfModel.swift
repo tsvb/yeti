@@ -37,7 +37,10 @@ final class ShelfModel {
     var tabPaths: [PhoneTab: [Route]] = [:]
 
     #if DEBUG
-    let demo: DemoShelf?
+    /// Only tests change this while the app is running.
+    var demo: DemoShelf?
+    /// The model behind the window, for tests that run inside the app.
+    static weak var current: ShelfModel?
     #endif
 
     init() {
@@ -62,6 +65,7 @@ final class ShelfModel {
     func start() async {
         guard !isReady else { return }
         #if DEBUG
+        Self.current = self
         if let demo {
             isReady = true
             demo.open(in: self)

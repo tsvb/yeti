@@ -4,8 +4,10 @@ import XCTest
 struct DemoApp {
     let app = XCUIApplication()
 
+    /// Every argument needs a value. A bare `-demo` takes `-screen` as its value, which leaves `show` standing alone; AppKit
+    /// then tries to open `show` as a document, and an app asked to open a document does not open its usual window.
     init(screen: String = "shelf", appearance: String = "light", extra: [String] = [], isReal: Bool = false) {
-        app.launchArguments = (isReal ? [] : ["-demo"]) + ["-screen", screen, "-appearance", appearance, "-ApplePersistenceIgnoreState", "YES",
+        app.launchArguments = (isReal ? [] : ["-demo", "YES"]) + ["-screen", screen, "-appearance", appearance, "-ApplePersistenceIgnoreState", "YES",
                                "-shelfSort", "band", "-shelfNewestFirst", "NO", "-shelfLayout", "cards"] + extra
         app.launch()
     }
@@ -15,7 +17,13 @@ struct DemoApp {
     @discardableResult
     func expect(_ id: String, _ message: String = "", timeout: TimeInterval = 20, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let found = element(id)
-        XCTAssertTrue(found.waitForExistence(timeout: timeout), "\(id) never appeared. \(message)", file: file, line: line)
+        let isThere = found.waitForExistence(timeout: timeout)
+        if !isThere {
+            let states: [XCUIApplication.State: String] = [.notRunning: "not running (it crashed or quit)", .runningForeground: "in front", .runningBackground: "in the background"]
+            print("NOT FOUND: \(id). The app is \(states[app.state] ?? "in an unknown state").")
+            if app.state != .notRunning { print(app.debugDescription) }
+        }
+        XCTAssertTrue(isThere, "\(id) never appeared. \(message)", file: file, line: line)
         return found
     }
 

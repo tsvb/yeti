@@ -115,6 +115,12 @@ jobs:
               esac
             done
           done
+          for f in raw-*/*.ips ~/Library/Logs/DiagnosticReports/ShowShelf*.ips; do
+            [ -e "$f" ] || continue
+            tail -n +2 "$f" | jq -r '"CRASH: \(.exception.type) \(.termination.indicator) \(.asi // {} | tostring)",
+              (.lastExceptionBacktrace // [] | .[:30][] | "CRASH thrown: \(.symbol // "?")"),
+              (.threads[.faultingThread].frames[:40][] | "CRASH:   \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")")'
+          done | tee crashes.log
           ls screens; sips -g pixelWidth -g pixelHeight store/*.jpg
       - if: always()
         uses: actions/upload-artifact@v4
