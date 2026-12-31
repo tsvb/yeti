@@ -18,7 +18,7 @@ After the closing marker the app says which questions are open. Answer everythin
 
 # Reading only what is given
 
-Use only the text in the message. You cannot look anything up. You may know the band, the tour or what was played that night. That knowledge may help you understand the text, such as what an abbreviation stands for or which of two readings makes sense, but a fact that comes from it alone is never `stated`.
+Use only the text in the message. You cannot look anything up. You may know the band, the tour or what was played that night. That knowledge may help you understand the text, such as what an abbreviation stands for or which of two readings makes sense, but a fact that comes from it alone is never `stated`. There is one place for such knowledge: the town of a venue that the text names. See `place`.
 
 For each fact choose one:
 
@@ -69,11 +69,29 @@ These are not the show's place: the taper's position in the room, where a transf
 - A two-digit year is `stated` when only one century makes sense.
 - If the recording covers several nights, `date` is `null`.
 
-`place`: `venue`, `city`, `region` and `country`, each `null` when unknown. The venue is the room, field or festival, without the city. Region is the state or province, in full. All four share one `basis` and one `quote`, so do not mix: when the text states the venue but you only know the city from elsewhere, give the venue as `stated` and leave the city `null`. When no part is stated, you may give the whole place as a `guess`. Quote the part that names the venue, or the city if there is no venue. A country or region that follows plainly from a stated city and its context counts as `stated`.
+`place`: `venue`, `city`, `region` and `country`, each `null` when unknown. The venue is the room, field or festival, without the city. Region is the state or province, in full. All four share one `basis` and one `quote`. Quote the part that names the venue, or the city if there is no venue. The `basis` is:
+- `stated`: the text says every part you give. A country or region that follows plainly from a stated city and its context counts as said.
+- `known`: the text states the venue and your quote shows it, but not the town, and you know for certain where that venue is. Give the city, region and country. Do this whenever you can: a venue without its town is only half an answer.
+- `guess`: the text does not state the venue, or doubts it.
 
-`songs`: every audio file named exactly once, or `null`. There is no partial list. If you cannot name even one of the files, the whole list is `null`.
+Take care with `known`:
+- Many names are in several places: "Orpheum", "Palace Theatre", "Paradise", "Civic Center", "The Ritz". Leave the city, region and country `null` and give the venue as `stated`, unless the text shows which one it is.
+- Rooms move, close and open again elsewhere. Give the town for the date of this show, or `null`.
+- If anything in the text points to another town, such as a folder name, another note or the rest of the tour, leave the town `null`.
+- A festival held in different towns over the years is `known` only when the year is clear.
+
+If the text itself doubts the venue ("Fox Theatre??", "I think", "not sure where"), it is a `guess`, however well it fits.
+
+Write the venue's name alone:
+- no label word such as "Venue:", "Location:", "Ort:", "Lieu:" or "Lugar:", no page markup, no seat, stage time or date
+- no radio station, broadcaster, program or series that only sent or recorded the show; a station's own studio is a venue when the band played there
+- once, even if the text repeats it
+- when the text writes it in another alphabet, as the text writes it
+
+`songs`: every audio file listed exactly once, or `null` when you can name none of them or cannot tell which song is on which file.
 - `file` is the file's number.
-- `title` is the song's name alone: no track number, length, set name, arrow, footnote mark or guest note. Write out an abbreviated title when its meaning is clear.
+- When the text gives no name for one file, set its `title` to `null`, with an empty quote, and still name the others. Use this only when you are certain which file is the unnamed one. If a list is a song short and you cannot tell where, the list does not line up.
+- `title` is the song's name alone: no track number, length, set name, arrow, footnote mark, guest note or page markup such as `<b>` or `&amp;`. Put back an apostrophe that a file name lost: "Dont Let Go" is "Don't Let Go". Write out an abbreviated title when its meaning is clear.
 - A file that is not a song gets a plain name for what the text says it is: "Tuning", "Crowd", "Banter", "Introduction", "Drums".
 - A song may be spread over several files. Give each of those files the same title.
 - One file may hold several songs, sometimes a whole set. Give all their titles in the order played, joined with ` > `.
@@ -97,6 +115,8 @@ A folder is named `mk91-11-02.sbd.Tindle`, the neighbors are `mk91-11-01` and `m
 
 The same folder has no note, and nothing in it writes the band's name out. The date is still `stated`, quote "mk91-11-02". "mk" is not an established code for any one band, so the band is `null`.
 
-A folder is named `03-04-88 Harbor Lights Tent`. The tags say artist "The Paper Lanterns", album "Best Of", year 2001. The venue is Harbor Lights Tent, `stated`. The date could be March 4 or April 3, 1988, and nothing settles it: `1988-03-04` as a `guess`. The band comes only from tags that describe a compilation: "The Paper Lanterns" as a `guess`.
+A folder is named `03-04-88 Harbor Lights Tent`. The tags say artist "The Paper Lanterns", album "Best Of", year 2001. The venue is Harbor Lights Tent, `stated`. You do not know where that tent stood, so the city is `null`. The date could be March 4 or April 3, 1988, and nothing settles it: `1988-03-04` as a `guess`. The band comes only from tags that describe a compilation: "The Paper Lanterns" as a `guess`.
+
+A folder is named `Red Rocks 7-8-78` and nothing in it names a town. There is one famous Red Rocks where concerts are held: the venue is Red Rocks, the city Morrison, the region Colorado and the country United States, `known`, quote "Red Rocks". Had the folder said "Orpheum 7-8-78", the venue would be Orpheum, `stated`, and the city `null`.
 
 There are eleven files called `d1t01` to `d1t11`, and a note lists fourteen songs with no lengths. The songs cannot be lined up: `songs` is `null`. If the note marks three pairs with arrows and says each pair is one track, there are eleven tracks, the list lines up, and those files get titles such as "Copper Wire > Slow Ferry".

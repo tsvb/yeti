@@ -2,9 +2,12 @@
 import type { ShowRequest } from "./request.ts";
 
 export type Basis = "stated" | "guess";
+/** `known`: the text states the venue, and the town was known from it. */
+export type PlaceBasis = Basis | "known";
 export type Fact = { value: string; basis: Basis; quote: string };
-export type Place = { venue: string | null; city: string | null; region: string | null; country: string | null; basis: Basis; quote: string };
-export type Song = { file: number; title: string; basis: Basis; quote: string };
+export type Place = { venue: string | null; city: string | null; region: string | null; country: string | null; basis: PlaceBasis; quote: string };
+/** A song the text has no name for has no title. */
+export type Song = { file: number; title: string | null; basis: Basis; quote: string };
 export type Answer = {
   band: Fact | null; date: Fact | null; place: Place | null; songs: Song[] | null; order: number[] | null;
   contains: "oneShow" | "severalShows" | "notAShow";
@@ -16,6 +19,7 @@ const exact = (properties: Record<string, object>) =>
 const orNull = (schema: object) => ({ anyOf: [schema, { type: "null" }] });
 const text = { type: "string" }, textOrNull = { type: ["string", "null"] };
 const basis = { type: "string", enum: ["stated", "guess"] };
+const placeBasis = { type: "string", enum: ["stated", "known", "guess"] };
 const fact = orNull(exact({ value: text, basis, quote: text }));
 
 /** What the model fills in. `version` and `allowance` are the service's own. */
@@ -23,8 +27,8 @@ export const answerSchema = exact({
   contains: { type: "string", enum: [...kinds] },
   band: fact,
   date: fact,
-  place: orNull(exact({ venue: textOrNull, city: textOrNull, region: textOrNull, country: textOrNull, basis, quote: text })),
-  songs: orNull({ type: "array", items: exact({ file: { type: "integer" }, title: text, basis, quote: text }) }),
+  place: orNull(exact({ venue: textOrNull, city: textOrNull, region: textOrNull, country: textOrNull, basis: placeBasis, quote: text })),
+  songs: orNull({ type: "array", items: exact({ file: { type: "integer" }, title: textOrNull, basis, quote: text }) }),
   order: orNull({ type: "array", items: { type: "integer" } }),
 });
 
@@ -61,20 +65,22 @@ export function checkAnswer(json: unknown, r: ShowRequest, now: Date): { answer:
   ].map(squash);
   const wasSent = (quote: string) => { const q = squash(quote); return q.length > 1 && sent.some((s) => s.includes(q)); };
 
-  const evidence = (f: Record<string, unknown>): { basis: Basis; quote: string } => {
-    shape((f.basis === "stated" || f.basis === "guess") && typeof f.quote === "string");
+  const evidence = <B extends PlaceBasis>(f: Record<string, unknown>, kinds: readonly B[]): { basis: B | "guess"; quote: string } => {
+    const basis = kinds.find((k) => k === f.basis);
+    shape(basis && typeof f.quote === "string");
     const quote = clean(f.quote, max.quote) ?? "";
-    if (quote && wasSent(quote)) return { basis: f.basis, quote };
-    if (f.basis === "stated" || f.quote) dropped++;
+    if (quote && wasSent(quote)) return { basis, quote };
+    if (basis !== "guess" || f.quote) dropped++;
     return { basis: "guess", quote: "" };
   };
+  const said = ["stated", "guess"] as const;
   const drop = () => { dropped++; return null; };
 
   const factOf = (v: unknown, read: (s: string) => string | null): Fact | null => {
     if (v === null) return null;
     const f = fields(v, ["value", "basis", "quote"]);
     shape(typeof f.value === "string");
-    const e = evidence(f), value = read(f.value);
+    const e = evidence(f, said), value = read(f.value);
     return value === null ? drop() : { value, ...e };
   };
 
@@ -86,7 +92,9 @@ export function checkAnswer(json: unknown, r: ShowRequest, now: Date): { answer:
       return x === null ? null : clean(x, max.name) ?? drop();
     };
     const parts = { venue: part(p.venue), city: part(p.city), region: part(p.region), country: part(p.country) };
-    const e = evidence(p);
+    const e = evidence(p, ["stated", "known", "guess"]);
+    // Only a venue the text states can tell its town.
+    if (e.basis === "known" && parts.venue === null) e.basis = "guess";
     return Object.values(parts).some((x) => x !== null) ? { ...parts, ...e } : null;
   };
 
@@ -99,10 +107,12 @@ export function checkAnswer(json: unknown, r: ShowRequest, now: Date): { answer:
     shape(Array.isArray(v));
     const songs = v.map((s) => {
       const f = fields(s, ["file", "title", "basis", "quote"]);
-      shape(Number.isInteger(f.file) && typeof f.title === "string");
-      return { file: f.file as number, title: clean(f.title, max.title) ?? "", ...evidence(f) };
+      shape(Number.isInteger(f.file) && (f.title === null || typeof f.title === "string"));
+      if (f.title === null) return { file: f.file as number, title: null, basis: "guess" as const, quote: "" };
+      return { file: f.file as number, title: clean(f.title, max.title) ?? "", ...evidence(f, said) };
     });
-    if (!everyFileOnce(songs.map((s) => s.file)) || songs.some((s) => !s.title)) return drop();
+    if (!everyFileOnce(songs.map((s) => s.file)) || songs.some((s) => s.title === "")) return drop();
+    if (songs.every((s) => s.title === null)) return null;
     return songs.sort((a, b) => a.file - b.file);
   };
 

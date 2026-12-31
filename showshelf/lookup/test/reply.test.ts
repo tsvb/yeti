@@ -46,6 +46,21 @@ test("every file is named once or there are no songs, and the same for the order
   assert.deepEqual(check((a) => a.songs.reverse()).answer.songs?.map((s) => s.file), [1, 2, 3]);
 });
 
+test("a town may be known from a stated venue, and from nothing else", () => {
+  const place = (f: (p: any) => void) => check((a) => { a.place.basis = "known"; f(a.place); }).answer.place;
+  assert.deepEqual(place((p) => { p.quote = "Fennimore Hall"; }), { ...good().place, basis: "known", quote: "Fennimore Hall" });
+  assert.equal(place((p) => { p.quote = "Harbor Tent"; })?.basis, "guess", "a venue nobody wrote");
+  assert.equal(place((p) => { p.venue = null; })?.basis, "guess", "a town with no venue");
+  for (const f of [(a: any) => { a.band.basis = "known"; }, (a: any) => { a.date.basis = "known"; }, (a: any) => { a.songs[0].basis = "known"; }]) assert.throws(() => check(f), ShapeError);
+});
+
+test("a song without a name leaves the others", () => {
+  const { answer, dropped } = check((a) => { a.songs[1] = { file: 2, title: null, basis: "stated", quote: "Slow Ferry" }; });
+  assert.deepEqual(answer.songs, [good().songs[0], { file: 2, title: null, basis: "guess", quote: "" }, good().songs[2]]);
+  assert.equal(dropped, 0);
+  assert.equal(check((a) => { for (const s of a.songs) s.title = null; }).answer.songs, null, "no name at all is no list");
+});
+
 test("only a real, past date in the agreed form is kept", () => {
   const date = (value: string) => check((a) => { a.date.value = value; }).answer.date?.value ?? null;
   for (const ok of ["1991-11-02", "1991-11-??", "1991-??-??", "1992-02-29", "2026-12-31"]) assert.equal(date(ok), ok);

@@ -50,8 +50,9 @@ Going over a limit is `tooLarge`: 400 files, 400 folders, 50 notes, 40 tags in o
 ```
 - Any fact, and any part of `place`, may be `null`: the text does not say.
 - `basis` is `stated` (the text says it, abbreviations included) or `guess` (worked out, or known from elsewhere).
+- `place` has a third one, `known`: the text states the venue, which the quote shows, and the reader knows the town, region and country from it. A name that fits several places gets no town.
 - `quote` is copied exactly from one name, tag or note that was sent. It is always a string, and empty for a guess with nothing to quote.
-- `songs` names every audio file exactly once, or is `null`. A file with several songs has their titles joined with ` > `. A song spread over several files has the same title on each.
+- `songs` lists every audio file exactly once, or is `null`. A `title` is `null` when the text has no name for that one song. A file with several songs has their titles joined with ` > `. A song spread over several files has the same title on each.
 - `order` holds every file number exactly once, or is `null`. With `notAShow`, every fact is `null`.
 - Unknown date parts are `??`, as in `ShowDate.text`. `contains` is `oneShow`, `severalShows` or `notAShow`.
 
@@ -63,10 +64,14 @@ A confident wrong answer is still the worst result, so the reply is evidence to 
 On the shows that are sent, the reader leads and the sorter is the second opinion (rule C in `lookup-merge`; A, which asked about every disagreement, was the first rule and is kept to measure against).
 1. A quote that is not in what was sent (ignoring case and spacing), or that does not support a date it is given for, makes that fact a guess. The rest of the text may give the part of a date its quote lacks: the year, or the weekday or other dates that tell day from month.
 2. `stated` and checked is used. Where the sorter had nothing or something else, it becomes `.likely`, with "online lookup" in its evidence. Where the two agree, the fact goes up one step, once.
+   A date in the quote that can be read two ways is taken the way the reader read it, unless something else in the text is written the other way round.
+   A venue is not stated when every line that has it doubts it ("Fox Theatre??"), or a note says the venue isn't certain: it stays a question.
    Exception: when the sorter read its value in a note about this very show and the quote comes from a lesser place (a folder, file or tag), the customer is asked, with both as choices.
-3. A guess never fills or changes anything alone. If it agrees with the sorter the fact is `.likely`; if not, it is a suggested answer to a question.
+   A town that is `known`, or called stated but found nowhere in the text, is `.likely` and never sure. It is not used when the sorter or the show's own folders and tags name another town.
+3. A guess never fills, changes or settles anything, also when it agrees with the sorter. It is a suggested answer to a question.
 4. `null` means the text doesn't say. Only what the sorter was sure of stands; a `.likely` fact is asked about. So is a sure one that only a note gave, when the note may be another show's: the reply says `severalShows`, the grouping is in question, or the note lies outside the show's own folders. So a reply names every song it can, not only what was asked. A missing song list is ignored when the sorter lacks some titles too.
-5. Songs are used only when every audio file is named exactly once. The customer's own short title stays when the reader only spelled it out.
+   An empty part of a `place` takes nothing away: the sorter's town stays, and so does its question unless the text names that town. A venue whose town nobody knows stays a question.
+5. Songs are used only when every audio file is listed exactly once. The ones without a title keep the sorter's; if it has none either, only those are asked about. The customer's own short title stays when the reader only spelled it out.
 6. Order, grouping and copies stay the sorter's. An order that agrees settles an open one; another order is only suggested. `severalShows` always asks a grouping question, `notAShow` changes nothing.
 7. The customer's own corrections are laid over the result, so they always win, and a later lookup never replaces them. Merging the same reply again changes nothing.
 
