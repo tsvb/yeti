@@ -73,6 +73,11 @@ final class Draft {
         }
         for t in u.shared { adopt(t, known, stems) }
         if let b = u.bill { for i in texts.indices { texts[i].lists = [TrackList(tracks: b.tracks, numbered: true)] } }
+        if u.isSlice, u.section == nil, u.sliceDate == nil, texts.count > 1, Set(texts.map(\.path)).count == 1 {
+            // Files under a label of their own take the part of the text that has as many songs.
+            let fit = texts.filter { t in t.date?.isComplete == true && t.lists.contains { $0.tracks.count == u.files.count } }
+            if fit.count == 1, let d = fit[0].date { u.section = (fit[0].path, d.dates.first); u.sliceDate = d }
+        }
         if let pick = u.section { texts = texts.filter { $0.path != pick.path || ($0.date?.dates.first) == pick.date } }
         if texts.count > 1 || texts.contains(where: { $0.lists.count > 1 }) {
             func mine(_ t: ShowText) -> [TextTrack] { t.lists.map { $0.tracks.filter { $0.fileName.map { stems.contains(stem($0).0.lowercased()) } ?? false } }.max { $0.count < $1.count } ?? [] }
@@ -212,7 +217,9 @@ final class Draft {
     /// The nearest folder above that could be a band's name and nothing else.
     private static func shelfName(_ folder: String) -> String? {
         for c in splitPath(folder).dropLast().reversed().prefix(3) {
-            let s = trim(tidy(splitOn("_", c).joined(separator: " ")), "-,."), w = words(s)
+            // "Some Band - New Year Run"
+            let halves = splitOn(" - ", tidy(splitOn("_", c).joined(separator: " ")))
+            let s = trim(halves.dropFirst().allSatisfy { NameParser.isEventTalk($0) || words($0).last == "run" || PlaceParser.parse($0).strength >= 2 } ? halves[0] : c, "-,."), w = words(s)
             // A year or a bare number is a shelf within the band's.
             if w.isEmpty || w.allSatisfy({ $0.utf8.allSatisfy(\.isDigit) }) || NameParser.part(s)?.stem.isEmpty == true { continue }
             guard w.count <= 6, s.utf8.count >= 3, !w.contains(where: { shelfWords.contains($0) || $0.utf8.contains(where: \.isDigit) }), !s.hasSuffix("'s"), DateScanner.scan(s).isEmpty else { return nil }
@@ -299,7 +306,7 @@ final class Draft {
 
         var names: [String: (DateHit, Int)] = [:]
         for f in unit.files { if let d = f.name.date { names[d.dates[0].text, default: (d, 0)].1 += 1 } }
-        if unit.sliceDate == nil, let best = names.values.max(by: { $0.1 < $1.1 }), best.1 * 2 >= unit.files.count { add(best.0, 2.5, "file names") }
+        if unit.sliceDate == nil, let best = names.values.max(by: { $0.1 < $1.1 }), best.1 * 2 >= unit.files.count { add(best.0, own?.date.map { !$0.isComplete || Set($0.dates).isDisjoint(with: best.0.dates) } ?? true ? 2.5 : 1, "file names") }
         for t in texts { add(t.date, 3, t.label) }
         for t in unit.texts where !t.isSidecar { if let d = t.nameDate { add(d, 1, "text file's name"); break } }
         if votes.isEmpty { for t in unit.texts where t.isSidecar { if let d = t.nameDate { add(d, 2, "checksum file's name"); break } } }

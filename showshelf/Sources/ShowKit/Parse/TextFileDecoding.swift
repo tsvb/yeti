@@ -275,7 +275,7 @@ enum TextFileDecoding {
                     else if !closing, hidden == nil, name == "style" || name == "script" || name == "title" { hidden = name }
                     switch name {
                     case "br", "p", "div", "tr", "li", "h1", "h2", "h3", "h4", "pre", "table", "ul", "ol", "body":
-                        if hidden == nil, name == "br" || !closing || out.last != 10 { out.append(10) }
+                        if hidden == nil, name == "br" || (name == "li" || name == "tr" ? out.last != 10 : !closing || out.last != 10) { out.append(10) }
                     case "td", "th": if !closing { out.append(9) }
                     default: break
                     }

@@ -216,6 +216,10 @@ enum DateScanner {
             return out.isEmpty ? nil : DateHit(range: i..<a.end, readings: out)
         }
         if a.digits == 6, boundary(b, a.end) {
+            // "HL 061309 Atlanta": month first, when no other reading is a date
+            if i == 0 || b[i - 1] == 32, a.end >= b.count || b[a.end] == 32, b.count > 9, make(fullYear(a.value / 10000, digits: 2), a.value / 100 % 100, a.value % 100) == nil, let d = make(fullYear(a.value % 100, digits: 2), a.value / 10000, a.value / 100 % 100), !string(b[..<i].map(\.lower)).contains("shnid"), !b[..<i].contains(35) {
+                return DateHit(range: i..<a.end, readings: [.init(date: d, style: .monthFirst)])
+            }
             // Alone it could be any number, so only years that can't be mistaken count.
             guard (i > 0 && b[i - 1].isLetter) || (a.value >= 600_000 && (a.end >= b.count || !b[a.end].isLetter)), let d = make(fullYear(a.value / 10000, digits: 2), a.value / 100 % 100, a.value % 100) else { return nil }
             return DateHit(range: i..<a.end, readings: [.init(date: d, style: .compact)])

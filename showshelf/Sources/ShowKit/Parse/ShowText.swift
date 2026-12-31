@@ -127,7 +127,7 @@ enum ShowTextParser {
         return cuts.count > 1 ? cuts : []
     }
 
-    private static let tapeWords: Set<String> = ["transferred", "transfer", "uploaded", "seeded", "mastered", "remastered", "edited", "released", "encoded", "updated", "created", "ripped", "aired", "broadcast", "rebroadcast", "remade", "patched", "conversion", "dat", "cdr", "eac", "flac", "shn", "cassette", "reel", "dub", "lineage", "tracked", "converted", "torrent", "burned", "posted", "received", "traded", "copied", "dubbed", "cloned", "rev", "revised", "version", "repost", "reseed"]
+    private static let tapeWords: Set<String> = ["transferred", "transfer", "uploaded", "seeded", "mastered", "remastered", "edited", "released", "encoded", "updated", "created", "ripped", "aired", "broadcast", "rebroadcast", "remade", "patched", "conversion", "dat", "cdr", "eac", "flac", "shn", "cassette", "reel", "dub", "lineage", "added", "downloaded", "torrent", "tracker", "tracked", "converted", "torrent", "burned", "posted", "received", "traded", "copied", "dubbed", "cloned", "rev", "revised", "version", "repost", "reseed"]
     private static func isTapeTalk(_ l: Line) -> Bool {
         l.key.split(separator: " ").contains { tapeWords.contains(String($0)) } || (l.bytes.contains(62) && l.bytes.contains(where: \.isDigit) && find("->", in: l.bytes) == nil && find(" > ", in: l.bytes) != nil)
     }
@@ -190,6 +190,11 @@ enum ShowTextParser {
             for p in unrollNumbers(t) { lines.append(Line(text: p, bytes: Bytes(p.utf8), key: foldKey(p), blank: !p.utf8.contains(where: \.isWord))) }
         }
         flushTable()
+        // Typed with a blank line after every line: those blanks part nothing.
+        let solid = lines.indices.filter { !lines[$0].blank }
+        if solid.count >= 8, zip(solid, solid.dropFirst()).filter({ $1 - $0 == 2 }).count * 10 >= solid.count * 7, zip(solid, solid.dropFirst()).allSatisfy({ $1 - $0 > 1 || $0 < 3 }) {
+            lines = lines.enumerated().filter { n, l in !l.blank || (n > 0 && lines[n - 1].blank) }.map(\.element)
+        }
         return lines
     }
 
@@ -207,6 +212,8 @@ enum ShowTextParser {
         let a = cells[0]
         if a.hasSuffix(":") || a.hasSuffix(".") || a.hasSuffix(")") || !a.utf8.contains(32) && a.utf8.contains(where: \.isDigit) || a.utf8.contains(where: { $0 == 58 }) { return nil }
         if cells.dropFirst().contains(where: { TitleCleaner.time(Bytes($0.utf8), 0) != nil }) { return nil }
+        // "1. Bertha        5. Deal"
+        if cells.count == 2, let p = TrackCode.parse(Bytes(cells[0].utf8)[...]), let q = TrackCode.parse(Bytes(cells[1].utf8)[...]), cells[0].utf8.first!.isDigit, cells[1].utf8.first!.isDigit, q.track > p.track + 1 { return cells }
         if cells.count == 2 { return widest >= 3 && cells.contains { c in DateScanner.scan(c).contains(where: \.isComplete) || Gazetteer.band(c) != nil } ? cells : nil }
         return cells
     }
@@ -864,10 +871,17 @@ enum ShowTextParser {
         for i in out.lists.indices { dropCredits(&out.lists[i]) }
     }
 
+    private static let writers: Set<String> = ["dylan", "hendrix", "beatles", "lennon", "mccartney", "lennon mccartney", "harrison", "jagger richards", "stones", "cash", "haggard", "hunter", "garcia", "hunter garcia", "garcia hunter", "weir", "marley", "neil young", "petty", "prine", "cohen", "waits", "dixon", "traditional", "monroe", "hank williams", "van morrison", "townes van zandt", "van zandt", "guthrie", "parsons", "springsteen", "zeppelin", "floyd", "bowie", "coltrane", "monk", "ellington", "gershwin", "instrumental", "new song"]
+
     /// "River Bend (Marlow)", "Copper Wire (Dylan)": brackets behind nearly every title are credits or remarks, not titles.
     private static func dropCredits(_ l: inout TrackList) {
         func cut(_ s: String) -> Int? { let b = Bytes(s.utf8); guard b.last == 41, let o = b.lastIndex(of: 40), o > 2, b[o - 1] == 32 else { return nil }; return o }
         let with = l.tracks.filter { cut($0.title) != nil }.count
+        // One cover among originals: "Little Wing (Hendrix)", "Ripple (Grateful Dead cover)"
+        for i in l.tracks.indices { if let o = cut(l.tracks[i].title) {
+            let b = Bytes(l.tracks[i].title.utf8), inner = string(b[(o + 1)..<(b.count - 1)]), k = foldKey(inner)
+            if writers.contains(k) || k.hasSuffix(" cover") || k.hasPrefix("trad") || Gazetteer.band(inner).map({ !$0.isCommonWord && inner.utf8.count > 4 }) ?? false { l.tracks[i].title = trim(string(b[..<o])); l.tracks[i].note = l.tracks[i].note ?? inner }
+        } }
         guard with >= 4, with * 10 >= l.tracks.count * 6 else { return }
         for i in l.tracks.indices { if let o = cut(l.tracks[i].title) {
             let b = Bytes(l.tracks[i].title.utf8), inner = string(b[(o + 1)..<(b.count - 1)]), k = foldKey(inner)

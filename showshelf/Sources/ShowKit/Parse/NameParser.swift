@@ -127,7 +127,7 @@ enum NameParser {
     static func parse(_ raw: String, context: [String: String] = [:], settled: Bool = false) -> NameFacts {
         var f = NameFacts()
         var s = dropGroupTag(tidy(splitCamel(raw)))
-        s = afterCorrection(s)
+        s = dropLeadIn(afterCorrection(s))
         if !s.utf8.contains(32) {
             // "Some_Band-Live_At_Some_Hall-FM": underscores are blanks and hyphens part the fields.
             if s.utf8.filter({ $0 == 95 }).count >= 2, s.utf8.contains(45) { s = partHyphens(s) }
@@ -195,6 +195,20 @@ enum NameParser {
         guard !last.utf8.contains(where: { $0 == 32 || $0 == 95 || $0 == 46 }), before.utf8.allSatisfy(\.isDigit) ? s.utf8.contains(95) && !last.utf8.contains(where: \.isLower) : isTechnical(before),
               Gazetteer.region(last) == nil, !Gazetteer.isCity(last), !isTechnical(foldKey(last)), part(last) == nil else { return s }
         return p.dropLast().joined(separator: "-")
+    }
+
+    /// "This is a recording of Some Band at …"
+    private static func dropLeadIn(_ s: String) -> String {
+        var b = Bytes(s.utf8)
+        for m in ["this is ", "here is ", "here's ", "a ", "an ", "my ", "the ", "live ", "audience ", "soundboard ", "aud ", "sbd "] {
+            let l = b.map(\.lower)
+            // Small words only count on the way to "recording of".
+            guard l.starts(with: Bytes(m.utf8)), m.hasPrefix("this") || m.hasPrefix("here") || (find("recording of ", in: l) ?? 99) < 40 else { continue }
+            b = Bytes(b[m.utf8.count...])
+        }
+        let l = b.map(\.lower)
+        for m in ["recording of ", "tape of ", "bootleg of ", "set by "] { if let i = find(m, in: l), i < 24, b.count - i - m.utf8.count > 3 { return string(b[(i + m.utf8.count)...]) } }
+        return string(b)
     }
 
     /// People think aloud: "Wilco... just kidding: Mike Watt", "Garaj Mahal? no, New Monsoon? -- it's LITTLE WOMEN".
@@ -359,6 +373,7 @@ enum NameParser {
             let k = Gazetteer.bandKey(s)
             if let c = context[k] { f.bands = [c]; f.fromInitials = false; return true }
             guard let b = Gazetteer.band(s) else { return false }
+            // "Live", "Cake", "Yes": a plain word in front of something else is only that word.
             f.bands = [b.name]; f.fromInitials = false
             return true
         }
@@ -437,13 +452,18 @@ enum NameParser {
                     let h = splitOn(". ", p)
                     return h.count == 2 && (h[0].split(separator: " ").last?.utf8.count ?? 0) > 3 ? h : [p]
                 }.map { trim($0, ",.") }.filter { !$0.isEmpty }
-                if bits.count > 1, PlaceParser.parse(bits[0]).strength == 0, bits.dropFirst().contains(where: { PlaceParser.parse($0).strength > 0 }) {
+                // Behind a date the first of these is the band only if a room follows; else it is the room.
+                let rest = PlaceParser.parse(bits.dropFirst().joined(separator: ", "))
+                if bits.count > 1, PlaceParser.parse(bits[0]).strength == 0, bits.dropFirst().contains(where: { PlaceParser.parse($0).strength > 0 }), !dateFirst || rest.place.venue != nil {
                     if !takeBand(bits[0]) { unknown.append((bits[0], true)) }
                     placeParts += bits.dropFirst().drop { PlaceParser.parse($0).strength == 0 }
                     continue
                 }
             }
-            if PlaceParser.parse(seg).strength > 0 || !placeParts.isEmpty { placeParts.append(seg); continue }
+            let strength = PlaceParser.parse(seg).strength
+            // "09-18-98 - Tractor Tavern - Seattle - Some Band"
+            if strength == 0, dateFirst, !settled, f.bands.isEmpty, f.bandGuess == nil, unknown.isEmpty, placeParts.count > 1, pieces.last == p, !isEventTalk(seg), !isAboutCopy(words(seg)), !seg.utf8.contains(44) { unknown.append((seg, true)); continue }
+            if strength > 0 || !placeParts.isEmpty { placeParts.append(seg); continue }
             if isEventTalk(seg) { continue }
             unknown.append((seg, beforeDate))
         }
@@ -466,7 +486,7 @@ enum NameParser {
             if !short.isEmpty { if let b = Gazetteer.band(short) { f.bands = [b.name]; f.bandGuess = nil } else { f.bandGuess = short } }
         }
         // The band is settled and only the town is known, so the words left over name the room.
-        if settled, f.date != nil, f.unplaced.count == 1, !placeParts.isEmpty, !isEventTalk(f.unplaced[0]), !isAboutCopy(words(f.unplaced[0])), PlaceParser.parse(placeParts.joined(separator: ", ")).place.venue == nil { placeParts.insert(f.unplaced.removeLast(), at: 0) }
+        if settled || !f.bands.isEmpty || f.bandGuess != nil, f.date != nil, f.unplaced.count == 1, !placeParts.isEmpty, !isEventTalk(f.unplaced[0]), !isAboutCopy(words(f.unplaced[0])), PlaceParser.parse(placeParts.joined(separator: ", ")).place.venue == nil { placeParts.insert(f.unplaced.removeLast(), at: 0) }
         if !placeParts.isEmpty {
             let p = PlaceParser.parse(placeParts.joined(separator: ", "))
             if p.place != Place() { f.place = p }
@@ -508,12 +528,13 @@ enum NameParser {
 
     private static func splitLive(_ s: String) -> (String, String)? {
         let l = Bytes(s.utf8).map(\.lower), b = Bytes(s.utf8)
+        let opens = ["livestream from ", "live stream from ", "webcast from ", "broadcast from ", "live at ", "live in ", "live from ", "live on ", "live @ ", "at "]
+        for m in opens where l.starts(with: Bytes(m.utf8)) { return ("", string(b[m.utf8.count...])) }
         for m in [" livestream from ", " live stream from ", " streamed from ", " webcast from ", " broadcast from ", " live at ", " live in ", " live from ", " live on ", " on \"", " live @ ", " recorded live at ", " at the ", " at "] {
             guard let i = find(m, in: l) else { continue }
             let end = m == " at the " ? i + 4 : i + m.utf8.count
             return (string(b[..<i]), string(b[end...]))
         }
-        for m in ["livestream from ", "live stream from ", "webcast from ", "broadcast from ", "live at ", "live in ", "live from ", "live on ", "live @ ", "at "] where l.starts(with: Bytes(m.utf8)) { return ("", string(b[m.utf8.count...])) }
         return nil
     }
 
