@@ -128,6 +128,7 @@ enum NameParser {
         var f = NameFacts()
         var s = dropGroupTag(tidy(splitCamel(raw)))
         s = dropLeadIn(afterCorrection(s))
+        for m in [" -- ", " --- ", " ~ ", " • ", " · ", " // ", " ** "] { s = splitOn(m, s).joined(separator: " - ") }
         if !s.utf8.contains(32) {
             // "Some_Band-Live_At_Some_Hall-FM": underscores are blanks and hyphens part the fields.
             let flat = splitOn("_", s).joined(separator: " ")
@@ -336,6 +337,12 @@ enum NameParser {
     /// "Iron Lark (opening for Wilco)", "Tess Calloway, solo acoustic": who, without how or with whom.
     static func whoOnly(_ s: String) -> String {
         guard Gazetteer.band(s) == nil else { return s }
+        // Группа "Кино", "Gruppe Rabenholz": the word for a band, then its name
+        for m in ["группа ", "Группа ", "ГРУППА ", "группа: ", "Gruppe ", "Groupe ", "Gruppo ", "Grupo ", "Zespół ", "Skupina "] where s.hasPrefix(m) && s.utf8.count > m.utf8.count + 2 {
+            let r = string(s.utf8.dropFirst(m.utf8.count)), bare = trim(r, "\"“”«»„")
+            // A Spanish "Grupo Niche" keeps its first word; quotes say the name starts after it.
+            if bare != r || !m.hasPrefix("Grup") || m == "Gruppe " { return whoOnly(bare) }
+        }
         var b = Bytes(s.utf8)
         let l = b.map(\.lower)
         for m in [" (", " [", " opening for ", " opens for ", " supporting ", " w/ ", " with special guest", " with guest", " featuring ", " feat. ", " feat ", " ft. ", ", solo", ", acoustic", ", live", " - solo", " - acoustic", " - live"] {
@@ -500,12 +507,16 @@ enum NameParser {
 
     private static func dropLiveWords(_ s: String, _ f: inout NameFacts) -> String {
         let l = string(s.utf8.map(\.lower))
-        for t in [" ao vivo", " en vivo", " dal vivo", " in concert", " en concert", " live", " complete show", " full show", " full concert"] where l.hasSuffix(t) {
-            f.saysLive = true; return trim(string(s.utf8.dropLast(t.utf8.count)), ",-.")
+        for t in [" ao vivo", " en vivo", " dal vivo", " in concert", " en concert", " live", " complete show", " full show", " full concert", "/live to air", " live to air", " live on air", " in session", " radio session", " live session", " live set", " full set", " dj set", " late set", " early set", " late nite set", " late night set", " acoustic set", " in the studio", " on the radio", " live broadcast", " webcast", " & party", " and party"] where l.hasSuffix(t) && l.utf8.count > t.utf8.count + 1 {
+            f.saysLive = true; return dropLiveWords(trim(string(s.utf8.dropLast(t.utf8.count)), ",-./"), &f)
         }
         if ["ao vivo", "in concert", "dal vivo", "en vivo", "concert", "gig"].contains(l) { f.saysLive = true; return "" }
         return ["show", "night", "tour"].contains(l) ? "" : s
     }
+
+    private static let kindWords: Set<String> = ["blues", "jazz", "bluegrass", "folk", "rock", "music", "jam", "jams", "session", "sessions", "open", "mic", "mike", "night", "various", "artists", "artist", "unknown", "live", "concert", "concerts", "recording", "recordings", "tape", "tapes", "mix", "compilation", "practice", "rehearsal", "misc", "stuff", "picking", "party", "house", "show", "shows", "bootleg", "bootlegs", "new", "old", "folder", "audio", "songs", "tracks", "the", "a", "my", "our", "from", "at", "and", "local", "band", "bands", "disc", "cd", "cdr", "backup", "untitled", "transfer", "transfers"]
+    /// "blues jam", "open mic night": what kind of evening, not who.
+    static func isKindOfNight(_ s: String) -> Bool { let w = words(s); return !w.isEmpty && w.allSatisfy { kindWords.contains($0) || $0.utf8.allSatisfy(\.isDigit) } }
 
     /// "Summer Tour 1995", "Night 2 of 3": about the run, never who or where.
     static func isEventTalk(_ s: String) -> Bool {

@@ -19,7 +19,8 @@ enum Gazetteer {
             let name = String(p[0])
             for n in [name] + p[1].split(separator: ",").map(String.init).filter({ !$0.hasPrefix(" ") }) {
                 let k = bandKey(n)
-                if names[k] == nil { names[k] = Band(name: name, isCommonWord: commonWords.contains(k)) }
+                // "Sun Ra Arkestra" is said that way on purpose; only shorter or odd spellings turn into the usual name.
+                if names[k] == nil { names[k] = Band(name: k.hasPrefix(bandKey(name) + " ") && !k.contains(" and his ") ? n : name, isCommonWord: commonWords.contains(k)) }
             }
             names[bandKey(name)] = Band(name: name, isCommonWord: commonWords.contains(bandKey(name)))
             for a in p[2].split(separator: ",") { initials[String(a), default: []].append(name) }

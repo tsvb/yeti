@@ -257,7 +257,7 @@ enum TextFileDecoding {
 
     private static func html(_ s: String) -> String {
         let b = Bytes(s.utf8)
-        var out = Bytes(), i = 0, hidden: String? = nil
+        var out = Bytes(), i = 0, hidden: String? = nil, count: Int?
         let hasBreaks = { let l = b.map(\.lower); return find("<pre", in: l) == nil && (find("<br", in: l) != nil || find("<p", in: l) != nil || find("<tr", in: l) != nil || find("<li", in: l) != nil) }()
         while i < b.count {
             let c = b[i]
@@ -275,7 +275,13 @@ enum TextFileDecoding {
                     else if !closing, hidden == nil, name == "style" || name == "script" || name == "title" { hidden = name }
                     switch name {
                     case "br", "p", "div", "tr", "li", "h1", "h2", "h3", "h4", "pre", "table", "ul", "ol", "body":
+                        if name == "ol" { count = closing ? nil : 0 }
                         if hidden == nil, name == "br" || (name == "li" || name == "tr" ? out.last != 10 : !closing || out.last != 10) { out.append(10) }
+                        // An ordered list shows numbers nobody typed.
+                        if name == "li", !closing, hidden == nil, let n = count {
+                            count = n + 1
+                            if b[(j + 1)...].first(where: { $0 > 32 })?.isDigit != true { out.append(contentsOf: Bytes("\(n + 1). ".utf8)) }
+                        }
                     case "td", "th": if !closing { out.append(9) }
                     default: break
                     }

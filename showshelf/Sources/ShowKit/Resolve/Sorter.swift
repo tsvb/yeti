@@ -334,8 +334,12 @@ final class Draft {
         // Leave out a text file that is plainly about another night.
         let fromNames = Set((unit.sliceDate ?? own?.date).flatMap { $0.isComplete ? $0.dates : nil } ?? unit.files.first?.name.date?.dates ?? [])
         let fromAlbum = Set(album?.date.flatMap { $0.isComplete ? $0.dates : nil } ?? [])
+        for i in texts.indices where texts[i].corrected == nil && !texts[i].denied.isDisjoint(with: fromNames) {
+            if let h = texts[i].date, h.isComplete, h.dates.count == 1, !texts[i].denied.contains(h.dates[0]) { texts[i].corrected = h.dates[0] }
+        }
         let twice = !fromNames.isEmpty && (unit.files.first?.name.date.map { !fromNames.isDisjoint(with: $0.dates) } ?? false) && own?.date?.isComplete == true
         func fits(_ t: ShowText) -> Int {
+            if t.corrected != nil, !t.denied.isDisjoint(with: fromNames) || t.date?.isComplete != true || t.allDates.contains(where: fromNames.contains) { return 3 }
             guard let d = t.date, d.isComplete else { return 1 }
             if !fromNames.isEmpty, fromNames.isDisjoint(with: d.dates), fromNames.isDisjoint(with: t.allDates), songsFit(t) == false { return twice || !fromAlbum.isDisjoint(with: fromNames) || clashes(t) ? -1 : 0 }
             if !fromNames.isEmpty { if !fromNames.isDisjoint(with: d.dates) || !fromNames.isDisjoint(with: t.allDates) { return 3 } }
@@ -344,7 +348,7 @@ final class Draft {
             return !fromNames.isEmpty && !fromAlbum.isEmpty && !fromNames.isDisjoint(with: fromAlbum) ? -1 : 0
         }
         if texts.contains(where: { fits($0) >= 2 }) { texts.removeAll { fits($0) < 1 } } else { texts.removeAll { fits($0) < 0 } }
-        for i in texts.indices { if let d = texts[i].date, !fromNames.isEmpty, fromNames.isDisjoint(with: d.dates), !fromNames.isDisjoint(with: texts[i].allDates) { texts[i].date = nil } }
+        for i in texts.indices { if texts[i].corrected == nil, let d = texts[i].date, !fromNames.isEmpty, fromNames.isDisjoint(with: d.dates), !fromNames.isDisjoint(with: texts[i].allDates) { texts[i].date = nil } }
         if texts.count > 1 {
             let n = unit.files.count
             func worth(_ t: ShowText) -> Int { fits(t) * 4 + (t.lists.contains { $0.tracks.count == n } ? 3 : 0) + (t.lists.isEmpty ? 0 : 2) + (t.place != nil ? 1 : 0) + (t.bands.isEmpty ? 0 : 1) }
@@ -431,7 +435,13 @@ final class Draft {
             if p.knownVenue || p.venueWord && p.place.venue != nil && !DateScanner.scan(f).contains(where: \.isComplete) && !NameParser.isAboutCopy(words(f)) { places.append(PlaceVote(place: p, weight: p.knownVenue ? 2 : 1, label: "folder name")) }
         }
         // Date
-        let (dv, partial) = dateVotes()
+        var (dv, partial) = dateVotes()
+        // "The real date is 3/12/71. I left the folder name alone."
+        let fixed = texts.prefix(2).first { $0.corrected != nil }
+        if let t = fixed, let c = t.corrected {
+            dv = dv.filter { $0.dates.contains(c) || $0.label != t.label && t.denied.isDisjoint(with: $0.dates) && !($0.label == "folder name" || $0.label == "file names") }
+            dv.append(DateVote(dates: [c], styles: [.iso], weight: 6, label: t.label))
+        }
         if places.allSatisfy({ $0.place.place.venue == nil || $0.place.strength < 3 }) {
             let mine = Set(dv.flatMap(\.dates))
             for t in unit.lists + unit.texts.filter({ t in texts.contains { $0.path == t.path && !$0.index.isEmpty } }) {
@@ -444,7 +454,14 @@ final class Draft {
         // Band or room: while that is open, both are.
         if band.certainty == .unsure, let v = place.value?.venue, bandQ.first?.choices.contains(v) == true { place.certainty = .unsure }
         let parent = splitPath(unit.folder).dropLast().joined(separator: "/")
-        let (date, dateQ) = Facts.date(dv, partial: partial, habit: habits[parent] ?? habits["\u{1}"] ?? DateHabit(), place: place.value)
+        var (date, dateQ) = Facts.date(dv, partial: partial, habit: habits[parent] ?? habits["\u{1}"] ?? DateHabit(), place: place.value)
+        if fixed != nil, date.certainty == .sure { date.certainty = .likely }
+        // The person who had the tape says they don't know.
+        if date.certainty > .unsure, let d = date.value, fixed == nil, texts.contains(where: \.doubtsDate) || Self.asksDate(unit.folder) {
+            let near = texts.flatMap { Array($0.allDates) + ($0.date?.dates ?? []) }.filter { $0 != d && $0.year == d.year && $0.month == d.month }
+            date.certainty = .unsure
+            dateQ = [Question(.date, "The notes say this date isn't certain. Is \(Facts.spoken(d)) right?", choices: ([d] + Set(near).sorted()).map(\.text))]
+        }
         questions += dateQ + placeQ
 
         // Songs
@@ -466,6 +483,7 @@ final class Draft {
             if t.count == c.tracks.count, !t.contains(where: { TitleCleaner.isGeneric($0.title) }) { lists.append(TrackList(tracks: t.map { TextTrack(title: $0.title, segue: $0.segue, note: $0.note) }, numbered: true)) }
         }
         if unit.showOfDay == nil, own?.showOfDay == nil, !named.isEmpty { let d = Set(named.compactMap(\.showOfDay)); if d.count == 1, named.allSatisfy({ $0.showOfDay != nil }) { unit.showOfDay = d.first } }
+        dropBandNames(band.value, place.value?.venue)
         let titles = zip(Songs.tagTitles(unit.files), unit.files).map { $0 ?? $1.name.title }
         let order = RunningOrder.find(unit.files, sidecars: sidecars, lists: lists, titles: titles)
         let files = order.order.map { unit.files[$0] }
@@ -495,6 +513,27 @@ final class Draft {
         show = SortedShow(id: identity(files), band: band, date: date, showOfDay: unit.showOfDay ?? own?.showOfDay ?? texts.first?.showOfDay ?? parents.first?.showOfDay,
                           place: tidyPlace(place), tracks: tracks, order: order.certainty, source: source, folders: unit.dirs, textFile: texts.first.flatMap { $0.path.isEmpty ? nil : $0.path }, artwork: art, questions: questions)
         show.duplicates = repeated
+    }
+
+    /// "1998-11-05 (or 11/6?)", "3-14-71?"
+    private static func asksDate(_ folder: String) -> Bool {
+        let b = Bytes((splitPath(folder).last ?? "").utf8)
+        return b.indices.contains { i in b[i] == 63 && i > 0 && (b[i - 1].isDigit || i > 1 && b[i - 1] == 41 && b[i - 2].isDigit) } && !DateScanner.scan(b).isEmpty
+    }
+
+    /// "Garnier Part 1", "wedding band 2": the band and a count are no song's name.
+    private func dropBandNames(_ band: String?, _ venue: String?) {
+        let known = Set(words(band ?? "") + words(venue ?? "") + words(unit.folder))
+        let left = unit.files.map { f -> Bool in
+            guard let t = f.name.title?.title else { return false }
+            let w = words(t)
+            // "Harbor Lights 1st set": the set is noted, the name is left.
+            if unit.files.count <= 4, f.name.code?.set != nil || f.part != nil, let band, foldKey(t) == foldKey(band) { return true }
+            let counts = w.contains { ["part", "pt", "parts", "side", "tape", "set", "half", "1st", "2nd", "3rd"].contains($0) || $0.utf8.allSatisfy(\.isDigit) || ($0.hasPrefix("part") || $0.hasPrefix("pt")) && $0.utf8.last!.isDigit }
+            return counts && w.allSatisfy { known.contains($0) || ["part", "pt", "parts", "side", "tape", "set", "half", "1st", "2nd", "3rd", "live", "a", "b", "of", "the", "first", "second"].contains($0) || $0.utf8.allSatisfy(\.isDigit) || ($0.hasPrefix("part") || $0.hasPrefix("pt")) && $0.utf8.last!.isDigit }
+        }
+        guard left.filter({ $0 }).count * 10 >= unit.files.count * 8 else { return }
+        for i in unit.files.indices where left[i] { unit.files[i].name.title = nil }
     }
 
     /// "SCARLET BEGONIAS" and "tell me why" read better with capitals where a title has them.

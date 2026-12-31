@@ -67,7 +67,9 @@ enum TitleCleaner {
                     if inner.utf8.contains(62) { out.segue = true } else { out.marks.append(inner) }
                     set(b[..<o]); continue
                 }
-                if isNote(inner) || (last == 93 && !isPartOfTitle(inner)) { notes.insert(inner, at: 0); set(b[..<o]); continue }
+                // "Mindless Dribble (dyslexic)": a small remark behind a title in capitals
+                let small = last == 41 && !inner.utf8.contains(where: \.isUpper) && !inner.utf8.contains(32) && inner.utf8.contains(where: \.isLower) && !isPartOfTitle(inner) && b[..<o].contains(where: \.isUpper) && !b[..<o].split(separator: 32).contains { $0.first?.isLower == true }
+                if small || isNote(inner) || (last == 93 && !isPartOfTitle(inner)) { notes.insert(inner, at: 0); set(b[..<o]); continue }
                 break
             }
             // Superscript digits
@@ -199,6 +201,8 @@ enum TitleCleaner {
         // "(instrumental, take 2)"
         let parts = splitOn(", ", inner)
         if parts.count > 1, parts.allSatisfy({ let p = foldKey($0); return p == "instrumental" || p == "acoustic" || isNote($0) }) { return true }
+        // How it was played, not what: the same song either way
+        if ["acoustic", "live", "electric", "instrumental", "solo", "solo acoustic", "a cappella"].contains(foldKey(inner)) { return true }
         if isPartOfTitle(inner) { return false }
         if isChatter(inner) { return true }
         // "(The Song)", "(Fade Out)", "(Power Went Out)": capitals like a title's

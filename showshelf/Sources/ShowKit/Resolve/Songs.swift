@@ -159,6 +159,7 @@ enum Songs {
             return (plain(.unsure), Question(.songs, "The text file and the \(ownLabel) list different songs. Which are right?", choices: ["Text file", ownLabel == "tags" ? "Tags" : "File names"]), false)
         }
         let certainty: Certainty = b.how >= 3 ? .sure : .likely
+        func m(_ l: TrackList) -> Int { l.tracks.count }
         var missing = 0
         let tracks = result { i in
             guard let j = b.pairs[i] else {
@@ -167,7 +168,9 @@ enum Songs {
                 return (.unknown, nil, nil)
             }
             let t = b.list.tracks[j]
-            if let o = own[i], similar(foldKey(o.title), foldKey(t.title)) < 0.6 { return (Finding(o.title, .likely, evidence: [ownLabel]), t, o) }
+            // "lil wing" stands where the text has "Little Wing": one word shared and the same place in line.
+            let near = own[i].map { similar(foldKey($0.title), foldKey(t.title)) } ?? 1
+            if let o = own[i], near < 0.6, near < 0.34 || m(b.list) != n { return (Finding(o.title, .likely, evidence: [ownLabel]), t, o) }
             return (Finding(own[i].map { better(t.title, $0.title) } ?? t.title, certainty, evidence: own[i] == nil ? ["text file"] : ["text file", ownLabel]), t, own[i])
         }
         let q = missing > 0 ? Question(.songs, missing == 1 ? "One file here isn't in the text file's list of songs. What is it?" : "\(missing) files here aren't in the text file's list of songs. What are they?") : nil
@@ -256,7 +259,7 @@ enum Songs {
 
     /// Songs inside a few long files, from a cue sheet or times in the text. nil when the files are per song.
     static func longFiles(_ files: [AudioFile], cues: [CueSheet], lists: [TrackList]) -> (tracks: [SortedTrack], question: Question?)? {
-        guard files.count <= 4, !files.isEmpty else { return nil }
+        guard files.count <= 8, !files.isEmpty else { return nil }
         let seconds = files.map { $0.seconds ?? 0 }
         var fromCue: [SortedTrack] = [], covered = 0
         for f in files {
@@ -289,11 +292,22 @@ enum Songs {
             let nameless = fromCue.contains { $0.title.value == nil }
             return (fromCue, nameless ? Question(.songs, "The cue sheet marks \(fromCue.count) songs but doesn't name them all. What are they?") : nil)
         }
+        // A file for each side of the tapes, and the songs written side by side by side
+        func sides(_ l: TrackList) -> [[TextTrack]]? {
+            var g: [[TextTrack]] = []
+            for t in l.tracks { if t.side == nil { return nil }; if t.side == g.last?.first?.side { g[g.count - 1].append(t) } else { g.append([t]) } }
+            return g.count == files.count && l.tracks.count >= files.count + 2 ? g : nil
+        }
+        // Names or numbers may have been taken for tape sides already; the text's order is the tapes' order.
+        let taped = files.count > 1 && files.allSatisfy { $0.name.title == nil && ($0.seconds ?? 900) > 420 } ? lists.lazy.compactMap(sides).first : nil
         func rank(_ l: TrackList) -> Int { l.tracks.compactMap(\.seconds).count * 4 + (l.numbered ? 1 : 0) }
-        guard let list = lists.filter({ $0.tracks.count >= files.count * 3 }).max(by: { rank($0) < rank($1) }), seconds.reduce(0, +) / Double(files.count) > 900 else { return nil }
+        let list: TrackList
+        if let taped { list = TrackList(tracks: taped.flatMap { $0 }, numbered: false) }
+        else if let l = lists.filter({ $0.tracks.count >= files.count * 3 }).max(by: { rank($0) < rank($1) }), seconds.reduce(0, +) / Double(files.count) > 900 { list = l }
+        else { return nil }
         // Which songs are in which file: one per disc, or one per set with the encore on the last.
-        var share: [[TextTrack]] = files.count == 1 ? [list.tracks] : []
-        if files.count > 1 {
+        var share: [[TextTrack]] = files.count == 1 ? [list.tracks] : taped ?? []
+        if files.count > 1, share.isEmpty {
             func disc(_ t: TextTrack) -> String { t.disc.map { "\($0)" } ?? "" }
             func set(_ t: TextTrack) -> String { if case .set(let n)? = t.set { "\(n)" } else { "" } }
             for key in [disc, set] {
@@ -302,6 +316,7 @@ enum Songs {
                 if groups.count == files.count { share = groups; break }
             }
         }
+        guard !share.isEmpty || files.count <= 4 else { return nil }
         guard !share.isEmpty else {
             let tracks = files.enumerated().map { SortedTrack(number: $0 + 1, set: $1.part?.set, title: .unknown, file: $1.path, seconds: $1.seconds) }
             return (tracks, Question(.songs, "The text file lists \(list.tracks.count) songs for \(files.count) long files. Which songs are on which file?"))

@@ -16,6 +16,11 @@ struct TagSummary {
         for v in [most(\.albumArtist), most(\.artist)] { if let (a, s) = v, !vague.contains(foldKey(a)), !["recorded by", "taped by", "taper", "transferred", "www", "http"].contains(where: { foldKey(a).hasPrefix($0) }) { artist = a; artistShare = s; break } }
         album = most(\.album)?.0
         albumIsCut = album.map { (28...30).contains($0.utf8.count) } ?? false
+        // What the ripper wrote when it knew nothing, and when: "Unknown Album (3/14/2004 6:22:10 PM)"
+        if let a = album {
+            let k = foldKey(a), w = k.split(separator: " ")
+            if ["unknown album", "unbekanntes album", "album inconnu", "album sconosciuto", "album desconocido", "onbekend album", "okant album"].contains(where: { k.hasPrefix($0) }) || w.count >= 6 && (w.last == "am" || w.last == "pm") && a.utf8.filter({ $0 == 58 }).count >= 2 { album = nil }
+        }
         if let a = album, ["unknown album", "unknown", "unknown title", "live", "untitled"].contains(foldKey(a)) { album = nil }
         venue = most { $0.venue ?? $0.other["VENUE"] }?.0
         location = most { $0.location ?? $0.other["LOCATION"] ?? $0.other["CITY"] }?.0
@@ -48,6 +53,11 @@ enum Facts {
     }
 
     static func band(_ votes: [BandVote], initials: [String]) -> (Finding<String>, [Question]) {
+        // "D'Gary + Orchestra Baobab" on the folder and one of them on the files: a bill, and whose set this is.
+        let votes = votes.filter { !($0.isGuess && Gazetteer.band($0.name) == nil && NameParser.isKindOfNight($0.name)) }.map { v -> BandVote in
+            guard find(" + ", in: Bytes(v.name.utf8)) != nil, let o = votes.first(where: { !$0.name.utf8.contains(43) && $0.initials == nil && $0.weight >= 1.5 && related($0.name, v.name) }) else { return v }
+            var w = v; w.name = o.name; return w
+        }
         var piles: [(name: String, weight: Double, labels: [String], solid: Bool)] = []
         // "MM" next to "Midnight Mercury" is the same band written short, not a rival. A name spelled out beats what initials might mean.
         let full = votes.filter { $0.initials == nil && !isShort($0.name) }

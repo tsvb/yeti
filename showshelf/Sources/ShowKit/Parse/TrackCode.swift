@@ -156,6 +156,12 @@ enum FileNames {
             else if head.isEmpty { body.append(string(tail)) }
             else { body.append(string(tail)); out[n].family = foldKey(string(head)) }
         }
+        // "wz01 - Johnny Strikes Up the Band": the band's letters stuck to the number
+        if let run = labelled(body) {
+            for n in out.indices { out[n].code = TrackCode(track: run[n].0, explicit: true, firm: true); out[n].label = foldKey(string(Bytes(body[n].utf8)[..<run[n].1])); body[n] = string(trimmed(Bytes(body[n].utf8)[run[n].1...], "-._:)")) }
+        }
+        // "JGB Side A", "tape1a", "tape1b": nothing but a letter that counts
+        if names.count >= 2, let run = lettered(body) { for n in out.indices { out[n].code = TrackCode(track: run[n], explicit: true, firm: true); out[n].label = foldKey(body[n]); body[n] = "" } }
         // "side_01", "side_02", "STE-000": one word and a count, whatever the word is
         if names.count >= 3, let run = counted(body), Set(run).count == run.count, !body.contains(where: { TrackCode.parse(Bytes($0.utf8)[...]) != nil }) {
             for n in out.indices { out[n].code = TrackCode(track: run[n], explicit: true, firm: true); out[n].label = foldKey(body[n]); body[n] = "" }
@@ -235,6 +241,38 @@ enum FileNames {
         if out.count >= 3 { for n in out.indices { if let t = out[n].title, same[foldKey(t.title)]! * 10 >= out.count * 6 { out[n].title = nil } } }
         fixHundreds(&out)
         return out
+    }
+
+    /// The same letters, a number of its own and a title on every name: (number, where the title starts).
+    private static func labelled(_ names: [String]) -> [(Int, Int)]? {
+        guard names.count >= 2 else { return nil }
+        var front: Bytes?, seen: Set<Int> = [], out: [(Int, Int)] = []
+        for s in names {
+            let b = Bytes(s.utf8), a = b.prefix { $0.isLetter }.map(\.lower)
+            var j = a.count
+            while j < b.count, b[j].isDigit { j += 1 }
+            guard (2...6).contains(a.count), front == nil || front! == a, (1...3).contains(j - a.count), j + 2 < b.count, !b[j].isWord, b[j...].contains(where: \.isLetter), let n = Int(string(b[a.count..<j])), seen.insert(n).inserted else { return nil }
+            front = a; out.append((n, j))
+        }
+        return ["cd", "disc", "disk", "set", "side", "tape", "reel", "dvd", "part", "track", "trk"].contains(string(front!)) ? nil : out
+    }
+
+    /// Names that end in "side a", "side b" or "1a", "1b", "2a", as places in a row.
+    private static func lettered(_ names: [String]) -> [Int]? {
+        var out: [Int] = [], front: Bytes?
+        for s in names {
+            let b = Bytes(s.utf8).map(\.lower), n = b.count
+            guard n > 2, (97...104).contains(b[n - 1]), !b[n - 2].isLetter else { return nil }
+            var k = n - 1
+            while k > 0, !b[k - 1].isLetter, !b[k - 1].isDigit { k -= 1 }
+            let digits = b[..<k].lastIndex { !$0.isDigit }.map { $0 + 1 } ?? 0, tape = Int(string(b[digits..<k])) ?? 0
+            let head = Bytes(b[..<digits])
+            guard tape < 50, front == nil || front! == head, ["side", "tape", "cassette", "reel", "cass", "seite", "face"].contains(where: { trim(string(head), "-_.").hasSuffix($0) }) else { return nil }
+            front = head; out.append(tape * 10 + Int(b[n - 1] - 96))
+        }
+        guard Set(out).count == out.count else { return nil }
+        let sorted = out.sorted()
+        return out.map { sorted.firstIndex(of: $0)! + 1 }
     }
 
     /// The numbers these names end in, if that is all that sets them apart.
