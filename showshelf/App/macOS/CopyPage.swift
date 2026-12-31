@@ -13,7 +13,7 @@ struct CopyPage: View {
             if let payload = app.pairingPayload {
                 Section("Pair an iPhone") {
                     HStack(alignment: .top, spacing: 24) {
-                        PairingCode(payload: payload).frame(width: 180, height: 180)
+                        PairingSquare(payload: payload).frame(width: 180, height: 180)
                         VStack(alignment: .leading, spacing: 10) {
                             Text("1. Open \(AppInfo.name) on your iPhone.")
                             Text("2. In Settings, choose Copy from Your Mac.")

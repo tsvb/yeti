@@ -2,7 +2,7 @@ import CoreImage.CIFilterBuiltins
 import SwiftUI
 
 /// The pairing code as a square to scan, always dark on white so a camera can read it in dark mode too.
-struct PairingCode: View {
+struct PairingSquare: View {
     var payload: String
 
     var body: some View {

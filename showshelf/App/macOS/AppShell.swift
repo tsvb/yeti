@@ -142,7 +142,7 @@ struct ShowTable: View {
     @Environment(ShelfModel.self) private var app
     var shows: [ShelfShow]
     @State private var selection: Set<String> = []
-    @State private var order = [KeyPathComparator(\Row.band, comparator: .localizedStandard), KeyPathComparator(\Row.date)]
+    @State private var order = [KeyPathComparator(\Row.band), KeyPathComparator(\Row.date)]
 
     struct Row: Identifiable {
         var item: ShelfShow
@@ -164,14 +164,14 @@ struct ShowTable: View {
                 }
             }
             .width(min: 110, ideal: 120)
-            TableColumn("Band", value: \.band, comparator: .localizedStandard) { Text($0.band) }
-            TableColumn("Venue", value: \.venue, comparator: .localizedStandard) { row in
+            TableColumn("Band", value: \.band) { Text($0.band) }
+            TableColumn("Venue", value: \.venue) { row in
                 HStack(spacing: 4) {
                     Text(row.venue)
                     LikelyMark(certainty: row.item.show.place.certainty, evidence: row.item.show.place.evidence)
                 }
             }
-            TableColumn("City", value: \.city, comparator: .localizedStandard) { Text($0.city) }
+            TableColumn("City", value: \.city) { Text($0.city) }
             TableColumn("Length", value: \.length) { Text(ShelfText.length($0.item.show) ?? "") }.width(min: 70, ideal: 90)
             TableColumn("Source", value: \.source) { Text($0.source) }.width(min: 80, ideal: 100)
             TableColumn("") { ShowMarks(item: $0.item) }.width(60)
