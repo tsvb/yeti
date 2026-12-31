@@ -43,7 +43,7 @@ extension CLI {
         guard let corpus = corpus(path, out: out) else { return 1 }
         struct Rule { var name: String, disagreement: Lookup.Disagreement, after = ScoreReport(), nowWrong = 0, nowAsked = 0 }
         var rules = [Rule(name: every ? "A: ask" : "AFTER", disagreement: .ask)]
-        if every { rules.append(Rule(name: "B: replace", disagreement: .replaceWeaker)) }
+        if every { rules += [Rule(name: "B: replace", disagreement: .replaceWeaker), Rule(name: "C: reader leads", disagreement: .readerLeads)] }
         let tally = LookupTally()
         var before = ScoreReport(), wanted = 0, merged = 0, unanswered = 0, unreadable = 0
         for (i, c) in corpus.cases.enumerated() {
@@ -66,6 +66,11 @@ extension CLI {
                 for (k, reply, request) in pairs { new.shows[k] = Lookup.merge(reply, into: new.shows[k], request: request, disagreement: rules[r].disagreement) }
                 let now = Scoring.score(new, files: files, answers: c.answer)
                 rules[r].after += now
+                if detail {
+                    for y in now.shows where y.outcome == .confidentlyWrong || y.outcome == .askedForHelp {
+                        out("LEFT \(rules[r].name.prefix(1)) \(y.outcome) \(c.name) #\((y.answer ?? -1) + 1) " + y.problems.map { "\($0.topic.rawValue)\($0.confident ? "!" : ""): \($0.detail)" }.joined(separator: " | "))
+                    }
+                }
                 for x in was.shows {
                     guard let answer = x.answer, let y = now.shows.first(where: { $0.answer == answer }), x.outcome != y.outcome else { continue }
                     if x.outcome == .right || x.outcome == .rightlyUnknown {

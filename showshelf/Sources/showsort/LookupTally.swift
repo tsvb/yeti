@@ -6,7 +6,7 @@ final class LookupTally {
     private typealias Topic = Question.Topic
     private static let topics: [Topic] = [.band, .date, .venue, .songs, .order, .duplicate, .grouping]
     private static let relations: [(Lookup.Relation, String)] = [(.same, "same as the app"), (.alike, "taken for the same"), (.stated, "different, stated"), (.guess, "different, a guess"), (.silent, "null")]
-    private struct Fact: Hashable { var topic: Topic, relation: Lookup.Relation, isRight: Bool, a: String, b: String }
+    private struct Fact: Hashable { var topic: Topic, relation: Lookup.Relation, isRight: Bool, a: String, b: String, c: String }
     private struct Raised: Hashable { var topic: Topic, isRight: Bool }
 
     private var facts: [Fact: Int] = [:], raised: [Raised: Int] = [:]
@@ -20,7 +20,7 @@ final class LookupTally {
         let said = Scoring.score(alone[1], files: files, answers: c.answer)
         strict += Scoring.score(alone[0], files: files, answers: c.answer)
         lenient += said
-        let merged = [Lookup.Disagreement.ask, .replaceWeaker].map { how in
+        let merged = [Lookup.Disagreement.ask, .replaceWeaker, .readerLeads].map { how in
             old.shows.indices.map { k in replies[k].map { Lookup.merge($0.0, into: old.shows[k], request: $0.1, disagreement: how) } ?? old.shows[k] }
         }
         var result = old
@@ -35,9 +35,9 @@ final class LookupTally {
                 return new.questions.filter { $0.topic == t } != show.questions.filter { $0.topic == t } ? "question" : "nothing"
             }
             for t in Self.topics where x.problems.contains(where: { $0.topic == t && $0.confident }) {
-                let f = Fact(topic: t, relation: Lookup.relation(replies[k]?.0, show, replies[k]?.1, t), isRight: isRight(t), a: did(merged[0][k], t), b: did(merged[1][k], t))
+                let f = Fact(topic: t, relation: Lookup.relation(replies[k]?.0, show, replies[k]?.1, t), isRight: isRight(t), a: did(merged[0][k], t), b: did(merged[1][k], t), c: did(merged[2][k], t))
                 facts[f, default: 0] += 1
-                if detail { out("wrong fact: \(c.name) #\((x.answer ?? -1) + 1) \(t.rawValue): app “\(Lookup.value(show, t))” (\(Self.certainty(show, t))), reader “\(Lookup.value(alone[1].shows[k], t))” \(f.relation), \(f.isRight ? "right" : "not right"), A \(f.a), B \(f.b)") }
+                if detail { out("wrong fact: \(c.name) #\((x.answer ?? -1) + 1) \(t.rawValue): app “\(Lookup.value(show, t))” (\(Self.certainty(show, t))), reader “\(Lookup.value(alone[1].shows[k], t))” \(f.relation), \(f.isRight ? "right" : "not right"), A \(f.a), B \(f.b), C \(f.c)") }
             }
             if let reply = replies[k] {
                 for (t, c) in [(Topic.band, show.band.certainty), (.date, show.date.certainty), (.venue, show.place.certainty), (.songs, show.tracks.map(\.title.certainty).min() ?? .unsure)]
@@ -71,21 +71,21 @@ final class LookupTally {
             row(name, ["\(strict.count(outcome))", "\(lenient.count(outcome))"])
         }
         out("")
-        row("FACTS THE APP HAD WRONG", ["reader ok", "not ok", "A nothing", "question", "replaced", "B nothing", "question", "replaced"])
+        row("FACTS THE APP HAD WRONG", ["reader ok", "not ok", "A nothing", "question", "replaced", "B nothing", "question", "replaced", "C nothing", "question", "replaced"])
         for t in Self.topics where facts.contains(where: { $0.key.topic == t }) {
             for (r, name) in Self.relations {
                 let mine = facts.filter { $0.key.topic == t && $0.key.relation == r }
                 func n(_ test: (Fact) -> Bool) -> String { "\(mine.reduce(0) { $0 + (test($1.key) ? $1.value : 0) })" }
                 guard !mine.isEmpty else { continue }
                 let acts = ["nothing", "question", "replaced"]
-                row("\(t.rawValue): \(name)", [n(\.isRight), n { !$0.isRight }] + acts.map { a in n { $0.a == a } } + acts.map { b in n { $0.b == b } })
+                row("\(t.rawValue): \(name)", [n(\.isRight), n { !$0.isRight }] + acts.map { a in n { $0.a == a } } + acts.map { b in n { $0.b == b } } + acts.map { c in n { $0.c == c } })
             }
         }
         out("")
         row("LIKELY, BUT NULL TO THE READER", ["right", "wrong"])
         for t in Self.topics { if let n = unsupported[t] { row(t.rawValue, ["\(n.right)", "\(n.wrong)"]) } }
         out("")
-        row("QUESTIONS RAISED ON RIGHT SHOWS", ["reply wrong", "reworded"])
+        row("A ASKED ABOUT RIGHT SHOWS", ["reply wrong", "reworded"])
         for t in Self.topics where raised.contains(where: { $0.key.topic == t }) { row(t.rawValue, ["\(raised[Raised(topic: t, isRight: false)] ?? 0)", "\(raised[Raised(topic: t, isRight: true)] ?? 0)"]) }
     }
 }

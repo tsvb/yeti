@@ -63,7 +63,9 @@ A confident wrong answer is still the worst result, so the reply is evidence to 
 1. A quote that is not in what was sent (ignoring case and spacing), or that does not support a date it is given for, makes that fact a guess.
 2. `stated` and checked fills an open fact as `.likely`, never `.sure`, with "online lookup" in its evidence.
 3. A guess never fills anything. It becomes the first suggested answer to the open question.
-4. A reply that disagrees with a `.likely` or `.sure` fact changes nothing and asks the customer, showing both.
+4. A reply that disagrees with a `.likely` or `.sure` fact asks the customer, showing both. The app's value stays, but it is `.unsure` until they answer, and the same reply merged again can't settle it.
+   No question is asked when the reply quotes the app's own words and only writes them another way (another alphabet, initials spelled out). A `.likely` title one or two letters off is corrected from the same line.
+   A `.likely` fact that rests on tags alone and is `null` in the reply is asked about too.
 5. Songs are used only when every audio file is named exactly once. `severalShows` leaves the show open with a grouping question.
 6. The customer's own corrections always win, and a later lookup never replaces them.
 

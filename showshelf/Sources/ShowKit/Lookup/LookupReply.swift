@@ -49,17 +49,18 @@ extension Lookup {
     }
 
     /// What a checked statement does to a likely fact it disagrees with. The app asks; the other is there to be measured.
-    package enum Disagreement: Sendable { case ask, replaceWeaker }
+    package enum Disagreement: Sendable { case ask, replaceWeaker, readerLeads }
 
     package static func merge(_ reply: LookupReply, into show: SortedShow, request: LookupRequest, disagreement: Disagreement) -> SortedShow {
         // A show whose files have changed since it was sent is another question.
         guard reply.version == 1, Set(request.files.map(\.path)) == Set(show.tracks.map(\.file)) else { return show }
+        if disagreement == .readerLeads { return lead(reply, show, request) }
         var out = show
         switch reply.contains {
         case .notAShow: return show
         case .severalShows:
             if !out.questions.contains(where: { $0.topic == .grouping }) {
-                out.questions.append(Question(.grouping, "Is there more than one show here? The online lookup thinks so."))
+                out.questions.append(severalQuestion)
             }
             return out
         case .oneShow: break
@@ -72,6 +73,8 @@ extension Lookup {
         mergeOrder(reply.order, request, &out)
         return out
     }
+
+    static let severalQuestion = Question(.grouping, "Is there more than one show here? The online lookup thinks so.")
 
     // MARK: Facts
 
@@ -189,10 +192,11 @@ extension Lookup {
         return limit > 0 && Facts.editDistance(a, b, limit: limit) <= limit
     }
 
+    static func isForeign(_ s: String) -> Bool { s.unicodeScalars.contains { $0.value >= 0x370 && $0.properties.isAlphabetic } }
+
     /// The reply quotes the app's own words and only writes them another way: in another alphabet, or initials spelled out.
-    private static func isReworded(_ old: String, _ new: String, _ quote: String?) -> Bool {
+    static func isReworded(_ old: String, _ new: String, _ quote: String?) -> Bool {
         guard let quote, SentText.text(quote, holds: old), !SentText.text(quote, holds: new) else { return false }
-        func isForeign(_ s: String) -> Bool { s.unicodeScalars.contains { $0.value >= 0x370 && $0.properties.isAlphabetic } }
         if isForeign(old) != isForeign(new) { return true }
         let short = foldKey(old).split(separator: " ").joined(), w = words(new)
         guard (2...6).contains(short.utf8.count), w.count > 1 else { return false }
@@ -237,7 +241,7 @@ extension Lookup {
     }
 
     /// Nothing is quoted for the order, so it is only ever a suggestion.
-    private static func mergeOrder(_ order: [Int]?, _ request: LookupRequest, _ s: inout SortedShow) {
+    static func mergeOrder(_ order: [Int]?, _ request: LookupRequest, _ s: inout SortedShow) {
         guard let order, isEveryFile(order, request), !isDisputed(.order, s) else { return }
         let now = s.tracks.sorted { $0.number < $1.number }, new = played(order, request, s)
         func names(_ t: [SortedTrack]) -> String { list(t.map { $0.title.value ?? Grouping.dirName($0.file).1 }) }
@@ -254,12 +258,12 @@ extension Lookup {
     // MARK: Questions
 
     /// The first suggested answer to the open question. A fact nobody asked about stays as it is.
-    private static func suggest(_ topic: Question.Topic, _ choice: String, _ text: String, _ certainty: Certainty, _ s: inout SortedShow) {
+    static func suggest(_ topic: Question.Topic, _ choice: String, _ text: String, _ certainty: Certainty, _ s: inout SortedShow) {
         if let i = s.questions.firstIndex(where: { $0.topic == topic }) { s.questions[i].choices = [choice] + s.questions[i].choices.filter { $0 != choice } }
         else if certainty == .unsure { ask(Question(topic, text, choices: [choice]), &s) }
     }
 
-    private static func dispute(_ topic: Question.Topic, _ old: String, _ new: String, _ s: inout SortedShow) {
+    static func dispute(_ topic: Question.Topic, _ old: String, _ new: String, _ s: inout SortedShow) {
         func say(_ t: String) -> String { topic == .date ? day(t).map(Facts.spoken) ?? t : "“\(t)”" }
         let more = s.questions.first { $0.topic == topic }?.choices.filter { $0 != old && $0 != new } ?? []
         let q = Question(topic, "Is this \(say(old)) or \(say(new))? \(disagree)", choices: [old, new] + more)
@@ -267,16 +271,16 @@ extension Lookup {
     }
 
     /// A disputed fact keeps its value but no longer counts as known, and only the customer settles it: not the same reply merged again.
-    private static let disagree = "The online lookup and the files disagree."
-    private static func isDisputed(_ topic: Question.Topic, _ s: SortedShow) -> Bool { s.questions.contains { $0.topic == topic && $0.text.contains(disagree) } }
+    static let disagree = "The online lookup and the files disagree."
+    static func isDisputed(_ topic: Question.Topic, _ s: SortedShow) -> Bool { s.questions.contains { $0.topic == topic && $0.text.contains(disagree) } }
 
     private static func doubt(_ topic: Question.Topic, _ value: String, _ s: inout SortedShow) {
         suggest(topic, value, "Is this right? Only the tags say so, and the online lookup found nothing to support them.", .unsure, &s)
     }
 
-    private static func ask(_ q: Question, _ s: inout SortedShow) { if !s.questions.contains(q) { s.questions.append(q) } }
+    static func ask(_ q: Question, _ s: inout SortedShow) { if !s.questions.contains(q) { s.questions.append(q) } }
 
-    private static func evidence<V>(_ f: Finding<V>, keep: Bool) -> [String] { (keep ? f.evidence.filter { $0 != label } : []) + [label] }
+    static func evidence<V>(_ f: Finding<V>, keep: Bool) -> [String] { (keep ? f.evidence.filter { $0 != label } : []) + [label] }
 
     // MARK: Checking
 
@@ -318,7 +322,7 @@ extension Lookup {
 /// Whether a quote is better evidence than what a likely fact rests on. A note about this show counts most, then the folders'
 /// names, the files' names, and last the tags, which programs fill in and copying leaves behind.
 struct Rival {
-    private var places: [(text: SentText, rank: Int)] = []
+    fileprivate(set) var places: [(text: SentText, rank: Int)] = []
 
     init(_ show: SortedShow, _ r: LookupRequest) {
         func add(_ rank: Int, folders: [String] = [], files: [String] = [], tags: [String: String]? = nil, notes: [LookupRequest.Note] = []) {
@@ -343,6 +347,8 @@ struct Rival {
         }
     }
 
+    static func isCustom(_ e: String) -> Bool { ["how the other folders write dates", "an American venue", "the country it was played in"].contains(e) }
+
     private func rank<V>(_ f: Finding<V>) -> Int {
         f.evidence.map { e in
             switch e {
@@ -363,8 +369,7 @@ struct Rival {
     func beats(_ f: Finding<ShowDate>, _ quote: String?, with d: ShowDate) -> Bool {
         guard f.certainty == .likely, let old = f.value else { return false }
         // Day and month were only told apart by custom, and the quote says which is which.
-        let isCustom = f.evidence.contains { ["how the other folders write dates", "an American venue", "the country it was played in"].contains($0) }
-        if isCustom, d.year == old.year, d.month == old.day, d.day == old.month { return true }
+        if f.evidence.contains(where: Self.isCustom), d.year == old.year, d.month == old.day, d.day == old.month { return true }
         return (places.filter { $0.text.holds(quote, date: d) }.map { $0.rank == 4 ? 5 : $0.rank }.max() ?? 0) > rank(f)
     }
 }
@@ -418,20 +423,34 @@ struct SentText {
         return packed.contains { find(text, in: $0) != nil }
     }
 
+    /// Not cut out of a longer number
+    private static func stands(_ needle: Bytes, _ hay: Bytes) -> Bool {
+        let text = string(needle)
+        var from = 0
+        while let i = find(text, in: hay, from: from) {
+            let end = i + needle.count
+            if !(needle[0].isDigit && i > 0 && hay[i - 1].isDigit), !(needle.last!.isDigit && end < hay.count && hay[end].isDigit) { return true }
+            from = i + 1
+        }
+        return false
+    }
+
+    /// "Friday, July 16" in a page that says 2004 elsewhere, and "june 96. the 22nd": the day and month in the quote, the year beside it.
+    func holdsInPieces(_ quote: String?, date d: ShowDate) -> Bool {
+        guard let quote, let day = d.day, let month = d.month, let q = Self.readable(quote) else { return false }
+        let hits = DateScanner.scan(tidy(quote))
+        guard !hits.contains(where: \.isComplete) else { return false }
+        let days = hits.flatMap(\.monthDay), months = hits.flatMap(\.dates).filter { $0.month != nil }
+        let isDay = !days.isEmpty && days.allSatisfy { $0.0 == month && $0.1 == day }
+        let isMonth = !months.isEmpty && months.allSatisfy { $0 == ShowDate(d.year, month) } && Self.stands(Bytes("\(day)".utf8), q.0)
+        guard isDay || isMonth else { return false }
+        return spaced.contains { Self.stands(q.0, $0) && (isMonth || Self.stands(Bytes("\(d.year)".utf8), $0)) }
+    }
+
     /// The quote must also mean that day and no other. "5/8/77" cut out of "15/8/77" isn't what was written.
     func holds(_ quote: String?, date d: ShowDate) -> Bool {
         guard let quote, let q = Self.readable(quote) else { return false }
-        func stands(_ needle: Bytes, _ hay: Bytes) -> Bool {
-            let text = string(needle)
-            var from = 0
-            while let i = find(text, in: hay, from: from) {
-                let end = i + needle.count
-                if !(needle[0].isDigit && i > 0 && hay[i - 1].isDigit), !(needle.last!.isDigit && end < hay.count && hay[end].isDigit) { return true }
-                from = i + 1
-            }
-            return false
-        }
-        guard spaced.contains(where: { stands(q.0, $0) }) || packed.contains(where: { stands(q.1, $0) }) else { return false }
+        guard spaced.contains(where: { Self.stands(q.0, $0) }) || packed.contains(where: { Self.stands(q.1, $0) }) else { return false }
         let hits = DateScanner.scan(tidy(quote)) + [NameParser.parse(quote).date].compactMap(\.self)
         return hits.contains { h in !h.dates.isEmpty && h.dates.allSatisfy { Lookup.covers(d, $0) } }
     }

@@ -12,7 +12,7 @@ enum CLI {
           showsort score-corpus <cases.json>... [--detail] [--guesses]   made-up cases; --detail names the ones that failed, --guesses accepts every guess first
           showsort lookup-ask <cases.json> --out <dir>                one request file for each show it isn't sure of
           showsort lookup-merge <cases.json> --replies <dir> [--detail]   the score before and after the replies, which have the requests' names
-          With --every, both take sorted shows too, and lookup-merge compares two rules: A asks about each disagreement, B lets better evidence replace a likely fact.
+          With --every, both take sorted shows too, and lookup-merge compares three rules: A asks about each disagreement, B lets better evidence replace a likely fact, C lets the reply lead.
 
         Nothing in the folder is ever changed.
         """
