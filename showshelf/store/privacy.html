@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy: {{APP_NAME}}</title>
+<style>
+:root { color-scheme: light dark; }
+body { font: 1.0625rem/1.6 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; color: #1d1d1f; background: #fff; }
+h1 { font-size: 1.9rem; line-height: 1.2; }
+h2 { font-size: 1.25rem; margin-top: 2.25rem; }
+h3 { font-size: 1.0625rem; margin-bottom: 0.25rem; }
+a { color: #0055b3; }
+li { margin: 0.4rem 0; }
+code { overflow-wrap: anywhere; }
+@media (prefers-color-scheme: dark) { body { color: #f2f2f4; background: #161618; } a { color: #8ec5ff; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Privacy</h1>
+<p>{{APP_NAME}} for Mac and iPhone, made by {{DEVELOPER_NAME}}. In effect from {{DATE}}.</p>
+<p><strong>We collect no data from the app.</strong> There is no account, no advertising, no tracking and no analytics. We have no server that your recordings, your library or anything about you could be sent to.</p>
+
+<h2>What stays on your device</h2>
+<ul>
+<li><strong>Your folders.</strong> The app reads the names, tags, pictures and sound of the audio files in folders you add, and the text files beside them. It does not change those files.</li>
+<li><strong>Your library.</strong> The app keeps its own list of your shows, with your corrections, favorites, queue, settings and which free shows you have used.</li>
+<li><strong>Your purchase.</strong> The app remembers whether you have unlocked it, so it works offline.</li>
+</ul>
+<p>If you back up your device, that backup may include the app’s list and settings. Shows copied from your Mac are left out of iPhone backups.</p>
+
+<h2>Copying from Mac to iPhone</h2>
+<p>This is off until you pair the two. After that:</p>
+<ul>
+<li>Shows go directly from your Mac to your iPhone over your local network, encrypted. They do not pass through the internet or through us.</li>
+<li>The devices also tell each other their names, which shows are on the iPhone, and your corrections to the shows you copy.</li>
+<li>While pairing, and whenever the Mac app is open with a paired device, the Mac announces itself on your local network with a random identifier, so your iPhone can find it. Others on the same network could see that the app is running. They cannot connect without the pairing key.</li>
+<li>Pairing keys are kept in each device’s Keychain.</li>
+</ul>
+<p>To stop, choose Forget beside the device’s name, on both devices.</p>
+
+<h2>Camera</h2>
+<p>The iPhone app asks for the camera only to scan the pairing code on your Mac. It keeps no pictures. You can type the code instead.</p>
+
+<h2>When the internet is used</h2>
+<ul>
+<li><strong>The App Store.</strong> The app asks Apple for the price and for the state of your purchase. Apple handles payment. We never see your card or your Apple Account details.</li>
+<li><strong>iCloud Drive.</strong> If a folder you added has files that are not on your device yet, you can press Download Them. The app then asks Apple’s system to fetch your files.</li>
+</ul>
+
+<h2>What Apple may show us</h2>
+<p>Apple gives developers sales figures. If you have chosen in your device’s settings to share information with app developers, Apple may also give us crash reports and usage figures. Apple collects these, under <a href="https://www.apple.com/legal/privacy/">Apple’s privacy policy</a>, and you can turn sharing off in your device’s Privacy &amp; Security settings.</p>
+
+<h2>If you write to us</h2>
+<p>We receive your email address and whatever you send. We use it only to answer you. Ask us to delete it and we will.</p>
+
+<h2>Deleting everything</h2>
+<ul>
+<li><strong>iPhone:</strong> choose Forget beside any paired Mac, then delete the app. Its library and the shows it copied go with it.</li>
+<li><strong>Mac:</strong> choose Forget beside any paired iPhone, quit the app and delete it. To remove its records too, open the Library folder in your home folder, then Containers, and delete the folder for {{APP_NAME}}.</li>
+</ul>
+<p>Your original recordings are not touched. Since we hold no data from the app, there is nothing for us to delete.</p>
+
+<h2>Changes and questions</h2>
+<p>If this page changes, the date at the top will change too. Questions: <a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a>. See also <a href="support.html">help</a>.</p>
+</main>
+</body>
+</html>

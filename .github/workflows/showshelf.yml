@@ -19,6 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: ./scripts/check-clean.sh
+      - run: ./scripts/check-store.sh
       - run: swift test
 
   mac:
