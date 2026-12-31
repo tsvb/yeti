@@ -49,6 +49,7 @@ jobs:
           path: showshelf/App/build.log
 
   screens:
+    needs: mac  # no pictures of an app that does not compile
     name: ${{ matrix.name }}
     runs-on: xcode-27
     timeout-minutes: 45
