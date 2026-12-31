@@ -32,6 +32,9 @@ final class ShelfModel {
     #if DEBUG
     /// How often the mini player was pressed, so a test can tell a lost touch from a sheet that did not open.
     var playerPresses = 0
+    /// The same for Up Next: one flip with the list closed again means the sheet was rebuilt.
+    var queueFlips = 0
+    var playerOpenings = 0
     #endif
     /// Plain words for an alert.
     var problem: String?

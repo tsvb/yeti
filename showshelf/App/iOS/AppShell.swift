@@ -76,15 +76,14 @@ struct MiniPlayer: View {
                     Text(app.player.current.map { "\($0.band) · \($0.showLine)" } ?? " ").font(.caption).foregroundStyle(.secondary)
                 }
                 .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityHint("Opens Now Playing")
             .accessibilityIdentifier("mini-player")
             PlayPauseButton(player: app.player)
-            Button("Next Song", systemImage: "forward.fill") { app.player.next() }
-                .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44).disabled(!app.player.hasNext)
+            NextButton(player: app.player)
         }
         .buttonStyle(.borderless)
         .tint(.primary)

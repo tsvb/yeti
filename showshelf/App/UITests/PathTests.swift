@@ -28,6 +28,29 @@ final class PathTests: XCTestCase {
         demo.expect("show-page")
     }
 
+    #if os(iOS)
+    /// Every control of ours in the player, the mini player behind it included. The scrubber is a system slider, and the two
+    /// buttons at the top are the system's own toolbar buttons, whose size is not ours to set.
+    @MainActor func testPlayerControlsHaveRoomForAFinger() {
+        let demo = DemoApp(screen: "nowplaying")
+        demo.expect("elapsed")
+        func check(_ ids: [String]) {
+            for id in ids {
+                demo.expect(id)
+                for control in demo.app.descendants(matching: .any).matching(identifier: id).allElementsBoundByIndex {
+                    let size = control.frame.size
+                    print("SIZE: \(id) \(size.width) x \(size.height)")
+                    XCTAssertGreaterThanOrEqual(min(size.width, size.height), 43.5, "\(id) is too small to touch: \(size)")
+                }
+            }
+        }
+        check(["previous-song", "play-pause", "next-song", "shuffle", "repeat", "AirPlay", "toggle-queue", "player-show", "mini-player"])
+        demo.press("toggle-queue")
+        demo.expect("queue")
+        check(["clear-queue", "toggle-queue"])
+    }
+    #endif
+
     @MainActor func testSettleAQuestion() {
         continueAfterFailure = false
         let demo = DemoApp(screen: "needslook")

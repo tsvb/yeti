@@ -105,7 +105,7 @@ jobs:
             local name=$1 dest=$2; shift 2
             xcodebuild test -project ShowShelf.xcodeproj -scheme "$SCHEME" -destination "$dest" "$@" \
               -derivedDataPath build -resultBundlePath "$name.xcresult" CODE_SIGN_IDENTITY=- \
-              | tee "$name.log" | grep -E 'error|warning:|passed|failed|TOUCH|SHEET STATE|\*\*' || { tail -60 "$name.log"; return 1; }
+              | tee "$name.log" | grep -E 'error|warning:|passed|failed|TOUCH|SIZE:|SHEET STATE|\*\*' || { tail -60 "$name.log"; return 1; }
           }
           boot() { # name pattern: the newest matching simulator, alone and booted
             local id

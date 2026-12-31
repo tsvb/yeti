@@ -2,6 +2,17 @@ import SwiftUI
 
 // Only `Scrubber` reads the playing time, which changes four times a second, so nothing else redraws with it.
 
+extension View {
+    /// Room for a finger. It goes on a button's label: a frame around the button moves its neighbors but takes no touches.
+    @ViewBuilder func fingerSized(onMac: Bool = true) -> some View {
+        #if os(macOS)
+        if onMac { frame(minWidth: 44, minHeight: 44).contentShape(.rect) } else { self }
+        #else
+        frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+        #endif
+    }
+}
+
 struct Scrubber: View {
     var player: PlayerModel
     @State private var dragged: Double?
@@ -40,13 +51,23 @@ struct TransportButtons: View {
 
     var body: some View {
         HStack(spacing: spacing) {
-            Button("Previous Song", systemImage: "backward.fill") { player.previous() }.font(size).frame(minWidth: 44, minHeight: 44)
+            Button { player.previous() } label: { Label("Previous Song", systemImage: "backward.fill").fingerSized() }
+                .font(size).accessibilityIdentifier("previous-song")
             PlayPauseButton(player: player).font(size)
-            Button("Next Song", systemImage: "forward.fill") { player.next() }.font(size).frame(minWidth: 44, minHeight: 44).disabled(!player.hasNext)
+            NextButton(player: player).font(size)
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
         .tint(.primary)
+    }
+}
+
+struct NextButton: View {
+    var player: PlayerModel
+    var body: some View {
+        Button { player.next() } label: { Label("Next Song", systemImage: "forward.fill").labelStyle(.iconOnly).fingerSized() }
+            .disabled(!player.hasNext)
+            .accessibilityIdentifier("next-song")
     }
 }
 
@@ -63,8 +84,7 @@ struct PlayPauseButton: View {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                 }
             }
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(.rect)
+            .fingerSized()
         }
         .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
         .accessibilityIdentifier("play-pause")
@@ -79,14 +99,18 @@ struct ModeButtons: View {
         Button { player.setShuffled(!player.isShuffled) } label: {
             Label(player.isShuffled ? "Shuffle On" : "Shuffle Off", systemImage: "shuffle")
                 .foregroundStyle(player.isShuffled ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .fingerSized(onMac: false)
         }
         .buttonStyle(.borderless)
+        .accessibilityIdentifier("shuffle")
         .help(player.isShuffled ? "Shuffle On" : "Shuffle Off")
         Button { player.repeatMode = next } label: {
             Label(label, systemImage: player.repeatMode == .one ? "repeat.1" : "repeat")
                 .foregroundStyle(player.repeatMode == .off ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+                .fingerSized(onMac: false)
         }
         .buttonStyle(.borderless)
+        .accessibilityIdentifier("repeat")
         .help(label)
     }
 
@@ -125,8 +149,8 @@ struct QueueList: View {
             HStack {
                 Text("Up Next").font(.headline).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button("Clear…") { isClearing = true }.buttonStyle(.borderless).disabled(player.queue.isEmpty)
-                    .frame(minHeight: 44)
+                Button { isClearing = true } label: { Text("Clear…").fingerSized() }.buttonStyle(.borderless).disabled(player.queue.isEmpty)
+                    .accessibilityIdentifier("clear-queue")
                     .confirmationDialog("Clear the queue?", isPresented: $isClearing, titleVisibility: .visible) {
                         Button("Clear Queue", role: .destructive) { player.clear() }
                     } message: { Text("The music stops. Your shows stay on the shelf.") }

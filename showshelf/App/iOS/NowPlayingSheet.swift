@@ -49,6 +49,10 @@ struct NowPlayingSheet: View {
             .toolbarTitleDisplayMode(.inline)
         }
         .accessibilityIdentifier("now-playing")
+        #if DEBUG
+        .onAppear { app.playerOpenings += 1 }
+        .onChange(of: isQueueShown) { app.queueFlips += 1 }
+        #endif
     }
 
     @ViewBuilder private var cover: some View {
@@ -66,9 +70,11 @@ struct NowPlayingSheet: View {
             Button { if let id = app.player.current?.showID { app.open(show: id) } } label: {
                 Text(app.player.current.map { "\($0.band)\n\($0.showLine)" } ?? " \n ")
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                    .fingerSized()
             }
             .buttonStyle(.plain)
             .accessibilityHint("Goes to this show")
+            .accessibilityIdentifier("player-show")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -81,11 +87,11 @@ struct NowPlayingSheet: View {
             TransportButtons(player: app.player, spacing: 36, size: .title)
             VolumeSlider().frame(height: 34)
             HStack {
-                ModeButtons(player: app.player).frame(minWidth: 44, minHeight: 44)
+                ModeButtons(player: app.player)
                 Spacer()
                 RoutePicker().frame(width: 44, height: 44).accessibilityLabel("AirPlay")
                 Spacer()
-                Toggle("Up Next", systemImage: "list.bullet", isOn: $isQueueShown).toggleStyle(.button).frame(minWidth: 44, minHeight: 44)
+                Toggle(isOn: $isQueueShown) { Label("Up Next", systemImage: "list.bullet").fingerSized() }.toggleStyle(.button)
                     .accessibilityIdentifier("toggle-queue")
             }
             .labelStyle(.iconOnly)

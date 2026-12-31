@@ -55,7 +55,7 @@ struct ShelfRootView: View {
         #if DEBUG
         .background {
             if app.demo != nil {
-                Text(verbatim: "presses \(app.playerPresses), wanted \(String(describing: app.sheet)), set \(String(describing: sheet)), shown \(String(describing: shown))")
+                Text(verbatim: "presses \(app.playerPresses), wanted \(String(describing: app.sheet)), set \(String(describing: sheet)), shown \(String(describing: shown)), openings \(app.playerOpenings), queue flips \(app.queueFlips)")
                     .font(.system(size: 1)).opacity(0.02).accessibilityIdentifier("sheet-state")
             }
         }
