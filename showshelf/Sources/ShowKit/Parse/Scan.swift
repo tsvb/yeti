@@ -46,7 +46,6 @@ func splitLines(_ s: String) -> [String] {
     return out
 }
 
-/// First index of `needle` in `hay` at or after `from`.
 extension StringProtocol {
     /// The library's own search goes letter by letter and took a sixth of all the time; bytes will do.
     func contains(_ needle: String) -> Bool {
@@ -71,6 +70,38 @@ extension StringProtocol {
     }
 }
 
+/// The library's `split` goes letter by letter too, and took a fifth of all the time.
+extension String {
+    func split(separator: Character, omittingEmptySubsequences: Bool = true) -> [Substring] { splitBytes(self[...], separator, omittingEmptySubsequences) }
+}
+extension Substring {
+    func split(separator: Character, omittingEmptySubsequences: Bool = true) -> [Substring] { splitBytes(self, separator, omittingEmptySubsequences) }
+}
+private func splitBytes(_ s: Substring, _ separator: Character, _ omit: Bool) -> [Substring] {
+    // A mark beside the separator may belong to the same letter; the library knows.
+    let cuts: [Int]?? = separator.asciiValue.flatMap { c in
+        c < 32 ? nil : s.utf8.withContiguousStorageIfAvailable { b in
+            var out: [Int] = []
+            for i in b.indices where b[i] == c {
+                if i > 0 && b[i - 1] >= 0x80 || i + 1 < b.count && b[i + 1] >= 0x80 { return nil }
+                out.append(i)
+            }
+            return out
+        }
+    }
+    guard case let cuts?? = cuts else { return s.split(maxSplits: .max, omittingEmptySubsequences: omit) { $0 == separator } }
+    var out: [Substring] = [], from = 0, at = s.startIndex
+    out.reserveCapacity(cuts.count + 1)
+    for c in cuts {
+        let end = s.utf8.index(at, offsetBy: c - from)
+        if c > from || !omit { out.append(s[at..<end]) }
+        at = s.utf8.index(after: end); from = c + 1
+    }
+    if at < s.endIndex || !omit { out.append(s[at...]) }
+    return out
+}
+
+/// First index of `needle` in `hay` at or after `from`.
 func find(_ needle: String, in hay: Bytes, from: Int = 0) -> Int? {
     let n = Bytes(needle.utf8)
     guard !n.isEmpty, hay.count >= n.count, from >= 0 else { return nil }

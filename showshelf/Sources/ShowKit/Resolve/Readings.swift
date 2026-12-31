@@ -84,7 +84,7 @@ enum Readings {
         // What's left of a count, a time or a mark
         if b[0].isDigit, !(w[0].utf8.allSatisfy(\.isDigit) && w.count > 1 && b[w[0].utf8.count] == 32) { v -= 0.6 } else if b[0].isDigit { v -= 0.3 }
         for i in b.indices.dropFirst() where b[i] == 58 && i + 2 < b.count && b[i - 1].isDigit && b[i + 1].isDigit && b[i + 2].isDigit { v -= 0.8; break }
-        for m in [", ", " / ", " + ", " | ", " * ", "; ", " > ", " = ", " -- "] where find(m, in: b) != nil { v -= m == ", " ? 0.12 : m == " > " ? 0.25 : 0.5 }
+        if b.contains(where: { [44, 47, 43, 124, 42, 59, 62, 61, 45].contains($0) }) { for m in [", ", " / ", " + ", " | ", " * ", "; ", " > ", " = ", " -- "] where find(m, in: b) != nil { v -= m == ", " ? 0.12 : m == " > " ? 0.25 : 0.5 } }
         return max(-1, v - residue(b))
     }
 

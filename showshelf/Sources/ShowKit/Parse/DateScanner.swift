@@ -193,8 +193,7 @@ enum DateScanner {
     }()
 
     /// "the twenty-first of September, nineteen eighty-four" → "21 of September, 1984"
-    private static func inFigures(_ b: Bytes) -> Bytes? {
-        let toks = foldKey(string(b)).split(separator: " ").map(String.init)
+    private static func inFigures(_ toks: [String]) -> Bytes? {
         guard toks.count < 30, toks.contains(where: { numberWords[$0] != nil }), toks.contains(where: { monthNames[$0] != nil && $0.utf8.count > 2 }) else { return nil }
         var out: [String] = [], n: Int?
         func flush() { if let v = n { out.append("\(v)") }; n = nil }
@@ -211,8 +210,11 @@ enum DateScanner {
 
     static func scan(_ b: Bytes, ranges: Bool = true) -> [DateHit] {
         let hits = scanFigures(b, ranges)
-        if b.count > 8, b.count < 300, !hits.contains(where: \.isComplete), let d = namedDay(b) { return [DateHit(range: 0..<b.count, readings: [.init(date: d, style: .named)])] }
-        if b.count > 12, b.count < 300, !hits.contains(where: \.isComplete), let s = inFigures(b), let h = scanFigures(s, ranges).first(where: \.isComplete) {
+        guard b.count > 8, b.count < 300, !hits.contains(where: \.isComplete) else { return hits }
+        let toks = foldKey(string(b)).split(separator: " ").map(String.init)
+        // Both end in a year: one in figures, the other in words.
+        if b.contains(where: \.isDigit), let d = namedDay(toks) { return [DateHit(range: 0..<b.count, readings: [.init(date: d, style: .named)])] }
+        if b.count > 12, let s = inFigures(toks), let h = scanFigures(s, ranges).first(where: \.isComplete) {
             var whole = h; whole.range = 0..<b.count
             return [whole]
         }
@@ -274,8 +276,7 @@ enum DateScanner {
     }
 
     /// "the second Sunday in May 1977", "Christmas Eve 1994", "Labor Day '82", "March the 9th, 2007"
-    private static func namedDay(_ b: Bytes) -> ShowDate? {
-        let w = foldKey(string(b)).split(separator: " ").map(String.init)
+    private static func namedDay(_ w: [String]) -> ShowDate? {
         func year(from i: Int, within: Int) -> Int? {
             for k in i..<min(w.count, i + within) where w[k].utf8.count == 4 || w[k].utf8.count == 2 && k == i {
                 if let v = Int(w[k]), let y = fullYear(v, digits: w[k].utf8.count), years.contains(y) { return y }
@@ -289,6 +290,7 @@ enum DateScanner {
         for i in w.indices {
             if i + 3 < w.count, let n = count(w[i]), let day = dayNames[w[i + 1]], case let k = ["of", "in"].contains(w[i + 2]) ? i + 3 : i + 2, let m = monthNumber(w[k]), let y = year(from: k + 1, within: 1) { return nth(n, day, m, y) }
             if i + 3 < w.count, let m = monthNumber(w[i]), w[i + 1] == "the", let d = ordinalValue(w[i + 2]), let y = year(from: i + 3, within: 1) { return make(y, m, d) }
+            guard feastStarts.contains(w[i]) else { continue }
             for (name, m, d) in feasts { let n = name.count; if i + n < w.count, Array(w[i..<(i + n)]) == name, let y = year(from: i + n, within: 1) { return d > 0 ? make(y, m, d) : nth(-d / 10, -d % 10, m, y) } }
         }
         return nil
@@ -302,6 +304,8 @@ enum DateScanner {
     private static let feasts: [([String], Int, Int)] = [(["christmas", "eve"], 12, 24), (["xmas", "eve"], 12, 24), (["christmas", "day"], 12, 25), (["xmas", "day"], 12, 25), (["boxing", "day"], 12, 26), (["new", "year", "s", "day"], 1, 1), (["new", "years", "day"], 1, 1),
         (["valentine", "s", "day"], 2, 14), (["valentines", "day"], 2, 14), (["st", "patrick", "s", "day"], 3, 17), (["st", "patricks", "day"], 3, 17), (["st", "paddy", "s", "day"], 3, 17), (["groundhog", "day"], 2, 2),
         (["thanksgiving"], 11, -44), (["thanksgiving", "day"], 11, -44), (["labor", "day"], 9, -11), (["memorial", "day"], 5, -91)]
+
+    private static let feastStarts = Set(feasts.map { $0.0[0] })
 
     /// A day without a year, given the year it must be: "Fri 8/5" in 2011
     static func withYear(_ s: String, _ y: Int) -> String {
