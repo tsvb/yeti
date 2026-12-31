@@ -219,7 +219,7 @@ final class Draft {
         }
         if u.files.count == 1, u.files[0].name.date != nil {
             let f = u.files[0], long = (f.seconds ?? 0) > 1200
-            if long, tags.artist == nil || tags.album == nil {
+            if long || f.name.title == nil && u.isSlice, tags.artist == nil || tags.album == nil {
                 // One file named the way a folder would be
                 let whole = NameParser.parse(f.stem, context: context)
                 if whole.date?.isComplete == true, whole.place != nil || whole.bandGuess != nil || !whole.bands.isEmpty { lead = whole; u.files[0].name.title = nil; u.files[0].name.lead = "" }
@@ -235,9 +235,19 @@ final class Draft {
             let shared = trim(l, "-_.,")
             if shared.utf8.count > 3 { let f = NameParser.parse(shared, context: context); lead = f }
         }
+        // "Wilco - Hey Marie (Bottom Line 2-20-95)", "Wilco - Slow Boat (Bottom Line 2-20-95)": what stands around the titles is about the show.
+        if u.files.count > 2, own?.place == nil, lead?.place == nil, let around = Self.around(u.files.map(\.stem)) {
+            let f = NameParser.parse(around.front + " - " + around.back, context: context)
+            if f.place?.place.venue != nil || f.place?.place.city != nil, lead == nil || f.bands == lead!.bands || lead!.bands.isEmpty { lead = f }
+        }
         // "20190803_225502 lucinda williams the ark", then "20190803_231140": the phone's owner wrote who and where on the first one.
         if u.files.count > 1 && FileNames.isStamped(u.files[0].stem) || u.files.count == 1 && u.isOneOfMany, tags.artist == nil, own?.bands.isEmpty != false, lead?.bands.isEmpty != false {
-            func said(_ f: AudioFile) -> [String] { words(string(Bytes(f.stem.utf8).drop { !$0.isLetter && $0 < 128 })) }
+            // Without its date, which stands behind the place in "Hot Tuna Orpheum Theatre 1992-03-28"
+            func said(_ f: AudioFile) -> [String] {
+                var b = Bytes(f.stem.utf8)
+                if let r = f.name.date?.range, r.lowerBound > 0, r.upperBound == b.count { b.removeSubrange(r) }
+                return words(string(b.drop { !$0.isLetter && $0 < 128 }))
+            }
             let w = said(u.files[0])
             if let (b, n) = Gazetteer.bandPrefix(w), !b.isCommonWord, !u.files.dropFirst().contains(where: { f in Gazetteer.bandPrefix(said(f)).map { !$0.0.isCommonWord } ?? false }) {
                 var f = NameFacts(); f.bands = [b.name]
@@ -250,6 +260,21 @@ final class Draft {
             if let p = c.performer, !["various", "various artists", "unknown artist"].contains(foldKey(p)) { var f = cue ?? NameFacts(); if let b = Gazetteer.band(p) { f.bands = [b.name]; f.bandGuess = nil } else { f.bands = []; f.bandGuess = p }; cue = f }
         }
         if let a = tags.album { album = NameParser.parse(a, context: context, settled: tags.artist != nil) }
+    }
+
+    /// The words every name begins and ends with, when some stand at both ends.
+    private static func around(_ stems: [String]) -> (front: String, back: String)? {
+        let all = stems.map { Bytes($0.utf8) }, least = all.map(\.count).min() ?? 0
+        guard let first = all.first else { return nil }
+        var n = 0, m = 0
+        while n < least, all.allSatisfy({ $0[n] == first[n] }) { n += 1 }
+        while m < least - n, all.allSatisfy({ $0[$0.count - 1 - m] == first[first.count - 1 - m] }) { m += 1 }
+        // Whole words only: titles may begin or end alike.
+        while n > 0, first[n - 1].isWord { n -= 1 }
+        while m > 0, first[first.count - m].isWord { m -= 1 }
+        let marks: StaticString = " -_()[]{}.,"
+        let front = trim(string(first[..<n]), marks), back = trim(string(first[(first.count - m)...]), marks)
+        return front.utf8.count > 1 && words(back).count > 1 && back.utf8.contains(where: \.isLetter) ? (front, back) : nil
     }
 
     /// A comment holds a whole info file on one line; give each part its own.

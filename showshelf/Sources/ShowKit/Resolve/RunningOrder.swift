@@ -83,10 +83,16 @@ enum RunningOrder {
             return nil
         }
 
+        /// Some program numbered them by the alphabet. A page has them as they were played.
+        func isABC(_ o: [Int]) -> Bool {
+            let keys = o.compactMap { i in titles[i].map { foldKey($0.title) } }
+            return keys.count == files.count && keys.count > 4 && Set(keys).count == keys.count && zip(keys, keys.dropFirst()).allSatisfy { $0 < $1 }
+        }
+
         let n = slots(files, names: true), t = slots(files, names: false)
         if let n, let t {
             let a = sorted(n), b = sorted(t)
-            if a == b { return (a, .sure, nil) }
+            if a == b { if isABC(a), let c = fromText(files, lists, titles), c != a { return (c, .likely, nil) }; return (a, .sure, nil) }
             if let x = follows(a), let y = follows(b), abs(x - y) > 0.15 { return (x > y ? a : b, .likely, nil) }
             if let listed { if listed == a { return (a, .likely, nil) }; if listed == b { return (b, .likely, nil) } }
             let good = unbroken(n), fine = unbroken(t)
@@ -95,6 +101,7 @@ enum RunningOrder {
         }
         if let n {
             let a = sorted(n)
+            if isABC(a), let b = fromText(files, lists, titles) { return (b, .likely, nil) }
             if let x = follows(a), x < 0.6, let b = fromText(files, lists, titles) { return (b, .likely, nil) }
             return (a, unbroken(n) || listed == a ? .sure : .likely, nil)
         }
@@ -114,9 +121,16 @@ enum RunningOrder {
             let o = coded.sorted { natural(files[$0].path, files[$1].path) } + all.filter { files[$0].name.code == nil }
             return (o, .unsure, Question(.order, "Where does “\(files[o.last!].stem)” belong in this show?"))
         }
+        // "hl tape side 1", "hl tape side 2": one number tells the names apart, and none is left out.
+        let parts = all.map { i in Bytes(files[i].stem.utf8).split(whereSeparator: \.isDigit).map { string($0).lowercased() } }
+        let numbers = all.map { i in Bytes(files[i].stem.utf8).split { !$0.isDigit }.map { string($0) } }
+        if Set(parts).count == 1, Set(numbers.map(\.count)).count == 1, let width = numbers.first?.count, Set(files.map(\.dir)).count == 1 {
+            let apart = (0..<width).filter { k in Set(numbers.map { $0[k] }).count > 1 }
+            if apart.count == 1, case let told = numbers.compactMap({ Int($0[apart[0]]) }).sorted(), told.count == files.count, let one = told.first, one < 2, told == Array(one..<(one + files.count)) { return (byPath, .likely, nil) }
+        }
         // "IMG_4410 audio", "IMG_4412 audio": a camera or phone counts up, with gaps.
         let shapes = all.map { i in Bytes(files[i].stem.utf8).split(whereSeparator: \.isDigit).map { Array($0) } }, runs = all.compactMap { i in Bytes(files[i].stem.utf8).split { !$0.isDigit }.map { string($0) }.max { $0.utf8.count < $1.utf8.count } }
-        if files.count > 2, Set(shapes).count == 1, runs.count == files.count, Set(runs).count == runs.count, runs.allSatisfy({ (3...7).contains($0.utf8.count) && $0.utf8.count == runs[0].utf8.count }) { return (byPath, .likely, nil) }
+        if files.count > 2, Set(shapes).count == 1, runs.count == files.count, Set(runs).count == runs.count, runs.allSatisfy({ (3...10).contains($0.utf8.count) && $0.utf8.count == runs[0].utf8.count }) { return (byPath, .likely, nil) }
         return (byPath, .unsure, Question(.order, "These files aren't numbered. What order were the songs played in?"))
     }
 
