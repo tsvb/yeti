@@ -35,6 +35,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen && xcodegen generate
+      - name: Can this machine run Apple's on-device model? (information only, temporary)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: swift ../scripts/model-check.swift
       - name: ${{ matrix.action }}
         run: |
           set -o pipefail
@@ -200,6 +204,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && brew install xcodegen && xcodegen generate
+      - name: Can this machine run Apple's on-device model? (information only, temporary)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: swift ../scripts/model-check.swift
       # On a fresh macOS 27 machine, the first process to open Apple's practice store finds it empty for as long as it lives;
       # the next process gets its answer in milliseconds. So one launch only wakes the store, whatever it finds, and says so.
       # The launch after it is the test, and it must pass. The everyday job on macOS 26 needs none of this.
