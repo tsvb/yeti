@@ -1,21 +1,28 @@
 #!/usr/bin/env python3
 """Measures how often each combination of signals proved right and writes Sources/ShowKit/Resolve/TrustTable.swift.
 
-    swift build && .build/debug/showsort signals Tests/ShowKitTests/Corpus/{dev,messy}-*.json > signals.tsv
-    scripts/trust.py signals.tsv            # figures only, each set judged by a table made from the others
-    scripts/trust.py signals.tsv --write    # and the table, made from all of them
+    scripts/trust.py            refit: score the messy practice sets, add unseen.tsv, write the table
+    scripts/trust.py --figures  the same without writing; each collector is judged by a table made from the others
+
+Practice sets hide mistakes once the code has been mended against them, so half of the evidence is unseen.tsv: signals taken
+before anyone had read the set. For a new set, FIRST run `showsort signals <set>.json >> scripts/unseen.tsv`, then read it.
 """
-import collections, pathlib, sys
+import collections, pathlib, re, subprocess, sys
 
 # Strongest signal first: a combination too rare to judge takes after the shorter one it begins with.
-ORDER = {"band": ["known", "odd", "guess"], "venue": ["town", "known", "odd", "prior"], "date": ["prior", "agree"], "songs": ["count", "odd"]}
-FLOOR = {"band": .8, "venue": .7, "date": .8, "songs": .7}
+ORDER = {"band": ["odd", "nights", "known", "guess"], "venue": ["town", "nights", "odd", "known"],
+         "date": ["nights", "alone", "loose"], "songs": ["agree", "odd", "prior", "alike", "count"]}
+FLOOR = {"band": .75, "venue": .75, "date": .9, "songs": .75}
 PULL = 3
 
 
 def load(path):
+    return read(open(path, encoding="utf-8"))
+
+
+def read(lines):
     rows = []
-    for line in open(path, encoding="utf-8"):
+    for line in lines:
         corpus, case, n, topic, right, wanted, now, sig = line.rstrip("\n").split("\t")
         rows.append(dict(corpus=corpus, show=(corpus, case, n), topic=topic, right=right == "right", said=right, wanted=wanted == "wanted", now=now,
                          sig=dict(x.split("=", 1) for x in sig.split())))
@@ -42,6 +49,7 @@ def fit(rows):
 
 def stated(r, rate):
     sig, t = r["sig"], r["topic"]
+    if t == "band": return r["now"] in ("ok", "bad")  # the band resolver judges its own
     if not sig or t == "songs" and sig["whole"] == "n" or held(t, sig): return False
     return next((rate[p] for p in reversed(paths(t, sig)) if p in rate), .9) >= FLOOR[t]
 
@@ -77,22 +85,28 @@ def line(name, c):
 
 
 def main():
-    rows, total, write = load(sys.argv[1]), collections.Counter(), "--write" in sys.argv
-    for s in sorted({r["corpus"] for r in rows}):
-        rate, _ = fit([r for r in rows if r["corpus"] != s])
-        c = tally([r for r in rows if r["corpus"] == s], lambda r: stated(r, rate))
-        line(s, c); total += c
-    line("all, left out", total)
-    line("as built", tally(rows, lambda r: r["now"] in ("ok", "bad")))
+    here = pathlib.Path(__file__).resolve().parent.parent
+    sets = sorted(str(p) for p in (here / "Tests/ShowKitTests/Corpus").glob("*.json") if p.name[:4] in ("dev-", "mess"))
+    now = read(subprocess.run([here / ".build/debug/showsort", "signals", *sets], capture_output=True, text=True, check=True).stdout.splitlines())
+    unseen = load(here / "scripts/unseen.tsv")
+    # The messy sets are nearly all awful, real shelves half tidy: the tidy ones count twice.
+    tidy = [r for r in now if r["corpus"].startswith("dev")]
+    rows = unseen + now + tidy
+    who = lambda r: re.sub(r"-?\d+$", "", r["show"][-2])
+    total = collections.Counter()
+    for w in sorted({who(r) for r in unseen}):
+        rate, _ = fit([r for r in rows if who(r) != w])
+        total += tally([r for r in unseen if who(r) == w], lambda r: stated(r, rate))
+    line("unseen, left out", total)
     rate, seen = fit(rows)
-    if "--all" in sys.argv or not write:
+    line("practice sets", tally(now, lambda r: stated(r, rate)))
+    if "--figures" in sys.argv:
         for p in sorted(rate): print(f"{100*rate[p]:5.1f}%  {seen[p][0]:4} of {seen[p][1]:4}  {p}")
-    if write:
-        out = pathlib.Path(__file__).parent.parent / "Sources/ShowKit/Resolve/TrustTable.swift"
-        body = "\n".join(f'        "{p}": {round(100*rate[p])},  // {seen[p][0]} of {seen[p][1]}' for p in sorted(rate))
-        floors = ", ".join(f".{t}: {round(100*f)}" for t, f in FLOOR.items())
-        order = ", ".join(f'.{t}: [' + ", ".join(f'"{a}"' for a in o) + "]" for t, o in ORDER.items())
-        out.write_text(f"/// Written by scripts/trust.py from every practice set; don't edit. Percent right, by signals.\nextension Trust {{\n    static let order: [Question.Topic: [String]] = [{order}]\n    static let floors: [Question.Topic: Int] = [{floors}]\n    static let rates: [String: Int] = [\n{body}\n    ]\n}}\n")
+        return
+    body = "\n".join(f'        "{p}": {round(100*rate[p])},  // {seen[p][0]} of {seen[p][1]}' for p in sorted(rate))
+    floors = ", ".join(f".{t}: {round(100*f)}" for t, f in FLOOR.items())
+    order = ", ".join(f'.{t}: [' + ", ".join(f'"{a}"' for a in o) + "]" for t, o in ORDER.items())
+    (here / "Sources/ShowKit/Resolve/TrustTable.swift").write_text(f"/// Written by scripts/trust.py; don't edit. Percent right, by signals.\nextension Trust {{\n    static let order: [Question.Topic: [String]] = [{order}]\n    static let floors: [Question.Topic: Int] = [{floors}]\n    static let rates: [String: Int] = [\n{body}\n    ]\n}}\n")
 
 
 main()

@@ -34,6 +34,7 @@ public enum Sorter {
                 if d.isShow { if let a = d.tags.artist, signers.contains(Gazetteer.bandKey(a)) { d.signer = true }; d.decide(habits, neighbors: neighbors, siblings: BandResolver.shelfMark(d.unit.folder).flatMap { beside[$0] } ?? []); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
             }
         }
+        for d in drafts { Trust.settle(&d.show, d.signals) }
         return (drafts, loose)
     }
 
@@ -704,7 +705,8 @@ final class Draft {
         show.duplicates = repeated
 
         let last = splitPath(unit.folder).last ?? "", p = show.place.value
-        let raw = (unit.texts + unit.shared).filter { !$0.isSidecar }.prefix(4).map { String(decoding: Bytes($0.string.utf8.prefix(4000)), as: UTF8.self) }.joined(separator: " ")
+        let raw = (unit.texts + unit.shared).filter { !$0.isSidecar }.prefix(4).map { String(decoding: Bytes($0.string.utf8.prefix(4000)), as: UTF8.self) }.joined(separator: "\n")
+        let nights = Trust.otherNights(splitPath(unit.folder).suffix(2).joined(separator: " / "), raw, show.date.value)
         let sources = Trust.Sources(names: " " + foldKey(splitPath(unit.folder).suffix(3).joined(separator: " ") + " " + (unit.files.first?.stem ?? "")) + " ", texts: " " + foldKey(raw) + " ",
                                     tags: " " + foldKey([tags.artist, tags.album, tags.venue, tags.location, tags.comment.map { String($0.prefix(400)) }].compactMap { $0 }.joined(separator: " ")) + " ")
         let left = Trust.leftover(last, [show.band.value, p?.venue, p?.city, p?.region, p?.country] + tracks.prefix(60).map(\.title.value))
@@ -712,13 +714,12 @@ final class Draft {
             var others = [own, album].compactMap { $0 }.flatMap { $0.bands.count == 1 ? $0.bands : [] } + texts.prefix(2).flatMap { $0.bands.count == 1 ? $0.bands : [] }
             if let a = tags.artist { others.append(a) }
             let guess = Gazetteer.band(b) == nil && ![own?.bands, texts.first?.bands].contains { $0?.contains { Facts.related($0, b) } ?? false } && tags.artist.map { Facts.related($0, b) } != true
-            signals[.band] = Trust.band(show.band, sources, against: others.count { !Facts.related($0, b) && !Facts.related(b, $0) }, isGuess: guess, leftover: left)
+            signals[.band] = Trust.band(show.band, sources, against: others.count { !Facts.related($0, b) && !Facts.related(b, $0) }, isGuess: guess, leftover: left, nights: nights)
         }
-        signals[.venue] = Trust.place(show.place, sources, votes: places, leftover: left)
-        signals[.date] = Trust.date(show.date, votes: dv)
-        signals[.songs] = Trust.songs(tracks, lists: lists, files: files.count, asked: questions.contains { $0.topic == .songs })
+        signals[.venue] = Trust.place(show.place, sources, votes: places, leftover: left, nights: nights)
+        signals[.date] = Trust.date(show.date, votes: dv, nights: nights, folder: last)
+        signals[.songs] = Trust.songs(tracks, lists: lists, files: files.count, asked: questions.contains { $0.topic == .songs }, nights: nights)
         signals[.order] = [("prior", "\(order.certainty.rawValue)")]
-        Trust.settle(&show, signals)
     }
 
     /// "1998-11-05 (or 11/6?)", "3-14-71?"
