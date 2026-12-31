@@ -168,10 +168,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && brew install xcodegen && xcodegen generate
-      # On macOS 27 Apple's practice store stays empty when these run in the middle of the whole suite, and answers in
-      # milliseconds when they have the app to themselves. So here they get a launch of their own; the everyday job on
-      # macOS 26 still runs them with all the others.
-      - name: Purchase tests, by themselves
+      # On a fresh macOS 27 machine, the first process to open Apple's practice store finds it empty for as long as it lives;
+      # the next process gets its answer in milliseconds. So one launch only wakes the store, whatever it finds, and says so.
+      # The launch after it is the test, and it must pass. The everyday job on macOS 26 needs none of this.
+      - name: Wake the practice store
+        if: matrix.action == 'test'
+        run: |
+          xcodebuild test -project ShowShelf.xcodeproj -scheme ${{ matrix.scheme }} -only-testing:ShowShelfTests/UnlockAppStoreTests \
+            -destination '${{ matrix.dest }}' -derivedDataPath build CODE_SIGN_IDENTITY=- > wake.log 2>&1 || true
+          grep -q 'Test run with 2 tests' wake.log || { tail -60 wake.log; exit 1; }  # it built and ran
+          echo "Waking launch: $(grep -E 'Test run with 2 tests|offers nothing|store ready' wake.log | sort -u | head -4)"
+      - name: Purchase tests
         if: matrix.action == 'test'
         run: |
           set -o pipefail
