@@ -1,0 +1,67 @@
+# Online lookup
+
+An optional reader for shows the sorter is unsure about. The owner approved it on 12/31/2026 on these terms, which are not a builder's to change:
+
+- **Off until the customer turns it on.** A plain sheet says what is sent, to whom and for how long it is kept, and takes a clear yes first. It can be turned off at any time.
+- **Only shows with an open question** (`!isSorted`) are sent. Shows the app is sure of are not.
+- **Only text is sent:** file and folder names below the chosen folder, song lengths, tags and text notes. Never audio, artwork, the path above the chosen folder, account names, device names or the customer's own corrections.
+- **No other lookup.** The service reads only what it was sent. It has no web access and no catalog, and calls no setlist or archive site.
+- **Nothing is live until the owner puts it live.** The address is the build setting `LOOKUP_URL`. While that is empty, which is how it is committed, the app shows no trace of the feature and sends nothing.
+
+## Pieces
+| Piece | Where | Job |
+|---|---|---|
+| Engine | `Sources/ShowKit/Lookup` | Makes the request for one show; checks the reply; merges it into the `SortedShow` |
+| Command line | `showsort lookup-ask`, `showsort lookup-merge` | The same two steps on files, for measuring |
+| Service | `lookup/` (TypeScript, outside the app) | Checks the purchase and the allowance, asks the model, returns the reply |
+| App | `App/Shared/Lookup`, a settings page, the "Needs a look" page | Permission, sending, progress, showing the result |
+
+## Request: `POST {LOOKUP_URL}/v1/read`
+One show per request. `Authorization: Bearer <signed StoreKit transaction for the unlock>`. JSON, at most 200 KB.
+```json
+{
+  "version": 1,
+  "folders": ["Box 3/gd77-05-08/d1", "Box 3/gd77-05-08/d2"],
+  "nearby": ["Box 3/gd77-05-09"],
+  "files": [{ "n": 1, "path": "Box 3/gd77-05-08/d1/t01.flac", "seconds": 312,
+              "tags": { "title": "Track 1", "album": "…" } }],
+  "notes": [{ "path": "Box 3/gd77-05-08/info.txt", "text": "…", "cut": false }],
+  "asking": ["band", "venue"]
+}
+```
+`files` are the audio files in the sorter's order, `n` from 1. A tag that is the same on every file is sent once, in `sharedTags`.
+`nearby` is at most 12 names of neighboring folders. Notes are cut at 24 KB each and 60 KB together, and `cut` says so. `asking` lists the open topics.
+
+## Reply: 200
+```json
+{
+  "version": 1,
+  "band":  { "value": "…", "basis": "stated", "quote": "gd77-05-08" },
+  "date":  { "value": "1977-05-08", "basis": "stated", "quote": "gd77-05-08" },
+  "place": { "venue": "…", "city": "…", "region": "…", "country": "…", "basis": "stated", "quote": "…" },
+  "songs": [{ "file": 1, "title": "…", "basis": "stated", "quote": "…" }],
+  "order": [1, 2, 3],
+  "contains": "oneShow",
+  "allowance": { "left": 480 }
+}
+```
+- Any fact, and any part of `place`, may be `null`: the text does not say.
+- `basis` is `stated` (the text says it, abbreviations included) or `guess` (worked out, or known from elsewhere).
+- `quote` is copied exactly from one name, tag or note that was sent.
+- Unknown date parts are `??`, as in `ShowDate.text`. `contains` is `oneShow`, `severalShows` or `notAShow`.
+
+Errors: `{ "error": "<code>" }` with 400 `badRequest`, 401 `notUnlocked`, 413 `tooLarge`, 429 `allowanceUsed` or `busy` (with `Retry-After`), 503 `unavailable`.
+
+## What the engine does with a reply
+A confident wrong answer is still the worst result, so the reply is evidence to be checked, never the truth.
+1. A quote that is not in what was sent (ignoring case and spacing), or that does not support a date it is given for, makes that fact a guess.
+2. `stated` and checked fills an open fact as `.likely`, never `.sure`, with "online lookup" in its evidence.
+3. A guess never fills anything. It becomes the first suggested answer to the open question.
+4. A reply that disagrees with a `.likely` or `.sure` fact changes nothing and asks the customer, showing both.
+5. Songs are used only when every audio file is named exactly once. `severalShows` leaves the show open with a grouping question.
+6. The customer's own corrections always win, and a later lookup never replaces them.
+
+## What the service keeps
+Per purchase, a count of shows read this month. Not the text, the reply, the address or a name. Logs hold sizes, times and status codes only.
+The model provider may keep requests for up to 30 days; the permission sheet and the privacy page say so.
+A monthly allowance per purchase and a daily limit for the whole service are settings, so a mistake or misuse cannot run up a bill.
