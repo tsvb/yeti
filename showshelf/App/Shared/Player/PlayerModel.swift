@@ -64,8 +64,8 @@ final class PlayerModel {
 
     /// Injected by the library: turns a stored file reference into a readable URL (with security scope held).
     @ObservationIgnored var resolveURL: (@MainActor (QueueItem) throws -> URL)?
-    /// Cover art for a show id. A restored queue shows its cover before anything is played.
-    @ObservationIgnored var artwork: (@MainActor (String) -> Data?)? { didSet { refreshArtwork() } }
+    /// Cover art for a show id. May take its time: it reads from the listener's drive.
+    @ObservationIgnored var artwork: (@MainActor (String) async -> Data?)? { didSet { refreshArtwork() } }
 
     // MARK: - Internals
 
@@ -90,6 +90,9 @@ final class PlayerModel {
     @ObservationIgnored private var skipNotice: String?
     /// Set only between a call or Siri pausing us and that ending, so that we never restart what the listener paused.
     @ObservationIgnored private var pausedByInterruption = false
+    @ObservationIgnored private var artworkTask: Task<Void, Never>?
+    @ObservationIgnored private var artworkShow: String?
+    @ObservationIgnored private var hasArtwork = false
     @ObservationIgnored private var refusedAt: TimeInterval?
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
 
@@ -424,10 +427,23 @@ final class PlayerModel {
 
     // MARK: - System
 
-    private func refreshArtwork() {
+    /// Also for the library to call once it has loaded, so that a restored queue has its cover before it plays.
+    func refreshArtwork() {
         guard let system else { return }
-        system.setArtwork(current.flatMap { artwork?($0.showID) })
-        pushNowPlaying()
+        let id = current?.showID
+        // The songs of one show share a cover, so look only until it is found.
+        if id == artworkShow, hasArtwork { return }
+        artworkTask?.cancel()
+        if id != artworkShow { system.setArtwork(nil) }
+        (artworkShow, hasArtwork) = (id, false)
+        guard let id, let artwork else { return }
+        artworkTask = Task { [weak self] in
+            let data = await artwork(id)
+            guard let self, !Task.isCancelled, artworkShow == id, data != nil else { return }
+            hasArtwork = true
+            system.setArtwork(data)
+            pushNowPlaying()
+        }
     }
 
     private func pushNowPlaying() {
