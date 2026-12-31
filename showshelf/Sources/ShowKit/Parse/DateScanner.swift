@@ -158,6 +158,8 @@ enum DateScanner {
             while at < b.count, b[at] == 32 { at += 1 }
             guard at + 3 <= b.count, Bytes(b[at..<(at + 3)]) == m else { return nil }
             parts.append(n.value); at += 3
+            // "昭和49年(1974年)7月7日"
+            if parts.count == 1, at < b.count, b[at] == 41 { at += 1 } else if parts.count == 1, b[at...].starts(with: [0xEF, 0xBC, 0x89]) { at += 3 }
         }
         guard years.contains(parts[0]), let d = make(parts[0], parts[1], parts[2]) else { return nil }
         return DateHit(range: i..<at, readings: [.init(date: d, style: .iso)])
@@ -277,8 +279,17 @@ enum DateScanner {
 
     private static func boundary(_ b: Bytes, _ i: Int) -> Bool { i >= b.count || !b[i].isDigit }
 
+    /// "30 X 1965"
+    private static func roman(_ b: Bytes, _ i: Int, _ a: (value: Int, digits: Int, end: Int)) -> DateHit? {
+        guard a.digits < 3, (1...31).contains(a.value), a.end < b.count, b[a.end] == 32 || b[a.end] == 46 else { return nil }
+        let w = b[(a.end + 1)...].prefix { $0 == 73 || $0 == 86 || $0 == 88 }, k = a.end + 1 + w.count
+        guard let m = ["I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10, "XI": 11, "XII": 12][string(Bytes(w))], k < b.count, b[k] == 32 || b[k] == 46, let y = number(b, k + 1), y.digits == 4, years.contains(y.value), let d = make(y.value, m, a.value) else { return nil }
+        return DateHit(range: i..<y.end, readings: [.init(date: d, style: .named)])
+    }
+
     private static func fromDigit(_ b: Bytes, _ i: Int, _ ranges: Bool) -> DateHit? {
         guard let a = number(b, i) else { return nil }
+        if let r = roman(b, i, (a.value, a.digits, a.end)) { return r }
         // 19770508, or 770508 right after a band's initials
         if a.digits == 8, boundary(b, a.end) {
             if let d = make(fullYear(a.value / 10000, digits: 4), a.value / 100 % 100, a.value % 100) { return DateHit(range: i..<a.end, readings: [.init(date: d, style: .iso)]) }
@@ -420,6 +431,8 @@ enum DateScanner {
             return DateHit(range: i..<d.end, readings: [.init(date: ShowDate(y, m), style: .named)])
         }
         guard d.digits <= 2, d.value >= 1, d.value <= 31 else { return nil }
+        // "Viña del Mar, 12-02-1983"
+        if j > end, b[end..<j].contains(44), d.end < b.count, b[d.end] == 45 || b[d.end] == 47 || b[d.end] == 46, let x = number(b, d.end + 1), x.digits < 3, x.end < b.count, b[x.end] == b[d.end], number(b, x.end + 1) != nil { return nil }
         let e = ordinal(b, d.end)
         var isRange = false, lastDay: Int?
         var k = gap(b, e)

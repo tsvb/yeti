@@ -25,7 +25,19 @@ struct TagSummary {
         venue = most { $0.venue ?? $0.other["VENUE"] }?.0
         location = most { $0.location ?? $0.other["LOCATION"] ?? $0.other["CITY"] }?.0
         date = most(\.date)?.0
-        comment = most { $0.comment ?? $0.other["COMMENT"] ?? $0.other["DESCRIPTION"] }?.0
+        comment = most { $0.comment ?? $0.other["COMMENT"] ?? $0.other["DESCRIPTION"] }?.0 ?? Self.start(files.map { tidy($0.info.tags.comment ?? "") })
+    }
+
+    /// "Etta James, S.S. President, New Orleans LA, 7/9/82. This is Tell Mama": what every comment starts with, or the first when the rest say "same".
+    private static func start(_ all: [String]) -> String? {
+        guard all.count > 1, all[0].utf8.count > 20 else { return nil }
+        if all.dropFirst().allSatisfy({ let w = words($0); return w.isEmpty || w[0] == "same" || w[0] == "ditto" }), all.dropFirst().contains(where: { !$0.isEmpty }) { return all[0] }
+        let first = Bytes(all[0].utf8)
+        var n = first.count
+        for c in all.dropFirst() { n = zip(first.prefix(n), c.utf8).prefix { $0 == $1 }.count }
+        let same = first.prefix(n)
+        guard n > 20, let end = same.lastIndex(where: { $0 == 46 || $0 == 59 || $0 == 124 }), DateScanner.scan(string(same[..<end])).contains(where: \.isComplete) else { return nil }
+        return string(same[..<end])
     }
 }
 

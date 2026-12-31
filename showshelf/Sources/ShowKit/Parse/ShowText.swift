@@ -52,6 +52,8 @@ struct ShowText: Sendable {
     var denied: Set<ShowDate> = []
     /// "Ignore the directory name, I mislabeled it"
     var overrulesNames = false
+    /// "not gwar. folder says gwar but its BURN THE PRIEST": whoever wrote this knows better than folder and tags.
+    var isCorrection = false
     /// "Friday = folder ONE": which folder this part of the text is about.
     var folderName: String?
     /// The writer says they don't know the date.
@@ -234,6 +236,8 @@ enum ShowTextParser {
     private static func saysThat(_ l: Line) -> Bool { !l.bytes.contains(62) && l.text.split(separator: " ").contains("Dat") }
     private static func isTapeTalk(_ l: Line) -> Bool {
         if isChain(l) { return true }
+        // "Civic Opera House, Chicago, Illinois, Jan. 28th, 1979, WFMT broadcast"
+        if l.key.hasSuffix(" broadcast"), l.bytes.prefix(200).filter({ $0 == 44 }).count > 2, DateScanner.scan(l.bytes).contains(where: \.isComplete), PlaceParser.parse(l.text).strength > 3 { return false }
         return l.key.split(separator: " ").contains { tapeWords.contains(String($0)) && !($0 == "dat" && saysThat(l)) } || (l.bytes.contains(62) && l.bytes.contains(where: \.isDigit) && find("->", in: l.bytes) == nil && find(" > ", in: l.bytes) != nil)
     }
 
@@ -264,7 +268,9 @@ enum ShowTextParser {
     private static func readLines(_ raw: String, _ out: inout ShowText) -> [Line] {
         var lines: [Line] = []
         var source = splitLines(raw).prefix(6000).map { $0 }
+        let before = source
         (source, out.aired) = AirDates.settle(source)
+        out.isCorrection = AirDates.isCorrection(before)
         // Text pasted from an email reply
         let full = source.filter { $0.utf8.contains { $0 > 32 } }
         if full.count > 3, full.filter({ $0.utf8.first == 62 }).count * 10 >= full.count * 4 {
@@ -783,7 +789,7 @@ enum ShowTextParser {
         "location": "location", "show": "any", "title": "any", "album": "any", "event": "any", "performance": "any"]
     /// What a column headed by this word holds
     static func labelKind(_ s: String) -> String? { labels[foldKey(s)] }
-    private static let notShowLabels: Set<String> = ["channel", "shown", "streamed", "first shown", "station", "network", "repeated", "label", "matrix no", "catalog", "catalogue", "cat no", "etiqueta", "sello", "casa", "transfer", "transferred", "transferred by", "transfer date", "lineage", "source", "sources", "source info", "taper", "taped by", "recorded by", "recording", "recording info", "notes", "note",
+    private static let notShowLabels: Set<String> = ["week of air", "air week", "week of", "broadcast week", "channel", "shown", "streamed", "first shown", "station", "network", "repeated", "label", "matrix no", "catalog", "catalogue", "cat no", "etiqueta", "sello", "casa", "transfer", "transferred", "transferred by", "transfer date", "lineage", "source", "sources", "source info", "taper", "taped by", "recorded by", "recording", "recording info", "notes", "note",
         "conversion", "equipment", "gear", "mics", "microphones", "processing", "editing", "mastering", "mastered by", "seeded by", "uploaded", "uploaded by", "upload date", "generation", "comments", "released", "release date", "encoded",
         "file info", "info", "lineup", "line up", "personnel", "players", "musicians", "the band", "members", "band members", "the musicians", "the players", "performers", "featuring", "who s who", "whos who", "cast", "extraction", "tracked by", "tracking", "remaster", "patched", "mix", "mixed by", "taper location", "mic location", "location of mics", "thanks", "artwork", "md5", "shntool", "quality", "sound quality", "rating", "genre", "format", "length", "total time", "total", "duration", "tour", "website", "www", "url", "etree", "torrent", "produced by", "engineer"]
 

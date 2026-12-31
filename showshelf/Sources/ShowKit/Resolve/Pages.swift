@@ -272,12 +272,20 @@ enum Pages {
         return found.count > 1 ? found[mine] : nil
     }
 
+    /// "% first time played since 2/18/06"
+    private static func isFootnote(_ l: String) -> Bool {
+        guard let c = l.utf8.first else { return true }
+        if "%^#$&@+~!".utf8.contains(c), l.utf8.dropFirst().first == 32 { return true }
+        let k = " " + foldKey(l) + " "
+        return [" since ", " first time ", " last played ", " last time ", " debut ", " tease ", " teases ", " bustout "].contains { k.contains($0) }
+    }
+
     static func nights(_ text: String) -> [Part] {
         guard text.utf8.count < 100_000 else { return [] }
         let lines = splitLines(text).prefix(500).map { trim($0) }
         var marks: [(at: Int, date: ShowDate, rest: String)] = []
         let whole = lines.enumerated().compactMap { i, l -> (at: Int, date: ShowDate, rest: String)? in
-            guard l.utf8.count < 140, l.first?.isLowercase != true || l.utf8.contains(where: \.isDigit) else { return nil }
+            guard l.utf8.count < 140, l.first?.isLowercase != true || l.utf8.contains(where: \.isDigit), !isFootnote(l) else { return nil }
             let h = DateScanner.scan(l).filter(\.isComplete)
             return h.count == 1 && h[0].dates.count == 1 && !h[0].isRange && h[0].lastDay == nil ? (i, h[0].dates[0], "") : nil
         }

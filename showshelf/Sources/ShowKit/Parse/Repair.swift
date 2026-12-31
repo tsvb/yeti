@@ -31,8 +31,8 @@ enum Repair {
         return TextFileDecoding.plain(out)
     }
 
-    private static let headers: Set<String> = ["return-path", "received", "date", "from", "to", "cc", "bcc", "sent", "subject", "message-id", "x-mailer", "content-type", "content-transfer-encoding", "mime-version", "reply-to", "in-reply-to", "references", "delivered-to", "importance", "x-priority", "user-agent", "attachments", "attachment", "subj", "posted", "joined", "posts"]
-    private static let telling: Set<String> = ["return-path", "received", "message-id", "x-mailer", "content-type", "content-transfer-encoding", "mime-version", "from", "to", "sent", "subject", "subj"]
+    private static let headers: Set<String> = ["return-path", "received", "date", "from", "to", "cc", "bcc", "sent", "subject", "message-id", "x-mailer", "content-type", "content-transfer-encoding", "mime-version", "reply-to", "in-reply-to", "references", "delivered-to", "importance", "x-priority", "user-agent", "attachments", "attachment", "subj", "de", "a", "à", "objet", "envoye", "envoyé", "von", "an", "betreff", "gesendet", "para", "asunto", "assunto", "da", "oggetto", "van", "aan", "onderwerp", "fra", "til", "emne", "posted", "joined", "posts"]
+    private static let telling: Set<String> = ["return-path", "received", "message-id", "x-mailer", "content-type", "content-transfer-encoding", "mime-version", "from", "to", "sent", "subject", "subj", "de", "à", "a", "objet", "von", "an", "betreff", "para", "asunto", "assunto", "oggetto", "onderwerp", "emne"]
 
     /// Headers, quote marks and "On Sunday Marcia wrote:" say when a letter was sent, not when a band played.
     private static func mail(_ s: String) -> String {
@@ -41,12 +41,12 @@ enum Repair {
         func bare(_ l: String) -> String { trim(string(l.utf8.drop { $0 == 62 || $0 == 32 })) }
         func header(_ l: String) -> String? {
             guard let c = l.utf8.firstIndex(of: 58) else { return nil }
-            let k = l[..<c].lowercased()
+            let k = trim(l[..<c].lowercased())
             return headers.contains(k) ? k : nil
         }
         let told = lines.count { header(bare($0)).map(telling.contains) ?? false }
         let wrote = lines.contains { let l = bare($0).lowercased(); return l.hasSuffix(" wrote:") || l.hasSuffix(" said:") || l.hasSuffix(" writes:") }
-        let sent = lines.contains { let l = bare($0).lowercased(); return l.hasPrefix("return-path:") || l.hasPrefix("message-id:") || l.hasPrefix("subject:") || l.hasPrefix("subj:") || l.contains("forwarded message") || l.contains("original message") }
+        let sent = lines.contains { let l = bare($0).lowercased(); return l.hasPrefix("return-path:") || l.hasPrefix("message-id:") || l.hasPrefix("subject:") || ["subj:", "objet", "betreff", "asunto", "assunto", "oggetto", "onderwerp", "emne"].contains(where: l.hasPrefix) || l.contains("forwarded message") || l.contains("original message") }
         guard told > 1 && sent || wrote else { return s }
         lines = lines.compactMap { raw in
             let l = bare(raw), low = l.lowercased()
@@ -56,6 +56,8 @@ enum Repair {
             if low.hasSuffix(" wrote:") || low.hasSuffix(" said:") || low.hasSuffix(" writes:") || low.contains("forwarded message") || low.contains("original message") || low.hasPrefix("--=_") || low.hasPrefix("from ") && DateScanner.scan(l).contains(where: { !$0.readings.isEmpty }) && l.utf8.filter({ $0 == 58 }).count > 1 { return nil }
             return l
         }
+        // The header goes, but "last night" counts from it.
+        if let d = Asides.lastNight(s), !lines.contains(where: { DateScanner.scan($0).contains(where: \.isComplete) }) { lines.insert("Date: " + d.text, at: 0) }
         return lines.joined(separator: "\n")
     }
 

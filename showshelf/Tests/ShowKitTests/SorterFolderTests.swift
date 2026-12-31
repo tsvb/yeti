@@ -64,3 +64,38 @@ private func sorted(_ names: [String], texts: [String: String] = [:], seconds: D
     let got = sorted(["1. Two Sevens Clash.flac", "2. Natty Never Get Weary.flac", "3. International Herb.flac"].map { "reggae/Culture + Mighty Diamonds Sunsplash 87 (Culture only)/" + $0 }, texts: ["reggae/Culture + Mighty Diamonds Sunsplash 87 (Culture only)/tape.txt": "Reggae Sunsplash X, Montego Bay, Aug 21 1987\n"])
     #expect(got == ["Culture 1987-08-21 3"])
 }
+
+private let three = ["01 One.flac", "02 Two.flac", "03 Three.flac"]
+
+@Test(arguments: [
+    ("etree/builttospill1999-04-09", "Built to Spill 1999-04-09 3"),
+    ("etree/philandfriends2001-04-13.shnf", "Phil Lesh & Friends 2001-04-13 3"),
+    ("live/2019-08-03 king gizz hordern", "King Gizzard & the Lizard Wizard 2019-08-03 3"),
+    ("Jazz/1980 05 18 keystone korner getz", "Stan Getz 1980-05-18 3"),
+    ("pickin/Seldom Scene @ Birchmere 1-1-87 (new yrs eve, they went past midnite)", "The Seldom Scene 1986-12-31 3"),
+]) func shortNamesInFolders(_ folder: String, _ want: String) {
+    #expect(sorted(three.map { folder + "/" + $0 }) == [want])
+}
+
+@Test(arguments: [
+    ("not gwar. folder says gwar but its BURN THE PRIEST, before they were lamb of god. alley katz, richmond va, nov 20 1998. relabel this some day", "Burn the Priest 1998-11-20 3"),
+    ("mis-tagged. this folder = slowdive, lounge ax, chicago il, nov 3 1993. somebody burned it over the tags", "Slowdive 1993-11-03 3"),
+    ("lol itunes thinks this is GWAR\n\nits actually BIKINI KILL @ ABC NO RIO, new york ny, april 10 1993\n\n1 rebel girl\n2 carnival\n3 double dare ya\n", "Bikini Kill 1993-04-10 3"),
+]) func aCorrectionBeatsTheFolder(_ note: String, _ want: String) {
+    #expect(sorted(three.map { "shows/GWAR hampton coliseum/" + $0 }, texts: ["shows/GWAR hampton coliseum/note.txt": note]) == [want])
+}
+
+@Test(arguments: [
+    ("山下洋輔トリオ\n新宿ピットイン(東京)\n昭和49年(1974年)7月7日\n", "1974-07-07"),
+    ("Jazz Jamboree '65, Filharmonia Narodowa, Warszawa, 30 X 1965\nKrzysztof Komeda Quintet\n", "1965-10-30"),
+    ("Free show downtown, Aug. 9, 2002. Joyful Noise -> Sahib Teri Bandi -> Crow Jane\n", "2002-08-09"),
+    ("From: \"D\"\nSubject: neko\nDate: Sun, 23 Apr 2006 23:40:07 -0700\n\nIt's up. Last night, the Great American Music Hall.\n", "2006-04-22"),
+    ("Marilyn Horne, mezzo-soprano\nCivic Opera House, Chicago, Illinois, Jan. 28th, 1979, WFMT broadcast\n", "1979-01-28"),
+]) func datesInOddPlaces(_ note: String, _ want: String) {
+    let got = sorted(three.map { "tapes/box 9/" + $0 }, texts: ["tapes/box 9/note.txt": note])
+    #expect(got.count == 1 && got[0].contains(want))
+}
+
+@Test func aBroadcastDateIsNotTheShows() {
+    #expect(!sorted(three.map { "TV/Harbor Lights/" + $0 }, texts: ["TV/Harbor Lights/p.txt": "HARBOR LIGHTS\nChannel: BBC4\nShown: 14 November 2009 (repeat, no idea when it was filmed)\n"]).joined().contains("2009"))
+}

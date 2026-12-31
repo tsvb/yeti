@@ -112,6 +112,21 @@ enum BandResolver {
             if [" w ", " with ", " and "].contains(where: { find($0 + Gazetteer.bandKey(l) + " ", in: Bytes(k.utf8)) != nil }) { votes[i] = BandVote(name: l, weight: 3, label: "folder name") }
         }
         if let v = tagVote(e) { votes.append(v) } else { vote(e.album, 1.5, "tags") }
+        // "not gwar. folder says gwar but its BURN THE PRIEST"
+        if let t = e.texts.first, t.isCorrection, t.bands.count == 1 {
+            for i in votes.indices where votes[i].label != t.label && !Facts.related(votes[i].name, t.bands[0]) { votes[i].weight *= 0.2 }
+        }
+        // "king gizz hordern", "philandfriends2001-04-13", "1959 03 28 blue note chicago ellington"
+        if votes.allSatisfy(\.isGuess) {
+            for (f, label) in [(e.folder, "folder name"), (e.fileNames, "file names")] {
+                guard let f, let s = f.bandGuess ?? (f.bands.count == 1 && e.guesses.contains(Gazetteer.bandKey(f.bands[0])) && Gazetteer.band(f.bands[0]) == nil ? f.bands[0] : nil) ?? f.unplaced.first ?? f.place?.place.venue, case let w = words(s), !w.isEmpty else { continue }
+                let short = w.count > 1 ? Gazetteer.clipped(s) : Gazetteer.joined(s)
+                let last = f.date?.isComplete == true && e.parents.allSatisfy(\.bands.isEmpty) && e.shelf == nil && f.bandGuess == nil && f.bands.isEmpty && f.place?.place.city == nil && w.count > 2 && w.count < 7 ? Gazetteer.surname(w[w.count - 1]) : nil
+                guard let n = short ?? last else { continue }
+                votes.removeAll { foldKey($0.name) == foldKey(s) }
+                votes.append(BandVote(name: n, weight: short == nil ? 2 : 2.5, label: label)); break
+            }
+        }
         // "Jacques Loussier Trio (Arte)" on the folder, and in the top lines of the page
         if let f = e.folder, f.bands.isEmpty, f.date == nil, e.drawer == nil, e.parents.allSatisfy(\.bands.isEmpty), e.shelf.map({ !looksLikeName($0) }) ?? true, let n = f.bandGuess ?? f.unplaced.first, !["c90", "c60", "c100", "c46", "tape", "reel"].contains(words(n).first ?? ""), case let k = foldKey(n), k.utf8.count > 3, words(n).count > 1, PlaceParser.parse(n).strength < 2, e.topLines.contains(where: { (" " + foldKey($0) + " ").contains(" " + k + " ") }) {
             votes.append(BandVote(name: n, weight: 3, label: "folder name"))

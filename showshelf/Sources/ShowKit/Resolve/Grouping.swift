@@ -164,10 +164,10 @@ enum Grouping {
         }
         // "rips/cd 07", "cd 08 (stones)", "cd 15": numbers on a spindle, not the discs of one show
         var spindles: [String: [(dir: String, n: Int)]] = [:]
-        for d in dirs { if case let (up, n) = dirName(d), let p = NameParser.part(n), p.stem.isEmpty, p.set == nil, let k = p.disc { spindles[up, default: []].append((d, k)) } }
+        for d in dirs { if case let (up, n) = dirName(d), let p = NameParser.part(n), p.stem.isEmpty || foldKey(p.stem) == "audio", p.set == nil, let k = p.disc { spindles[up, default: []].append((d, k)) } }
         for (up, list) in spindles where list.count > 1 {
             let n = Set(list.map(\.n)), top = dirName(up).1
-            guard n.max()! >= list.count + 4, n.count == list.count, !top.utf8.contains(where: \.isDigit) else { continue }
+            guard n.max()! >= list.count + 4 || n.min()! > 2, n.count == list.count, !top.utf8.contains(where: \.isDigit) else { continue }
             for (d, _) in list { homes[d] = Home(folder: d, key: d, format: "", part: nil) }
         }
         for (key, list) in pages where list.count > 1 {

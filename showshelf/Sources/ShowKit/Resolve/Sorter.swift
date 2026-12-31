@@ -112,6 +112,7 @@ final class Draft {
 
     init(_ u: Unit) {
         unit = u
+        Asides.untail(&u.files)
         tags = TagSummary(u.files)
         if let a = tags.artist { context[Gazetteer.bandKey(a)] = Gazetteer.band(a)?.name ?? a }
         for t in unit.files.prefix(200) { if let a = t.info.tags.artist, context.count < 4 { let k = Gazetteer.bandKey(a); if context[k] == nil, Gazetteer.band(a) != nil { context[k] = Gazetteer.band(a)!.name } } }
@@ -130,7 +131,7 @@ final class Draft {
                 if !b.isEmpty, k.contains(" " + foldKey(name) + " "), context[b] == nil { context[b] = Gazetteer.band(name)?.name ?? name; guesses.insert(b) }
             }
         }
-        var parts = comps.reversed().prefix(5).map { NameParser.part($0).flatMap { $0.stem.isEmpty ? nil : $0.stem } ?? $0 }
+        var parts = comps.reversed().prefix(5).map(Self.starless).map { NameParser.part($0).flatMap { $0.stem.isEmpty ? nil : $0.stem } ?? $0 }
         // "… 1979 Mar 23 E", "… L", "… E+L": the early show, the late one, both
         if !parts.isEmpty, let g = parts[0].split(separator: " ").last.map(String.init), ["E", "L", "E+L", "E&L", "E/L"].contains(g), let h = DateScanner.scan(parts[0]).last(where: \.isComplete), h.range.upperBound + g.utf8.count + 1 >= parts[0].utf8.count {
             parts[0] = trim(String(parts[0].dropLast(g.count)))
@@ -167,6 +168,8 @@ final class Draft {
 
         let again = parts.enumerated().map { NameParser.parse($1, context: context, settled: $0 == 0 && above != nil) }
         own = again.first; parents = Array(again.dropFirst())
+        // "Birchmere 1-1-87 (well, new yrs eve, they went past midnite)"
+        if let h = own?.date, h.isComplete, h.dates.count == 1, let d = h.dates.first, d.month == 1, d.day == 1, Asides.isNewYearsEve(unit.folder), let eve = DateScanner.before(d, 1) { own?.date?.readings = [.init(date: eve, style: .named)] }
         // "My Music", "Voice Recorder": where files are kept, not where a band played
         if let w = parts.first.map(words), !w.isEmpty, w.allSatisfy({ Self.shelfWords.contains($0) || ["recorder", "voice", "memos", "memo", "napster", "kazaa", "limewire", "received"].contains($0) }), own?.bands.isEmpty == true { own = NameFacts() }
         for i in parents.indices where parents[i].bands.isEmpty { if let w = Optional(words(parts[i + 1])), !w.isEmpty, w.allSatisfy(Self.shelfWords.contains) { parents[i].place = nil } }
@@ -221,6 +224,9 @@ final class Draft {
     }
 
     /// A comment holds a whole info file on one line; give each part its own.
+    /// "**BLACK STAR** lyricist lounge"
+    private static func starless(_ s: String) -> String { s.contains("**") ? splitOn("**", s).map { trim($0) }.filter { !$0.isEmpty }.joined(separator: " - ") : s }
+    private static let shortWords: Set<String> = ["mt", "st", "ft", "dr", "mr", "mrs", "ms", "jr", "sr", "vs", "feat", "ave", "u", "s"]
     private static func asLines(_ c: String) -> String {
         var out = "", from = 0
         let b = Bytes(c.utf8)
@@ -228,6 +234,9 @@ final class Draft {
             // "1. Bertha" stays whole; "June 18, 2004. 1. Bertha" does not.
             var k = i; while k > 0, b[k - 1].isDigit { k -= 1 }
             if i - k > 0, i - k < 4 { continue }
+            // "Mt. Zion", "S.S. President"
+            var w = i; while w > from, b[w - 1] != 32 { w -= 1 }
+            if b[w..<i].contains(46) || Self.shortWords.contains(foldKey(string(b[w..<i]))) { continue }
             out += string(b[from...i]) + "\n"; from = i + 1
         }
         out += string(b[from...])
@@ -606,6 +615,14 @@ final class Draft {
                 if w.count == 1, let m = DateScanner.monthNumber(w[0]), let y = own?.date?.dates.first?.year { partial.append((ShowDate(y, m), "folder names")); break }
             }
         }
+        // "15.–18. Juli 2004" over "Freitag, 16. Juli"
+        for t in texts { if let h = t.date, h.isRange, let to = h.dates.first, let (m, d) = t.monthDays.first(where: { $0.0 == to.month && $0.1 != to.day }), let day = to.day, abs(day - d) < 5, let exact = DateScanner.make(to.year, m, d) {
+            votes.removeAll { $0.label == t.label }; votes.append(DateVote(dates: [exact], styles: [.named], weight: 3, label: t.label)); break
+        } }
+        if votes.isEmpty { for t in unit.texts.prefix(4) where !t.isSidecar {
+            if let d = Asides.lastNight(t.string) { votes.append(DateVote(dates: [d], styles: [.named], weight: 2.5, label: "text file")); break }
+            if let h = Asides.only(t.string), !unit.isSlice { add(h, 2, "text file"); break }
+        } }
         // "June 5th" in the notes: the year stands elsewhere, or it tells which way round the figures go.
         for t in texts where t.date?.isComplete != true && !t.monthDays.isEmpty {
             func on(_ d: ShowDate) -> Bool { t.monthDays.contains { $0.0 == d.month && $0.1 == d.day } }
@@ -629,6 +646,8 @@ final class Draft {
                 if before.contains(where: { ["recorded", "live", "performed", "played", "concert", "show", "aufgenommen", "grabado", "grabada", "enregistre", "opgenomen", "registrato"].contains($0) }), !before.contains("transferred") { add(h, 2, "tags") }
             }
         }
+        // "tags say lounge ax the night before. nope"
+        if votes.contains(where: { $0.label != "tags" }), unit.texts.contains(where: { !$0.isSidecar && Asides.distrustsTags($0.string) }) { votes.removeAll { $0.label == "tags" }; return (votes, partial) }
         if let d = tags.date { let h = DateScanner.scan(d).first; if h?.isComplete == true { add(h, 1.5, "tags") } else { add(h, 1, "tags") } }
         return (votes, partial)
     }

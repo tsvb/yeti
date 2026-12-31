@@ -38,6 +38,7 @@ enum Gazetteer {
         return k.hasPrefix("the ") && k.utf8.count > 4 ? String(k.dropFirst(4)) : k
     }
 
+    static var allBands: [(key: String, name: String, isCommonWord: Bool)] { bands.names.map { ($0.key, $0.value.name, $0.value.isCommonWord) }.sorted { $0.0 < $1.0 } }
     static func band(_ s: String) -> Band? { bands.names[bandKey(s)] }
     static func bands(initials: String) -> [String] { bands.initials[foldKey(initials)] ?? [] }
 

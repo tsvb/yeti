@@ -42,13 +42,22 @@ enum AirDates {
     /// A remark whose date isn't about broadcasting or copying
     static func isPlain(_ s: String) -> Bool { let w = Set(words(s)); return w.isDisjoint(with: air) && w.isDisjoint(with: copied.subtracting(["of"])) }
 
+    static func isCorrection(_ source: [String]) -> Bool { corrected(source) != source }
+
     /// "this one isnt bonnaroo like the folder says, its the Louisville Palace": what comes after the correction, a line for each point
     private static func corrected(_ source: [String]) -> [String] {
         for (n, l) in source.prefix(12).enumerated() {
             let b = Bytes(l.utf8), low = b.map(\.lower)
-            guard b.count < 600, let said = ["folder says", "folder name says", "filename says", "label says", "labeled", "tagged as"].compactMap({ find($0, in: low) }).min(),
-                  let turn = [" its ", " it's ", " it’s ", " it is ", " this is ", " really ", " actually "].compactMap({ w in find(w, in: low, from: said).map { $0 + w.utf8.count } }).min() else { continue }
+            // "its actually BIKINI KILL @ ABC NO RIO, new york ny, april 10 1993", "mis-tagged. this folder = slowdive, …"
+            if b.count < 600, let i = ["this folder = ", "this folder is actually ", "this folder is really "].compactMap({ m in find(m, in: low).map { $0 + m.utf8.count } }).min() ?? ["its actually ", "it's actually ", "it’s actually ", "this is actually ", "this is really ", "actually its ", "actually it's "].first(where: { low.starts(with: $0.utf8) }).map(\.utf8.count) {
+                let points = splitOn(". ", string(b[i...]))
+                guard points[0].contains(",") || points[0].contains(" @ ") else { continue }
+                return source[..<n].filter { !words($0).isEmpty && DateScanner.scan($0).contains(where: \.isComplete) } + splitOn(" @ ", trim(points[0], " .")) + points.dropFirst() + source[(n + 1)...]
+            }
+            guard b.count < 600, let said = ["folder says", "folder name says", "filename says", "label says", "labeled", "tagged as", " thinks this is", " thinks it is"].compactMap({ find($0, in: low) }).min(),
+                  let turn = (find(" thinks ", in: low) != nil ? [" its ", " it's ", " it’s "] : [" its ", " it's ", " it’s ", " it is ", " this is ", " really ", " actually "]).compactMap({ w in find(w, in: low, from: said).map { $0 + w.utf8.count } }).min() else { continue }
             var rest = string(b[turn...])
+            // "iTunes thinks this is a piano record. It's WEEN" with the room on the next line
             for w in ["the ", "really ", "actually "] where rest.lowercased().hasPrefix(w) { rest = String(rest.dropFirst(w.count)) }
             var points = splitOn(". ", rest)
             // "BURN THE PRIEST, before they were lamb of god"
