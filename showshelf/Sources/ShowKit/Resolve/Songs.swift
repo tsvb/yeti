@@ -8,6 +8,8 @@ enum Songs {
         if l.hasPrefix(s), s.utf8.count >= 4 { return s.utf8.count >= 20 || Bytes(l.utf8)[s.utf8.count] == 32 ? 0.9 : 0.75 }
         let u = s.split(separator: " "), v = l.split(separator: " ")
         if u.joined() == v.joined() { return 0.97 }
+        // "longway" for "Long Way Down"
+        if u.count == 1, v.count > 1, s.utf8.count >= 5, v.joined().hasPrefix(s) { return 0.8 }
         if s.utf8.count >= 5, Facts.editDistance(s, l, limit: 3) <= max(1, s.utf8.count / 6) { return 0.9 }
         let small: Set<Substring> = ["the", "a", "of", "and", "in", "on", "to", "jam"]
         let x = u.filter { !small.contains($0) }, y = v.filter { !small.contains($0) }

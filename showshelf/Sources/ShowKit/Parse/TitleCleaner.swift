@@ -76,6 +76,13 @@ enum TitleCleaner {
             if n >= 2, let sup = superscript(b) { out.marks.append(sup.0); set(b[..<sup.1]); continue }
             // Footnote marks
             if let (mark, at) = trailingMark(b, footnotes) { out.marks.append(mark); set(b[..<at]); continue }
+            // "Copper Kettle - nice version", "Slow Boat - false start"
+            if let at = lastDash(b), b[..<at].contains(where: \.isUpper), at > 2 {
+                let tail = string(trimmed(b[(at + 3)...]))
+                if !isPartOfTitle(tail), !tail.utf8.contains(where: \.isUpper) && tail.utf8.contains(where: \.isLower) || isNote(tail) { notes.insert(tail, at: 0); set(b[..<at]); continue }
+            }
+            // "Slow Boat." but "E.M.D."
+            if last == 46, n > 4, b[(n - 4)..<(n - 1)].allSatisfy(\.isLetter), !b[..<(n - 1)].contains(46), !["etc", "inc", "bros"].contains(string(b[(n - 4)..<(n - 1)].map(\.lower))) { set(b[..<(n - 1)]); continue }
             if let at = inlineNote(b) {
                 notes.insert(string(trimmed(b[at...], "-,;")), at: 0); set(b[..<at]); continue
             }
@@ -156,6 +163,12 @@ enum TitleCleaner {
         return nil
     }
 
+    private static func lastDash(_ b: Bytes) -> Int? {
+        var at: Int?
+        for i in b.indices.dropLast(3) where b[i] == 32 && b[i + 1] == 45 && b[i + 2] == 32 { at = i }
+        return at
+    }
+
     private static func superscript(_ b: Bytes) -> (String, Int)? {
         let n = b.count
         if n >= 3, b[n - 2] == 0xC2, b[n - 1] == 0xB9 || b[n - 1] == 0xB2 || b[n - 1] == 0xB3 { return (b[n - 1] == 0xB9 ? "1" : b[n - 1] == 0xB2 ? "2" : "3", n - 2) }
@@ -183,7 +196,7 @@ enum TitleCleaner {
     private static let beforeSong: Set<String> = ["crowd", "crowd noise", "tuning", "intro", "introduction", "introductions", "band intros", "band introductions", "banter", "stage banter", "applause", "talk", "instrumental", "noodling", "tape flip", "announcements", "crowd tuning", "tuning crowd"]
     private static let noteStarts = ["take ", "instrumental ", "with ", "w/", "w ", "feat", "ft.", "ft ", "featuring", "cut", "fade", "tape ", "first ", "last ", "false start", "abort", "incomplete", "partial",
         "missing", "unfinished", "tease", "debut", "cover", "aud ", "sbd ", "patched", "patch", "encore", "continued", "cont", "end ", "start", "beginning", "fades", "from ", "acapella", "a capella",
-        "no ", "only ", "dedicated", "filler", "bust", "new song", "tour debut", "skip", "splice", "clip", "breakdown", "e:", "1st", "original", "for ", "not ", "digi", "flip", "joined", "in "]
+        "no ", "only ", "dedicated", "filler", "bust", "new song", "tour debut", "skip", "splice", "clip", "breakdown", "e:", "1st", "original", "for ", "not ", "orig. by", "orig by", "orig. ", "written by", "by ", "digi", "flip", "joined", "in "]
     private static let noteEnds = [" cover", " debut", " tease", " teases", " cut", " missing", " only", " on vocals", " on guitar", " on sax", " on drums", " on keys", " on harmonica", " on fiddle", " on bass",
         " new song", " played", " fade", " fades", " version", " sits in", " flip", " fades out", " cuts out", " rap", " patch", " quote", " solo"]
     private static let titleWords: Set<String> = ["reprise", "jam", "part", "pt", "intro", "outro", "instrumental", "acoustic", "electric", "slow", "fast", "medley", "interlude", "coda", "live", "remix", "reggae"]
@@ -203,6 +216,9 @@ enum TitleCleaner {
         if parts.count > 1, parts.allSatisfy({ let p = foldKey($0); return p == "instrumental" || p == "acoustic" || isNote($0) }) { return true }
         // How it was played, not what: the same song either way
         if ["acoustic", "live", "electric", "instrumental", "solo", "solo acoustic", "a cappella"].contains(foldKey(inner)) { return true }
+        // "(2012 live)", "(live 6/2/12)"
+        let live = words(inner)
+        if live.count > 1, live.contains("live"), live.allSatisfy({ $0 == "live" || $0 == "at" || $0 == "version" || $0.utf8.allSatisfy(\.isDigit) }) { return true }
         if isPartOfTitle(inner) { return false }
         if isChatter(inner) { return true }
         // "(The Song)", "(Fade Out)", "(Power Went Out)": capitals like a title's

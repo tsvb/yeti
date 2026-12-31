@@ -166,6 +166,19 @@ enum FileNames {
         if names.count >= 3, let run = counted(body), Set(run).count == run.count, !body.contains(where: { TrackCode.parse(Bytes($0.utf8)[...]) != nil }) {
             for n in out.indices { out[n].code = TrackCode(track: run[n], explicit: true, firm: true); out[n].label = foldKey(body[n]); body[n] = "" }
         }
+        // "Copper Kettle 01", "Long Way Down 02": numbered at the back
+        if names.count >= 3, let run = trailed(body), Set(run) == Set(1...names.count), !body.contains(where: { TrackCode.parse(Bytes($0.utf8)[...]) != nil }) {
+            for n in out.indices { out[n].code = TrackCode(track: run[n], explicit: true, firm: true); body[n] = trim(string(Bytes(body[n].utf8)[..<(Bytes(body[n].utf8).lastIndex { !$0.isDigit }! + 1)]), "-_.(# ") }
+        }
+        // "01EveningStar", "02BlueDog": no blanks anywhere, but capitals show where words begin
+        func humps(_ s: String) -> Bool { let b = Bytes(s.utf8); return !b.contains(32) && zip(b, b.dropFirst()).contains { $0.isLower && $1.isUpper } }
+        if names.count >= 3, !body.contains(where: { $0.utf8.contains(32) }), body.filter(humps).count * 10 >= names.count * 5 {
+            for n in body.indices {
+                let b = Bytes(body[n].utf8); var s = Bytes()
+                for (i, c) in b.enumerated() { if i > 0, c.isUpper, b[i - 1].isLower { s.append(32) }; s.append(c) }
+                body[n] = string(s)
+            }
+        }
         // Names from different shows share nothing; read each night's names together.
         var nights: [String: [Int]] = [:]
         for n in body.indices { nights[out[n].date.map { "\($0.dates[0].text)|\((out[n].initials ?? "").lowercased())" } ?? "", default: []].append(n) }
@@ -273,6 +286,17 @@ enum FileNames {
         guard Set(out).count == out.count else { return nil }
         let sorted = out.sorted()
         return out.map { sorted.firstIndex(of: $0)! + 1 }
+    }
+
+    /// The number behind each title, set off by a blank or a mark.
+    private static func trailed(_ names: [String]) -> [Int]? {
+        var out: [Int] = []
+        for s in names {
+            let b = Bytes(s.utf8), at = (b.lastIndex { !$0.isDigit }).map { $0 + 1 } ?? 0
+            guard at > 3, at < b.count, b.count - at <= 3, !b[at - 1].isWord, b[..<at].contains(where: \.isLetter), let n = Int(string(b[at...])) else { return nil }
+            out.append(n)
+        }
+        return out
     }
 
     /// The numbers these names end in, if that is all that sets them apart.

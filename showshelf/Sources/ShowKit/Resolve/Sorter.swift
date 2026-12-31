@@ -79,9 +79,9 @@ final class Draft {
         // A label such as "e1" in "vv_e1" is how the text may call the file.
         let labels = u.files.map(\.name.label), handy = Set(labels).count == labels.count && labels.allSatisfy { $0.utf8.count <= 6 && $0.utf8.first?.isLetter == true && $0.utf8.contains(where: \.isDigit) }
         let stems = Set(u.files.map { $0.stem.lowercased() } + (handy ? labels : [])), known = handy ? stems.union(u.labels) : stems
-        for t in u.texts where !t.isSidecar { for s in ShowTextParser.parseAll(t.string, path: t.path, context: context, stems: known) { if s.isShowInfo || !s.index.isEmpty || s.bandGuess != nil && s.loose.isEmpty { texts.append(s) } } }
+        for t in u.texts where !t.isSidecar { for s in ShowTextParser.parseAll(t.string, path: t.path, context: context, stems: known, files: u.files.count) { if s.isShowInfo || !s.index.isEmpty || s.bandGuess != nil && s.loose.isEmpty { texts.append(s) } } }
         if let c = tags.comment, c.utf8.count > 24, DateScanner.scan(c).contains(where: \.isComplete) || c.utf8.count > 80 {
-            for var s in ShowTextParser.parseAll(Self.asLines(c), path: "", context: context, stems: known) where s.isShowInfo { s.label = "comment tag"; texts.append(s) }
+            for var s in ShowTextParser.parseAll(Self.asLines(c), path: "", context: context, stems: known, files: u.files.count) where s.isShowInfo { s.label = "comment tag"; texts.append(s) }
         }
         for t in u.shared { adopt(t, known, stems) }
         if let b = u.bill { for i in texts.indices { texts[i].lists = [TrackList(tracks: b.tracks, numbered: true)] } }
@@ -146,7 +146,7 @@ final class Draft {
 
     /// A text file above several folders: take the part about this one, else only what holds for all of them.
     private func adopt(_ file: TextFile, _ known: Set<String>, _ stems: Set<String>) {
-        let all = ShowTextParser.parseAll(file.string, path: file.path, context: context, stems: known), n = unit.files.count
+        let all = ShowTextParser.parseAll(file.string, path: file.path, context: context, stems: known, files: unit.files.count), n = unit.files.count
         let here = Set((unit.sliceDate ?? unit.files.first?.name.date ?? splitPath(unit.folder).reversed().lazy.compactMap { DateScanner.scan($0).first { $0.isComplete && !$0.isRange } }.first)?.dates ?? [])
         func mine(_ t: ShowText) -> Bool { t.lists.contains { l in l.tracks.filter { $0.fileName.map { stems.contains(stem($0).0.lowercased()) } ?? false }.count * 10 >= n * 8 } }
         if all.count > 1 {
@@ -425,8 +425,16 @@ final class Draft {
         if tags.venue != nil || tags.location != nil { places.append(PlaceVote(place: PlaceParser.parse([tags.venue, tags.location].compactMap { $0 }.joined(separator: ", ")), weight: 2.5, label: "tags")) }
         if let p = album?.place { places.append(PlaceVote(place: tags.albumIsCut ? PlaceParser.dropCutWord(p) : p, weight: 2, label: "tags")) }
         if let c = tags.comment, c.utf8.count < 60 {
+            // "Bijou Theatre, Knoxville, TN": a room and a town, and that's the whole comment
+            let whole = PlaceParser.parse(c)
+            if whole.place.venue != nil, whole.knownCity, whole.strength >= 3 { places.append(PlaceVote(place: whole, weight: 1.5, label: "tags")) } else {
             // "live - denver" in every comment is worth a town.
             for bit in PlaceParser.split(c) where Gazetteer.isCity(bit) { var p = ParsedPlace(); p.place.city = presentable(Gazetteer.cityName(bit)); p.knownCity = true; places.append(PlaceVote(place: p, weight: 1, label: "tags")); break }
+            }
+        }
+        // "1994-10-07 Rusty Hinge - Bozeman, MT" where the files name another band: the stranger is the room.
+        if !elsewhere, let g = own?.bandGuess, band.certainty > .unsure, let b = band.value, !Facts.related(g, b), var p = own?.place, p.place.venue == nil, p.place.city != nil {
+            p.place.venue = g; places.append(PlaceVote(place: p, weight: 2, label: "folder name"))
         }
         if own?.date?.isComplete != true { for p in parents { if p.date?.isComplete == true || p.date?.monthDay.isEmpty == false, let q = p.place { places.append(PlaceVote(place: q, weight: 2, label: "folder name")); break } } }
         // "9-30 Club/Son Volt 10-17-95": a shelf kept by room
