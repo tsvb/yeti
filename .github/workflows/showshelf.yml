@@ -174,3 +174,15 @@ jobs:
           xcodebuild ${{ matrix.action }} -project ShowShelf.xcodeproj -scheme ${{ matrix.scheme }} \
             -destination '${{ matrix.dest }}' -derivedDataPath build CODE_SIGN_IDENTITY=- \
             | tee build.log | grep -E 'MEASURE:|error|warning:|passed|failed|Test |\*\*|✘|✔' || { tail -60 build.log; exit 1; }
+      - name: If the practice store stayed empty, try it another way (never changes the result above)
+        if: failure() && matrix.action == 'test'
+        run: |
+          ls -d /Applications/Xcode*.app
+          codesign -dv --entitlements - build/Build/Products/Debug/ShowShelf.app 2>&1 | head -40
+          for xcode in $(ls -d /Applications/Xcode*.app | grep -v '27.1.app'); do
+            echo "TRY: purchase tests with $xcode"
+            DEVELOPER_DIR=$xcode/Contents/Developer xcodebuild test -project ShowShelf.xcodeproj -scheme ShowShelf -destination 'platform=macOS' \
+              -derivedDataPath "build-$(basename "$xcode")" -only-testing:ShowShelfTests/UnlockAppStoreTests CODE_SIGN_IDENTITY=- 2>&1 \
+              | grep -E 'practice store|✘|Test run|error:' | head -20 || true
+          done
+          log show --last 12m --style compact --predicate 'process CONTAINS[c] "storekit" OR subsystem CONTAINS[c] "storekit"' 2>/dev/null | grep -iE 'error|fail|den|config|octane|invalid' | tail -40 || true
