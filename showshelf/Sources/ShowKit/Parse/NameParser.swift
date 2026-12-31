@@ -130,7 +130,8 @@ enum NameParser {
         s = dropLeadIn(afterCorrection(s))
         if !s.utf8.contains(32) {
             // "Some_Band-Live_At_Some_Hall-FM": underscores are blanks and hyphens part the fields.
-            if s.utf8.filter({ $0 == 95 }).count >= 2, s.utf8.contains(45) { s = partHyphens(s) }
+            let flat = splitOn("_", s).joined(separator: " ")
+            if s.utf8.filter({ $0 == 95 }).count >= 2, s.utf8.contains(45), leadingBand(flat, [:]).map({ !$0.name.utf8.contains(45) }) ?? true { s = partHyphens(s) }
             s = splitOn("_", s).joined(separator: " ")
         } else if s.utf8.contains(95) {
             // "Some Band_Some Hall 2006-04-18": the only marks between words that have blanks already
@@ -444,7 +445,7 @@ enum NameParser {
                 }
             }
             // "Bill Evans Trio Village Vanguard": a room or town we know at the end of a name we don't
-            if !settled, f.bands.isEmpty, placeParts.isEmpty, unknown.isEmpty, let (name, room) = peelPlace(seg, towns: f.date != nil && pieces.count <= 3) { unknown.append((name, true)); placeParts.append(room); continue }
+            if !settled, f.bands.isEmpty, placeParts.isEmpty, unknown.isEmpty, let (name, room) = peelPlace(seg, towns: f.date != nil && pieces.filter { $0 != "\u{1}" }.count == 1) { unknown.append((name, true)); placeParts.append(room); continue }
             if !settled, f.date != nil, seg.utf8.contains(44), f.bands.isEmpty, unknown.isEmpty, placeParts.isEmpty, beforeDate || !hasDateMark || dateFirst {
                 // "john hartford, solo w/ plywood. mccabe's guitar shop santa monica ca"
                 let bits = splitOn(", ", seg).flatMap { p -> [String] in
@@ -524,9 +525,9 @@ enum NameParser {
                 let bit = w[i..<e].joined(separator: " "), rest = w[e...].joined(separator: " ")
                 // One common word ("Paradiso", "Olympia") needs a town behind it or the end of the name.
                 let room = Gazetteer.venue(bit) != nil && (e - i > 1 || e == w.count || Gazetteer.region(w[e]) != nil || Gazetteer.isCity(rest))
-                let town = Gazetteer.isCity(bit) && bit.utf8.count > 3 && w[i].utf8.first?.isLower == w[0].utf8.first?.isLower
+                let town = (towns || e < w.count && Gazetteer.isRegionCode(w[e])) && Gazetteer.isCity(bit) && bit.utf8.count > 3 && w[i].utf8.first?.isLower == w[0].utf8.first?.isLower
                     && (e == w.count || Gazetteer.isRegionCode(w[e]) || Gazetteer.foreignCountry(bit) != nil || Gazetteer.hasVenueWord(words(rest)))
-                if room || town && (towns || e < w.count) { return (trim(w[..<i].joined(separator: " "), ",-@"), town && e < w.count && !Gazetteer.isRegionCode(w[e]) ? rest + ", " + bit : w[i...].joined(separator: " ")) }
+                if room || town { return (trim(w[..<i].joined(separator: " "), ",-@"), town && e < w.count && !Gazetteer.isRegionCode(w[e]) ? rest + ", " + bit : w[i...].joined(separator: " ")) }
             }
         }
         return nil

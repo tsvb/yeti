@@ -326,9 +326,15 @@ enum ShowTextParser {
         // "Songs: Ohia at Second Story, Bloomington, Indiana" is a band, not a list.
         if case .list = found[0], found.count == 1, l.key.hasPrefix("songs"), !rest.isEmpty, PlaceParser.parse(rest).strength >= 3 { return nil }
         let k = foldKey(rest)
-        if k.isEmpty || k == "cont" || k == "continued" || k.hasPrefix("total") || k.hasPrefix("cont ") || k.hasPrefix("continued ") { return (found, "") }
+        if k.isEmpty || k == "cont" || k == "continued" || k.hasPrefix("total") && isTotal(k) || k.hasPrefix("cont ") || k.hasPrefix("continued ") { return (found, "") }
         if let (_, e) = TitleCleaner.time(Bytes(rest.utf8), 0), e == rest.utf8.count { return (found, "") }
         return (found, rest)
+    }
+
+    /// "Total time 78:44", "total: 63 min", but not "Total Eclipse"
+    private static func isTotal(_ k: String) -> Bool {
+        let w = k.split(separator: " ")
+        return w.first == "total" && (w.count == 1 || k.utf8.contains(where: \.isDigit) && !k.utf8.contains(44) || ["time", "running", "length", "playing", "disc", "disk", "cd", "set", "show", "duration"].contains(w[1]))
     }
 
     private static func oneMark(_ b: Bytes) -> (Mark, Int, Bool)? {
@@ -464,7 +470,7 @@ enum ShowTextParser {
 
     /// "You Enjoy Myself", "Please Please Me": a word of thanks may also stand in a title.
     private static func isTitleCased(_ l: Line, _ w: [Substring]) -> Bool {
-        guard let f = w.first, w.count > 1, l.bytes.last != 33, l.bytes.last != 46, f != "enjoy", f != "thanks", f != "total", f != "source", f != "recorded", f != "taped", f != "transfer",
+        guard let f = w.first, w.count > 1, l.bytes.last != 33, l.bytes.last != 46, f != "enjoy", f != "thanks", !isTotal(l.key), f != "source", f != "recorded", f != "taped", f != "transfer",
               !(f == "please" && ["enjoy", "do", "trade", "support", "note", "seed", "share", "email", "visit"].contains(w[1])), !l.bytes.contains(58), !l.bytes.contains(64) else { return false }
         if splitSongs(l.text).count >= 3 { return true }
         let small: Set<Substring> = ["the", "a", "an", "of", "and", "in", "on", "to", "for", "at", "is", "it", "by", "from", "with"]
@@ -499,7 +505,7 @@ enum ShowTextParser {
                 }
             }
             if let c = TrackCode.parse(l.bytes[...]), c.track <= 1 || c.track == 101 || c.explicit || runsOn(lines, n, c), c.end < l.bytes.count, c.firm || isSongLike(l),
-               !DateScanner.scan(l.bytes).contains(where: { $0.range.lowerBound == 0 }), looksLikeListStart(lines, n) { return n }
+               !DateScanner.scan(l.bytes).contains(where: { $0.range.lowerBound == 0 && ($0.isComplete || !c.firm) }), looksLikeListStart(lines, n) { return n }
         }
         return lines.count
     }
@@ -520,6 +526,8 @@ enum ShowTextParser {
     private static func isEncoreTitle(_ lines: [Line], _ n: Int, _ stems: Set<String>) -> Bool {
         let l = lines[n]
         guard l.key.hasPrefix("encore "), !l.bytes.contains(58), find("- ", in: l.bytes) == nil, !l.bytes.contains(44), l.key.split(separator: " ").count <= 4 else { return false }
+        // Another set, or the real encore, comes later.
+        if lines[(n + 1)...].contains(where: { m in guard !m.blank, let (k, rest) = marks(m), rest.isEmpty || m.bytes.contains(58) else { return false }; return k.contains { if case .set = $0 { true } else { false } } }) { return true }
         return lines[(n + 1)...].prefix(3).filter { !$0.blank && marks($0) == nil && isSongLike($0) && !isChat($0) }.count >= 2
     }
 
@@ -700,7 +708,7 @@ enum ShowTextParser {
         guard spoken <= 13 || (l.bytes.contains(44) || l.bytes.contains(62)) && splitSongs(l.text).count * 6 >= spoken else { return false }
         if w.contains(where: { ["thanks", "enjoy", "please", "recorded", "transfer"].contains($0) }), !isTitleCased(l, w) { return false }
         if w.contains(where: { ["http", "https", "www", "transferred", "lineage", "taper", "taped", "khz", "seeded", "uploaded", "md5", "shntool", "mastered", "remastered", "fileset", "mics", "microphones"].contains($0) }) { return false }
-        if w.first == "total" || w.first == "source" || (w.first == "running" && w.contains("time")) || w.first == "notes" { return false }
+        if isTotal(l.key) || w.first == "source" || (w.first == "running" && w.contains("time")) || w.first == "notes" { return false }
         if l.bytes.last == 46, spoken > 5 { return false }
         if DateScanner.scan(l.bytes).contains(where: \.isComplete) { return false }
         let lowers = l.text.split(separator: " ").filter { $0.utf8.first?.isLower ?? false }.count

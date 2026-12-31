@@ -22,6 +22,10 @@ public enum Sorter {
             let parent = c.dropLast().joined(separator: "/")
             if s == .monthFirst { out[parent, default: DateHabit()].monthFirst += 1 } else if s == .dayFirst { out[parent, default: DateHabit()].dayFirst += 1 } else { out[parent, default: DateHabit()].yearFirst += 1 }
         }
+        // A folder with nothing to go by takes after the rest of the collection.
+        var all = DateHabit()
+        for h in out.values { all.monthFirst += h.monthFirst; all.dayFirst += h.dayFirst; all.yearFirst += h.yearFirst }
+        out["\u{1}"] = all
         return out
     }
 }
@@ -57,6 +61,14 @@ final class Draft {
         func learn(_ f: NameFacts) {
             for b in f.bands where f.bands.count == 1 { context[Gazetteer.bandKey(b)] = b }
             if let g = f.bandGuess, f.bands.isEmpty, g.utf8.contains(32) || f.place?.place.city == nil || f.place?.place.venue != nil, Gazetteer.bandKey(g).utf8.count > 1 { let k = Gazetteer.bandKey(g); if context[k] == nil { context[k] = g; guesses.insert(k) } }
+        }
+        // The name on the shelf, or in front of every file, tells where the band's name ends in the folder's.
+        if let last = comps.last {
+            let k = " " + foldKey(last) + " "
+            for name in [Self.shelfName(u.folder), u.files.count > 2 ? u.files[0].name.lead : nil].compactMap({ $0 }).map({ trim($0, "-_.,") }) where name.utf8.count > 2 && DateScanner.scan(name).isEmpty {
+                let b = Gazetteer.bandKey(name)
+                if !b.isEmpty, k.contains(" " + foldKey(name) + " "), context[b] == nil { context[b] = Gazetteer.band(name)?.name ?? name; guesses.insert(b) }
+            }
         }
         let parts = comps.reversed().prefix(5).map { NameParser.part($0).flatMap { $0.stem.isEmpty ? nil : $0.stem } ?? $0 }
         // A folder above that is nothing but the band's name settles who played.
@@ -224,7 +236,7 @@ final class Draft {
             if w.isEmpty || w.allSatisfy({ $0.utf8.allSatisfy(\.isDigit) }) || NameParser.part(s)?.stem.isEmpty == true { continue }
             guard w.count <= 6, s.utf8.count >= 3, !w.contains(where: { shelfWords.contains($0) || $0.utf8.count > 3 && $0.utf8.allSatisfy(\.isDigit) }), !w[0].utf8.allSatisfy(\.isDigit), !s.hasSuffix("'s"), DateScanner.scan(s).isEmpty else { return nil }
             let p = PlaceParser.parse(s)
-            return p.knownVenue || p.knownCity || p.venueWord || p.strength >= 2 ? nil : s
+            return p.knownVenue || p.knownCity || Gazetteer.hasVenueWord([w[w.count - 1]]) || p.strength > 2 ? nil : s
         }
         return nil
     }
@@ -432,7 +444,7 @@ final class Draft {
         // Band or room: while that is open, both are.
         if band.certainty == .unsure, let v = place.value?.venue, bandQ.first?.choices.contains(v) == true { place.certainty = .unsure }
         let parent = splitPath(unit.folder).dropLast().joined(separator: "/")
-        let (date, dateQ) = Facts.date(dv, partial: partial, habit: habits[parent] ?? DateHabit(), place: place.value)
+        let (date, dateQ) = Facts.date(dv, partial: partial, habit: habits[parent] ?? habits["\u{1}"] ?? DateHabit(), place: place.value)
         questions += dateQ + placeQ
 
         // Songs

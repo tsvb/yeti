@@ -18,7 +18,7 @@ enum TitleCleaner {
         // Front: segue, time, stray punctuation
         // "crowd / Tube", "instrumental > Pretty Polly": the talk before a song isn't its name
         for m in [" / ", " > ", " -> ", "/"] {
-            guard let i = find(m, in: b), i < 24, let k = Optional(foldKey(string(b[..<i]))), beforeSong.contains(k), b[(i + m.utf8.count)...].first(where: { $0.isWord })?.isLower == false else { continue }
+            guard let i = find(m, in: b), i < 24, let k = Optional(foldKey(string(b[..<i]))), beforeSong.contains(k), b[(i + m.utf8.count)...].first(where: { $0.isWord })?.isLower == false, Self.time(Bytes(trimmed(b[(i + m.utf8.count)...], "[(")), 0) == nil else { continue }
             notes.append(k); set(b[(i + m.utf8.count)...]); break
         }
         var again = true
