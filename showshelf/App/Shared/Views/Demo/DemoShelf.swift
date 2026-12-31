@@ -46,7 +46,11 @@ final class DemoShelf {
     func open(in app: ShelfModel) {
         #if os(macOS)
         // One of the sizes the App Store takes for Mac screenshots.
-        DispatchQueue.main.async { NSApp.windows.first { $0.isVisible && $0.canBecomeMain }?.setContentSize(NSSize(width: 1440, height: 900 - 28)) }
+        DispatchQueue.main.async {
+            guard let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }), let room = window.screen?.visibleFrame else { return }
+            let size = NSSize(width: min(1440, room.width), height: min(900, room.height))
+            window.setFrame(NSRect(origin: NSPoint(x: room.minX, y: room.maxY - size.height), size: size), display: true)
+        }
         #endif
         guard let featured = shows.first else { return }
         switch Self.screen {
