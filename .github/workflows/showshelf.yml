@@ -14,7 +14,7 @@ jobs:
   engine:
     name: Engine (Linux)
     runs-on: ubuntu-24.04
-    container: swift:6.2-noble
+    container: swift:6.4-noble
     defaults: { run: { working-directory: showshelf } }
     steps:
       - uses: actions/checkout@v4

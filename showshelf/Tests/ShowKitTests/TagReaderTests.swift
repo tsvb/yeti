@@ -71,7 +71,13 @@ func tagFormat(name: String, codec: AudioCodec, rate: Int, channels: Int, frames
     let b = TagFixtures.bytes("a.flac")
     var cue = [UInt8](repeating: 0, count: 395) + [2]
     func track(_ offset: Int, _ n: UInt8) -> [UInt8] {
-        be(offset, 8) + [n] + [UInt8](repeating: 0, count: 26) + [1] + be(0, 8) + [1, 0, 0, 0]
+        var bytes: [UInt8] = be(offset, 8)
+        bytes.append(n)
+        bytes += [UInt8](repeating: 0, count: 26)
+        bytes.append(1)
+        bytes += be(0, 8)
+        bytes += [1, 0, 0, 0] as [UInt8]
+        return bytes
     }
     cue += track(0, 1) + track(44100 * 61 + 588 * 5, 2)
     let info = try #require(try read(bytes: Array(b[..<42]) + [5] + be(cue.count, 3) + cue + Array(b[42...]), "x.flac"))
