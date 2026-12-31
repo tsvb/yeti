@@ -279,6 +279,9 @@ enum Songs {
             }
             if hits == m { return (p, 3) }
         }
+        // Files 1, 2, 4 … 11 beside eleven songs: number 3 isn't here.
+        let codes = files.compactMap { $0.name.code.map { $0.disc == nil && $0.set == nil && $0.sub == 0 ? $0.track : 0 } }
+        if n < m, n > 2, codes.count == n, Set(codes).count == n, codes.min()! > 0, codes.max()! == m, !list.tracks.contains(where: { $0.disc != nil && $0.number != nil && $0.disc != list.tracks[0].disc }) { return (codes.map { $0 - 1 }, 3) }
         // Entries for talk and tuning that nobody made a file of
         let songs = list.tracks.indices.filter { !isBetweenSongs(list.tracks[$0].title) }
         if songs.count == n { return (songs.map { $0 }, 2) }

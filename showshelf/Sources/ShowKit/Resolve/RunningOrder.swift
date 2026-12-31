@@ -24,7 +24,7 @@ enum RunningOrder {
         }
         // Discs named on some files only can't be compared with the rest.
         let discs = Set(out.map(\.a))
-        if discs.contains(0), discs.count > 1 { return nil }
+        if discs.contains(0), !discs.isSubset(of: [0, PartName.bonus]) { return nil }
         return out
     }
 

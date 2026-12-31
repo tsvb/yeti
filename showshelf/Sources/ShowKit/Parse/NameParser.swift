@@ -26,6 +26,8 @@ struct PartName: Sendable {
     var stem: String
     var disc: Int?
     var set: SetName?
+    /// "bonus" beside the show itself: after everything else.
+    static let bonus = 99
 }
 
 enum NameParser {
@@ -52,6 +54,13 @@ enum NameParser {
         }
         // "Disc 1 of 2" says the same as "Disc 1".
         if toks.count > 3, toks[toks.count - 2].key == "of", Int(toks[toks.count - 1].key) != nil { toks.removeLast(2) }
+        let all = toks.map(\.key).joined(separator: " ")
+        if ["bonus", "bonus tracks", "bonus track", "bonus disc", "bonus cd", "bonus songs"].contains(all) { return PartName(stem: "", disc: PartName.bonus) }
+        // "… 2015-05-13 The Earl vol. 2": a dated show in two parts
+        if toks.count > 4, let n = smallNumber(toks[toks.count - 1].key), n > 0, n < 10, ["vol", "volume", "part", "pt"].contains(toks[toks.count - 2].key), DateScanner.scan(b).contains(where: \.isComplete) {
+            let stem = trim(string(b[..<toks[toks.count - 2].range.lowerBound]), "-_.,([{ ")
+            if DateScanner.scan(stem).contains(where: \.isComplete) { return PartName(stem: stem, disc: n) }
+        }
         func partAt(_ k: Int) -> (PartName, Int)? {
             let t = toks[k].key, next = k + 1 < toks.count ? toks[k + 1].key : ""
             if discWords.contains(t), let n = smallNumber(next), n > 0, n < 40 { return (PartName(stem: "", disc: n), 2) }

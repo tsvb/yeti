@@ -103,6 +103,17 @@ final class Draft {
 
         let again = parts.enumerated().map { NameParser.parse($1, context: context, settled: $0 == 0 && above != nil) }
         own = again.first; parents = Array(again.dropFirst())
+        // "…/Early Show", "…/Night 2 (2015-05-12)": the folder above says who and where.
+        if let o = own, o.bands.isEmpty, o.bandGuess == nil || NameParser.showOfDay(foldKey(parts[0])) != nil, o.place?.place.venue == nil, o.initials == nil, let p = parents.first, !p.bands.isEmpty || p.bandGuess != nil, p.place != nil, texts.allSatisfy({ $0.bands.isEmpty && $0.bandGuess == nil }),
+           words(parts[0]).allSatisfy({ w in w.utf8.allSatisfy(\.isDigit) || DateScanner.monthNumber(w) != nil || DateScanner.isDayName(w) || ["early", "late", "show", "night", "day", "nite", "first", "second", "third", "1st", "2nd", "3rd", "one", "two", "three", "matinee", "evening", "afternoon", "concert", "gig", "flac", "mp3"].contains(w) }) {
+            own!.bands = p.bands; own!.bandGuess = p.bandGuess; own!.place = p.place
+            if o.date == nil { own!.date = p.date }
+        }
+        // "2015-05 May/04 - The Earl": the day stands in front, the rest above.
+        if let last = comps.last, own?.date?.isComplete != true, own?.date?.monthDay.isEmpty != false, let h = parents.first?.date, !h.isComplete, let m = h.readings.first?.date, let mm = m.month,
+           case let d = last.utf8.prefix(while: \.isDigit), (1...2).contains(d.count), let day = Int(string(Bytes(d))), last.utf8.count > d.count, let whole = DateScanner.make(m.year, mm, day) {
+            own?.date = DateHit(range: 0..<d.count, readings: [.init(date: whole, style: .iso)])
+        }
         if u.files.count == 1, u.files[0].name.date != nil {
             let f = u.files[0], long = (f.seconds ?? 0) > 1200
             if long, tags.artist == nil || tags.album == nil {
@@ -364,6 +375,17 @@ final class Draft {
                 let w = words(name).filter { !$0.utf8.allSatisfy(\.isDigit) }
                 if w.count == 1, let m = DateScanner.monthNumber(w[0]), let y = own?.date?.dates.first?.year { partial.append((ShowDate(y, m), "folder names")); break }
             }
+        }
+        // "June 5th" in the notes: the year stands elsewhere, or it tells which way round the figures go.
+        for t in texts where t.date?.isComplete != true && !t.monthDays.isEmpty {
+            func on(_ d: ShowDate) -> Bool { t.monthDays.contains { $0.0 == d.month && $0.1 == d.day } }
+            let hit = Set(votes.flatMap(\.dates).filter(on)).sorted()
+            if let d = hit.first { votes.append(DateVote(dates: [d], styles: [.named], weight: 2, label: t.label)) }
+            else if votes.isEmpty, let p = partial.first(where: { p in p.0.month == nil || t.monthDays.contains { $0.0 == p.0.month } }) {
+                let all = t.monthDays.filter { p.0.month == nil || $0.0 == p.0.month }.compactMap { DateScanner.make(p.0.year, $0.0, $0.1) }
+                if !all.isEmpty { votes.append(DateVote(dates: all, styles: all.indices.map { $0 == 0 ? .monthFirst : .dayFirst }, weight: 2.5, label: t.label)) }
+            }
+            break
         }
         if let d = tags.date { let h = DateScanner.scan(d).first; if h?.isComplete == true { add(h, 1.5, "tags") } else { add(h, 1, "tags") } }
         return (votes, partial)

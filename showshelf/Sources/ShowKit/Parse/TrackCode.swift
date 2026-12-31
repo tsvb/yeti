@@ -130,7 +130,9 @@ enum FileNames {
         // "03 December 1963" among "02 Blue Dog" and "04 Kite" is song three, not a day.
         let fronts = names.map { TrackCode.parse(Bytes(tidy($0).utf8)[...]).map { $0.explicit ? nil : $0.track } ?? nil }
         let counts = names.count >= 3 && Set(fronts.compactMap { $0 }).count == names.count && fronts.compactMap { $0 }.max()! <= names.count + 2
-        for (n, name) in names.enumerated() {
+        for (n, raw) in names.enumerated() {
+            // "03%20Blue%20Dog", "03+Blue+Dog"
+            let name = raw.utf8.contains(32) ? raw : unescaped(raw)
             var s = tidy(name)
             // "Harbor.Lights.Copper.Kettle.03"
             if !s.utf8.contains(32), !s.utf8.contains(95), s.utf8.filter({ $0 == 46 }).count >= 4 {
@@ -185,6 +187,8 @@ enum FileNames {
                 body[n] = cells[n].joined(separator: " - ")
             }
         }
+        // "hl_1" … "hl_9", "hl_e1", "hl_e2"
+        if names.count >= 3, let run = encored(body) { for n in out.indices { out[n].code = TrackCode(set: run[n].1 ? .encore(1) : nil, track: run[n].0, explicit: true, firm: true); out[n].label = foldKey(body[n]); body[n] = "" } }
         // "pf_1_08", "pf_e_09": the set between the band's letters and a number that runs through
         if let run = setLettered(body) { for n in out.indices { out[n].code = TrackCode(set: run[n].0, track: run[n].1, explicit: true, firm: true); out[n].label = foldKey(body[n]); body[n] = "" } }
         // "01dontlookdown", "02harvestsong"
@@ -262,6 +266,13 @@ enum FileNames {
         if names.count >= 4, let f = firsts[0].first, f.utf8.count <= 5, f.utf8.allSatisfy(\.isLower), !["the", "a", "an", "my", "i", "in", "on", "jam", "le", "la"].contains(String(f)), firsts.allSatisfy({ $0.count > 1 && $0[0] == f }) {
             for n in body.indices { body[n] = firsts[n].dropFirst().joined(separator: " ") }
         }
+        // "01 Harbor Lights Live Copper Kettle", "01 harbor lights-copper kettle"
+        if names.count >= 4, let one = firsts.first {
+            var k = 0
+            while k + 1 < one.count, firsts.allSatisfy({ $0.count > k + 1 && $0[k].lowercased() == one[k].lowercased() }) { k += 1 }
+            if k >= 2 { for n in body.indices { body[n] = firsts[n].dropFirst(k).joined(separator: " ") } }
+            else if let h = body[0].utf8.firstIndex(of: 45), case let lead = String(body[0][..<h]) + "-", lead.utf8.count > 3, body.allSatisfy({ $0.hasPrefix(lead) && $0.utf8.count > lead.utf8.count }) { for n in body.indices { body[n] = String(body[n].dropFirst(lead.count)) } }
+        }
         // "01 - Band - Title": once positions are gone, drop pieces every name repeats.
         var pieces = body.map { splitOn(" - ", $0).map { trim($0, "-.") }.filter { !$0.isEmpty } }
         for _ in 0..<3 {
@@ -327,6 +338,34 @@ enum FileNames {
         guard Set(out).count == out.count else { return nil }
         let sorted = out.sorted()
         return out.map { sorted.firstIndex(of: $0)! + 1 }
+    }
+
+    private static func unescaped(_ s: String) -> String {
+        let b = Bytes(s.utf8)
+        if b.contains(37) {
+            func hex(_ c: UInt8) -> UInt8? { c.isDigit ? c - 48 : (97...102).contains(c.lower) ? c.lower - 87 : nil }
+            var out = Bytes(), i = 0, hits = 0
+            while i < b.count {
+                if b[i] == 37, i + 2 < b.count, let x = hex(b[i + 1]), let y = hex(b[i + 2]) { out.append(x * 16 + y); i += 3; hits += 1 } else { out.append(b[i]); i += 1 }
+            }
+            return hits > 0 ? string(out) : s
+        }
+        return b.filter { $0 == 43 }.count >= 2 ? string(b.map { $0 == 43 ? 32 : $0 }) : s
+    }
+
+    /// The main set by number, the encore as "e1", "enc2".
+    private static func encored(_ names: [String]) -> [(Int, Bool)]? {
+        var out: [(Int, Bool)] = [], front: String?
+        for s in names {
+            var w = s.split(whereSeparator: { " _-.".contains($0) }).map { $0.lowercased() }
+            guard w.count >= 2, let last = w.popLast(), front == nil || front! == w.joined(separator: " ") else { return nil }
+            front = w.joined(separator: " ")
+            let e = ["encore", "enc", "e"].first { last.hasPrefix($0) } ?? ""
+            guard let n = Int(last.dropFirst(e.count)), n < 100 else { return nil }
+            out.append((n, !e.isEmpty))
+        }
+        let main = out.filter { !$0.1 }.map(\.0), more = out.filter(\.1).map(\.0)
+        return !more.isEmpty && Set(main) == Set(1...max(1, main.count)) && Set(more) == Set(1...more.count) ? out : nil
     }
 
     /// "pf 1 08", "pf z 10", "hl set2 t05": (set, track) when the tracks run on through the sets.

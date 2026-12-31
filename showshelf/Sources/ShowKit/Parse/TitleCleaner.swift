@@ -64,6 +64,9 @@ enum TitleCleaner {
                 if o == 0 { if last == 93 { b = Bytes(inner.utf8); continue }; break }
                 if inner.isEmpty { set(b[..<o]); continue }
                 if let (sec, e) = time(Bytes(inner.utf8), 0), e == inner.utf8.count { if out.seconds == nil { out.seconds = sec }; set(b[..<o]); continue }
+                // "(5.13)": a length whose colon a file name can't hold
+                let i = Bytes(inner.utf8)
+                if last == 41, i.count == 4 || i.count == 5, [46, 95, 45].contains(i[i.count - 3]), i.filter(\.isDigit).count == i.count - 1, i[i.count - 2] < 54 { if out.seconds == nil { out.seconds = Double(Int(string(i[..<(i.count - 3)]))! * 60 + Int(string(i[(i.count - 2)...]))!) }; set(b[..<o]); continue }
                 if inner.utf8.count <= 2, inner.utf8.allSatisfy(\.isDigit), last == 93 || footnotes[inner] != nil { out.marks.append(inner); set(b[..<o]); continue }
                 if inner.utf8.count <= 3, inner.utf8.allSatisfy({ !$0.isWord }) {
                     if inner.utf8.contains(62) { out.segue = true } else { out.marks.append(inner) }
@@ -78,6 +81,8 @@ enum TitleCleaner {
             if n >= 2, let sup = superscript(b) { out.marks.append(sup.0); set(b[..<sup.1]); continue }
             // Footnote marks
             if let (mark, at) = trailingMark(b, footnotes) { out.marks.append(mark); set(b[..<at]); continue }
+            // "Long Way Down <- best version ever", "Harvest Song -- nice jam"
+            if let at = find(" <", in: b) ?? find(" -- ", in: b), at > 2, let c = b[at...].first(where: { $0 != 32 && $0 != 60 && $0 != 45 && $0 != 61 }), c.isLower, b[at] == 32 { notes.insert(string(trimmed(b[at...], " <-=")), at: 0); set(b[..<at]); continue }
             // "Copper Kettle - nice version", "Slow Boat - false start"
             if let at = lastDash(b), b[..<at].contains(where: \.isUpper), at > 2 {
                 let tail = string(trimmed(b[(at + 3)...]))
