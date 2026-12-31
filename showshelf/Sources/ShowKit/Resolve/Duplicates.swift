@@ -29,6 +29,7 @@ enum Duplicates {
             }
             gone.insert(n)
         }
+        bySoundOfLengths(drafts, ranked, place, &gone)
         // The same tape in another format: same night, same lengths
         var nights: [String: [Int]] = [:]
         for n in ranked where !gone.contains(n) { if let d = drafts[n].show.date.value, d.isComplete { nights[d.text, default: []].append(n) } }
@@ -56,6 +57,13 @@ enum Duplicates {
                 if let p = x.band.value, let q = y.band.value, Facts.related(p, q), x.showOfDay == nil || y.showOfDay == nil || x.showOfDay == y.showOfDay { drafts[a].show.otherSources.append(y.id) }
             } }
         }
+        for (_, list) in nights where list.count > 1 {
+            let left = list.filter { !gone.contains($0) }
+            for (i, n) in left.enumerated().dropFirst() { for keep in left[..<min(i, 40)] where isNear(drafts[n], drafts[keep]) {
+                drafts[n].show.questions.append(Question(.duplicate, "Is this a second copy of “\(splitPath(drafts[keep].unit.folder).last ?? "the show beside it")”? The songs run almost the same lengths.", choices: ["Yes", "No"]))
+                break
+            } }
+        }
         var result = SortResult(loose: loose), ids = Set<String>()
         for (n, d) in drafts.enumerated() where !gone.contains(n) {
             var s = d.show!
@@ -63,6 +71,65 @@ enum Duplicates {
             result.shows.append(s)
         }
         return result
+    }
+
+    /// Five songs or more that run the same lengths to a tenth of a second are the same sound, whatever the copy is called,
+    /// whatever day it claims and in whatever order its files stand.
+    private static func bySoundOfLengths(_ drafts: [Draft], _ ranked: [Int], _ place: [Int], _ gone: inout Set<Int>) {
+        var runs: [Int: [Double]] = [:], at: [Int: [Int]] = [:]
+        for n in ranked where !gone.contains(n) {
+            let l = drafts[n].show.tracks.compactMap(\.seconds).sorted()
+            // Files all cut to one length say nothing.
+            // A broken header can claim any length.
+            guard l.count > 4, l.count == drafts[n].show.tracks.count, isPlausible(l), Set(l.map { Int($0) }).count * 5 >= l.count * 4, l[0] > 5 else { continue }
+            runs[n] = l
+            at[Int(l.reduce(0, +)), default: []].append(n)
+        }
+        for n in ranked.reversed() {
+            guard let x = runs[n] else { continue }
+            let total = x.reduce(0, +), off = Int(slack * Double(x.count)) + 1
+            let near = (Int(total) - off...Int(total) + off).flatMap { at[$0] ?? [] }
+            guard let keep = near.filter({ k in place[k] < place[n] && !gone.contains(k) && runs[k]!.count == x.count && zip(runs[k]!, x).allSatisfy { abs($0 - $1) <= slack } }).min(by: { place[$0] < place[$1] }) else { continue }
+            let p = drafts[n].show!, q = drafts[keep].show!
+            // Early and late of one day under one set of lengths: somebody has to look.
+            if let a = p.showOfDay, let b = q.showOfDay, a != b { continue }
+            record(drafts[n], in: drafts[keep], .sameRecordingOtherFormat)
+            if let a = p.date.value, let b = q.date.value, a.isComplete, b.isComplete, a != b {
+                drafts[keep].show.date.certainty = .unsure
+                drafts[keep].show.questions.removeAll { $0.topic == .date }
+                drafts[keep].show.questions.append(Question(.date, "Is this \(Facts.spoken(b)) or \(Facts.spoken(a))? The same recording is filed under both.", choices: [b.text, a.text]))
+            }
+            if let a = p.band.value, let b = q.band.value, !Facts.related(a, b), !Facts.related(b, a), p.band.certainty > .unsure, q.band.certainty > .unsure {
+                drafts[keep].show.band.certainty = .unsure
+                drafts[keep].show.questions.removeAll { $0.topic == .band }
+                drafts[keep].show.questions.append(Question(.band, "Is this \(b) or \(a)? The same recording is filed under both.", choices: [b, a]))
+            }
+            gone.insert(n)
+        }
+    }
+
+    private static func isPlausible(_ l: [Double]) -> Bool { l.allSatisfy { $0 >= 0 && $0 < 1e6 } }
+
+    /// Not proven, but close enough to ask: every song within a second and a half, or the same but for songs joined in one file.
+    /// Two tapers' files differ by more on some song, for each cut the tape by hand.
+    private static func isNear(_ a: Draft, _ b: Draft) -> Bool {
+        guard let s = a.show, let t = b.show, let p = s.band.value, let q = t.band.value, Facts.related(p, q) || Facts.related(q, p) else { return false }
+        if let p = s.showOfDay, let q = t.showOfDay, p != q { return false }
+        // Their own notes say one is from the board and one from the crowd.
+        if s.source.kind != .unknown, t.source.kind != .unknown, s.source.kind != t.source.kind { return false }
+        let x = s.tracks.compactMap(\.seconds), y = t.tracks.compactMap(\.seconds)
+        guard x.count == s.tracks.count, y.count == t.tracks.count, min(x.count, y.count) > 2, isPlausible(x), isPlausible(y), Set(x.map { Int($0) }).count > 2 else { return false }
+        if x.count == y.count { return zip(x, y).allSatisfy { abs($0 - $1) <= 1.5 } }
+        let few = x.count < y.count ? x : y, many = x.count < y.count ? y : x
+        var j = 0, joined = 0
+        for l in few {
+            var sum = 0.0, k = j
+            while k < many.count, sum < l - 1.5 { sum += many[k]; k += 1 }
+            guard abs(sum - l) <= 1.5 else { return false }
+            if k - j > 1 { joined += 1 }
+            j = k
+        }
+        return j == many.count && joined * 2 <= few.count
     }
 
     private static func record(_ d: Draft, in keep: Draft, _ match: DuplicateCopy.Match) {
@@ -105,7 +172,7 @@ enum Duplicates {
         let named = a.show.band.value != nil && b.show.band.value != nil && a.show.date.value?.isComplete == true && a.show.date.value == b.show.date.value
         guard x.count > 2 || named else { return nil }
         // Every file cut to one length, as when a tape is split each five minutes
-        guard x.count < 3 || Set(x.map { Int($0) }).count > 2 else { return nil }
+        guard isPlausible(x), isPlausible(y), x.count < 3 || Set(x.map { Int($0) }).count > 2 else { return nil }
         let match: DuplicateCopy.Match = x.count == y.count ? .sameRecordingOtherFormat : .partialCopy
         var j = 0, hits = 0
         for s in x {

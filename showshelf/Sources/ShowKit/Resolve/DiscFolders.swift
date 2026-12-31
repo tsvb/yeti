@@ -62,7 +62,7 @@ enum DiscFolders {
         for (key, row) in rows.sorted(by: { $0.key < $1.key }) where !row.contains(where: { out[$0.dir] != nil }) {
             let dirs = row.sorted { $0.n < $1.n }.map(\.dir), up = Grouping.dirName(dirs[0]).0
             // The same songs in each are copies.
-            let lengths = dirs.map { audio[$0]!.compactMap { $0.audio?.seconds.map { Int($0 * 4) } } }
+            let lengths = dirs.map { audio[$0]!.compactMap { $0.audio?.seconds.flatMap { $0 >= 0 && $0 < 1e6 ? Int($0 * 4) : nil } } }
             if zip(lengths, lengths.dropFirst()).contains(where: { a, b in b.count { a.contains($0) } * 2 > b.count && !b.isEmpty }) { continue }
             let own = dirs.map(pages), nights = own.map { Set($0.compactMap(ShowTextParser.topDate).flatMap { $0 }) }.filter { !$0.isEmpty }
             if zip(nights, nights.dropFirst()).contains(where: { $0.isDisjoint(with: $1) }) { continue }
