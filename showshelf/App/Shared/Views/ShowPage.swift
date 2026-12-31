@@ -42,6 +42,7 @@ private struct ShowDetail: View {
                         app.setFavorite(!item.isFavorite, item.id)
                     }
                     .accessibilityIdentifier("favorite")
+                    .disabled(isGone)
                     Menu("More", systemImage: "ellipsis.circle") {
                         ShowActions(item: item)
                         #if os(iOS)
@@ -52,8 +53,8 @@ private struct ShowDetail: View {
                         #endif
                     }
                     .accessibilityIdentifier("more")
+                    .disabled(isGone)
                 }
-                .disabled(isGone)
             }
             .confirmationDialog("Remove this show from this iPhone?", isPresented: $isRemoving, titleVisibility: .visible) {
                 Button("Remove", role: .destructive) { app.sync.removeFromPhone(showID: item.id) }
