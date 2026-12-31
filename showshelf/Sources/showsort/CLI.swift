@@ -30,6 +30,10 @@ enum CLI {
             return answers(args[0], to: output, csv: csv || !json && AnswerCSV.isName(output), out: out)
         case ("score", 2): return score(args[0], args[1], csv: csv || !json && AnswerCSV.isName(args[1]), out: out)
         case ("signals", 1...): return signals(args, out: out)
+        // For scripts/names.py: each line of the input as the tables look it up.
+        case ("rooms", 1): out(Lookup.rooms(args[0])); return 0
+        case ("coverage", 1...): return coverage(args, out: out)
+        case ("keys", 1): while let l = readLine() { out(Lookup.key(l, args[0])) }; return 0
         case ("score-corpus", 1...): return scoreCorpus(args, detail: detail, settle: guesses ? .sure : nil, out: out)
         case ("help", _), ("--help", _), ("-h", _): out(usage); return 0
         default: out(usage); return 2
@@ -87,6 +91,33 @@ enum CLI {
                     }
                 }
             }
+        }
+        return 0
+    }
+
+    /// How many of the bands and rooms on the answer sheets the hand-written lists know, and how many the tables do. Prints no name.
+    private static func coverage(_ paths: [String], out: (String) -> Void) -> Int32 {
+        for path in paths {
+            guard let d = FileManager.default.contents(atPath: path), let corpus = try? JSONDecoder().decode(Corpus.self, from: d) else { out("Can't read \(path)"); return 1 }
+            let shows = corpus.cases.flatMap(\.answer.shows)
+            func tell(_ what: String, _ all: Set<String>, _ old: (String) -> Bool, _ new: (String) -> Bool) {
+                let n = max(1, all.count)
+                out("\((path as NSString).lastPathComponent)\t\(what)\t\(all.count)\told \(all.count(where: old) * 100 / n)%\tnew \(all.count(where: new) * 100 / n)%\teither \(all.count { old($0) || new($0) } * 100 / n)%")
+            }
+            tell("bands", Set(shows.compactMap(\.band)), { Lookup.isKnown(band: $0, listed: false) }, { Lookup.isKnown(band: $0, listed: true) })
+            tell("rooms", Set(shows.compactMap { s in s.venue.map { "\($0)|\(s.city ?? "")" } }), { Lookup.isKnown(room: String($0.split(separator: "|")[0]), city: nil) },
+                 { let p = $0.split(separator: "|", omittingEmptySubsequences: false).map(String.init); return Lookup.isKnown(room: p[0], city: p[1]) })
+            tell("songs", Set(shows.flatMap { s in (s.songs ?? []).compactMap { $0 }.map { "\($0)|\(s.band ?? "")" } }), { _ in false }, { let p = $0.split(separator: "|", omittingEmptySubsequences: false).map(String.init); return Lookup.isKnown(song: p[0], band: p[1]) })
+            // Runs of words in folder names that are a listed band but not one that played: why a hit is no proof.
+            var runs = Set<String>()
+            for c in corpus.cases {
+                let bands = Set(c.answer.shows.compactMap(\.band).map { Lookup.key($0, "band") })
+                for p in Set(c.answer.shows.flatMap(\.folders)) { for part in p.split(separator: "/").suffix(2) {
+                    let w = Lookup.key(String(part), "plain").split(separator: " ")
+                    for i in w.indices { for n in 1...4 where i + n <= w.count { let k = w[i..<(i + n)].joined(separator: " "); if !bands.contains(where: { $0.contains(k) || k.contains($0) }) { runs.insert(k) } } }
+                } }
+            }
+            tell("folder words that are no band here", runs, { Lookup.isKnown(band: $0, listed: false) }, { Lookup.isKnown(band: $0, listed: true) })
         }
         return 0
     }

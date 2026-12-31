@@ -51,8 +51,9 @@ def stated(r, rate):
     sig, t = r["sig"], r["topic"]
     if t == "band":  # a rule, see Trust.hasEarnedBand; signals taken before it lack three of its own
         if "reads" not in sig: return r["now"] in ("ok", "bad")
-        return not held(t, sig) and (sig["known"] == "y" or sig["odd"] == "n" and (sig["reads"] != "n" or (sig["agree"] == "2" or sig["slot"] == "y") and sig["opens"] != "x"))
+        return not held(t, sig) and (sig["known"] == "y" or sig["odd"] == "n" and (sig["reads"] != "n" or (sig["agree"] == "2" or sig["slot"] == "y" or sig.get("listed") == "y" or sig.get("listed") == "p" and sig["guess"] == "n") and sig["opens"] != "x"))
     if not sig or t == "songs" and sig["whole"] == "n" or held(t, sig): return False
+    if t == "venue" and sig.get("listed") == "y" and sig["odd"] == "n": return True  # Trust.hasEarnedRoom
     return next((rate[p] for p in reversed(paths(t, sig)) if p in rate), .9) >= FLOOR[t]
 
 

@@ -787,6 +787,16 @@ final class Draft {
                 if let f = ShowTextParser.shelfList(t.string, context).first(where: { !mine.isDisjoint(with: $0.date?.dates ?? []) }), let p = f.place { places.append(PlaceVote(place: p, weight: 2.5, label: "your list “\(t.stem)”")); break }
             }
         }
+        // Rooms the tables know, wherever they are written
+        if !elsewhere {
+            // A page shared by several shows names the others' rooms too.
+            let shared = unit.section != nil || unit.sliceDate != nil || unit.bill != nil
+            let read = // A page left out may be about another night, unless it names none.
+                texts.isEmpty ? unit.texts.filter { t in !t.isSidecar && t.ext != "log" && !splitLines(t.string).prefix(40).contains { !DateScanner.scan(String($0.prefix(200))).isEmpty } }.prefix(1).map { ($0, "text file") } : texts.prefix(2).compactMap { t in unit.texts.first { $0.path == t.path }.map { ($0, t.label) } }
+            let pages = (shared ? [] : read).map { t, label in (label: label, lines: Array(splitLines(String(decoding: Bytes(t.string.utf8.prefix(3000)), as: UTF8.self)).lazy.filter { $0.utf8.contains(where: \.isWord) }.prefix(12))) }
+            places = RoomVotes.mended(places, sources: [(label: "folder name", lines: Array(splitPath(unit.folder).suffix(2).reversed())), (label: "file names", lines: unit.files.prefix(1).map(\.stem)), (label: "tags", lines: [tags.venue, tags.location, tags.album, tags.comment.map { String($0.prefix(200)) }].compactMap { $0 })] + pages,
+                                      band: band.value)
+        }
         // "big thief - shacklewell arms - 24 may 2017": band and day are known, so what is left is where, or at least worth asking about.
         if band.certainty > .unsure, let b = band.value, places.allSatisfy({ $0.place.place == Place() }), !dv.isEmpty || !partial.isEmpty {
             for (f, label) in [(own, "folder name"), (album, "tags"), (lead, "file names")] {
@@ -857,7 +867,7 @@ final class Draft {
             let tagDate = album?.date.map { h in !h.isComplete || date.value.map { h.dates.contains($0) } ?? true } ?? true
             let textDate = texts.first?.date.map { h in !h.isComplete || date.value.map { h.dates.contains($0) } ?? true } ?? true
             let r = Songs.titles(files, lists: lists, textTrusted: textDate && !texts.isEmpty, tagsTrusted: tagBand && tagDate,
-                                 pages: texts.map(\.page), facts: Set([band.value, place.value?.venue, place.value?.city, place.value?.region, place.value?.country].compactMap { $0 }.flatMap(words)))
+                                 pages: texts.map(\.page), facts: Set([band.value, place.value?.venue, place.value?.city, place.value?.region, place.value?.country].compactMap { $0 }.flatMap(words)), band: band.value)
             tracks = r.tracks
             if let l = r.list { lists = [l] }
             if let q = r.question { questions.append(q) }
@@ -881,7 +891,8 @@ final class Draft {
         let warned = Trust.hasWarning(raw)
         let nights = Trust.otherNights(splitPath(unit.folder).suffix(2).joined(separator: " / "), raw, show.date.value)
         let sources = Trust.Sources(names: " " + foldKey(splitPath(unit.folder).suffix(3).joined(separator: " ") + " " + (unit.files.first?.stem ?? "")) + " ", texts: " " + foldKey(raw) + " ",
-                                    tags: " " + foldKey([tags.artist, tags.album, tags.venue, tags.location, tags.comment.map { String($0.prefix(400)) }].compactMap { $0 }.joined(separator: " ")) + " ")
+                                    tags: " " + foldKey([tags.artist, tags.album, tags.venue, tags.location, tags.comment.map { String($0.prefix(400)) }].compactMap { $0 }.joined(separator: " ")) + " ",
+                                    files: foldKey(unit.files.prefix(4).map(\.stem).joined(separator: " ")))
         let left = Trust.leftover(last, [show.band.value, p?.venue, p?.city, p?.region, p?.country] + tracks.prefix(60).map(\.title.value))
         if let b = show.band.value {
             var others = [own, album].compactMap { $0 }.flatMap { $0.bands.count == 1 ? $0.bands : [] } + texts.prefix(2).flatMap { $0.bands.count == 1 ? $0.bands : [] }

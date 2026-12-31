@@ -133,7 +133,7 @@ enum Songs {
     }
 
     /// The text's songs laid against the files in running order. `agreed` is false when the text seems to be about another show.
-    static func titles(_ files: [AudioFile], lists: [TrackList], textTrusted: Bool, tagsTrusted: Bool, pages: [[String]] = [], facts: Set<String> = []) -> (tracks: [SortedTrack], question: Question?, agreed: Bool?, list: TrackList?) {
+    static func titles(_ files: [AudioFile], lists: [TrackList], textTrusted: Bool, tagsTrusted: Bool, pages: [[String]] = [], facts: Set<String> = [], band: String? = nil) -> (tracks: [SortedTrack], question: Question?, agreed: Bool?, list: TrackList?) {
         let n = files.count
         let tags = tagTitles(files)
         // A folder of many shows hides what one show's own names share.
@@ -207,7 +207,7 @@ enum Songs {
 
         // Layout rules only propose where nothing but the count speaks for them.
         var doubt = false, used: TrackList?
-        if ownCount * 2 < n, best.map({ $0.how < 4 }) ?? true, let c = Readings.pick(files, pages: pages, facts: facts, known: lists), best.map({ $0.list.tracks.count == n || $0.list.tracks.count * 2 < n }) ?? true || c.worth >= 2.6 {
+        if ownCount * 2 < n, best.map({ $0.how < 4 }) ?? true, let c = Readings.pick(files, pages: pages, facts: facts, known: lists, band: band.map(Gazetteer.bandKey)), best.map({ $0.list.tracks.count == n || $0.list.tracks.count * 2 < n }) ?? true || c.worth >= 2.6 {
             if best.map({ $0.list.tracks.map(\.title) != c.list.tracks.map(\.title) }) ?? true { best = (c.list, (0..<n).map { $0 }, 0, c.timesFit ? 3 : 2); used = c.list }
             doubt = !c.isClear
         }
@@ -278,7 +278,7 @@ enum Songs {
             // "lil wing" stands where the text has "Little Wing": one word shared and the same place in line.
             let near = own[i].map { similar(foldKey($0.title), foldKey(t.title)) } ?? 1
             if let o = own[i], near < 0.6, near < 0.34 || m(b.list) != n { return (Finding(o.title, .likely, evidence: [ownLabel]), t, o) }
-            let isLoose = own[i] == nil && (odd.contains(j) || Readings.hasResidue(t.title))
+            let isLoose = own[i] == nil && (odd.contains(j) || Readings.hasResidue(t.title)) && NameTables.title(key: foldKey(t.title), band: band.map(Gazetteer.bandKey)) == .unknown
             if isLoose { loose.append(t.title) }
             if doubt || isLoose { return (Finding(t.title, .unsure, evidence: ["text file"]), t, own[i]) }
             return (Finding(own[i].map { alike.contains(i) && near >= 0.75 && near < 0.99 && foldKey($0.title).utf8.count >= foldKey(t.title).utf8.count - 1 ? $0.title : better(t.title, $0.title) } ?? t.title, certainty, evidence: own[i] == nil ? ["text file"] : ["text file", ownLabel]), t, own[i])

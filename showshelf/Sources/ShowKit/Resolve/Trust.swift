@@ -3,13 +3,22 @@
 enum Trust {
     /// Names (folders and files), texts and tags each count once, however often they repeat themselves.
     struct Sources {
-        var names = "", texts = "", tags = ""
+        var names = "", texts = "", tags = "", files = ""
 
         /// How many kinds of source hold the value in their own words
         func naming(_ value: String) -> Int {
             let k = foldKey(value), dense = k.split(separator: " ").joined()
             guard !k.isEmpty else { return 0 }
             return [names, texts, tags].count { s in s.contains(" " + k + " ") || dense.utf8.count > 5 && s.split(separator: " ").joined().contains(dense) }
+        }
+
+        /// "Hollis" where the files keep saying "Greta Hollis"
+        func isTail(_ name: String) -> Bool {
+            let k = foldKey(name)
+            guard !k.isEmpty, !k.contains(" ") else { return false }
+            var before: [Substring: Int] = [:]
+            for s in [files, texts, tags] { let w = s.split(separator: " "); for i in w.indices.dropFirst() where w[i] == k && !w[i - 1].utf8.allSatisfy(\.isDigit) { before[w[i - 1], default: 0] += 1 } }
+            return before.contains { $0.value > 1 && $0.key != "the" && $0.key != k }
         }
     }
 
@@ -18,7 +27,7 @@ enum Trust {
     static func band(_ v: Finding<String>, _ s: Sources, against: Int, isGuess: Bool, leftover: Int, nights: Int, opening: String, town: String?) -> Signals {
         guard let name = v.value else { return [] }
         return [("prior", "\(v.certainty.rawValue)"), ("agree", "\(min(2, s.naming(name)))"), ("known", Gazetteer.band(name).map { !$0.isCommonWord || opening == "b" || s.naming(name) > 1 } ?? isLeader(name) ? "y" : "n"), ("against", "\(min(1, against))"),
-                ("odd", oddName(name, town: town, isRepeated: s.naming(name) > 1) ? "y" : "n"), ("guess", isGuess ? "y" : "n"), ("left", "\(min(1, leftover))"), ("nights", "\(nights)"), ("opens", opening)]
+                ("odd", oddName(name, town: town, isRepeated: s.naming(name) > 1) ? "y" : "n"), ("guess", isGuess ? "y" : "n"), ("left", "\(min(1, leftover))"), ("nights", "\(nights)"), ("opens", opening), ("listed", s.isTail(name) ? "n" : listed(band: name))]
     }
 
     static func place(_ v: Finding<Place>, _ s: Sources, votes: [PlaceVote], leftover: Int, nights: Int, band: String?, warned: Bool) -> Signals {
@@ -30,7 +39,18 @@ enum Trust {
         }
         return [("prior", "\(v.certainty.rawValue)"), ("agree", "\(min(2, s.naming(splitOn(",", room)[0])))"), ("known", known ? "y" : word ? "w" : "n"), ("against", rival ? "1" : "0"),
                 ("odd", hardRoom(room, band) ? "x" : oddRoom(room) ? "y" : "n"), ("town", town), ("left", "\(min(1, leftover))"), ("nights", "\(nights)"),
-                ("said", warned ? "y" : "n"), ("filled", votes.contains { $0.place.place.city != nil && !$0.place.cityFilled } ? "n" : "y")]
+                ("said", warned ? "y" : "n"), ("filled", votes.contains { $0.place.place.city != nil && !$0.place.cityFilled } ? "n" : "y"), ("listed", listed(room, p))]
+    }
+
+    /// In the big tables: "y", or "p" for a name that is also everyday words. Apart from "known", which means the hand-written lists.
+    private static func listed(band: String) -> String { NameTables.band(key: Gazetteer.bandKey(band)).map { $0.isPlain ? "p" : "y" } ?? "n" }
+    /// "y": a room of that name stands in that town. "e": only in others.
+    private static func listed(_ room: String, _ p: Place) -> String {
+        let rooms = ([room] + splitOn(",", room)).flatMap { NameTables.rooms(key: Gazetteer.venueKey($0)) }
+        guard !rooms.isEmpty else { return "n" }
+        guard let c = p.city else { return "e" }
+        let there = Set(NameTables.townIDs(key: foldKey(c)) + NameTables.townIDs(key: foldKey(Gazetteer.cityName(c))))
+        return rooms.contains { there.contains($0.town) } ? "y" : "e"
     }
 
     static func date(_ v: Finding<ShowDate>, votes: [DateVote], nights: Int, folder: String, names: String, page: String, facts: [String?]) -> Signals {
@@ -129,11 +149,16 @@ enum Trust {
     }
 
     /// A band is stated when it is a name we know, or when something proves an unknown one and nothing in it speaks against it. Proof is a second kind of source,
-    /// the collector's other folders, or a source that reads whole: band, date and place, each where it belongs.
+    /// the collector's other folders, the big list of performers (everyday words in it prove nothing about a guess), or a source that reads whole: band, date and place, each where it belongs.
     /// A rule, not the table: practice folders the code was fixed against make every unknown name look right. scripts/trust.py follows it too.
     private static func hasEarnedBand(_ s: Signals) -> Bool {
         func has(_ n: String, _ v: String) -> Bool { s.contains { $0.name == n && $0.value == v } }
-        return has("known", "y") || has("odd", "n") && (!has("reads", "n") || (has("agree", "2") || has("slot", "y")) && !has("opens", "x"))
+        return has("known", "y") || has("odd", "n") && (!has("reads", "n") || (has("agree", "2") || has("slot", "y") || has("listed", "y") || has("listed", "p") && has("guess", "n")) && !has("opens", "x"))
+    }
+
+    /// A room of that name really stands in that town. The practice sets have a wrong one once in seventy.
+    private static func hasEarnedRoom(_ s: Signals) -> Bool {
+        s.contains { $0.name == "listed" && $0.value == "y" } && s.contains { $0.name == "odd" && $0.value == "n" }
     }
 
     /// States what has earned it and asks about the rest. Every question names the doubt and offers the best guess first.
@@ -142,6 +167,7 @@ enum Trust {
         func verdict(_ t: Question.Topic) -> Bool? {
             guard let s = signals[t], !s.isEmpty, !isHeld(t, s) else { return nil }
             if t == .band { return hasEarnedBand(s) }
+            if t == .venue, hasEarnedRoom(s) { return true }
             return rate(t, s) >= floors[t] ?? 100
         }
         func apply<V>(_ t: Question.Topic, _ f: inout Finding<V>, _ guess: String?, _ ask: String) {

@@ -18,8 +18,8 @@ enum Readings {
     // MARK: Judging
 
     /// The best reading for these files, against the one the layout rules found. nil when no reading fits.
-    static func pick(_ files: [AudioFile], pages: [[String]], facts: Set<String>, known: [TrackList]) -> Choice? {
-        let ranked = ranked(files, pages: pages, facts: facts, known: known)
+    static func pick(_ files: [AudioFile], pages: [[String]], facts: Set<String>, known: [TrackList], band: String? = nil) -> Choice? {
+        let ranked = ranked(files, pages: pages, facts: facts, known: known, band: band)
         guard let top = ranked.first else { return nil }
         let mine = top.reading.titles, fit = timeFit(top.reading, files.map(\.seconds)) ?? 0
         // The same entries, cleaned more or less, are one reading; two pages that differ are weighed elsewhere.
@@ -29,7 +29,7 @@ enum Readings {
         return Choice(list: TrackList(tracks: top.reading.tracks, numbered: fit > 0.7), isClear: top.worth >= 1.4 && (rival.map { top.worth - $0.worth >= 0.4 } ?? true), timesFit: fit > 0.7, worth: top.worth)
     }
 
-    static func ranked(_ files: [AudioFile], pages: [[String]], facts: Set<String>, known: [TrackList]) -> [(reading: Reading, worth: Double)] {
+    static func ranked(_ files: [AudioFile], pages: [[String]], facts: Set<String>, known: [TrackList], band: String? = nil) -> [(reading: Reading, worth: Double)] {
         let n = files.count, lengths = files.map(\.seconds)
         guard n > 2, n <= 80, !pages.contains(where: { $0.contains(where: saysNone) }) else { return [] }
         var all = known.filter { $0.tracks.count == n }.map { Reading(tracks: $0.tracks, counted: $0.numbered ? 1 : 0, isKnown: true) }
@@ -39,9 +39,9 @@ enum Readings {
             for i in all.indices { let mine = " " + all[i].titles.joined(separator: " ") + " "; all[i].others = more.count { !mine.contains(" " + $0 + " ") } }
         }
         // A clean list with a number for every file leaves nothing to try, and most shows have one.
-        if all.contains(where: { r in r.counted == 1 && r.others == 0 && r.tracks.allSatisfy { tidiness($0.title) > 0.9 && $0.title.utf8.allSatisfy { $0.isWord || $0 == 32 || $0 == 39 } } }) { return all.map { (reading: $0, worth: worth($0, lengths, files)) }.sorted { $0.worth > $1.worth } }
+        if all.contains(where: { r in r.counted == 1 && r.others == 0 && r.tracks.allSatisfy { tidiness($0.title) > 0.9 && $0.title.utf8.allSatisfy { $0.isWord || $0 == 32 || $0 == 39 } } }) { return all.map { (reading: $0, worth: worth($0, lengths, band)) }.sorted { $0.worth > $1.worth } }
         for p in pages.prefix(3) { all += proposals(Array(p.prefix(400)), n, facts) }
-        return all.map { (reading: $0, worth: worth($0, lengths, files)) }.sorted { $0.worth > $1.worth }
+        return all.map { (reading: $0, worth: worth($0, lengths, band)) }.sorted { $0.worth > $1.worth }
     }
 
     /// "All improvised, no titles"
@@ -53,13 +53,15 @@ enum Readings {
         return Double(zip(t, lengths).count { a, b in a.map { abs($0 - b!) <= max(4, b! * 0.02) } ?? false }) / Double(timed)
     }
 
-    private static func worth(_ r: Reading, _ lengths: [Double?], _ files: [AudioFile]) -> Double {
+    private static func worth(_ r: Reading, _ lengths: [Double?], _ band: String?) -> Double {
         let n = Double(r.tracks.count)
         var w = 2 * r.tracks.reduce(0) { $0 + tidiness($1.title) } / n
         w += r.counted
         if let f = timeFit(r, lengths) { w += f > 0.7 ? 2 : f < 0.3 ? -0.7 : 0 }
         w -= min(1.5, Double(r.skipped) * 0.3) + min(1.5, Double(r.others) * 0.25)
         if r.isKnown { w += 0.3 }
+        // Titles that are songs somewhere, above all this band's, were cut in the right places.
+        w += r.titles.reduce(0) { let t = NameTables.title(key: $1, band: band); return $0 + (t == .theirs ? 1 : t == .someones ? 0.6 : 0) } / n
         if r.isSplit { w -= 0.5 }
         if r.titles.count(where: { $0.utf8.last?.isDigit ?? false }) * 3 > r.tracks.count * 2 { w -= 1 }
         // The same few words over and over are a label.
