@@ -46,9 +46,13 @@ import Testing
         await unlock.buy()
         #expect(unlock.isUnlocked, "\(unlock.errorText ?? "")")
 
-        let fresh = make()
+        // A new installation, with nothing saved. The store can lag behind the purchase; the app must unlock by itself all the same.
+        let fresh = make(), clock = ContinuousClock(), start = clock.now
         await fresh.load()
+        print("MEASURE: a new installation is \(fresh.isUnlocked ? "unlocked" : "still locked") right after loading")
+        try await wait { fresh.isUnlocked }
         #expect(fresh.isUnlocked)
+        print("MEASURE: a new installation knew of the purchase after \(clock.now - start)")
 
         let bought = try #require(session.allTransactions().first)
         try session.refundTransaction(identifier: bought.identifier)

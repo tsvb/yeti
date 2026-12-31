@@ -32,9 +32,12 @@ final class UnlockStore {
     @ObservationIgnored private let files: LibraryFiles
     @ObservationIgnored private let service: PurchaseService
     @ObservationIgnored private var listening: Task<Void, Never>?
+    @ObservationIgnored private var asking: Task<Void, Never>?
+    @ObservationIgnored private let askAgainAfter: [Duration]
 
-    init(service: PurchaseService, directory: URL = LibraryFiles.standardDirectory) {
+    init(service: PurchaseService, directory: URL = LibraryFiles.standardDirectory, askAgainAfter: [Duration] = [.seconds(1), .seconds(3), .seconds(10)]) {
         self.service = service
+        self.askAgainAfter = askAgainAfter
         files = LibraryFiles(directory: directory)
         let record = files.load(Record.self, "unlock") ?? Record()
         // The last verified answer stands until the App Store gives another, so a plane trip locks nobody out.
@@ -46,7 +49,7 @@ final class UnlockStore {
     convenience init() { self.init(service: .appStore(UnlockStore.productID)) }
     #endif
 
-    deinit { listening?.cancel() }
+    deinit { listening?.cancel(); asking?.cancel() }
 
     func load() async {
         if listening == nil {
@@ -56,7 +59,24 @@ final class UnlockStore {
             }
         }
         await refresh()
+        if !isUnlocked { askAgain() }
         await loadPrice()
+    }
+
+    /// The App Store can lag behind a purchase, and says nothing when it catches up. Without this, someone who has just
+    /// installed the app on another device would have to find Restore Purchase.
+    private func askAgain() {
+        asking?.cancel()
+        asking = Task { [weak self, service, askAgainAfter] in
+            for pause in askAgainAfter {
+                try? await Task.sleep(for: pause)
+                guard !Task.isCancelled else { return }
+                let standing = await service.standing()
+                guard !Task.isCancelled, let self, !self.isUnlocked else { return }
+                self.settle(standing)
+                if standing != .unknown { return }
+            }
+        }
     }
 
     func loadPrice() async {

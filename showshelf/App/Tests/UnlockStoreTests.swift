@@ -60,6 +60,22 @@ final class PretendStore: @unchecked Sendable {
         #expect(relaunched.freeShowIDs.isEmpty)
     }
 
+    @Test func aPurchaseTheStoreIsSlowToMentionStillUnlocks() async throws {
+        let unlock = UnlockStore(service: store.service, directory: directory, askAgainAfter: Array(repeating: .milliseconds(20), count: 100))
+        await unlock.load()
+        #expect(!unlock.isUnlocked)
+        store.standing = .owned  // and no word of a change
+        for _ in 0..<400 where !unlock.isUnlocked { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(unlock.isUnlocked)
+    }
+
+    @Test func askingAgainNeverUnlocksWhatWasNotBought() async throws {
+        let unlock = UnlockStore(service: store.service, directory: directory, askAgainAfter: [.milliseconds(5), .milliseconds(5)])
+        await unlock.load()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(!unlock.isUnlocked && unlock.errorText == nil)
+    }
+
     @Test func cancelPendingAndUnverifiedDoNotUnlock() async {
         let unlock = make()
         store.outcome = .cancelled
