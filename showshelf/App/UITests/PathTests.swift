@@ -99,6 +99,20 @@ final class PathTests: XCTestCase {
         keep("lookup-answers")
     }
 
+    @MainActor func testPuttingBackWhatTheLookupChanged() {
+        continueAfterFailure = false
+        let demo = DemoApp(screen: "edit", extra: ["-lookup", "changed", "-unlocked", "YES"])
+        check(demo, ["put-back-band"])
+        keep("lookup-changed")
+        demo.press("put-back-band")
+        XCTAssertTrue(demo.element("put-back-band").waitForNonExistence(timeout: 10))
+        XCTAssertEqual(demo.expect("edit-band").value as? String, "Velvet Tollgate")
+        demo.press("save-edit")
+        XCTAssertTrue(demo.element("save-edit").waitForNonExistence(timeout: 10))
+        let band = demo.expect("show-band")
+        XCTAssertTrue([band.label, band.title, band.value as? String ?? ""].contains("Velvet Tollgate"), "The page says “\(band.label)”")
+    }
+
     @MainActor func testStoppingALookup() {
         continueAfterFailure = false
         let demo = DemoApp(screen: "needslook", extra: ["-lookup", "slow", "-unlocked", "YES"])

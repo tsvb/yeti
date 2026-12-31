@@ -331,7 +331,7 @@
         }
       }
     },
-    "%lld shows were read. What it found is marked as likely, or waits as a suggested answer.": {
+    "%lld shows were read. New answers are marked as likely, or wait as suggestions.": {
       "localizations": {
         "en": {
           "variations": {
@@ -339,13 +339,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld show was read. What it found is marked as likely, or waits as a suggested answer."
+                  "value": "%lld show was read. New answers are marked as likely, or wait as suggestions."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld shows were read. What it found is marked as likely, or waits as a suggested answer."
+                  "value": "%lld shows were read. New answers are marked as likely, or wait as suggestions."
                 }
               }
             }

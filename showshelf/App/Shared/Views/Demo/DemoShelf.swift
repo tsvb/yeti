@@ -39,7 +39,8 @@ final class DemoShelf {
         let drive = LibraryFolder(name: "Live Tapes", bookmark: Data()), old = LibraryFolder(name: "Old Drive", bookmark: Data())
         folders = [drive, old]
         loose = ["Unsorted/tape hiss test.wav", "Unsorted/untitled 04.mp3", "Unsorted/voice memo.m4a"].map { LooseFile(folderID: drive.id, path: $0) }
-        let invented = Self.invent(drive: drive.id, old: old.id)
+        var invented = Self.invent(drive: drive.id, old: old.id)
+        if DemoLookup.kind == .changed { invented[0].replaced = ReplacedFacts(band: "Velvet Tollgate") }
         found = Dictionary(invented.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         shows = invented
         freeShowIDs = Set(invented.prefix(1).map(\.id))
@@ -124,11 +125,13 @@ final class DemoShelf {
     private func showReplies() {
         for (id, answer) in replies {
             guard var item = found[id], let index = shows.firstIndex(where: { $0.id == id }) else { continue }
-            item.show = Lookup.merge(answer.reply, into: item.show, request: answer.request)
+            let before = item.show
+            item.show = Lookup.merge(answer.reply, into: before, request: answer.request)
+            item.replaced = ReplacedFacts(before: before, after: item.show)
             item.isLookedUp = true
             found[id] = item
             shows[index].isLookedUp = true
-            if let edit = edits[id] { apply(edit, to: id) } else { shows[index].show = item.show }
+            if let edit = edits[id] { apply(edit, to: id) } else { clearEdit(for: id) }
         }
         replies = [:]
     }
@@ -153,6 +156,7 @@ final class DemoShelf {
         edits[id] = nil
         guard let index = shows.firstIndex(where: { $0.id == id }), let original = found[id] else { return }
         shows[index].show = original.show
+        shows[index].replaced = original.replaced
         shows[index].isEdited = false
         shows[index].isConfirmed = false
     }
@@ -164,6 +168,7 @@ final class DemoShelf {
         shows[index].isEdited = true
         shows[index].isConfirmed = edit.isConfirmed
         shows[index].show = edit.applied(to: shows[index].show)
+        shows[index].replaced = shows[index].replaced?.left(by: edit)
     }
 
     static func queueItems(for item: ShelfShow) -> [QueueItem] {

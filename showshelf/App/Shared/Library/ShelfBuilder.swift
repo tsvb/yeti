@@ -13,12 +13,13 @@ struct ShelfBuilder: Sendable {
         var formerIDs: Set<String>
         var isAvailable: Bool
         var isLookedUp = false
+        var replaced: ReplacedFacts?
 
         func shelfShow(_ entry: ListenerEntry?) -> ShelfShow {
             let edit = entry.map { $0.edit(for: show, tracks: tracks) } ?? ShowEdit()
             return ShelfShow(folderID: folderID, show: edit.isEmpty ? show : edit.applied(to: show), isEdited: !edit.isEmpty,
                              addedAt: addedAt, isFavorite: entry?.isFavorite ?? false, isAvailable: isAvailable,
-                             isConfirmed: edit.isConfirmed, isLookedUp: isLookedUp)
+                             isConfirmed: edit.isConfirmed, isLookedUp: isLookedUp, replaced: replaced?.left(by: edit))
         }
     }
 
@@ -61,7 +62,8 @@ struct ShelfBuilder: Sendable {
                 let filled = answer.flatMap { lookups?.fill(show, from: $0) } ?? show
                 let base = Base(folderID: source.folder.id, show: filled, tracks: tracks, addedAt: source.shelf.addedAt[show.id] ?? .distantPast,
                                 formerIDs: Set(source.shelf.formerIDs[show.id] ?? []), isAvailable: source.isAvailable,
-                                isLookedUp: answer?.isOld == false)
+                                isLookedUp: answer?.isOld == false,
+                                replaced: answer == nil ? nil : ReplacedFacts(before: show, after: filled))
                 let hashes = tracks.compactMap(\.hash)
                 let sound: Set<String>? = !hashes.isEmpty && hashes.count == tracks.count ? Set(hashes) : nil
                 guard let index = byID[show.id] ?? sound.flatMap({ bySound[$0] }) else {

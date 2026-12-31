@@ -35,7 +35,8 @@ private final class PretendLookup: @unchecked Sendable {
     /// Names the band in the folder's own words.
     static let band: Answer = { request, _ in
         let folder = request.folders[0]
-        return LookupReply(band: .init("Band of " + folder, .stated, quote: folder), allowance: .init(left: 40))
+        return LookupReply(band: .init("Band of " + folder, .stated, quote: folder),
+                           songs: request.files.map { .init(file: $0.n, "Song \($0.n)", .stated, quote: $0.path) }, allowance: .init(left: 40))
     }
 }
 
@@ -290,6 +291,64 @@ private final class PretendLookup: @unchecked Sendable {
         rig.model.start()
         try await rig.finish()
         #expect(rig.pretend.sent.last?.notes.count == 1 && rig.model.waiting == 0)
+    }
+
+    @Test func aReplyWithoutSongsAsksAboutLikelyTitles() async throws {
+        let rig = try await LookupRig(open: 1) { request, turn in
+            var reply = try await PretendLookup.band(request, turn)
+            reply.songs = nil
+            return reply
+        }
+        rig.model.start()
+        try await rig.finish()
+        let show = try #require(rig.library.shows.first)
+        #expect(!show.isSettled && show.show.band.value == "Band of Open 0")
+        #expect(LookQuestions.all(for: show.show).map(\.topic) == [.songs])
+    }
+
+    @Test func whatTheLookupReplacedCanBePutBackForGood() async throws {
+        let rig = try await LookupRig { request, turn in
+            var reply = try await PretendLookup.band(request, turn)
+            reply.place = .init(venue: "Cedar Room", .stated, quote: "Cedar Room")
+            return reply
+        }
+        try rig.folder.addShow("Open Cedar Room", songs: ["First", "Second"])
+        await rig.library.rescan()
+        rig.model.start()
+        try await rig.finish()
+        let show = try #require(rig.library.shows.first), id = show.id
+        let barton = Place(venue: "Barton Hall", city: "Ithaca", region: "NY")
+        #expect(show.show.place.value?.venue == "Cedar Room" && show.replaced?.place == barton)
+        #expect(show.replaced?.titles == [1: "First", 2: "Second"] && show.replaced?.band == nil, "There was no band to replace")
+
+        // As the edit sheet does it.
+        let original = EditDraft(show: show.show, saved: nil)
+        var draft = original
+        draft.putBack(barton)
+        #expect(draft.isAt(barton) && draft.differs(from: show.replaced!.titles))
+        rig.library.apply(draft.edit(from: original, saved: nil), to: id)
+        func isBack() -> Bool {
+            let now = rig.library.shows.first
+            return now?.show.place.value == barton && now?.replaced?.place == nil && now?.replaced?.titles.count == 2 && now?.show.tracks[0].title.value == "Song 1"
+        }
+        #expect(isBack())
+        await rig.library.rescan()
+        #expect(isBack())
+        await rig.library.showLookupAnswers()
+        #expect(isBack())
+        let again = try await LookupRig(folder: rig.folder, isAllowed: false)
+        #expect(again.library.shows.first?.show.place.value == barton)
+
+        let titles = try #require(rig.library.shows.first?.replaced?.titles), start = EditDraft(show: rig.library.shows[0].show, saved: rig.library.edit(for: id))
+        draft = start
+        draft.putBack(titles)
+        rig.library.apply(draft.edit(from: start, saved: rig.library.edit(for: id)), to: id)
+        await rig.library.rescan()
+        #expect(rig.library.shows.first?.show.tracks.map(\.title.value) == ["First", "Second"] && rig.library.shows.first?.replaced == nil)
+        rig.library.clearEdit(for: id)
+        #expect(rig.library.shows.first?.replaced?.place == barton)
+        rig.library.apply(ShowEdit(isConfirmed: true), to: id)
+        #expect(rig.library.shows.first?.replaced == nil, "Confirmed means settled")
     }
 
     @Test func removingAFolderDeletesItsAnswers() async throws {

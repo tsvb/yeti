@@ -19,7 +19,7 @@ enum LookupPanelText {
     /// Plain words for how a batch ended.
     static func lines(_ ending: LookupModel.Ending, left: Int, now: Date = .now) -> [String] {
         var lines: [String] = []
-        if ending.answered > 0 { lines.append(String(localized: "\(ending.answered) shows were read. What it found is marked as likely, or waits as a suggested answer.")) }
+        if ending.answered > 0 { lines.append(String(localized: "\(ending.answered) shows were read. New answers are marked as likely, or wait as suggestions.")) }
         if ending.unread > 0 { lines.append(String(localized: "\(ending.unread) shows couldn’t be looked up.")) }
         if let until = ending.until {
             let isToday = Calendar.current.isDate(until, inSameDayAs: now)

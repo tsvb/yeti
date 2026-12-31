@@ -100,6 +100,9 @@ struct EditShowSheet: View {
                     }
                 }
                 .disabled(draft.unknown.contains(.band))
+                if let band = item.replaced?.band, band != draft.band {
+                    ReplacedRow(before: band, id: "put-back-band") { draft.unknown.remove(.band); draft.band = band }
+                }
                 UnknownToggle(text: "I don’t know the band", isOn: unknown(.band), id: "unknown-band")
             }
             Section {
@@ -118,6 +121,9 @@ struct EditShowSheet: View {
                     ForEach(1...EditDraft.days(in: draft.month, year: Int(draft.year)), id: \.self) { Text(verbatim: "\($0)").tag(Optional($0)) }
                 }
                 .disabled(draft.month == nil)
+                if let date = item.replaced?.date, draft.date != .some(date) {
+                    ReplacedRow(before: ShelfText.longDate(date), id: "put-back-date") { draft.putBack(date) }
+                }
                 UnknownToggle(text: "I don’t know the date", isOn: unknown(.date), id: "unknown-date")
             } header: { Text("Date") } footer: {
                 if draft.isValid { Text("Leave the month or day unknown if you aren’t sure.") } else { Text("Enter a four-digit year.").foregroundStyle(.red) }
@@ -132,6 +138,9 @@ struct EditShowSheet: View {
                     UnknownToggle(text: "I don’t know the venue", isOn: unknown(.venue), id: "unknown-venue")
                 }
                 .disabled(draft.unknown.contains(.place))
+                if let place = item.replaced?.place, let text = LookQuestions.placeText(place), !draft.isAt(place) {
+                    ReplacedRow(before: text, id: "put-back-place") { draft.putBack(place) }
+                }
                 UnknownToggle(text: "I don’t know the place at all", isOn: unknown(.place), id: "unknown-place")
             } header: { Text("Place") } footer: { Text("What you say you don’t know stays unknown, even if your folders are read again.") }
             if saved != nil {
@@ -162,6 +171,9 @@ struct EditShowSheet: View {
 
     private var songs: some View {
         List {
+            if let titles = item.replaced?.titles, draft.differs(from: titles) {
+                Section { ReplacedRow(before: titles.sorted { $0.key < $1.key }.map(\.value).formatted(.list(type: .and)), id: "put-back-songs") { draft.putBack(titles) } }
+            }
             Section {
                 ForEach($draft.songs) { $song in
                     HStack {
@@ -206,6 +218,24 @@ struct EditShowSheet: View {
         }
         app.apply(draft.edit(from: original, saved: app.savedEdit(for: item.id)), to: item.id)
         dismiss()
+    }
+}
+
+/// Beside a fact the online lookup changed. Putting it back fills the field; Save keeps it, like any other correction.
+private struct ReplacedRow: View {
+    var before: String
+    var id: String
+    var putBack: () -> Void
+
+    var body: some View {
+        HStack {
+            Text("Changed by the online lookup. Before: \(before)").font(.callout).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: putBack) { Text("Put Back").fingerSized(onMac: false) }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text("Put back \(before)"))
+                .accessibilityIdentifier(id)
+        }
     }
 }
 
