@@ -100,7 +100,7 @@ struct EditShowSheet: View {
                     }
                 }
                 .disabled(draft.unknown.contains(.band))
-                Toggle("I don’t know the band", isOn: unknown(.band)).accessibilityIdentifier("unknown-band")
+                UnknownToggle(text: "I don’t know the band", isOn: unknown(.band), id: "unknown-band")
             }
             Section {
                 TextField("Year", text: $draft.year, prompt: Text("Unknown"))
@@ -118,7 +118,7 @@ struct EditShowSheet: View {
                     ForEach(1...EditDraft.days(in: draft.month, year: Int(draft.year)), id: \.self) { Text(verbatim: "\($0)").tag(Optional($0)) }
                 }
                 .disabled(draft.month == nil)
-                Toggle("I don’t know the date", isOn: unknown(.date)).accessibilityIdentifier("unknown-date")
+                UnknownToggle(text: "I don’t know the date", isOn: unknown(.date), id: "unknown-date")
             } header: { Text("Date") } footer: {
                 if draft.isValid { Text("Leave the month or day unknown if you aren’t sure.") } else { Text("Enter a four-digit year.").foregroundStyle(.red) }
             }
@@ -129,10 +129,10 @@ struct EditShowSheet: View {
                     TextField("City", text: $draft.city, prompt: Text("Unknown"))
                     TextField("State or region", text: $draft.region, prompt: Text("Unknown"))
                     TextField("Country", text: $draft.country, prompt: Text("Unknown"))
-                    Toggle("I don’t know the venue", isOn: unknown(.venue)).accessibilityIdentifier("unknown-venue")
+                    UnknownToggle(text: "I don’t know the venue", isOn: unknown(.venue), id: "unknown-venue")
                 }
                 .disabled(draft.unknown.contains(.place))
-                Toggle("I don’t know the place at all", isOn: unknown(.place)).accessibilityIdentifier("unknown-place")
+                UnknownToggle(text: "I don’t know the place at all", isOn: unknown(.place), id: "unknown-place")
             } header: { Text("Place") } footer: { Text("What you say you don’t know stays unknown, even if your folders are read again.") }
             if saved != nil {
                 Section {
@@ -206,5 +206,16 @@ struct EditShowSheet: View {
         }
         app.apply(draft.edit(from: original, saved: app.savedEdit(for: item.id)), to: item.id)
         dismiss()
+    }
+}
+
+private struct UnknownToggle: View {
+    var text: LocalizedStringKey
+    @Binding var isOn: Bool
+    var id: String
+
+    var body: some View {
+        // In a Mac form the words stand apart from the switch, and the switch itself had no label. Now it says them.
+        Toggle(text, isOn: $isOn).accessibilityLabel(Text(text)).accessibilityIdentifier(id)
     }
 }

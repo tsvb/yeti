@@ -55,13 +55,20 @@ final class PathTests: XCTestCase {
         continueAfterFailure = false
         let demo = DemoApp(screen: "edit")
         demo.expect("save-edit")
-        let toggle = demo.expect("unknown-band")
-        XCTAssertEqual(toggle.label, "I don’t know the band")
+        demo.expect("unknown-band")
+        let parts = demo.app.descendants(matching: .any).matching(identifier: "unknown-band").allElementsBoundByIndex
+        for part in parts {
+            print("STATE: unknown-band is type \(part.elementType.rawValue), label “\(part.label)”, title “\(part.title)”, value \(part.value ?? "none")")
+        }
+        guard let toggle = parts.first(where: { [.switch, .checkBox, .toggle].contains($0.elementType) }) else {
+            return XCTFail("The answer is not something a person can switch on")
+        }
+        XCTAssertEqual(toggle.label, "I don’t know the band", "VoiceOver has to say what the switch is for")
         #if os(iOS)
         // The element is the whole row, but only the switch at its end takes a touch.
         toggle.switches.firstMatch.tap()
         #else
-        demo.press("unknown-band")
+        toggle.click()
         #endif
         XCTAssertFalse(demo.expect("edit-band").isEnabled, "There is nothing to type once the answer is that nobody knows")
         demo.press("save-edit")
