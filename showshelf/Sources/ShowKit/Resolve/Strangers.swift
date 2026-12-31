@@ -23,7 +23,48 @@ extension Draft {
         if lengthsClash(t) { return true }
         let n = unit.files.count, counts = t.lists.map(\.tracks.count).filter { $0 > 2 }
         if n > 3, !counts.isEmpty, !counts.contains(where: { abs($0 - n) <= 1 }) { return true }
+        if counts.isEmpty, n > 3 {
+            // Lengths in a layout nothing here can read, and not one is these files'. Times that only rise count from the start of the tape.
+            let said = t.page.flatMap(Self.clock).filter { $0 > 59 }, files = unit.files.compactMap(\.seconds)
+            if said.count > 3, files.count == n, zip(said, said.dropFirst()).contains(where: { $0 > $1 }), !said.contains(where: { s in files.contains { abs($0 - s) <= 5 } }) { return true }
+        }
+        if n > 3, counts.isEmpty, isNameless, let c = Self.looseCount(t.page), abs(c - n) > 1 { return true }
         return false
+    }
+
+    /// Neither folder, file names nor tags say who, when or where: only the page does.
+    private var isNameless: Bool {
+        [own, lead, album, cue].allSatisfy { f in f.map { $0.bands.isEmpty && $0.bandGuess == nil && $0.date == nil && $0.place == nil } ?? true }
+            && tags.artist == nil && !unit.files.contains { $0.name.date != nil } && parents.allSatisfy { $0.bands.isEmpty && $0.date == nil && $0.place == nil }
+    }
+
+    /// Every "6:09" on the line, in seconds. No time of day: "8:30 pm".
+    private static func clock(_ l: String) -> [Double] {
+        let b = Bytes(l.utf8)
+        return b.indices.compactMap { i in
+            guard b[i] == 58, i > 0, i + 2 < b.count, b[i - 1].isDigit, b[i + 1].isDigit, b[i + 2].isDigit, i + 3 >= b.count || !(b[i + 3].isDigit || b[i + 3] == 58) else { return nil }
+            var k = i - 1, m = Int(b[k] - 48)
+            if k > 0, b[k - 1].isDigit { k -= 1; m += Int(b[k] - 48) * 10 }
+            if k > 0, b[k - 1].isDigit || b[k - 1] == 58 { return nil }
+            let after = trim(string(b[(i + 3)...])).lowercased()
+            if after.hasPrefix("am") || after.hasPrefix("pm") || after.hasPrefix("a.m") || after.hasPrefix("p.m") { return nil }
+            return Double(m * 60 + Int(b[i + 1] - 48) * 10 + Int(b[i + 2] - 48))
+        }
+    }
+
+    /// How many songs a page seems to name in a layout nothing here can read: "one ~ two ~ three", or lines that begin with a mark.
+    private static func looseCount(_ page: [String]) -> Int? {
+        var best = 0
+        for mark in [" ~ ", " // ", " / ", " | ", " > ", "; ", " * ", " -- ", " + "] {
+            let runs = page.map { splitOn(mark, $0).count { $0.utf8.contains(where: \.isLetter) } }.filter { $0 > 2 }
+            best = max(best, runs.reduce(0, +))
+        }
+        var marked: [UInt8: Int] = [:]
+        for l in page { if let c = l.utf8.first, [42, 45, 126, 61, 62, 35, 43].contains(c), l.utf8.count < 80, l.utf8.contains(where: \.isLetter) { marked[c, default: 0] += 1 } }
+        best = max(best, marked.values.max() ?? 0)
+        // "Bramble [3:46]", "a) Copper Kettle = 10:03", "iv. long way down 8:27 mins"
+        best = max(best, page.count { l in l.utf8.count < 100 && l.utf8.contains(where: \.isLetter) && clock(l).count == 1 })
+        return best > 3 ? best : nil
     }
 
     /// The folder's own name has a word of the page's room or town: "SCI Hornings" and "Horning's Hideout".
@@ -74,7 +115,8 @@ extension Draft {
         func only(_ all: [String]) -> Bool { let e = all.filter { !Rival.isCustom($0) }; return !e.isEmpty && e.allSatisfy(labels.contains) }
         func mark(_ t: Question.Topic) { if signals[t]?.isEmpty == false, !signals[t]!.contains(where: { $0.name == "stray" }) { signals[t]!.append(("stray", "y")) } }
         if only(show.band.evidence) { mark(.band) }
-        if only(show.date.evidence) { mark(.date) }
+        // A weekday or a slip of the pen that helped to read the page's date came from the page too.
+        if only(show.date.evidence) || signals[.date]?.contains(where: { $0.name == "alone" && $0.value == "y" }) == true && show.date.evidence.contains(where: labels.contains) { mark(.date) }
         if only(show.place.evidence) { mark(.venue) }
         if show.tracks.contains(where: { $0.title.value != nil && only($0.title.evidence) }) { mark(.songs) }
     }
