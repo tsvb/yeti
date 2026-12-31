@@ -777,7 +777,7 @@ The Palace of Auburn Hills|Auburn Hills|MI|USA|Palace of Auburn Hills
 Hill Auditorium|Ann Arbor|MI|USA|
 Crisler Arena|Ann Arbor|MI|USA|
 The Ark|Ann Arbor|MI|USA|
-First Avenue|Minneapolis|MN|USA|1st Avenue
+First Avenue|Minneapolis|MN|USA|1st Avenue,First Ave,1st Ave
 Guthrie Theater|Minneapolis|MN|USA|
 Roy Wilkins Auditorium|St. Paul|MN|USA|
 Kiel Auditorium|St. Louis|MO|USA|Kiel Opera House
@@ -885,6 +885,383 @@ Festival Hall Osaka|Osaka||Japan|
 Sydney Opera House|Sydney||Australia|
 Hordern Pavilion|Sydney||Australia|
 Festival Hall Melbourne|Melbourne||Australia|
+Station Inn|Nashville|TN|USA|The Station Inn
+3rd & Lindsley|Nashville|TN|USA|3rd and Lindsley
+Bluebird Cafe Nashville|Nashville|TN|USA|
+Amoeba Music Hollywood|Hollywood|CA|USA|Amoeba Hollywood
+Amoeba Music San Francisco|San Francisco|CA|USA|
+McCabe's Guitar Shop|Santa Monica|CA|USA|McCabes Guitar Shop,McCabe's,McCabes
+Ash Grove|Los Angeles|CA|USA|The Ash Grove
+Universal Amphitheatre|Universal City|CA|USA|Universal Amphitheater,Gibson Amphitheatre
+Pauley Pavilion|Los Angeles|CA|USA|
+Los Angeles Memorial Coliseum|Los Angeles|CA|USA|LA Coliseum
+Staples Center|Los Angeles|CA|USA|
+Rose Bowl|Pasadena|CA|USA|
+Belly Up Tavern|Solana Beach|CA|USA|
+Humphrey's by the Bay|San Diego|CA|USA|Humphreys by the Bay,Humphrey's,Humphreys
+San Diego Sports Arena|San Diego|CA|USA|
+Golden Hall|San Diego|CA|USA|
+Anaheim Stadium|Anaheim|CA|USA|
+Cal Expo Amphitheatre|Sacramento|CA|USA|Cal Expo,Cal Expo Amphitheater
+Boarding House San Francisco|San Francisco|CA|USA|
+The Matrix San Francisco|San Francisco|CA|USA|
+The Independent San Francisco|San Francisco|CA|USA|
+Cafe du Nord|San Francisco|CA|USA|Cafe Du Nord
+Bottom of the Hill|San Francisco|CA|USA|
+Golden Gate Park|San Francisco|CA|USA|Golden Gate Park Polo Field,Golden Gate Park Polo Fields,Speedway Meadow
+Longshoremen's Hall|San Francisco|CA|USA|
+Masonic Auditorium San Francisco|San Francisco|CA|USA|
+Lion's Share|San Anselmo|CA|USA|The Lion's Share
+Keystone Palo Alto|Palo Alto|CA|USA|
+Mystic Theatre|Petaluma|CA|USA|Mystic Theater
+Hopmonk Tavern Novato|Novato|CA|USA|
+Kuumbwa Jazz Center|Santa Cruz|CA|USA|
+Laguna Seca|Monterey|CA|USA|Laguna Seca Raceway,Laguna Seca Recreation Area
+Konocti Harbor|Kelseyville|CA|USA|Konocti Harbor Resort
+Ventura Theatre|Ventura|CA|USA|Ventura Theater
+McNichols Arena|Denver|CO|USA|McNichols Sports Arena
+Rainbow Music Hall|Denver|CO|USA|
+Mammoth Gardens|Denver|CO|USA|
+Paramount Theatre Denver|Denver|CO|USA|
+Aggie Theatre|Fort Collins|CO|USA|Aggie Theater
+Mishawaka Inn|Bellvue|CO|USA|
+Double Diamond|Aspen|CO|USA|The Double Diamond
+Belly Up Aspen|Aspen|CO|USA|
+Wheeler Opera House|Aspen|CO|USA|
+Sheridan Opera House|Telluride|CO|USA|
+Gothic Theatre|Englewood|CO|USA|Gothic Theater
+Gerald R Ford Amphitheater|Vail|CO|USA|Gerald R. Ford Amphitheatre
+State Bridge Lodge|Bond|CO|USA|State Bridge
+Academy of Music New York|New York|NY|USA|
+Academy of Music Philadelphia|Philadelphia|PA|USA|
+Academy of Music Northampton|Northampton|MA|USA|
+Town Hall New York|New York|NY|USA|
+Apollo Theater New York|New York|NY|USA|
+A&R Studios|New York|NY|USA|A & R Studios,A&R Recording Studios
+Electric Lady Studios|New York|NY|USA|
+Lone Star Roadhouse|New York|NY|USA|
+Max's Kansas City|New York|NY|USA|Maxs Kansas City
+Tramps New York|New York|NY|USA|
+Terminal 5|New York|NY|USA|
+Webster Hall|New York|NY|USA|
+Bowery Electric|New York|NY|USA|
+Le Poisson Rouge|New York|NY|USA|(Le) Poisson Rouge
+Blue Note New York|New York|NY|USA|
+Birdland New York|New York|NY|USA|
+Yankee Stadium|Bronx|NY|USA|
+Gaelic Park|Bronx|NY|USA|
+Felt Forum|New York|NY|USA|
+Randall's Island|New York|NY|USA|Randalls Island
+Central Park SummerStage|New York|NY|USA|Summerstage
+Wollman Rink|New York|NY|USA|Wollman Skating Rink
+My Father's Place|Roslyn|NY|USA|My Fathers Place
+Westbury Music Fair|Westbury|NY|USA|
+Bearsville Theater|Bearsville|NY|USA|Bearsville Theatre
+Levon Helm Studios|Woodstock|NY|USA|
+Watkins Glen Grand Prix Racecourse|Watkins Glen|NY|USA|Watkins Glen Grand Prix Course
+Glens Falls Civic Center|Glens Falls|NY|USA|
+Times Union Center|Albany|NY|USA|Pepsi Arena
+RPI Fieldhouse|Troy|NY|USA|RPI Field House
+Rich Stadium|Orchard Park|NY|USA|
+Wellmont Theatre|Montclair|NJ|USA|Wellmont Theater
+Starland Ballroom|Sayreville|NJ|USA|
+Boardwalk Hall|Atlantic City|NJ|USA|
+Main Point|Bryn Mawr|PA|USA|The Main Point
+Keswick Theatre|Glenside|PA|USA|Keswick Theater
+Ardmore Music Hall|Ardmore|PA|USA|
+Trocadero Theatre|Philadelphia|PA|USA|The Trocadero,Trocadero,The Troc
+World Cafe Live|Philadelphia|PA|USA|
+WXPN World Cafe|Philadelphia|PA|USA|
+Penn's Landing|Philadelphia|PA|USA|Penns Landing
+Three Rivers Stadium|Pittsburgh|PA|USA|
+Pittsburgh Civic Arena|Pittsburgh|PA|USA|Mellon Arena
+Syria Mosque|Pittsburgh|PA|USA|
+Rec Hall|University Park|PA|USA|Rec Hall Penn State University
+Stabler Arena|Bethlehem|PA|USA|
+Croc Rock|Allentown|PA|USA|Crocodile Rock,Crocodile Rock Cafe
+Schaefer Stadium|Foxborough|MA|USA|Sullivan Stadium,Foxboro Stadium
+Passim|Cambridge|MA|USA|Club Passim
+Nightstage|Cambridge|MA|USA|
+Jonathan Swift's|Cambridge|MA|USA|
+Berklee Performance Center|Boston|MA|USA|
+Avalon Boston|Boston|MA|USA|
+Cape Cod Coliseum|South Yarmouth|MA|USA|
+Cape Cod Melody Tent|Hyannis|MA|USA|
+Springfield Civic Center|Springfield|MA|USA|
+Palace Theatre Waterbury|Waterbury|CT|USA|
+Mohegan Sun Arena|Uncasville|CT|USA|
+Dillon Stadium|Hartford|CT|USA|
+The Strand Providence|Providence|RI|USA|
+Fort Adams State Park|Newport|RI|USA|
+Memorial Auditorium Burlington|Burlington|VT|USA|
+Hunt's|Burlington|VT|USA|
+Shelburne Museum|Shelburne|VT|USA|
+Cumberland Civic Center|Portland|ME|USA|
+Verizon Center|Washington|DC|USA|MCI Center
+Lisner Auditorium|Washington|DC|USA|
+The Bayou|Washington|DC|USA|
+The Cellar Door|Washington|DC|USA|Cellar Door
+Blues Alley|Washington|DC|USA|
+Baltimore Arena|Baltimore|MD|USA|
+Cole Field House|College Park|MD|USA|
+Painters Mill Music Fair|Owings Mills|MD|USA|
+Jiffy Lube Live|Bristow|VA|USA|Nissan Pavilion
+Virginia Beach Amphitheater|Virginia Beach|VA|USA|
+John Paul Jones Arena|Charlottesville|VA|USA|
+Charlotte Coliseum|Charlotte|NC|USA|
+Winston-Salem Memorial Coliseum|Winston-Salem|NC|USA|LJVM Coliseum
+Reynolds Coliseum|Raleigh|NC|USA|
+Lincoln Theatre Raleigh|Raleigh|NC|USA|
+Amos' Southend|Charlotte|NC|USA|Amos Southend
+Chastain Park Amphitheatre|Atlanta|GA|USA|Chastain Park
+Philips Arena|Atlanta|GA|USA|
+Smith's Olde Bar|Atlanta|GA|USA|Smiths Olde Bar
+Great Southeast Music Hall|Atlanta|GA|USA|
+Macon City Auditorium|Macon|GA|USA|
+Suwannee Music Park|Live Oak|FL|USA|Spirit of the Suwannee Music Park,Spirit of the Suwannee
+Lakeland Civic Center|Lakeland|FL|USA|
+Hollywood Sportatorium|Hollywood|FL|USA|
+Bayfront Center|St. Petersburg|FL|USA|
+Jannus Landing|St. Petersburg|FL|USA|
+Skipper's Smokehouse|Tampa|FL|USA|Skippers Smokehouse
+Boutwell Auditorium|Birmingham|AL|USA|
+Zydeco Birmingham|Birmingham|AL|USA|
+Municipal Auditorium New Orleans|New Orleans|LA|USA|
+Superdome|New Orleans|LA|USA|Louisiana Superdome
+Howlin' Wolf New Orleans|New Orleans|LA|USA|
+UNO Lakefront Arena|New Orleans|LA|USA|Kiefer Lakefront Arena
+New Orleans Arena|New Orleans|LA|USA|
+Fair Grounds Race Course|New Orleans|LA|USA|
+Liberty Hall Houston|Houston|TX|USA|
+Old Quarter Houston|Houston|TX|USA|
+Fitzgerald's|Houston|TX|USA|Fitzgeralds
+Sam Houston Coliseum|Houston|TX|USA|
+Frank Erwin Center|Austin|TX|USA|
+La Zona Rosa|Austin|TX|USA|
+Continental Club Austin|Austin|TX|USA|
+Cactus Cafe|Austin|TX|USA|
+Gilley's|Pasadena|TX|USA|Gilleys
+Zilker Park|Austin|TX|USA|
+Reunion Arena|Dallas|TX|USA|
+Starplex Amphitheatre|Dallas|TX|USA|Coca-Cola Starplex,Starplex
+Tarrant County Convention Center|Fort Worth|TX|USA|
+Barton Coliseum|Little Rock|AR|USA|
+Summit Houston|Houston|TX|USA|
+Marcus Amphitheater|Milwaukee|WI|USA|Marcus Amphitheatre
+Shank Hall|Milwaukee|WI|USA|
+Barrymore Theatre|Madison|WI|USA|Barrymore Theater
+Alliant Energy Center|Madison|WI|USA|
+Lounge Ax|Chicago|IL|USA|
+Park West|Chicago|IL|USA|
+Old Town School of Folk Music|Chicago|IL|USA|
+Chicago Stadium|Chicago|IL|USA|
+International Amphitheatre|Chicago|IL|USA|
+Arie Crown Theatre|Chicago|IL|USA|Arie Crown Theater
+Double Door|Chicago|IL|USA|
+Schubas|Chicago|IL|USA|Schuba's,Schubas Tavern
+Kinetic Playground|Chicago|IL|USA|
+Bill's Blues Bar|Evanston|IL|USA|
+Mabel's|Champaign|IL|USA|
+World Music Theatre|Tinley Park|IL|USA|World Music Theater,New World Music Theatre
+Mississippi River Festival|Edwardsville|IL|USA|
+Bluebird Nightclub Bloomington|Bloomington|IN|USA|
+Second Story Bloomington|Bloomington|IN|USA|
+Egyptian Room|Indianapolis|IN|USA|
+Murat Theatre|Indianapolis|IN|USA|Murat Theater
+Public Auditorium Cleveland|Cleveland|OH|USA|
+Beachland Ballroom|Cleveland|OH|USA|
+Polaris Amphitheater|Columbus|OH|USA|
+Legend Valley|Thornville|OH|USA|
+Hara Arena|Dayton|OH|USA|
+Freedom Hall|Louisville|KY|USA|
+Louisville Gardens|Louisville|KY|USA|
+Rupp Arena|Lexington|KY|USA|
+Louisville Palace|Louisville|KY|USA|
+Headliners Music Hall|Louisville|KY|USA|
+Masonic Temple Detroit|Detroit|MI|USA|
+Pontiac Silverdome|Pontiac|MI|USA|
+Meadow Brook Music Theatre|Rochester|MI|USA|Meadowbrook Music Festival,Meadow Brook Music Festival
+Blind Pig|Ann Arbor|MI|USA|The Blind Pig
+Wings Stadium|Kalamazoo|MI|USA|
+The Cabooze|Minneapolis|MN|USA|Cabooze
+Orpheum Theatre Minneapolis|Minneapolis|MN|USA|
+Turf Club St. Paul|St. Paul|MN|USA|
+Duluth Entertainment Convention Center|Duluth|MN|USA|
+The Pageant|St. Louis|MO|USA|Pageant
+Blueberry Hill|St. Louis|MO|USA|Blueberry Hill Duck Room
+Riverport Amphitheatre|Maryland Heights|MO|USA|Riverport Amphitheater
+Cowtown Ballroom|Kansas City|MO|USA|
+Arrowhead Stadium|Kansas City|MO|USA|
+Kemper Arena|Kansas City|MO|USA|
+Starlight Theatre|Kansas City|MO|USA|Starlight Theater
+Liberty Hall Lawrence|Lawrence|KS|USA|
+The Bottleneck|Lawrence|KS|USA|Bottleneck
+Ranch Bowl|Omaha|NE|USA|
+Pershing Auditorium|Lincoln|NE|USA|
+Kiva Auditorium|Albuquerque|NM|USA|
+Paolo Soleri Amphitheater|Santa Fe|NM|USA|Paolo Soleri,Paolo Soleri Amphitheatre
+Mesa Amphitheatre|Mesa|AZ|USA|Mesa Amphitheater
+Desert Sky Pavilion|Phoenix|AZ|USA|Blockbuster Desert Sky Pavilion
+The Joint|Las Vegas|NV|USA|
+Lawlor Events Center|Reno|NV|USA|
+Hard Rock Hotel Las Vegas|Las Vegas|NV|USA|
+Park West Ski Area|Park City|UT|USA|
+Delta Center|Salt Lake City|UT|USA|
+The Zephyr Club|Salt Lake City|UT|USA|Zephyr Club
+Wilma Theatre|Missoula|MT|USA|Wilma Theater
+Adams Field House|Missoula|MT|USA|
+Mangy Moose|Teton Village|WY|USA|Mangy Moose Saloon
+Neptune Theatre|Seattle|WA|USA|Neptune Theater
+Tractor Tavern|Seattle|WA|USA|
+Paramount Northwest|Seattle|WA|USA|
+Kingdome|Seattle|WA|USA|The Kingdome
+Marymoor Park|Redmond|WA|USA|
+Tacoma Dome|Tacoma|WA|USA|
+Spokane Coliseum|Spokane|WA|USA|
+La Luna|Portland|OR|USA|
+Rose Garden Arena|Portland|OR|USA|
+Aladdin Theater Portland|Portland|OR|USA|
+Horning's Hideout|North Plains|OR|USA|Hornings Hideout
+WOW Hall|Eugene|OR|USA|W.O.W. Hall
+Cuthbert Amphitheater|Eugene|OR|USA|Cuthbert Amphitheatre
+Britt Pavilion|Jacksonville|OR|USA|Britt Festival
+Lahaina Civic Center|Lahaina|HI|USA|
+Neal Blaisdell Center|Honolulu|HI|USA|Blaisdell Arena,Neal S. Blaisdell Center
+Queen Elizabeth Theatre Vancouver|Vancouver|BC|Canada|
+Thunderbird Stadium|Vancouver|BC|Canada|
+Agrodome|Vancouver|BC|Canada|
+Stampede Corral|Calgary|AB|Canada|
+Saddledome|Calgary|AB|Canada|
+Winnipeg Arena|Winnipeg|MB|Canada|
+El Mocambo|Toronto|ON|Canada|
+Horseshoe Tavern|Toronto|ON|Canada|
+Varsity Stadium|Toronto|ON|Canada|
+O'Keefe Centre|Toronto|ON|Canada|
+Convocation Hall Toronto|Toronto|ON|Canada|
+Ontario Place Forum|Toronto|ON|Canada|
+Danforth Music Hall|Toronto|ON|Canada|
+Kitchener Memorial Auditorium|Kitchener|ON|Canada|
+Ottawa Civic Centre|Ottawa|ON|Canada|
+Place des Arts|Montreal|QC|Canada|
+Bell Centre|Montreal|QC|Canada|Molson Centre
+Le Spectrum|Montreal|QC|Canada|Spectrum de Montreal
+Place des Nations|Montreal|QC|Canada|
+Colisée de Québec|Quebec City|QC|Canada|Colisee de Quebec
+BBC Maida Vale Studios|London||England|Maida Vale Studios,BBC Maida Vale,Maida Vale
+BBC Paris Theatre|London||England|
+Ronnie Scott's|London||England|Ronnie Scotts,Ronnie Scott's Jazz Club
+100 Club|London||England|The 100 Club
+Dingwalls|London||England|
+Middle Earth|London||England|
+UFO Club|London||England|
+Crystal Palace Bowl|London||England|
+Hope & Anchor|London||England|Hope and Anchor
+Town & Country Club|London||England|Town and Country Club
+Queen Elizabeth Hall|London||England|
+Drury Lane Theatre|London||England|Theatre Royal Drury Lane
+Union Chapel|London||England|
+Milton Keynes National Bowl|Milton Keynes||England|National Bowl,Milton Keynes Bowl
+Friars|Aylesbury||England|Friars Aylesbury
+Donington Park|Castle Donington||England|
+Bingley Hall|Stafford||England|
+Birmingham Odeon|Birmingham||England|
+Birmingham Town Hall|Birmingham||England|
+Leeds University Refectory|Leeds||England|University Refectory Leeds
+Sheffield City Hall|Sheffield||England|
+Manchester Apollo|Manchester||England|
+The Haçienda|Manchester||England|Hacienda
+Colston Hall|Bristol||England|
+Brighton Dome|Brighton||England|The Dome Brighton
+Southampton Guildhall|Southampton||England|
+Cardiff Capitol|Cardiff||Wales|
+Glasgow Apollo|Glasgow||Scotland|
+King Tut's Wah Wah Hut|Glasgow||Scotland|King Tuts Wah Wah Hut,King Tut's
+Caird Hall|Dundee||Scotland|
+Ulster Hall|Belfast||Northern Ireland|
+Whelan's|Dublin||Ireland|Whelans
+Olympia Theatre Dublin|Dublin||Ireland|
+RDS Arena|Dublin||Ireland|RDS Dublin
+De Doelen|Rotterdam||Netherlands|
+De Oosterpoort|Groningen||Netherlands|Oosterpoort
+Vera Groningen|Groningen||Netherlands|
+Carré|Amsterdam||Netherlands|Theater Carré,Koninklijk Theater Carré
+Pinkpop|Landgraaf||Netherlands|
+013|Tilburg||Netherlands|Poppodium 013
+Rock Werchter|Werchter||Belgium|Torhout Werchter
+Effenaar|Eindhoven||Netherlands|
+Palais des Sports Paris|Paris||France|
+Élysée Montmartre|Paris||France|Elysee Montmartre
+Salle Pleyel|Paris||France|
+La Cigale|Paris||France|
+New Morning|Paris||France|
+Pavillon de Paris|Paris||France|
+Le Transbordeur|Villeurbanne||France|Transbordeur
+Halle Tony Garnier|Lyon||France|
+Loreley Amphitheater|St. Goarshausen||Germany|Freilichtbühne Loreley,Loreleyfelsen
+Westfalenhalle|Dortmund||Germany|Westfalenhallen
+Stadthalle Offenbach|Offenbach||Germany|
+Große Freiheit 36|Hamburg||Germany|Grosse Freiheit 36
+Star-Club|Hamburg||Germany|Star Club Hamburg
+Fabrik Hamburg|Hamburg||Germany|
+Markthalle Hamburg|Hamburg||Germany|
+Ernst-Merck-Halle|Hamburg||Germany|Ernst Merck Halle
+Alabamahalle|Munich||Germany|Alabama Halle
+Quasimodo|Berlin||Germany|
+SO36|Berlin||Germany|SO 36
+Quartier Latin Berlin|Berlin||Germany|
+Batschkapp|Frankfurt||Germany|
+E-Werk Köln|Cologne||Germany|
+Sporthalle Köln|Cologne||Germany|
+Rock am Ring|Nürburg||Germany|
+Volkshaus Zürich|Zurich||Switzerland|
+Rote Fabrik|Zurich||Switzerland|
+Gurtenfestival|Bern||Switzerland|
+Palalido|Milan||Italy|
+Vigorelli|Milan||Italy|Velodromo Vigorelli
+Stadio San Siro|Milan||Italy|San Siro,Stadio Giuseppe Meazza
+Arena di Verona|Verona||Italy|
+Piper Club|Rome||Italy|
+Teatro Tendastrisce|Rome||Italy|Teatro Tenda a Strisce
+Sala Razzmatazz|Barcelona||Spain|Razzmatazz
+Pabellón del Real Madrid|Madrid||Spain|
+Johanneshovs Isstadion|Stockholm||Sweden|
+Gröna Lund|Stockholm||Sweden|Grona Lund
+Fasching|Stockholm||Sweden|
+Globen|Stockholm||Sweden|
+Ullevi|Göteborg||Sweden|Nya Ullevi
+Konserthuset Göteborg|Göteborg||Sweden|
+Brøndby Hallen|Copenhagen||Denmark|Brondby Hallen
+Montmartre Copenhagen|Copenhagen||Denmark|Jazzhus Montmartre
+KB Hallen|Copenhagen||Denmark|KB-Hallen
+Chateau Neuf|Oslo||Norway|
+Rockefeller|Oslo||Norway|Rockefeller Music Hall
+Ekeberghallen|Oslo||Norway|
+Kulttuuritalo|Helsinki||Finland|
+Tavastia|Helsinki||Finland|Tavastia Klubi
+Sala Kongresowa|Warsaw||Poland|
+Лужники|Moscow||Russia|Luzhniki,Luzhniki Stadium
+Orchard Hall|Tokyo||Japan|オーチャードホール,Bunkamura Orchard Hall
+Shibuya Public Hall|Tokyo||Japan|渋谷公会堂,Shibuya Kokaido
+Tokyo Dome|Tokyo||Japan|東京ドーム
+Nakano Sunplaza|Tokyo||Japan|中野サンプラザ,Nakano Sun Plaza
+Hibiya Open-Air Concert Hall|Tokyo||Japan|日比谷野外音楽堂,日比谷野外大音楽堂,Hibiya Yagai Ongakudo
+Tokyo Koseinenkin Kaikan|Tokyo||Japan|東京厚生年金会館,新宿厚生年金会館,Shinjuku Koseinenkin Kaikan
+Yoyogi National Gymnasium|Tokyo||Japan|国立代々木競技場,Yoyogi Olympic Pool
+Blue Note Tokyo|Tokyo||Japan|ブルーノート東京
+Club Quattro Shibuya|Tokyo||Japan|渋谷クラブクアトロ,Shibuya Club Quattro
+Osaka-jo Hall|Osaka||Japan|大阪城ホール,Osaka Castle Hall,Osakajo Hall
+Osaka Festival Hall|Osaka||Japan|大阪フェスティバルホール
+Osaka Koseinenkin Kaikan|Osaka||Japan|大阪厚生年金会館
+Yokohama Arena|Yokohama||Japan|横浜アリーナ
+Nagoya City Public Hall|Nagoya||Japan|名古屋市公会堂,Nagoya Shi Kokaido
+Kyoto Kaikan|Kyoto||Japan|京都会館
+Enmore Theatre|Sydney||Australia|
+Randwick Racecourse|Sydney||Australia|
+Myer Music Bowl|Melbourne||Australia|Sidney Myer Music Bowl
+Palais Theatre Melbourne|Melbourne||Australia|
+Corner Hotel|Melbourne||Australia|The Corner Hotel
+Thebarton Theatre|Adelaide||Australia|
+Western Springs|Auckland||New Zealand|Western Springs Stadium
 """
 
 let regionRows = """
@@ -894,7 +1271,7 @@ let provinceRows = """
 AB Alberta|BC British Columbia|MB Manitoba|NB New Brunswick|NL Newfoundland|NS Nova Scotia|ON Ontario|PE Prince Edward Island|QC Quebec|SK Saskatchewan|NSW New South Wales|QLD Queensland|VIC Victoria
 """
 let countryRows = """
-USA,US,United States,United States of America,U.S.A.|England|Scotland|Wales|Northern Ireland|UK,United Kingdom,Great Britain,GB,U.K.|Ireland,Republic of Ireland|Canada,CAN|Netherlands,The Netherlands,Holland,NL,Nederland|Germany,West Germany,Deutschland,GER,East Germany|France,FR|Belgium,BE,Belgique,Belgie|Luxembourg|Switzerland,CH,Schweiz,Suisse|Austria,AT,Österreich|Italy,Italia,IT|Spain,España|Portugal|Denmark,DK,Danmark|Sweden,SE,Sverige|Norway,Norge|Finland,Suomi|Iceland,Ísland|Poland,Polska|Czech Republic,Czechoslovakia|Hungary|Yugoslavia|Croatia|Slovenia|Greece|Turkey|Israel|Egypt|Russia|Japan,JP,日本|Australia,AUS|New Zealand,NZ|Mexico|Jamaica|Brazil,Brasil|Argentina|Chile|Dominican Republic|Costa Rica|South Africa|India|China|South Korea|Singapore|Bahamas
+USA,US,United States,United States of America,U.S.A.|England|Scotland|Wales|Northern Ireland|UK,United Kingdom,Great Britain,GB,U.K.|Ireland,Republic of Ireland|Canada,CAN|Netherlands,The Netherlands,Holland,NL,Nederland|Germany,West Germany,Alemania,Allemagne,Duitsland,Germania,Tyskland,Deutschland,GER,East Germany|France,FR,FRA,Frankreich,Frankrijk,Francia|Belgium,BE,Belgique,Belgie|Luxembourg|Switzerland,CH,Schweiz,Suisse|Austria,AT,Österreich,Oostenrijk|Italy,Italia,IT,ITA,Italien,Italië|Spain,España,Spagna,Spanien,Spanje,ESP|Portugal|Denmark,DK,Danmark|Sweden,SE,Sverige|Norway,Norge|Finland,Suomi|Iceland,Ísland|Poland,Polska|Czech Republic,Czechoslovakia|Hungary|Yugoslavia|Croatia|Slovenia|Greece|Turkey|Israel|Egypt|Russia|Japan,JP,日本|Australia,AUS|New Zealand,NZ|Mexico|Jamaica|Brazil,Brasil|Argentina|Chile|Dominican Republic|Costa Rica|South Africa|India|China|South Korea,Korea|Singapore|Bahamas|Slovakia|Serbia|Romania|Bulgaria|Estonia|Latvia|Lithuania|Ukraine|Taiwan,台灣|Thailand|Philippines|Colombia|Peru|Monaco|Malta|Cuba|Morocco
 """
 
 /// Towns common enough on tape labels to recognize without a comma or a state.
@@ -904,7 +1281,58 @@ Aberdeen,Akron,Albany,Albuquerque,Alexandria,Allentown,Ames,Amherst,Amsterdam,An
 
 /// Country: towns there that share a name with no well-known American one.
 let foreignRows = """
-England: London,Liverpool,Leeds,Sheffield,Nottingham,Leicester,Brighton,Southampton,Coventry,Wolverhampton,Newcastle upon Tyne,Croydon,Milton Keynes,Stoke-on-Trent,Bournemouth,Ipswich,Aylesbury,Guildford,Hull,Derby,Knebworth,Glastonbury,Sunderland,Middlesbrough
+England: Reading,Bracknell,Bradford,Canterbury,Cheltenham,Chelmsford,Colchester,Doncaster,Donington,Castle Donington,Exeter,Folkestone,Gateshead,Gillingham,Hastings,Hatfield,Hemel Hempstead,Huddersfield,Kidderminster,Kingston upon Hull,Knebworth,Leamington Spa,Loughborough,Margate,Middlesbrough,Newcastle-under-Lyme,Newcastle-upon-Tyne,Oldham,Penzance,Peterborough,Pilton,Redcar,Salisbury,Scarborough,Shrewsbury,Slough,Southend,Southend-on-Sea,St. Albans,Stevenage,Stockport,Sunderland,Swindon,Taunton,Torquay,Uxbridge,Wakefield,Walsall,Warrington,Watford,Weymouth,Wigan,Woking,Hammersmith,Brixton
+Scotland: Stirling,Kilmarnock,Paisley,Motherwell
+Wales: Aberystwyth,Llangollen
+Ireland: Waterford,Kilkenny,Dundalk,Lisdoonvarna,Sligo
+Netherlands: Alkmaar,Almelo,Amersfoort,Apeldoorn,Bergen op Zoom,Delft,Deventer,Dordrecht,Drachten,Geleen,Gouda,Heerenveen,Heerlen,Helmond,Hilversum,Hoofddorp,Leeuwarden,Lichtenvoorde,Nijverdal,Purmerend,Rijswijk,Roosendaal,Scheveningen,Sittard,Uden,Venlo,Vlissingen,Weert,Zaandam,Zoetermeer,'s-Hertogenbosch,Zutphen,Lochem
+Belgium: Mechelen,Kortrijk,Oostende,Ostend,Namur,Louvain,Torhout,Deinze,Diksmuide,Dranouter,Lokeren,Sint-Niklaas,Turnhout,Verviers,Aalst,Brugelette
+Germany: Aachen,Aschaffenburg,Augsburg,Bamberg,Bayreuth,Bielefeld,Bochum,Bonn,Braunschweig,Bremerhaven,Burghausen,Chemnitz,Coburg,Cottbus,Darmstadt,Dinslaken,Duisburg,Erfurt,Erlangen,Esslingen,Flensburg,Friedrichshafen,Fulda,Fürth,Gelsenkirchen,Giessen,Göttingen,Hanau,Heilbronn,Hildesheim,Ingolstadt,Jena,Kaiserslautern,Kassel,Kempten,Kiel,Koblenz,Konstanz,Krefeld,Leverkusen,Lörrach,Lübeck,Ludwigsburg,Ludwigshafen,Lüneburg,Magdeburg,Mainz,Marburg,Moers,Mönchengladbach,Mülheim,Münster,Neuss,Oberhausen,Offenbach,Offenburg,Oldenburg,Osnabrück,Passau,Pforzheim,Ravensburg,Recklinghausen,Regensburg,Reutlingen,Rosenheim,Rostock,Saarbrücken,Scheessel,Schweinfurt,Siegen,Sindelfingen,Solingen,Trier,Tübingen,Tuttlingen,Ulm,Wiesbaden,Wilhelmshaven,Wolfsburg,Wuppertal,Würzburg,Zwickau,Haldern,Loreley,St. Goarshausen
+France: Aix-en-Provence,Amiens,Angers,Angoulême,Annecy,Arles,Avignon,Belfort,Besançon,Béziers,Biarritz,Blois,Bourges,Brest,Caen,Cannes,Carhaix,Chambéry,Clermont Ferrand,Évreux,La Rochelle,Le Havre,Le Mans,Limoges,Lorient,Metz,Montreuil,Mulhouse,Nimes,Perpignan,Poitiers,Quimper,Saint-Étienne,Saint-Brieuc,Saint-Malo,Sète,Toulon,Troyes,Valence,Vannes,Villeurbanne,Ramonville,Fréjus
+Switzerland: Aarau,Biel,Bienne,Chur,La Chaux-de-Fonds,Lucerne,Luzern,Neuchâtel,Pratteln,Solothurn,St. Gallen,Willisau,Frauenfeld,Leysin,Locarno
+Austria: Bregenz,Dornbirn,Klagenfurt,St. Pölten,Villach,Hohenems,Ebensee,Nickelsdorf
+Italy: Ancona,Alessandria,Arezzo,Bergamo,Bolzano,Cagliari,Catania,Correggio,Cremona,Ferrara,Forlì,Livorno,Lucca,Mantova,Messina,Novara,Palermo,Parma,Pavia,Pesaro,Pescara,Piacenza,Prato,Ravenna,Reggio Emilia,Riccione,Rovereto,Sanremo,San Remo,Savona,Siena,Taormina,Trento,Trieste,Varese,Vicenza,Viareggio,Viterbo,Sesto San Giovanni,Monza,Collegno,Roncade,Azzano Decimo
+Spain: Alicante,Badajoz,Badalona,Burgos,Cadiz,Cartagena,Castellón,Córdoba,Gijón,Girona,Granada,Huesca,Ibiza,La Coruña,León,Logroño,Málaga,Murcia,Oviedo,Palma de Mallorca,Pamplona,Salamanca,San Sebastián,Santander,Santiago de Compostela,Tarragona,Vitoria,Vitoria-Gasteiz,Donostia
+Portugal: Braga,Cascais,Coimbra,Guimarães,Vilar de Mouros,Paredes de Coura
+Denmark: Esbjerg,Horsens,Kolding,Randers,Skanderborg,Sønderborg,Tønder,Vejle,Viborg,Århus,Helsingør
+Sweden: Borås,Borlänge,Eskilstuna,Falun,Gävle,Halmstad,Helsingborg,Jönköping,Kalmar,Karlstad,Linköping,Luleå,Norrköping,Örebro,Östersund,Skellefteå,Sölvesborg,Södertälje,Sundsvall,Umeå,Västerås,Växjö,Visby,Emmaboda
+Norway: Bodø,Drammen,Fredrikstad,Halden,Kongsberg,Kristiansand,Lillehammer,Molde,Tønsberg,Tromsø,Notodden,Horten
+Finland: Espoo,Jyväskylä,Kotka,Kuopio,Lahti,Oulu,Pori,Rovaniemi,Seinäjoki,Ruisrock
+Poland: Bydgoszcz,Chorzów,Gdynia,Kraków,Kostrzyn,Lódz,Łódź,Lublin,Poznań,Sopot,Szczecin,Toruń,Wrocław,Zabrze
+Czech Republic: Ostrava,Pardubice,Plzeň,Hradec Králové,Trutnov
+Slovakia: Bratislava,Košice
+Hungary: Debrecen,Pécs,Szeged,Miskolc
+Croatia: Pula,Rijeka,Zadar,Dubrovnik
+Slovenia: Maribor
+Serbia: Beograd,Novi Sad
+Romania: Bucharest,Cluj,Timisoara
+Bulgaria: Sofia
+Greece: Patras,Heraklion,Piraeus
+Turkey: Ankara,Izmir
+Estonia: Tallinn,Tartu
+Latvia: Riga
+Lithuania: Vilnius
+Ukraine: Kiev,Kyiv,Lviv,Odesa
+Russia: Moskva,Москва,Ленинград,Санкт-Петербург,Novosibirsk,Sverdlovsk
+Israel: Caesarea,Beersheba,Eilat,Ramat Gan
+Japan: Chiba,Kanazawa,Niigata,Okayama,Kumamoto,Kagoshima,Matsuyama,Saitama,Urayasu,Takamatsu,Naeba,Hakodate,Shizuoka,Hamamatsu
+South Korea: Seoul,Busan
+China: Beijing,Shanghai,Hong Kong
+Taiwan: Taipei,Kaohsiung,台北,高雄
+Thailand: Bangkok
+Philippines: Manila
+India: Mumbai,Bombay,New Delhi,Calcutta,Bangalore
+South Africa: Johannesburg,Cape Town
+Australia: Ballarat,Bendigo,Cairns,Gold Coast,Tamworth,Townsville,Wollongong,Surfers Paradise,St Kilda,Toowoomba
+New Zealand: Palmerston North,Queenstown
+Brazil: São Paulo,Recife,Fortaleza,Florianópolis,Goiânia,Campinas,Belém,Brasília
+Argentina: La Plata,Mar del Plata
+Chile: Valparaíso
+Peru: 
+Colombia: Bogotá,Bogota,Medellín
+Mexico: Monterrey,Puebla,Tijuana,Playa del Carmen,Ciudad de México,Zapopan
+Canada: Banff,Barrie,Brampton,Burnaby,Canmore,Charlottetown,Chicoutimi,Edmonton,Fredericton,Gatineau,Kamloops,Kelowna,Lethbridge,Mississauga,Moncton,Nanaimo,Niagara-on-the-Lake,Oshawa,Pickering,Prince George,Red Deer,Salmo,Saint John,Sherbrooke,St. Catharines,St. John's,Sudbury,Squamish,Thunder Bay,Tofino,Trois-Rivières,Québec City,Whistler
+England: London,Liverpool,Leeds,Sheffield,Nottingham,Leicester,Brighton,Southampton,Coventry,Wolverhampton,Newcastle upon Tyne,Croydon,Milton Keynes,Stoke-on-Trent,Bournemouth,Ipswich,Aylesbury,Guildford,Hull,Knebworth,Glastonbury,Sunderland,Middlesbrough
 Scotland: Edinburgh,Glasgow,Dundee,Inverness
 Wales: Cardiff,Swansea
 Northern Ireland: Belfast
@@ -949,5 +1377,20 @@ Pomona,Falls Church,Bowling Green,Santa Clara,Santa Ana,San Mateo,San Marcos,San
 
 /// Local and older names for towns: English name, then the others.
 let cityAliasRows = """
-Milan,Milano|Rome,Roma|Turin,Torino|Florence,Firenze|Genoa,Genova|Naples,Napoli|Venice,Venezia|Munich,München,Muenchen|Cologne,Köln,Koeln|Nuremberg,Nürnberg,Nuernberg|Düsseldorf,Duesseldorf|Vienna,Wien|Geneva,Genève,Genf|Zurich,Zürich,Zuerich|Gothenburg,Göteborg|Malmö,Malmoe|Copenhagen,København,Kobenhavn|Brussels,Bruxelles,Brussel|Antwerp,Antwerpen|Ghent,Gent|The Hague,Den Haag,'s-Gravenhage|Warsaw,Warszawa|Prague,Praha|Lisbon,Lisboa|Seville,Sevilla|Moscow,Moskva|New York,NYC,New York City,N.Y.C.|Tokyo,東京|Osaka,大阪|Nagoya,名古屋|Yokohama,横浜|Kyoto,京都|Sapporo,札幌|Fukuoka,福岡|Hiroshima,広島|Sendai,仙台|Montreal,Montréal|San Francisco,SF,S.F.|Los Angeles,L.A.|Philadelphia,Philly|Fort Collins,Ft. Collins|Fort Worth,Ft. Worth|Fort Lauderdale,Ft. Lauderdale|Washington,Washington DC
+Milan,Milano|Rome,Roma|Turin,Torino|Florence,Firenze|Genoa,Genova|Naples,Napoli|Venice,Venezia|Munich,München,Muenchen|Cologne,Köln,Koeln|Nuremberg,Nürnberg,Nuernberg|Düsseldorf,Duesseldorf|Vienna,Wien|Geneva,Genève,Genf|Zurich,Zürich,Zuerich|Gothenburg,Göteborg|Malmö,Malmoe|Copenhagen,København,Kobenhavn|Brussels,Bruxelles,Brussel|Antwerp,Antwerpen|Ghent,Gent|The Hague,Den Haag,'s-Gravenhage|Warsaw,Warszawa|Prague,Praha|Lisbon,Lisboa|Seville,Sevilla|Moscow,Moskva,Москва|Taipei,台北|Kaohsiung,高雄|Kobe,神戸|Krakow,Kraków|Wroclaw,Wrocław|Aarhus,Århus|Lucerne,Luzern|Hanover,Hannover|Athens,Αθήνα|New York,NYC,New York City,N.Y.C.|Tokyo,東京|Osaka,大阪|Nagoya,名古屋|Yokohama,横浜|Kyoto,京都|Sapporo,札幌|Fukuoka,福岡|Hiroshima,広島|Sendai,仙台|Montreal,Montréal|San Francisco,SF,S.F.|Los Angeles,L.A.|Philadelphia,Philly|Fort Collins,Ft. Collins|Fort Worth,Ft. Worth|Fort Lauderdale,Ft. Lauderdale|Washington,Washington DC
+"""
+
+/// Towns whose name on a hall says where it is: "Spokane Coliseum".
+let lenderRows = """
+Chicago,Boston,Seattle,Denver,Detroit,Cleveland,Pittsburgh,Philadelphia,Baltimore,Cincinnati,Milwaukee,Minneapolis,Indianapolis,Louisville,Nashville,Memphis,Atlanta,New Orleans,Los Angeles,San Francisco,San Diego,San Jose,San Antonio,Oakland,Sacramento,Spokane,Tacoma,Tulsa,Oklahoma City,Omaha,Wichita,Des Moines,Kansas City,St. Louis,Saint Louis,St. Paul,Saint Paul,Albuquerque,Tucson,Las Vegas,Reno,Salt Lake City,Boise,Toronto,Montreal,Vancouver,Ottawa,Calgary,Edmonton,Winnipeg,Tampa,Miami,Jacksonville,Charlottesville,Asheville,Greensboro,Winston-Salem,Raleigh,Knoxville,Chattanooga,Syracuse,Rochester,Schenectady,Poughkeepsie,Hartford,Worcester,Berkeley,Santa Cruz,Santa Monica,Santa Barbara,San Bernardino,Long Beach,Pasadena,Fresno
+"""
+
+/// Parts of a big town. They say nothing about the room, and the town is what counts.
+let neighborhoodRows = """
+Greenwich Village,East Village,West Village,Lower East Side,Upper West Side,Upper East Side,SoHo,Tribeca,Harlem,Midtown,Chelsea,Hell's Kitchen,Bushwick,Greenpoint,Red Hook,Haight-Ashbury,Haight,Mission District,North Beach,Tenderloin,South of Market,SoMa,Capitol Hill,Wicker Park,Lincoln Park,Lakeview,Wrigleyville,Logan Square,Camden Town,Kentish Town,Islington,Shoreditch,Hammersmith,Kreuzberg,Neukölln,Friedrichshain,Prenzlauer Berg,St. Pauli,Allston,Jamaica Plain,Northern Liberties,Fishtown,South Philly,Deep Ellum,French Quarter,Little Five Points,Silver Lake,Echo Park,Queen Street West,Gastown,Downtown,Shibuya,Shinjuku,渋谷,新宿
+"""
+
+/// Still more towns that turn up on tapes.
+let townRows = """
+Birmingham,Auburn,Mobile,Florence,Tuscaloosa,Muscle Shoals,Juneau,Girdwood,Talkeetna,Prescott,Bisbee,Glendale,Fayetteville,Jonesboro,Eureka Springs,Alameda,Angels Camp,Arroyo Grande,Bakersfield,Burbank,Carlsbad,Chula Vista,Cloverdale,Cupertino,Emeryville,Encinitas,Escondido,Felton,Fort Bragg,Fullerton,Garberville,Guerneville,Half Moon Bay,Hermosa Beach,Hollywood,Hopland,Huntington Beach,Irvine,Joshua Tree,La Jolla,Laguna Beach,Livermore,Los Gatos,Malibu,Mammoth Lakes,Manteca,Martinez,Mendocino,Menlo Park,Merced,Modesto,Moraga,Morro Bay,Moss Landing,Newport Beach,Nicasio,Northridge,Oceanside,Orinda,Oroville,Oxnard,Pacifica,Palm Desert,Palm Springs,Petaluma,Placerville,Pleasanton,Point Reyes Station,Quincy,Redlands,Redondo Beach,Redway,Redwood City,Reseda,Riverside,Rohnert Park,Roseville,Salinas,San Anselmo,San Clemente,San Juan Capistrano,San Pedro,Santa Rosa,Saratoga,Sonoma,South Lake Tahoe,Squaw Valley,Tahoe City,Thousand Oaks,Topanga,Turlock,Universal City,Vallejo,Van Nuys,Visalia,Walnut Creek,Watsonville,Westwood,Whittier,Woodland Hills,Yreka,Yountville,Avon,Basalt,Bayfield,Black Hawk,Broomfield,Colorado Springs,Copper Mountain,Creede,Crestone,Estes Park,Glenwood Springs,Greenwood Village,Lyons,Mancos,Montrose,Ouray,Palisade,Paonia,Ridgway,Bellvue,Ridgefield,New Britain,New Milford,Norwich,Old Saybrook,Rehoboth Beach,Dewey Beach,Wilmington,Apopka,Bradenton,Cocoa Beach,Coral Gables,Delray Beach,DeLand,Fort Pierce,Hallandale,Hialeah,Jacksonville Beach,Kissimmee,Lake Buena Vista,Lake Worth,Lakeland,Miami Beach,Ocala,Orange Park,Pembroke Pines,St. Augustine,St. Pete,Tarpon Springs,Vero Beach,West Palm Beach,Winter Haven,Ybor City,Avondale Estates,Carrollton,Columbus,Dahlonega,Duluth,Macon,Milledgeville,Norcross,Tybee Island,Honolulu,Kailua,Kihei,Paia,Hailey,Pocatello,Sun Valley,Bloomington,Champaign,Chillicothe,Cicero,Dekalb,Edwardsville,Elk Grove Village,Glen Ellyn,Grayslake,Hoffman Estates,Lake Forest,Macomb,Merrillville,Mokena,Naperville,Oak Park,Palatine,Rosemont,Schaumburg,Skokie,St. Charles,Urbana,Chesterton,Fishers,Greencastle,Lafayette,Muncie,Nashville,New Albany,Noblesville,West Lafayette,Burlington,Cedar Falls,Council Bluffs,Decorah,Grinnell,Mason City,Emporia,Lawrence,Overland Park,Berea,Louisville,Owensboro,Baton Rouge,Harahan,Metairie,Thibodaux,Bar Harbor,Bangor,Biddeford,Farmington,Kennebunkport,Old Orchard Beach,Orono,Rockport,Saco,Skowhegan,Baltimore,Bowie,Cumberland,Ellicott City,Gaithersburg,Hagerstown,Largo,Laurel,Timonium,Upper Marlboro,Amherst,Andover,Brockton,Brookline,Canton,Chicopee,Cohasset,Dartmouth,Edgartown,Fall River,Foxboro,Foxborough,Gloucester,Greenfield,Holyoke,Hyannis,Ipswich,Lowell,Marlborough,Medford,Nantasket,Nantucket,Natick,New Bedford,North Dartmouth,Northfield,Oak Bluffs,Plymouth,Provincetown,Salem,South Deerfield,South Hadley,Sturbridge,Turners Falls,Walpole,Watertown,Wellesley,Wellfleet,Williamstown,Allendale,Big Rapids,Clarkston,Dearborn,Grand Haven,Grand Rapids,Houghton,Interlochen,Mount Clemens,Mount Pleasant,Muskegon,Petoskey,Port Huron,Rothbury,Sterling Heights,Ypsilanti,Bemidji,Brainerd,Mankato,St. Cloud,Winona,Biloxi,Jackson,Oxford,Tupelo,Cape Girardeau,Columbia,Hannibal,Joplin,Maryland Heights,Rolla,Sedalia,Springfield,Bigfork,Bozeman,Great Falls,Kalispell,Big Sky,Lincoln,Ogallala,Carson City,Elko,Henderson,Incline Village,Laughlin,Primm,Concord,Conway,Hampton,Manchester,Nashua,North Conway,Portsmouth,Somersworth,Bayonne,Belmar,Bloomfield,Camden,Cherry Hill,Cranford,Englewood,Glassboro,Jersey City,Long Branch,Madison,Mahwah,Montclair,Mount Laurel,New Brunswick,Paramus,Paterson,Piscataway,Point Pleasant,Rahway,Red Bank,Rutherford,Sea Bright,Seaside Heights,Somerville,South Orange,Stanhope,Teaneck,Union City,West Long Branch,West Orange,Woodbridge,Angel Fire,Las Cruces,Red River,Santa Fe,Silver City,Taos,Alfred,Amagansett,Annandale-on-Hudson,Armonk,Ausable Forks,Batavia,Bearsville,Bethel,Binghamton,Canandaigua,Clifton Park,Corning,Croton-on-Hudson,Delhi,East Hampton,Elmira,Elmont,Farmingdale,Flushing,Fredonia,Garden City,Glens Falls,Great Neck,Greenvale,Hamilton,Huntington,Island Park,Lake George,Lake Placid,Lewiston,Long Beach,Loudonville,Mamaroneck,Massapequa,Monticello,Mount Kisco,Mount Vernon,New Paltz,New Rochelle,Niagara Falls,Nyack,Old Westbury,Olean,Oneonta,Oswego,Pawling,Plainview,Plattsburgh,Pleasantville,Riverhead,Roslyn,Sag Harbor,Saranac Lake,Selden,Smithtown,Southampton,Staten Island,Bronx,Stone Ridge,Suffern,Swan Lake,Tarrytown,Trumansburg,Wantagh,Warrensburg,Watkins Glen,West Point,Westhampton Beach,Woodstock,Yonkers,Boone,Brevard,Carrboro,Cherokee,Fletcher,Gastonia,Greenville,Hickory,High Point,Kill Devil Hills,Mebane,Nags Head,New Bern,Saxapahaw,Swannanoa,Wrightsville Beach,Minot,Athens,Bowling Green,Cuyahoga Falls,Gambier,Hebron,Legend Valley,Lima,Marietta,Massillon,Oberlin,Thornville,Toledo,Yellow Springs,Youngstown,Norman,Tahlequah,Ashland,Astoria,Bend,Cave Junction,Corvallis,Cottage Grove,Eugene,Grants Pass,Hillsboro,Hood River,Jacksonville,Klamath Falls,Lincoln City,McMinnville,North Plains,Pendleton,Redmond,Tigard,Troutdale,Welches,Allentown,Ambler,Annville,Bensalem,Bethlehem,Burgettstown,Clarion,Collegeville,Easton,Erie,Gettysburg,Glenside,Greensburg,Haverford,Hazleton,Hershey,Jim Thorpe,Kutztown,Latrobe,Mansfield,Millersville,Millvale,Montage Mountain,Moon Township,New Hope,Norristown,Phoenixville,Pottstown,Schwenksville,Scranton,Selinsgrove,Sellersville,Shippensburg,Slippery Rock,Swarthmore,Uniontown,Upper Darby,Villanova,Wilkes-Barre,Williamsport,York,Narragansett,Newport,Warwick,Woonsocket,Charleston,Folly Beach,Hartsville,Isle of Palms,Myrtle Beach,North Charleston,North Myrtle Beach,Rock Hill,Deadwood,Sturgis,Vermillion,Clarksville,Cookeville,Gatlinburg,Sewanee,Bandera,Dripping Springs,Fredericksburg,Grand Prairie,Killeen,Lubbock,Marfa,Odessa,Plano,Round Rock,San Angelo,Spicewood,Terlingua,Texarkana,The Woodlands,Waco,Wichita Falls,Heber City,Moab,Ogden,Orem,Provo,Snowbird,Springdale,St. George,West Valley City,Bondville,Essex Junction,Fairlee,Highgate,Lyndonville,Montpelier,Putney,Quechee,Stratton,Williston,Winooski,Ashburn,Bristow,Chantilly,Farmville,Galax,Glen Allen,Glen Echo,Lexington,Manassas,McLean,Norfolk,Radford,Reston,Staunton,Vienna,Williamsburg,Winchester,Bainbridge Island,Bremerton,Chelan,Cheney,Cle Elum,Darrington,Ellensburg,Issaquah,Kennewick,Longview,Mercer Island,Pasco,Port Townsend,Puyallup,Vashon Island,Wenatchee,Woodinville,Masontown,Shepherdstown,Snowshoe,Terra Alta,Baraboo,Beloit,Door County,East Troy,Fish Creek,Kenosha,Neenah,Racine,River Falls,Sheboygan,Twin Lakes,Waukesha,Whitewater,Jackson Hole,Teton Village,Lake Havasu City,Pine Bluff
 """

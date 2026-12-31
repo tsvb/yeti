@@ -71,6 +71,15 @@ enum Gazetteer {
         return (w.first == "the" && w.count > 1 ? w.dropFirst() : w[...]).joined(separator: " ")
     }
     static func venue(_ s: String) -> Venue? { venues[venueKey(s)] }
+    /// "Orpheum Theatre Boston" is how the list tells the Orpheums apart, not what the room is called.
+    static func withoutTown(_ p: Place) -> String? {
+        guard let v = p.venue, let c = p.city else { return p.venue }
+        let w = v.split(separator: " "), n = c.split(separator: " ").count
+        guard w.count > n, foldKey(cityName(w.suffix(n).joined(separator: " "))) == foldKey(cityName(c)), !v.utf8.contains(40) else { return v }
+        return w.dropLast(n).joined(separator: " ")
+    }
+    /// "First Ave" for First Avenue: a cut-off word nobody would put on a poster.
+    static func isNickname(_ s: String) -> Bool { ["first ave", "1st ave", "1st avenue"].contains(foldKey(s)) }
     private static let venuesByCity: [String: [Venue]] = {
         var out: [String: [Venue]] = [:]
         for row in venueRows.split(separator: "\n") {
@@ -83,7 +92,8 @@ enum Gazetteer {
     static func venue(startingWith s: String, in city: String) -> Venue? {
         let k = venueKey(s) + " "
         guard k.utf8.count > 5, let all = venuesByCity[foldKey(cityName(city))] else { return nil }
-        let hits = all.filter { venueKey($0.place.venue ?? "").hasPrefix(k) }
+        // Only the kind of building may be missing: "World Cafe" isn't short for "World Cafe Live".
+        let hits = all.filter { let full = venueKey(withoutTown($0.place) ?? "") + " "; return full == k || full.hasPrefix(k) && hasVenueWord([String(full.split(separator: " ").last!)]) }
         return hits.count == 1 ? hits[0] : nil
     }
 
@@ -99,7 +109,8 @@ enum Gazetteer {
         }
         out["pq"] = out["qc"]; out["ont"] = out["on"]; out["mass"] = out["ma"]; out["calif"] = out["ca"]; out["colo"] = out["co"]
         out["conn"] = out["ct"]; out["penn"] = out["pa"]; out["d c"] = out["dc"]; out["n y"] = out["ny"]; out["n j"] = out["nj"]
-        out["r i"] = out["ri"]; out["n c"] = out["nc"]; out["s c"] = out["sc"]; out["n h"] = out["nh"]; out["n m"] = out["nm"]; out["tenn"] = out["tn"]; out["wash"] = out["wa"]; out["ariz"] = out["az"]; out["ill"] = out["il"]; out["mich"] = out["mi"]; out["minn"] = out["mn"]; out["wisc"] = out["wi"]; out["wis"] = out["wi"]; out["fla"] = out["fl"]; out["tex"] = out["tx"]; out["okla"] = out["ok"]; out["ore"] = out["or"]; out["va"] = out["va"]
+        out["r i"] = out["ri"]; out["n c"] = out["nc"]; out["s c"] = out["sc"]; out["n h"] = out["nh"]; out["n m"] = out["nm"]; out["tenn"] = out["tn"]; out["wash"] = out["wa"]; out["ariz"] = out["az"]; out["ill"] = out["il"]; out["mich"] = out["mi"]; out["minn"] = out["mn"]; out["wisc"] = out["wi"]; out["wis"] = out["wi"]; out["fla"] = out["fl"]; out["tex"] = out["tx"]; out["okla"] = out["ok"]; out["ore"] = out["or"]; out["ind"] = out["in"]; out["neb"] = out["ne"]; out["nev"] = out["nv"]; out["mont"] = out["mt"]; out["virg"] = out["va"]; out["w va"] = out["wv"]; out["la"] = out["la"]
+        out["b c"] = out["bc"]; out["n s w"] = out["nsw"]; out["que"] = out["qc"]; out["alta"] = out["ab"]; out["sask"] = out["sk"]; out["man"] = out["mb"]
         return out
     }()
     static func region(_ s: String) -> Region? { regions[foldKey(s)] }
@@ -126,7 +137,7 @@ enum Gazetteer {
 
     private static let cities: Set<String> = {
         var out: Set<String> = []
-        for rows in [cityRows, moreCityRows] { for c in rows.split(whereSeparator: { $0 == "," || $0 == "\n" }) { out.insert(foldKey(String(c))) } }
+        for rows in [cityRows, moreCityRows, townRows] { for c in rows.split(whereSeparator: { $0 == "," || $0 == "\n" }) { out.insert(foldKey(String(c))) } }
         for (k, _) in cityNames { out.insert(k) }
         for row in venueRows.split(separator: "\n") {
             let p = row.split(separator: "|", omittingEmptySubsequences: false)
@@ -144,8 +155,42 @@ enum Gazetteer {
         }
         return out
     }()
-    /// The town's English name, however it was written.
+    /// The town's English name, however it was written. For comparing; people read `cityAsShown`.
     static func cityName(_ s: String) -> String { cityNames[foldKey(s)] ?? s }
+
+    /// Nicknames and initials nobody would use for anything but the town.
+    private static let shortCities = ["nyc": "New York", "n y c": "New York", "sf": "San Francisco", "s f": "San Francisco", "slc": "Salt Lake City", "philly": "Philadelphia", "la": "Los Angeles", "l a": "Los Angeles", "nola": "New Orleans",
+        "washington dc": "Washington", "washington d c": "Washington", "new york city": "New York", "manhattan": "New York", "ft collins": "Fort Collins", "ft worth": "Fort Worth", "ft lauderdale": "Fort Lauderdale", "ft wayne": "Fort Wayne",
+        "duesseldorf": "Düsseldorf", "zuerich": "Zürich", "malmoe": "Malmö",
+        // Towns English has its own word for
+        "munchen": "Munich", "muenchen": "Munich", "koln": "Cologne", "koeln": "Cologne", "nurnberg": "Nuremberg", "nuernberg": "Nuremberg", "wien": "Vienna", "milano": "Milan", "roma": "Rome", "torino": "Turin", "firenze": "Florence", "genova": "Genoa", "napoli": "Naples", "venezia": "Venice",
+        "kobenhavn": "Copenhagen", "bruxelles": "Brussels", "brussel": "Brussels", "antwerpen": "Antwerp", "den haag": "The Hague", "s gravenhage": "The Hague", "warszawa": "Warsaw", "praha": "Prague", "lisboa": "Lisbon", "sevilla": "Seville", "moskva": "Moscow", "geneve": "Geneva", "genf": "Geneva"]
+    static func isShortCity(_ s: String) -> Bool { let k = foldKey(s); return shortCities[k] != nil && (k != "la" && k != "l a" || s.utf8.contains(46)) }
+    static func isNewYork(_ s: String) -> Bool { ["nyc", "n y c", "new york city", "manhattan", "brooklyn", "queens"].contains(foldKey(s)) }
+    /// The town as written, unless it was written short or in a script the listener may not read.
+    static func cityAsShown(_ s: String) -> String {
+        if let full = shortCities[foldKey(s)] { return full }
+        return s.utf8.contains { $0.isLower || $0.isUpper } ? s : cityName(s)
+    }
+    /// Towns that put their name on their halls, and that aren't people's names or other towns' too.
+    private static let lenders: Set<String> = {
+        var out: Set<String> = []
+        for c in lenderRows.split(whereSeparator: { $0 == "," || $0 == "\n" }) { out.insert(foldKey(String(c))) }
+        return out
+    }()
+    static func lendsItsName(_ s: String) -> Bool { lenders.contains(foldKey(s)) }
+    /// 東京… and 大阪… at the front of a hall's name.
+    static func eastAsianCity(startOf s: String) -> String? {
+        guard let c = s.utf8.first, c >= 0xE3, c <= 0xE9 else { return nil }
+        for (name, city) in cityNames where name.utf8.first! >= 0xE3 && s.hasPrefix(name) { return city }
+        return nil
+    }
+    private static let neighborhoods: Set<String> = {
+        var out: Set<String> = []
+        for c in neighborhoodRows.split(whereSeparator: { $0 == "," || $0 == "\n" }) { out.insert(foldKey(String(c))) }
+        return out
+    }()
+    static func isNeighborhood(_ s: String) -> Bool { neighborhoods.contains(foldKey(s)) }
 
     /// Towns outside the USA whose name points at one country.
     private static let foreign: [String: String] = {
@@ -169,8 +214,21 @@ enum Gazetteer {
         "temple", "lodge", "campground", "campgrounds", "beach", "pier", "dome", "rink", "ampitheatre", "ampitheater", "nightclub", "taproom",
         "music", "stage", "union", "polo", "grounds", "academy", "roadhouse", "loft", "warehouse", "depot", "station", "cellar", "keller",
         "teatro", "stadthalle", "sporthalle", "stadion", "arts", "conservatory", "commons", "green", "amphitheatre", "jamboree", "fairgrounds",
-        "stadio", "teatro", "estadio", "halli", "zaal", "sporthal", "schlachthof", "philharmonie", "vfw", "legion", "shop", "session", "sessions", "town", "sala", "palais", "palasport", "parc", "schouwburg", "pub", "hangar", "yard", "mansion", "lawn", "mall", "quad", "institute"]
+        "stadio", "teatro", "estadio", "halli", "zaal", "sporthal", "schlachthof", "philharmonie", "vfw", "legion", "shop", "session", "sessions", "town", "sala", "palais", "palasport", "parc", "schouwburg", "pub", "hangar", "yard", "mansion", "lawn", "mall", "quad", "institute",
+        "aud", "ctr", "amph", "coffeehouse", "coffee", "roadhouse", "danceteria", "discotheque", "disco", "bandshell", "waterfront", "fillmore", "orpheum", "paramount", "palladium", "roxy", "rialto", "hippodrome", "coliseo", "auditori", "auditorio", "auditorium", "anfiteatro", "arene", "arenes", "stade", "kulturhaus",
+        "konserthuset", "koncerthuset", "konzerthaus", "palazzo", "palazzetto", "palasport", "piazza", "piscine", "patinoire", "maison", "espace", "teater", "teatr", "teatret", "klub", "hala", "kaikan", "budokan", "koseinenkin", "kokaido", "dom", "bbc", "records", "bookstore", "winebar", "brewpub", "rathskeller", "ratskeller", "rec", "racetrack", "race", "velodrome", "velodromo", "castle", "abbey", "schloss", "amphitheatre", "courtyard",
+        "арена", "стадион", "дворец", "театр", "клуб", "зал"]
+    private static let venueEndings = ["halle", "theater", "theatre", "hallen", "haus", "huset", "saal", "zaal", "stadion", "buhne", "palast", "gebouw", "fabrik", "teatern", "teatret", "talo", "hall"]
+    /// Parts of Japanese and Chinese hall names.
+    private static let eastAsianEndings = ["ホール", "会館", "公会堂", "ドーム", "アリーナ", "スタジアム", "武道館", "劇場", "体育館", "クラブ", "シアター", "音楽堂", "球場", "體育館", "會館", "劇院"]
     static func hasVenueWord(_ keys: [String]) -> Bool {
-        keys.contains { venueWords.contains($0) || ($0.utf8.count > 7 && ($0.hasSuffix("halle") || $0.hasSuffix("theater") || $0.hasSuffix("theatre") || $0.hasSuffix("hallen"))) }
+        keys.contains { k in
+            if venueWords.contains(k) { return true }
+            if let c = k.utf8.first, c >= 0xE3, c <= 0xE9 { return eastAsianEndings.contains { k.hasSuffix($0) } }
+            return k.utf8.count > 7 && venueEndings.contains { k.hasSuffix($0) }
+        }
     }
+    private static let buildings: Set<String> = ["hall", "theatre", "theater", "arena", "auditorium", "coliseum", "colosseum", "stadium", "ballroom", "club", "amphitheatre", "amphitheater", "pavilion", "garden", "opera", "casino", "palace", "gym", "gymnasium", "fieldhouse", "armory", "playhouse", "center", "centre"]
+    /// A word that finishes a building's name.
+    static func isBuilding(_ key: String) -> Bool { buildings.contains(key) }
 }

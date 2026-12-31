@@ -438,7 +438,7 @@ final class Draft {
                 if let f = ShowTextParser.shelfList(t.string, context).first(where: { !mine.isDisjoint(with: $0.date?.dates ?? []) }), let p = f.place { places.append(PlaceVote(place: p, weight: 2.5, label: "your list “\(t.stem)”")); break }
             }
         }
-        var (place, placeQ) = Facts.place(places)
+        var (place, placeQ) = PlaceResolver.resolve(places, band: band.certainty > .unsure ? band.value : nil)
         // Nobody to say who played, and the only name for the room comes from the words that should have told.
         if band.value == nil, unit.bill == nil, place.evidence == ["folder name"], own?.place?.knownVenue != true, place.certainty > .unsure { place.certainty = .unsure }
         // Band or room: while that is open, both are.

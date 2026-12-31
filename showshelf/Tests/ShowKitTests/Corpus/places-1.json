@@ -1,0 +1,9677 @@
+{
+"cases": [
+{
+"name": "place-venue-then-town",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 59,
+"textString": "The Tin Lanterns\nOctober 7, 1994\nShady Oak Saloon\nChico, CA\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Shady Oak Saloon",
+"city": "Chico",
+"region": "CA",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-town-then-venue",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 59,
+"textString": "The Tin Lanterns\nOctober 7, 1994\nChico, CA\nShady Oak Saloon\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Shady Oak Saloon",
+"city": "Chico",
+"region": "CA",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-plain-name-town",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 55,
+"textString": "The Tin Lanterns\nCicero's\nSt. Louis, MO\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Cicero's",
+"city": "St. Louis",
+"region": "MO",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-plain-name-first",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 61,
+"textString": "The Tin Lanterns\nThe Rusty Hinge, Bozeman, MT\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "The Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-town-only-text",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 42,
+"textString": "The Tin Lanterns\nChico, CA\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": null,
+"city": "Chico",
+"region": "CA",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-town-only-folder",
+"files": [
+{
+"path": "The Tin Lanterns - 1994-10-07 - Duluth, MN/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - 1994-10-07 - Duluth, MN/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - 1994-10-07 - Duluth, MN/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - 1994-10-07 - Duluth, MN/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - 1994-10-07 - Duluth, MN/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - 1994-10-07 - Duluth, MN/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns - 1994-10-07 - Duluth, MN"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": null,
+"city": "Duluth",
+"region": "MN",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-folder-full",
+"files": [
+{
+"path": "The Tin Lanterns - 1994-10-07 - The Rusty Hinge, Bozeman, MT/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - 1994-10-07 - The Rusty Hinge, Bozeman, MT/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - 1994-10-07 - The Rusty Hinge, Bozeman, MT/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - 1994-10-07 - The Rusty Hinge, Bozeman, MT/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - 1994-10-07 - The Rusty Hinge, Bozeman, MT/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - 1994-10-07 - The Rusty Hinge, Bozeman, MT/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns - 1994-10-07 - The Rusty Hinge, Bozeman, MT"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "The Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-folder-no-commas",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07 Rusty Hinge Bozeman MT/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Rusty Hinge Bozeman MT/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Rusty Hinge Bozeman MT/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Rusty Hinge Bozeman MT/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Rusty Hinge Bozeman MT/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Rusty Hinge Bozeman MT/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07 Rusty Hinge Bozeman MT"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-folder-town-dash-room",
+"files": [
+{
+"path": "1994-10-07 - Bozeman, MT - Rusty Hinge/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "1994-10-07 - Bozeman, MT - Rusty Hinge/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "1994-10-07 - Bozeman, MT - Rusty Hinge/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "1994-10-07 - Bozeman, MT - Rusty Hinge/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "1994-10-07 - Bozeman, MT - Rusty Hinge/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "1994-10-07 - Bozeman, MT - Rusty Hinge/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "1994-10-07 - Bozeman, MT - Rusty Hinge/info.txt",
+"size": 32,
+"textString": "The Tin Lanterns\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1994-10-07 - Bozeman, MT - Rusty Hinge"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-folder-room-dash-town",
+"files": [
+{
+"path": "1994-10-07 Rusty Hinge - Bozeman, MT/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "1994-10-07 Rusty Hinge - Bozeman, MT/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "1994-10-07 Rusty Hinge - Bozeman, MT/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "1994-10-07 Rusty Hinge - Bozeman, MT/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "1994-10-07 Rusty Hinge - Bozeman, MT/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "1994-10-07 Rusty Hinge - Bozeman, MT/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "1994-10-07 Rusty Hinge - Bozeman, MT/info.txt",
+"size": 32,
+"textString": "The Tin Lanterns\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1994-10-07 Rusty Hinge - Bozeman, MT"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-folder-at",
+"files": [
+{
+"path": "The Tin Lanterns @ Rusty Hinge, Bozeman 10-07-1994/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns @ Rusty Hinge, Bozeman 10-07-1994/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns @ Rusty Hinge, Bozeman 10-07-1994/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns @ Rusty Hinge, Bozeman 10-07-1994/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns @ Rusty Hinge, Bozeman 10-07-1994/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns @ Rusty Hinge, Bozeman 10-07-1994/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns @ Rusty Hinge, Bozeman 10-07-1994"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": null,
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-folder-live-at",
+"files": [
+{
+"path": "The Tin Lanterns Live at the Rusty Hinge 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns Live at the Rusty Hinge 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns Live at the Rusty Hinge 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns Live at the Rusty Hinge 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns Live at the Rusty Hinge 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns Live at the Rusty Hinge 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns Live at the Rusty Hinge 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "The Rusty Hinge",
+"city": null,
+"region": null,
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-folder-paren",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07 (Rusty Hinge, Bozeman, MT) [SBD]/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 (Rusty Hinge, Bozeman, MT) [SBD]/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 (Rusty Hinge, Bozeman, MT) [SBD]/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 (Rusty Hinge, Bozeman, MT) [SBD]/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 (Rusty Hinge, Bozeman, MT) [SBD]/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 (Rusty Hinge, Bozeman, MT) [SBD]/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07 (Rusty Hinge, Bozeman, MT) [SBD]"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-folder-underscores",
+"files": [
+{
+"path": "Tin_Lanterns_1994-10-07_Civic_Auditorium_Boise_ID/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "Tin_Lanterns_1994-10-07_Civic_Auditorium_Boise_ID/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "Tin_Lanterns_1994-10-07_Civic_Auditorium_Boise_ID/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "Tin_Lanterns_1994-10-07_Civic_Auditorium_Boise_ID/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "Tin_Lanterns_1994-10-07_Civic_Auditorium_Boise_ID/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "Tin_Lanterns_1994-10-07_Civic_Auditorium_Boise_ID/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "Tin_Lanterns_1994-10-07_Civic_Auditorium_Boise_ID/info.txt",
+"size": 32,
+"textString": "The Tin Lanterns\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"Tin_Lanterns_1994-10-07_Civic_Auditorium_Boise_ID"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Civic Auditorium",
+"city": "Boise",
+"region": "ID",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-room-in-building",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 75,
+"textString": "The Tin Lanterns\nOctober 7, 1994\nBarton Hall, Cornell University\nIthaca, NY\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Barton Hall, Cornell University",
+"city": "Ithaca",
+"region": "NY",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-room-in-building-lines",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 89,
+"textString": "The Tin Lanterns\nOctober 7, 1994\nGreat Hall\nMemorial Union\nIowa State University\nAmes, IA\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Memorial Union",
+"city": "Ames",
+"region": "IA",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null,
+"venueAlso": [
+"Great Hall",
+"Great Hall, Memorial Union"
+]
+}
+]
+}
+},
+{
+"name": "place-festival",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 93,
+"textString": "The Tin Lanterns\nMain Stage, Hickory Hollow Festival\nTurner's Farm\nMebane, NC\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Hickory Hollow Festival",
+"city": "Mebane",
+"region": "NC",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null,
+"venueAlso": [
+"Turner's Farm"
+]
+}
+]
+}
+},
+{
+"name": "place-festival-folder",
+"files": [
+{
+"path": "The Tin Lanterns - Hickory Hollow Festival - 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Hickory Hollow Festival - 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Hickory Hollow Festival - 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Hickory Hollow Festival - 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Hickory Hollow Festival - 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Hickory Hollow Festival - 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Hickory Hollow Festival - 1994-10-07/info.txt",
+"size": 58,
+"textString": "The Tin Lanterns\nTurner's Farm, Mebane, NC\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns - Hickory Hollow Festival - 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Turner's Farm",
+"city": "Mebane",
+"region": "NC",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null,
+"venueAlso": [
+"Hickory Hollow Festival"
+]
+}
+]
+}
+},
+{
+"name": "place-radio",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 77,
+"textString": "The Tin Lanterns\nKFOG Studios, San Francisco, CA\nOctober 7, 1994\nFM broadcast\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "KFOG Studios",
+"city": "San Francisco",
+"region": "CA",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null,
+"venueAlso": [
+"KFOG"
+]
+}
+]
+}
+},
+{
+"name": "place-radio-from-room",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 72,
+"textString": "The Tin Lanterns\nRusty Hinge, Bozeman, MT\nKGLT broadcast\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-bbc",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 71,
+"textString": "The Tin Lanterns\nBBC Maida Vale Studios, London, England\n7 October 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "BBC Maida Vale Studios",
+"city": "London",
+"region": "England",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null,
+"venueAlso": [
+"BBC Maida Vale",
+"Maida Vale Studios"
+]
+}
+]
+}
+},
+{
+"name": "place-early-show",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 68,
+"textString": "The Tin Lanterns\nOctober 7, 1994 (early show)\nKeystone\nPalo Alto, CA\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Keystone",
+"city": "Palo Alto",
+"region": "CA",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-late-on-line",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 67,
+"textString": "The Tin Lanterns\nPark West, Chicago, IL - late show\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Park West",
+"city": "Chicago",
+"region": "IL",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-aud-word",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 62,
+"textString": "The Tin Lanterns\nMemorial Aud., Burlington, VT\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Memorial Aud.",
+"city": "Burlington",
+"region": "VT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-aud-folder",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07 Memorial Aud Burlington VT/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Memorial Aud Burlington VT/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Memorial Aud Burlington VT/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Memorial Aud Burlington VT/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Memorial Aud Burlington VT/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Memorial Aud Burlington VT/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07 Memorial Aud Burlington VT"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Memorial Auditorium",
+"city": "Burlington",
+"region": "VT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-typo-fix",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 76,
+"textString": "The Tin Lanterns\nParadise, Boston, MA (actually the Orpheum)\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "The Orpheum",
+"city": "Boston",
+"region": "MA",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null,
+"venueAlso": [
+"Orpheum",
+"Orpheum Theatre"
+]
+}
+]
+}
+},
+{
+"name": "place-nyc",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 52,
+"textString": "The Tin Lanterns\nLone Star Cafe, NYC\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Lone Star Cafe",
+"city": "New York",
+"region": "NY",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-nyc-line",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 45,
+"textString": "The Tin Lanterns\nWetlands NYC\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Wetlands",
+"city": "New York",
+"region": "NY",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null,
+"venueAlso": [
+"Wetlands Preserve"
+]
+}
+]
+}
+},
+{
+"name": "place-philly",
+"files": [
+{
+"path": "The Tin Lanterns 10-7-94 Khyber Pass Philly/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 10-7-94 Khyber Pass Philly/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 10-7-94 Khyber Pass Philly/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 10-7-94 Khyber Pass Philly/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 10-7-94 Khyber Pass Philly/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 10-7-94 Khyber Pass Philly/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 10-7-94 Khyber Pass Philly"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Khyber Pass",
+"city": "Philadelphia",
+"region": null,
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-sf",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 54,
+"textString": "The Tin Lanterns\nParadise Lounge, S.F.\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Paradise Lounge",
+"city": "San Francisco",
+"region": null,
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-state-spelled",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 52,
+"textString": "The Tin Lanterns\nTrees\nDallas, Texas\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Trees",
+"city": "Dallas",
+"region": "TX",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-zip",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 70,
+"textString": "The Tin Lanterns\nAgricultural Hall\nAllentown, PA 18104\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Agricultural Hall",
+"city": "Allentown",
+"region": "PA",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-taper-tail",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 82,
+"textString": "The Tin Lanterns\nBijou Theatre, Knoxville, TN - taped by A. Person\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Bijou Theatre",
+"city": "Knoxville",
+"region": "TN",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-gear-lines",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 107,
+"textString": "The Tin Lanterns\nOctober 7, 1994\nBijou Theatre\nKnoxville, TN\nSchoeps CMC6/mk41 > V3 > DAT\n16 bit / 44.1 kHz\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Bijou Theatre",
+"city": "Knoxville",
+"region": "TN",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-gear-first",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 105,
+"textString": "The Tin Lanterns\nSBD > DAT > CDR > EAC > SHN\nSummer Tour 1994\nOctober 7, 1994\nBijou Theatre\nKnoxville, TN\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Bijou Theatre",
+"city": "Knoxville",
+"region": "TN",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-tour-line",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 80,
+"textString": "The Tin Lanterns\nThe Long Way Home Tour\nOctober 7, 1994\nRusty Hinge, Bozeman, MT\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-only-gear",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 67,
+"textString": "The Tin Lanterns\nOctober 7, 1994\nSBD > DAT > CDR\nTaped by A. Person\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": null,
+"city": null,
+"region": null,
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-url",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 67,
+"textString": "The Tin Lanterns\nOctober 7, 1994\nhttp://www.example.org/tinlanterns\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": null,
+"city": null,
+"region": null,
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-tour-name-folder",
+"files": [
+{
+"path": "The Tin Lanterns - Summer Tour - 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Summer Tour - 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Summer Tour - 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Summer Tour - 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Summer Tour - 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Summer Tour - 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns - Summer Tour - 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": null,
+"city": null,
+"region": null,
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-conflict",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07 Bijou Theatre, Knoxville, TN/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Bijou Theatre, Knoxville, TN/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Bijou Theatre, Knoxville, TN/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Bijou Theatre, Knoxville, TN/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Bijou Theatre, Knoxville, TN/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Bijou Theatre, Knoxville, TN/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Bijou Theatre, Knoxville, TN/info.txt",
+"size": 65,
+"textString": "The Tin Lanterns\nOctober 7, 1994\nTennessee Theatre, Knoxville, TN\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07 Bijou Theatre, Knoxville, TN"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Bijou Theatre",
+"city": "Knoxville",
+"region": "TN",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null,
+"venueAlso": [
+"Tennessee Theatre"
+]
+}
+]
+}
+},
+{
+"name": "place-tags-album",
+"files": [
+{
+"path": "tl1994-10-07.flac16/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "River Bend",
+"track": 1,
+"artist": "The Tin Lanterns",
+"album": "1994-10-07 Rusty Hinge, Bozeman, MT"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Copper Wire",
+"track": 2,
+"artist": "The Tin Lanterns",
+"album": "1994-10-07 Rusty Hinge, Bozeman, MT"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Seven Lanterns",
+"track": 3,
+"artist": "The Tin Lanterns",
+"album": "1994-10-07 Rusty Hinge, Bozeman, MT"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Old Mill Road",
+"track": 4,
+"artist": "The Tin Lanterns",
+"album": "1994-10-07 Rusty Hinge, Bozeman, MT"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Hey Marie",
+"track": 5,
+"artist": "The Tin Lanterns",
+"album": "1994-10-07 Rusty Hinge, Bozeman, MT"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Blue Kitchen",
+"track": 6,
+"artist": "The Tin Lanterns",
+"album": "1994-10-07 Rusty Hinge, Bozeman, MT"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"tl1994-10-07.flac16"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-tags-album-dash",
+"files": [
+{
+"path": "tl1994-10-07.flac16/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "River Bend",
+"track": 1,
+"artist": "The Tin Lanterns",
+"album": "1994-10-07 - Rusty Hinge - Bozeman, MT"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Copper Wire",
+"track": 2,
+"artist": "The Tin Lanterns",
+"album": "1994-10-07 - Rusty Hinge - Bozeman, MT"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Seven Lanterns",
+"track": 3,
+"artist": "The Tin Lanterns",
+"album": "1994-10-07 - Rusty Hinge - Bozeman, MT"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Old Mill Road",
+"track": 4,
+"artist": "The Tin Lanterns",
+"album": "1994-10-07 - Rusty Hinge - Bozeman, MT"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Hey Marie",
+"track": 5,
+"artist": "The Tin Lanterns",
+"album": "1994-10-07 - Rusty Hinge - Bozeman, MT"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Blue Kitchen",
+"track": 6,
+"artist": "The Tin Lanterns",
+"album": "1994-10-07 - Rusty Hinge - Bozeman, MT"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"tl1994-10-07.flac16"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-tags-location",
+"files": [
+{
+"path": "tl1994-10-07.flac16/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "River Bend",
+"track": 1,
+"artist": "The Tin Lanterns",
+"album": "Live 10/7/94",
+"venue": "Rusty Hinge",
+"location": "Bozeman, MT",
+"date": "1994-10-07"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Copper Wire",
+"track": 2,
+"artist": "The Tin Lanterns",
+"album": "Live 10/7/94",
+"venue": "Rusty Hinge",
+"location": "Bozeman, MT",
+"date": "1994-10-07"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Seven Lanterns",
+"track": 3,
+"artist": "The Tin Lanterns",
+"album": "Live 10/7/94",
+"venue": "Rusty Hinge",
+"location": "Bozeman, MT",
+"date": "1994-10-07"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Old Mill Road",
+"track": 4,
+"artist": "The Tin Lanterns",
+"album": "Live 10/7/94",
+"venue": "Rusty Hinge",
+"location": "Bozeman, MT",
+"date": "1994-10-07"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Hey Marie",
+"track": 5,
+"artist": "The Tin Lanterns",
+"album": "Live 10/7/94",
+"venue": "Rusty Hinge",
+"location": "Bozeman, MT",
+"date": "1994-10-07"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Blue Kitchen",
+"track": 6,
+"artist": "The Tin Lanterns",
+"album": "Live 10/7/94",
+"venue": "Rusty Hinge",
+"location": "Bozeman, MT",
+"date": "1994-10-07"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"tl1994-10-07.flac16"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-tags-comment",
+"files": [
+{
+"path": "tl1994-10-07.flac16/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "River Bend",
+"track": 1,
+"artist": "The Tin Lanterns",
+"album": "10/7/94",
+"comment": "Bijou Theatre, Knoxville, TN",
+"date": "1994-10-07"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Copper Wire",
+"track": 2,
+"artist": "The Tin Lanterns",
+"album": "10/7/94",
+"comment": "Bijou Theatre, Knoxville, TN",
+"date": "1994-10-07"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Seven Lanterns",
+"track": 3,
+"artist": "The Tin Lanterns",
+"album": "10/7/94",
+"comment": "Bijou Theatre, Knoxville, TN",
+"date": "1994-10-07"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Old Mill Road",
+"track": 4,
+"artist": "The Tin Lanterns",
+"album": "10/7/94",
+"comment": "Bijou Theatre, Knoxville, TN",
+"date": "1994-10-07"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Hey Marie",
+"track": 5,
+"artist": "The Tin Lanterns",
+"album": "10/7/94",
+"comment": "Bijou Theatre, Knoxville, TN",
+"date": "1994-10-07"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl1994-10-07.flac16/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Blue Kitchen",
+"track": 6,
+"artist": "The Tin Lanterns",
+"album": "10/7/94",
+"comment": "Bijou Theatre, Knoxville, TN",
+"date": "1994-10-07"
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"tl1994-10-07.flac16"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Bijou Theatre",
+"city": "Knoxville",
+"region": "TN",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-german",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 65,
+"textString": "The Tin Lanterns\n7. Oktober 1994\nMarkthalle, Hamburg, Deutschland\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Markthalle",
+"city": "Hamburg",
+"region": "Germany",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-german-town-room",
+"files": [
+{
+"path": "The Tin Lanterns 07.10.94 Köln, Stadtgarten/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 07.10.94 Köln, Stadtgarten/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 07.10.94 Köln, Stadtgarten/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 07.10.94 Köln, Stadtgarten/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 07.10.94 Köln, Stadtgarten/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 07.10.94 Köln, Stadtgarten/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 07.10.94 Köln, Stadtgarten/info.txt",
+"size": 50,
+"textString": "The Tin Lanterns\n7. Oktober 1994\nKöln, Stadtgarten\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 07.10.94 Köln, Stadtgarten"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Stadtgarten",
+"city": "Köln",
+"region": "Germany",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null,
+"cityAlso": [
+"Cologne"
+]
+}
+]
+}
+},
+{
+"name": "place-dutch",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 69,
+"textString": "The Tin Lanterns\nParadiso (kleine zaal), Amsterdam, NL\n7 oktober 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Paradiso",
+"city": "Amsterdam",
+"region": "Netherlands",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-italian",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 61,
+"textString": "The Tin Lanterns\nPalasport, Reggio Emilia (RE)\n7 ottobre 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Palasport",
+"city": "Reggio Emilia",
+"region": "Italy",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-french",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 48,
+"textString": "The Tin Lanterns\nLe Rex, Toulouse\n7 octobre 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Le Rex",
+"city": "Toulouse",
+"region": "France",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-swedish",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 58,
+"textString": "The Tin Lanterns\nFolkets Hus, Umeå, Sverige\n7 oktober 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Folkets Hus",
+"city": "Umeå",
+"region": "Sweden",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-canada",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 66,
+"textString": "The Tin Lanterns\nThe Marquee, Halifax, Nova Scotia\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "The Marquee",
+"city": "Halifax",
+"region": "NS",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-canada-short",
+"files": [
+{
+"path": "The Tin Lanterns - 1994-10-07 - Horseshoe Tavern - Toronto ON/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - 1994-10-07 - Horseshoe Tavern - Toronto ON/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - 1994-10-07 - Horseshoe Tavern - Toronto ON/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - 1994-10-07 - Horseshoe Tavern - Toronto ON/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - 1994-10-07 - Horseshoe Tavern - Toronto ON/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - 1994-10-07 - Horseshoe Tavern - Toronto ON/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns - 1994-10-07 - Horseshoe Tavern - Toronto ON"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Horseshoe Tavern",
+"city": "Toronto",
+"region": "ON",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-australia",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 75,
+"textString": "The Tin Lanterns\nCorner Hotel, Richmond, Melbourne, Victoria\n7 October 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Corner Hotel",
+"city": "Melbourne",
+"region": "VIC",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-number-room",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 50,
+"textString": "The Tin Lanterns\nClub 9, Omaha, NE\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Club 9",
+"city": "Omaha",
+"region": "NE",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-930",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07 9:30 Club, Washington, DC/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 9:30 Club, Washington, DC/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 9:30 Club, Washington, DC/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 9:30 Club, Washington, DC/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 9:30 Club, Washington, DC/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 9:30 Club, Washington, DC/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07 9:30 Club, Washington, DC"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "9:30 Club",
+"city": "Washington",
+"region": "DC",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-state-in-name",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 57,
+"textString": "The Tin Lanterns\nTexas Hall\nArlington, TX\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Texas Hall",
+"city": "Arlington",
+"region": "TX",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-city-in-name",
+"files": [
+{
+"path": "The Tin Lanterns - Chicago Theatre - 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Chicago Theatre - 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Chicago Theatre - 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Chicago Theatre - 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Chicago Theatre - 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns - Chicago Theatre - 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns - Chicago Theatre - 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Chicago Theatre",
+"city": "Chicago",
+"region": null,
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-hood",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 79,
+"textString": "The Tin Lanterns\nLone Star Cafe\nGreenwich Village, New York, NY\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Lone Star Cafe",
+"city": "New York",
+"region": "NY",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-brooklyn",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 64,
+"textString": "The Tin Lanterns\nLauterbach's\nBrooklyn, New York\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Lauterbach's",
+"city": "Brooklyn",
+"region": "NY",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-suburb-folder",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07 Denver/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Denver/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Denver/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Denver/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Denver/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Denver/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07 Denver/info.txt",
+"size": 62,
+"textString": "The Tin Lanterns\nGothic Theatre, Englewood, CO\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07 Denver"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Gothic Theatre",
+"city": "Englewood",
+"region": "CO",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-maybe",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 66,
+"textString": "The Tin Lanterns\nEugene, OR - WOW Hall??? not sure\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": null,
+"city": "Eugene",
+"region": "OR",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-unknown-venue",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 58,
+"textString": "The Tin Lanterns\nUnknown Venue, Eugene, OR\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": null,
+"city": "Eugene",
+"region": "OR",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-labels",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 73,
+"textString": "The Tin Lanterns\nDate: 10/7/94\nVenue: Rusty Hinge\nCity: Bozeman\nState: MT\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-labels-location",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 76,
+"textString": "The Tin Lanterns\nVenue: Rusty Hinge\nLocation: Bozeman, Montana\nDate: 10/7/94\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-guest-line",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 86,
+"textString": "The Tin Lanterns\nwith special guest Ed Example\nRusty Hinge\nBozeman, MT\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-opening-for",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 84,
+"textString": "The Tin Lanterns\nRusty Hinge, Bozeman, MT\nopening for The Somebodies\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-street",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 78,
+"textString": "The Tin Lanterns\nLincoln Theatre\n126 E Cabarrus St\nRaleigh, NC\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Lincoln Theatre",
+"city": "Raleigh",
+"region": "NC",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-church",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 73,
+"textString": "The Tin Lanterns\nFirst Unitarian Church, Philadelphia, PA\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "First Unitarian Church",
+"city": "Philadelphia",
+"region": "PA",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-house",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 54,
+"textString": "The Tin Lanterns\nEd's House, Boone, NC\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Ed's House",
+"city": "Boone",
+"region": "NC",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-caps",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 56,
+"textString": "THE TIN LANTERNS\nRUSTY HINGE\nBOZEMAN, MT\nOCTOBER 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "RUSTY HINGE",
+"city": "BOZEMAN",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-lower",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 45,
+"textString": "tin lanterns\nrusty hinge, bozeman, mt\n10/7/94\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "rusty hinge",
+"city": "bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-semi",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 57,
+"textString": "The Tin Lanterns\nRusty Hinge; Bozeman; MT\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-same-line",
+"files": [
+{
+"path": "tl94-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl94-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl94-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl94-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl94-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl94-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl94-10-07/info.txt",
+"size": 54,
+"textString": "The Tin Lanterns - Rusty Hinge - Bozeman, MT - 10/7/94\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"tl94-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-same-line-date-first",
+"files": [
+{
+"path": "tl94-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl94-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl94-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl94-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl94-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl94-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "tl94-10-07/info.txt",
+"size": 50,
+"textString": "10/7/94 The Tin Lanterns, Rusty Hinge, Bozeman, MT\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"tl94-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Rusty Hinge",
+"city": "Bozeman",
+"region": "MT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-university",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 87,
+"textString": "The Tin Lanterns\nPatrick Gymnasium\nUniversity of Vermont\nBurlington, VT\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Patrick Gymnasium, University of Vermont",
+"city": "Burlington",
+"region": "VT",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null,
+"venueAlso": [
+"Patrick Gymnasium"
+]
+}
+]
+}
+},
+{
+"name": "place-unknown-town",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 63,
+"textString": "The Tin Lanterns\nThe Rusty Hinge, Smalltown, OH\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "The Rusty Hinge",
+"city": "Smalltown",
+"region": "OH",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-unknown-town-glued",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 59,
+"textString": "The Tin Lanterns\nBarrel Saloon Smalltown OH\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Barrel Saloon",
+"city": "Smalltown",
+"region": "OH",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+},
+{
+"name": "place-beach-town",
+"files": [
+{
+"path": "The Tin Lanterns 1994-10-07/01 River Bend.flac",
+"size": 20000000,
+"audio": {
+"seconds": 200.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/02 Copper Wire.flac",
+"size": 20001000,
+"audio": {
+"seconds": 213.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/03 Seven Lanterns.flac",
+"size": 20002000,
+"audio": {
+"seconds": 226.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/04 Old Mill Road.flac",
+"size": 20003000,
+"audio": {
+"seconds": 239.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/05 Hey Marie.flac",
+"size": 20004000,
+"audio": {
+"seconds": 252.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/06 Blue Kitchen.flac",
+"size": 20005000,
+"audio": {
+"seconds": 265.0,
+"tags": {
+"other": {},
+"hasPicture": false
+},
+"codec": "flac",
+"sampleRate": 44100,
+"bitDepth": 16,
+"channels": 2
+}
+},
+{
+"path": "The Tin Lanterns 1994-10-07/info.txt",
+"size": 72,
+"textString": "The Tin Lanterns\nSeawalk Pavilion\nJacksonville Beach, FL\nOctober 7, 1994\n\n1. River Bend\n2. Copper Wire\n3. Seven Lanterns\n4. Old Mill Road\n5. Hey Marie\n6. Blue Kitchen\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"The Tin Lanterns 1994-10-07"
+],
+"band": "The Tin Lanterns",
+"date": "1994-10-07",
+"venue": "Seawalk Pavilion",
+"city": "Jacksonville Beach",
+"region": "FL",
+"songs": [
+"River Bend",
+"Copper Wire",
+"Seven Lanterns",
+"Old Mill Road",
+"Hey Marie",
+"Blue Kitchen"
+],
+"duplicateOf": null
+}
+]
+}
+}
+]
+}

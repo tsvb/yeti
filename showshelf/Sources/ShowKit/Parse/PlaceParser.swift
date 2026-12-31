@@ -5,186 +5,373 @@ struct ParsedPlace: Sendable {
     var hedged = false
     /// City came from the room's name, not from what was written.
     var cityFilled = false
+    /// The room's name stands on its own beside a town or state, so it needn't look like a room.
+    var placed = false
     /// How much this looks like a place rather than any other words.
     var strength: Int {
         (knownVenue ? 3 : 0) + (venueWord ? 2 : 0) + (knownCity ? 2 : 0) + (place.region != nil && !cityFilled ? 2 : 0) + (place.country != nil && !cityFilled ? 1 : 0)
     }
 }
 
+/// Reads room, town, state and country out of one line, in whatever order they were written.
 enum PlaceParser {
-    private static let leadIns = ["live at ", "live from ", "recorded live at ", "recorded at ", "at ", "@ ", "@", "live in ", "live on ", "live @ ", "venue: ", "from "]
-
     static func parse(_ raw: String) -> ParsedPlace {
-        var s = trim(tidy(raw), ",;-.|:@")
-        for l in leadIns where s.utf8.count > l.utf8.count && string(s.utf8.prefix(l.utf8.count).map(\.lower)) == l {
-            s = string(s.utf8.dropFirst(l.utf8.count)); break
-        }
-        s = afterCorrection(s)
+        var s = trim(tidy(raw.utf8.count > 400 ? string(raw.utf8.prefix(400)) : raw), ",;-.|:@")
+        s = withoutLeadIn(s)
+        if let p = corrected(s) { return p }
         if let p = hedge(s) { return p }
         s = NameParser.withoutGear(s)
-        // "Le Transbordeur, Villeurbanne (Lyon)": the big town nearby
-        if s.hasSuffix(")"), let o = s.utf8.lastIndex(of: 40) {
-            let inner = String(decoding: s.utf8[s.utf8.index(after: o)...].dropLast(), as: UTF8.self), before = trim(String(decoding: s.utf8[..<o], as: UTF8.self))
-            if Gazetteer.isCity(inner), before.utf8.contains(44) {
-                var p = parse(before)
-                if p.place.city != nil { if p.place.region == nil, p.place.country == nil { p.place.country = Gazetteer.foreignCountry(inner) }; return p }
-            }
+        if s.lowercased().hasPrefix("somewhere in "), let r = Gazetteer.region(String(s.dropFirst(13))) {
+            var out = ParsedPlace(); out.place.region = r.code; return out
         }
-        if let p = station(s) { return p }
-        var parts = split(s).filter { p in p.utf8.contains(where: \.isLetter) && !DateScanner.isFullDayName(foldKey(p)) && !p.utf8.contains(62) }
+        if !s.utf8.contains(44), find(" - ", in: Bytes(s.utf8)) == nil, let p = station(s) { return p }
+        var parts = pieces(s)
         // "John Peel Session, BBC Maida Vale Studios": the session isn't the room
-        if parts.count > 1 { let k = parts.filter { !isSession($0) }; if !k.isEmpty { parts = k } }
-        // "São Paulo/SP": the state after a slash
-        for i in parts.indices {
-            let h = parts[i].split(separator: "/").map(String.init)
-            if h.count == 2, h[1].utf8.count == 2, h[1].utf8.allSatisfy(\.isUpper) {
-                parts[i] = trim(h[0])
-                if Gazetteer.region(h[1]) != nil, Gazetteer.foreignCountry(h[0]) == nil { parts.insert(h[1], at: i + 1) }
-                break
-            }
+        if parts.count > 1 { let k = parts.filter { !isSession($0.text) }; if !k.isEmpty { parts = k } }
+        splitStateSlash(&parts)
+        // "Asheville, NC The Orange Peel": the comma that isn't there
+        for i in parts.indices.dropFirst() where parts[i - 1].isCity {
+            let w = parts[i].text.split(separator: " ").map(String.init)
+            if w.count > 1, Gazetteer.isRegionCode(w[0]), w[1].utf8.contains(where: \.isLetter) { parts[i] = Part(w[0]); parts.insert(Part(w.dropFirst().joined(separator: " ")), at: i + 1); break }
         }
+        guard !parts.isEmpty else { return ParsedPlace() }
+
         var out = ParsedPlace()
-        guard !parts.isEmpty else { return out }
+        takeCountry(&parts, &out)
+        if parts.count == 1, let (city, region, venue) = townFirst(parts[0].text) {
+            // "telluride CO sheridan opera house"
+            out.place.city = city; out.place.region = region; out.knownCity = Gazetteer.isCity(city)
+            parts = [Part(venue)]
+        } else {
+            let anchor = takeRegion(&parts, &out)
+            takeCity(&parts, anchor, &out)
+        }
+        takeVenue(parts, &out)
+        settle(&out)
+        return out
+    }
 
-        func popCountry() {
-            guard let last = parts.last else { return }
-            if let c = Gazetteer.country(last), !(parts.count == 1) { out.place.country = c; parts.removeLast(); return }
-            let w = last.split(separator: " ").map(String.init)
-            if w.count > 1, let c = Gazetteer.country(w[w.count - 1]), c != "Jamaica" {
-                out.place.country = c; parts[parts.count - 1] = w.dropLast().joined(separator: " ")
-            }
-        }
-        popCountry()
-        // "Bremen DE" is Germany, not Delaware.
-        if out.place.country == nil, let last = parts.last, last.hasSuffix("DE") {
-            let w = last.split(separator: " ").map(String.init)
-            if w.last == "DE", w.count > 1 || parts.count > 1, Gazetteer.foreignCountry(w.count > 1 ? w.dropLast().joined(separator: " ") : parts[parts.count - 2]) == "Germany" {
-                out.place.country = "Germany"
-                if w.count > 1 { parts[parts.count - 1] = w.dropLast().joined(separator: " ") } else { parts.removeLast() }
-            }
-        }
-        // "telluride CO sheridan opera house": town and state came first
-        if parts.count == 1, let (city, region, venue) = townFirst(parts[0]) {
-            out.place = Place(venue: venue, city: city, region: region, country: out.place.country)
-            out.knownCity = Gazetteer.isCity(city); out.venueWord = Gazetteer.hasVenueWord(words(venue))
-            fill(&out)
-            return out
-        }
+    // MARK: Pieces
 
-        var glued = false
-        if let last = parts.last {
-            let k = foldKey(last), alsoCity = k == "new york" || k == "washington" || k == "quebec"
-            if parts.count > 1 || alsoCity || Gazetteer.isRegionCode(last), let r = Gazetteer.region(stripZip(last)), last.utf8.count > 3 || !isLowerWord(last) {
-                let prev = parts.count > 1 ? parts[parts.count - 2] : ""
-                if alsoCity, !(Gazetteer.isCity(prev) || (parts.count > 2 && !Gazetteer.hasVenueWord(words(prev)))) {
-                    // "Fillmore East, New York" names the town.
-                } else { out.place.region = r.code; parts.removeLast() }
-            } else {
-                let w = last.split(separator: " ").map(String.init)
-                for n in [3, 2, 1] where w.count > n {
-                    let tail = w.suffix(n).joined(separator: " ")
-                    if n == 1, isLowerWord(tail), tail.utf8.count == 2, let r = Gazetteer.region(tail),
-                       Gazetteer.isCity(w[w.count - 2]) || (w.count > 2 && Gazetteer.isCity(w[(w.count - 3)...(w.count - 2)].joined(separator: " "))) {
-                        out.place.region = r.code; glued = true
-                        parts[parts.count - 1] = w.dropLast().joined(separator: " "); break
-                    }
-                    guard n > 1 ? Gazetteer.region(tail) != nil && !["new york", "washington"].contains(foldKey(tail))
-                            : Gazetteer.isRegionCode(tail) || (Gazetteer.region(tail) != nil && tail.utf8.count > 3 && !["washington", "quebec", "victoria"].contains(foldKey(tail))),
-                          let r = Gazetteer.region(tail) else { continue }
-                    out.place.region = r.code; glued = true
-                    parts[parts.count - 1] = trim(w.dropLast(n).joined(separator: " "), ",.")
-                    break
-                }
-            }
-        }
-        if out.place.country == nil { popCountry() }
+    struct Part {
+        var text: String, bracketed = false
+        var keys: [String]
+        init(_ t: String, bracketed: Bool = false) { text = t; self.bracketed = bracketed; keys = words(t) }
+        var isVenueLike: Bool { Gazetteer.hasVenueWord(keys) || Gazetteer.venue(text) != nil }
+        var isCity: Bool { Gazetteer.isCity(text) }
+        var isWhere: Bool { isCity || Gazetteer.region(text) != nil || Gazetteer.country(text) != nil }
+    }
 
-        if let last = parts.last {
-            let k = words(last)
-            if Gazetteer.isCity(last) {
-                out.place.city = last; out.knownCity = true; parts.removeLast()
-            } else if let city = cityThenTalk(last) {
-                out.place.city = city; out.knownCity = true; parts.removeLast()
-            } else if let (venue, city) = peelCity(last) {
-                out.place.city = city; out.knownCity = true; parts[parts.count - 1] = venue
-            } else if Gazetteer.venue(last) == nil {
-                let wordy = Gazetteer.hasVenueWord(k)
-                if out.place.region != nil || out.place.country != nil {
-                    if !wordy || (parts.count > 1 && Gazetteer.hasVenueWord(words(parts[parts.count - 2])) && k.last.map { !Gazetteer.hasVenueWord([$0]) } ?? false) {
-                        out.place.city = last; parts.removeLast()
-                    } else if glued, let (venue, city) = afterVenueWord(last) {
-                        out.place.city = city; parts[parts.count - 1] = venue
-                    }
-                } else if parts.count > 1, !wordy, k.count <= 3, !last.utf8.contains(where: \.isDigit) {
-                    out.place.city = last; parts.removeLast()
-                }
+    private static let leadIns = ["recorded live at ", "recorded live in ", "recorded live from ", "live in concert at ", "in concert at ", "recorded at ", "recorded in ", "live at ", "live from ", "live in ", "live on ", "live @ ",
+        "livestream from ", "live stream from ", "webcast from ", "live webcast from ", "broadcast from ", "live broadcast from ", "fm broadcast from ", "simulcast from ", "it was the ", "it was ", "venue: ", "location: ", "place: ", "from ", "at ", "@ ", "@"]
+    private static func withoutLeadIn(_ s: String) -> String {
+        var s = s
+        for _ in 0..<2 {
+            let l = Bytes(s.utf8.prefix(24)).map(\.lower)
+            guard let hit = leadIns.first(where: { s.utf8.count > $0.utf8.count && l.starts(with: Bytes($0.utf8)) }) else { break }
+            s = trim(string(s.utf8.dropFirst(hit.utf8.count)))
+        }
+        return s
+    }
+
+    /// Commas, slashes, dashes and brackets, cut and cleaned of everything that is about the tape or the night.
+    private static func pieces(_ s: String) -> [Part] {
+        var out: [Part] = []
+        for (text, bracketed) in cut(s) {
+            // "Live in Ohio", "somewhere in Ohio"
+            let t = clean(text)
+            if !t.isEmpty { out.append(Part(t, bracketed: bracketed)) }
+        }
+        return out.count > 12 ? Array(out.prefix(12)) : out
+    }
+
+    static func split(_ s: String) -> [String] { cut(s).map(\.0) }
+
+    private static let dotted: Set<String> = ["univ", "blvd", "conv", "perf", "amph", "audi", "mount", "saint", "fort", "park", "rock"]
+    private static func cut(_ s: String) -> [(String, Bool)] {
+        var out: [(String, Bool)] = [], cur = Bytes(), depth = 0
+        let b = Bytes(s.utf8)
+        func flush() { let t = trim(string(cur), ",;-."); if !t.isEmpty { out.append((repair(t), depth > 0)) }; cur.removeAll() }
+        var i = 0
+        while i < b.count {
+            let c = b[i]
+            if c == 0xE3, i + 2 < b.count, b[i + 1] == 0x83, b[i + 2] == 0xBB, Gazetteer.isCity(string(cur)) { flush(); i += 3; continue }
+            if c == 40 || c == 91 { flush(); depth += 1; i += 1; continue }
+            if c == 41 || c == 93 { flush(); depth = max(0, depth - 1); i += 1; continue }
+            if c == 44 || c == 59 || c == 124 { flush(); i += 1; continue }
+            if c == 32, i + 2 < b.count, b[i + 2] == 32 || (b[i + 1] == 45 && b[i + 2] == 45), [45, 47, 42, 126, 64].contains(b[i + 1]) { flush(); i += 3; continue }
+            // A sentence's end, not "St. Paul" or "Mt. Tam"
+            if c == 46, i + 1 < b.count, b[i + 1] == 32 {
+                var j = cur.count
+                while j > 0, cur[j - 1].isLetter { j -= 1 }
+                let w = Bytes(cur[j...])
+                if w.count >= 4, w.last!.isLower || w.allSatisfy(\.isUpper), !dotted.contains(string(w.map(\.lower))) { flush(); i += 2; continue }
             }
+            cur.append(c); i += 1
         }
-        if let c = out.place.city {
-            out.place.city = Gazetteer.cityName(c)
+        flush()
+        return out
+    }
+    /// Cutting takes the last dot off "Washington, D.C."
+    private static func repair(_ t: String) -> String {
+        switch t { case "D.C": return "DC"; case "N.Y": return "NY"; case "N.J": return "NJ"; case "St": return "St."; default: break }
+        for (e, f) in [(" S.F", " SF"), (" L.A", " L.A."), (" D.C", " DC"), (" N.Y", " NY"), (" N.J", " NJ"), (" N.Y.C", " NYC")] where t.hasSuffix(e) { return String(t.dropLast(e.count)) + f }
+        return t
+    }
+
+    /// Words that say which part of the night, which copy or which tour; never where.
+    private static let nightWords: Set<String> = ["set", "sets", "disc", "disk", "discs", "cd", "cds", "show", "shows", "early", "late", "first", "second", "third", "1st", "2nd", "3rd", "4th", "5th", "only", "complete", "partial", "incomplete", "full", "concert", "gig",
+        "live", "night", "nights", "nite", "day", "evening", "afternoon", "matinee", "acoustic", "electric", "solo", "soundcheck", "rehearsal", "rehearsals", "encore", "encores", "unknown", "venue", "location", "tba", "tbd", "none", "instore", "tour", "opener", "opening", "filler", "gen", "generation", "part", "both", "new", "years", "year", "eve", "nye", "halloween", "birthday", "anniversary", "benefit", "private", "party", "session", "sessions",
+        "master", "tape", "tapes", "bootleg", "master", "recording", "date", "city", "state", "undated", "broadcast", "webcast", "livestream", "simulcast", "and", "of", "the", "in", "a", "n", "w", "with", "store", "somewhere", "one", "two", "three", "four", "i", "ii", "iii", "easter", "christmas", "thanksgiving", "weekend", "spring", "summer", "fall", "autumn", "winter", "world", "european", "us", "north", "american", "final", "last"]
+    private static let copyWords: Set<String> = ["sbd", "sbds", "dsbd", "soundboard", "aud", "audience", "matrix", "mtx", "fm", "prefm", "flac", "shn", "mp3", "wav", "dat", "cdr", "eac", "gen", "generation", "khz", "kbps", "bit", "schoeps", "neumann", "akg", "nak", "nakamichi", "sennheiser", "mics", "lineage",
+        "filler", "opener", "openers", "remaster", "remastered", "patched", "transfer", "torrent", "taper", "tapers", "taped", "dpa", "mbho", "beyer", "tascam", "dtrpt", "shnid", "seeded", "unedited", "fob", "dfc"]
+    private static let talkStarts: Set<String> = ["taped", "recorded", "taper", "source", "transferred", "mixed", "engineered", "opening", "opened", "opener", "opens", "support", "supporting", "featuring", "feat", "with", "w", "label", "labeled", "labelled", "mislabeled", "listed", "aka", "formerly", "lineage", "seeded", "uploaded", "thanks", "courtesy", "filler", "mics", "guest", "guests", "not", "incl", "including", "sold", "show", "disc", "patched"]
+    private static let monthWords: Set<String> = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec"]
+    private static let dayKanji: Set<String> = ["月", "火", "水", "木", "金", "土", "日", "祝"]
+    private static func isNumber(_ k: String) -> Bool {
+        let d = k.utf8.prefix(while: \.isDigit).count
+        return d > 0 && (d == k.utf8.count || ["st", "nd", "rd", "th"].contains(String(k.dropFirst(d))))
+    }
+
+    /// Nothing in these words can be a place.
+    static func isTalk(_ text: String) -> Bool {
+        let k = words(text)
+        guard let first = k.first, text.utf8.contains(where: \.isLetter) else { return true }
+        if Gazetteer.venue(text) != nil || Gazetteer.isCity(text) || Gazetteer.isRegionCode(text) { return false }
+        if DateScanner.isFullDayName(k.joined(separator: " ")) || dayKanji.contains(text) || text.utf8.contains(62) { return true }
+        if k.allSatisfy({ nightWords.contains($0) || copyWords.contains($0) || isNumber($0) || NameParser.isTechnical($0) && $0 != "bbc" }) { return true }
+        if k.allSatisfy({ monthWords.contains($0) || isNumber($0) || DateScanner.isFullDayName($0) }) { return true }
+        let l = text.lowercased(), wordy = Gazetteer.hasVenueWord([k[k.count - 1]])
+        if l.contains("http") || l.contains("www.") || !wordy && (l.contains(".com") || l.contains(".org") || l.contains(".net")) { return true }
+        if talkStarts.contains(first), first == "not" || first == "w" || first == "with" || !wordy || k.contains("by") || k.contains("for") { return true }
+        if let t = k.lastIndex(of: "tour"), k[(t + 1)...].allSatisfy({ isNumber($0) }) { return true }
+        if k.last == "presents" || k.last == "broadcast" && k.count < 5 || k.last == "anniversary" || k.last == "birthday" || k.last == "recordings" { return true }
+        if first == "unknown" || first == "unidentified" { return true }
+        if first == "studio" && k.count == 2 && k[1] == "album" { return true }
+        return k.contains(where: { copyWords.contains($0) && !($0 == "aud" && k.count > 1) }) && !wordy
+    }
+
+    private static let cutters = [" w/", " w. ", " w ", " with ", " feat. ", " feat ", " featuring ", " opening for ", " opener for ", " supporting ", " taped by ", " recorded by ", " broadcast on ", " aired on ", " presented by "]
+    /// Takes remarks off the end: "Fox Theatre w/ Guest", "Winterland early show", "Donington 88".
+    private static func clean(_ raw: String) -> String {
+        var s = trim(properName(raw), "\"*~_=:")
+        let b = Bytes(s.utf8), l = b.map(\.lower)
+        for c in cutters { if let i = find(c, in: l), i > 2 { s = trim(string(b[..<i]), ",-"); break } }
+        for m in ["somewhere in ", "somewhere near ", "unknown venue in ", "in "] where s.lowercased().hasPrefix(m) {
+            let rest = String(s.dropFirst(m.count)); if Gazetteer.isCity(rest) || Gazetteer.region(rest) != nil || m != "in " { s = rest; break }
         }
-        let venue = trim(parts.joined(separator: ", "), ",-;.:")
-        if !venue.isEmpty { out.place.venue = venue; out.venueWord = Gazetteer.hasVenueWord(words(venue)) }
-        fill(&out)
-        if out.place.city == nil, !venue.isEmpty, !out.knownVenue {
-            // "Chicago Theatre, IL", "Milton Keynes National Bowl, England"
-            let w = venue.split(separator: " ").map(String.init)
+        for m in ["現場", "现场", "公演", "ライブ", "ライヴ"] where s.hasSuffix(m) { s = trim(String(s.dropLast(m.count))) }
+        if isTalk(s) { return "" }
+        var w = s.split(separator: " ").map(String.init)
+        func key(_ back: Int) -> String { w.count >= back ? foldKey(w[w.count - back]) : "" }
+        while w.count > 1 {
+            let k = key(1), before = key(2)
+            if ["show", "set"].contains(k), ["early", "late", "1st", "2nd", "3rd", "first", "second", "third", "afternoon", "evening"].contains(before), w.count > 2 { w.removeLast(2); continue }
+            if k == "only", w.count > 2 { w.removeLast(); continue }
+            if ["matinee", "soundcheck", "rehearsal", "early", "late"].contains(k) || k.isEmpty { w.removeLast(); continue }
+            // "Memorial Aud." is a building, "Fox Theatre AUD" a recording.
+            if k == "aud", !Gazetteer.isBuilding(before), w[w.count - 1].utf8.first?.isUpper == true, w.last != "AUD" || !s.utf8.contains(where: \.isLower) { break }
+            if copyWords.contains(k) { w.removeLast(); continue }
+            let digits = k.utf8.allSatisfy(\.isDigit)
+            if digits, k.utf8.count == 4, k.hasPrefix("19") || k.hasPrefix("20"), before != "studio", before != "room", before != "club" { w.removeLast(); continue }
+            if digits, k.utf8.count == 2, w[w.count - 1].hasPrefix("'") || Gazetteer.isCity(w.dropLast().joined(separator: " ")) { w.removeLast(); continue }
+            break
+        }
+        s = trim(w.joined(separator: " "), ",-;:*~")
+        return isTalk(s) ? "" : s
+    }
+
+    /// "São Paulo/SP": the state after a slash
+    private static func splitStateSlash(_ parts: inout [Part]) {
+        for i in parts.indices {
+            let h = parts[i].text.split(separator: "/").map(String.init)
+            guard h.count == 2 else { continue }
+            if h[1].utf8.count == 2, h[1].utf8.allSatisfy(\.isUpper) {
+                parts[i] = Part(trim(h[0]), bracketed: parts[i].bracketed)
+                if Gazetteer.region(h[1]) != nil, Gazetteer.foreignCountry(h[0]) == nil { parts.insert(Part(h[1]), at: i + 1) }
+                return
+            }
+            if Gazetteer.isCity(h[0]) || Gazetteer.isCity(h[1]), Gazetteer.venue(parts[i].text) == nil { parts[i] = Part(h[0]); parts.insert(Part(h[1]), at: i + 1); return }
+        }
+    }
+
+    // MARK: Country and state
+
+    private static let countryLetters = ["D": "Germany", "F": "France", "I": "Italy", "E": "Spain", "B": "Belgium", "A": "Austria", "S": "Sweden", "N": "Norway", "P": "Portugal", "DE": "Germany", "CA": "Canada", "IL": "Israel", "AR": "Argentina", "CO": "Colombia", "IN": "India", "ES": "Spain", "PT": "Portugal", "PL": "Poland", "CZ": "Czech Republic", "NO": "Norway", "FI": "Finland"]
+    /// Italian provinces that read as American states.
+    private static let provinces = ["milan": "MI", "palermo": "PA", "varese": "VA", "como": "CO", "modena": "MO", "messina": "ME", "arezzo": "AR", "parma": "PR", "trento": "TN", "cagliari": "CA", "catania": "CT", "viterbo": "VT", "alessandria": "AL"]
+
+    private static func takeCountry(_ parts: inout [Part], _ out: inout ParsedPlace) {
+        for i in parts.indices.reversed() {
+            let t = parts[i].text
+            if i > 0, let land = Gazetteer.foreignCountry(parts[i - 1].lastTown ?? parts[i - 1].text) {
+                // "Hamburg (D)", "Bremen, DE", "Milano (MI)"
+                if countryLetters[t] == land { out.place.country = land; parts.remove(at: i); return }
+                let town = foldKey(Gazetteer.cityName(parts[i - 1].text))
+                if provinces[town] == t { out.place.country = "Italy"; parts.remove(at: i); return }
+            }
+            if let c = Gazetteer.country(t) {
+                if parts.count == 1 { if t.utf8.count > 3 { out.place.country = c; parts.removeAll() }; return }
+                if t == "Jamaica", i + 1 < parts.count { continue }
+                out.place.country = c; parts.remove(at: i); return
+            }
+            let w = t.split(separator: " ").map(String.init)
             for n in [3, 2, 1] where w.count > n {
-                let c = w[..<n].joined(separator: " ")
-                if Gazetteer.isCity(c), out.place.region != nil || out.place.country != nil || Gazetteer.foreignCountry(c) != nil { out.place.city = c; out.knownCity = true; break }
+                let tail = w.suffix(n).joined(separator: " "), rest = w.dropLast(n).joined(separator: " ")
+                guard let c = Gazetteer.country(tail) ?? (countryLetters[tail] == Gazetteer.foreignCountry(Part(rest).lastTown ?? rest) ? countryLetters[tail] : nil), c != "Jamaica", rest != "New", rest != "Little" else { continue }
+                if Gazetteer.isCity(rest) || Part(rest).lastTown != nil || Gazetteer.region(w[w.count - n - 1]) != nil || (i == parts.count - 1 && !["of", "the", "club", "hotel"].contains(foldKey(w[w.count - n - 1]))) {
+                    out.place.country = c; parts[i] = Part(rest, bracketed: parts[i].bracketed); return
+                }
             }
         }
-        if out.place.country == nil, out.place.region == nil, let c = out.place.city, let land = Gazetteer.foreignCountry(c) { out.place.country = land }
-        return out
     }
 
-    /// ID3v1 stops at 30 characters: "Paramount Theatre D" was going to be Denver.
-    static func dropCutWord(_ p: ParsedPlace) -> ParsedPlace {
-        guard let v = p.place.venue, p.place.city == nil || p.cityFilled else {
-            var q = p; if !p.knownCity { q.place.city = nil }; return q
-        }
-        let w = v.split(separator: " ").map(String.init)
-        guard w.count > 1, !p.knownVenue else { return p }
-        let short = w.dropLast().joined(separator: " ")
-        guard Gazetteer.hasVenueWord(words(short)), !Gazetteer.hasVenueWord(words(w[w.count - 1])) else { return p }
-        return parse(short)
+    private static let alsoTowns: Set<String> = ["new york", "washington", "quebec", "victoria"]
+    private static func stripZip(_ s: String) -> String {
+        let w = s.split(separator: " ")
+        guard w.count > 1, let z = w.last, z.utf8.count == 5 || (z.utf8.count == 10 && z.utf8.contains(45)), z.utf8.prefix(5).allSatisfy(\.isDigit) else { return s }
+        return w.dropLast().joined(separator: " ")
     }
 
-    /// Guesswork written down as such keeps its town, if one is named, and loses its certainty.
-    private static func hedge(_ s: String) -> ParsedPlace? {
-        let l = Bytes(s.utf8).map(\.lower)
-        guard find("??", in: l) != nil || find("(?)", in: l) != nil || ["unsure", "not sure", "maybe ", "i think", "probably", "possibly", "i guess", "unknown venue", "venue unknown", "could be "].contains(where: { find($0, in: l) != nil }) else { return nil }
-        var out = ParsedPlace(); out.hedged = true
-        let w = trim(s).split(whereSeparator: { " ,;.?!()".contains($0) }).map(String.init)
-        for n in [3, 2, 1] { for i in w.indices where i + n <= w.count {
-            let t = w[i..<(i + n)].joined(separator: " ")
-            if t.utf8.first?.isUpper == true, Gazetteer.isCity(t) {
-                out.place.city = Gazetteer.cityName(t); out.knownCity = true
-                if i + n < w.count, Gazetteer.isRegionCode(w[i + n]) { out.place.region = Gazetteer.region(w[i + n])?.code }
-                return out
+    /// Finds the state; answers with the index of the part the town should be in.
+    private static func takeRegion(_ parts: inout [Part], _ out: inout ParsedPlace) -> (at: Int, glued: Bool)? {
+        for i in parts.indices { let z = stripZip(parts[i].text); if z != parts[i].text { parts[i] = Part(z, bracketed: parts[i].bracketed) } }
+        // A part of its own
+        var whole: Int?
+        for i in parts.indices {
+            let t = parts[i].text, k = foldKey(t)
+            guard let r = Gazetteer.region(t), parts.count > 1 || Gazetteer.isRegionCode(t) else { continue }
+            let before = i > 0 ? parts[i - 1] : nil
+            if alsoTowns.contains(k) {
+                guard let p = before, p.isCity || p.lastTown != nil && !p.isVenueLike || (i > 1 && !p.isVenueLike) || p.lastTown.map({ foldKey($0) == k }) == true else { continue }
             }
-        } }
-        return out
+            if r.code == "LA", t.utf8.count == 2, let p = before, !p.isCity, p.lastTown == nil, Gazetteer.venue(p.text)?.place.region != "LA" { parts[i] = Part("Los Angeles"); continue }
+            if whole == nil || before?.isCity == true || parts[whole! > 0 ? whole! - 1 : 0].isCity == false { whole = i }
+        }
+        if let i = whole {
+            out.place.region = Gazetteer.region(parts[i].text)!.code
+            parts.remove(at: i)
+            if i == 0 { return parts.isEmpty ? nil : (0, false) }
+            return (i - 1, false)
+        }
+        // The last words of a part
+        for i in parts.indices.reversed() {
+            let w = parts[i].text.split(separator: " ").map(String.init)
+            for n in [3, 2, 1] where w.count > n {
+                let tail = w.suffix(n).joined(separator: " "), k = foldKey(tail), rest = trim(w.dropLast(n).joined(separator: " "), ",.")
+                guard let r = Gazetteer.region(tail) else { continue }
+                let link = foldKey(w[w.count - n - 1])
+                if ["of", "the", "club", "hotel", "cafe", "bar"].contains(link) { continue }
+                let town = Gazetteer.isCity(rest) || Part(rest).lastTown != nil
+                if alsoTowns.contains(k), !(town && k != "victoria") { continue }
+                let isCode = Gazetteer.isRegionCode(tail)
+                // "Tempe Arizona" is a town and its state; "Hotel Indiana, Denver" is a name.
+                guard town || isCode || (tail.utf8.count > 4 && w.count > n + 1 && i == parts.count - 1 && !parts.contains(where: \.isCity)) else { continue }
+                if k == "la", !town, isCode { parts[i] = Part(rest); parts.insert(Part("Los Angeles"), at: i + 1); return nil }
+                out.place.region = r.code; parts[i] = Part(link == "in" && w.count > n + 1 ? w.dropLast(n + 1).joined(separator: " ") : rest, bracketed: parts[i].bracketed)
+                return (i, true)
+            }
+        }
+        return nil
     }
 
-    static func isSession(_ s: String) -> Bool { let k = foldKey(s); return k.hasSuffix("session") || k.hasSuffix("sessions") }
+    // MARK: Town
 
-    /// "KEXP session", "KEXP 90.3 Seattle": a radio station's call letters
-    private static func station(_ s: String) -> ParsedPlace? {
-        let w = s.split(separator: " ").map { trim(String($0), ",()") }
-        guard let c = w.first, w.count <= 7, c.utf8.count == 4 || c.hasSuffix("-FM"), c.utf8.first == 75 || c.utf8.first == 87, c.utf8.prefix(4).allSatisfy(\.isUpper) else { return nil }
-        let rest = w.dropFirst().filter { !$0.isEmpty && !["session", "sessions", "fm", "am", "radio", "studio", "studios"].contains(foldKey($0)) && !$0.utf8.allSatisfy { $0.isDigit || $0 == 46 } }
-        guard rest.count < w.count - 1 || w.count == 1 else { return nil }
-        var out = rest.isEmpty ? ParsedPlace() : parse(rest.joined(separator: " "))
-        if out.place.city == nil, let v = out.place.venue, Gazetteer.isCity(v) { out.place.city = v; out.knownCity = true }
-        guard rest.isEmpty || out.place.city != nil else { return nil }
-        out.place.venue = c; out.venueWord = true
-        return out
+    private static let townEndings: Set<String> = ["beach", "park", "city", "springs", "falls", "lake", "hills", "heights", "village", "valley", "junction", "harbor", "harbour", "island", "river", "creek", "bay", "forest", "ridge", "grove", "center", "station", "farms", "green", "grounds", "fields", "town", "township", "point", "rapids", "bluffs", "gardens", "church", "house", "union"]
+    private static let boroughs: Set<String> = ["brooklyn", "queens", "bronx", "the bronx", "staten island", "manhattan"]
+
+    /// Could these unknown words be a town's name?
+    private static func couldBeTown(_ p: Part) -> Bool {
+        guard !p.keys.isEmpty, p.keys.count <= 4, !p.text.utf8.contains(where: { $0.isDigit || $0 == 38 || $0 == 34 || $0 == 63 || $0 == 33 }), !p.text.hasSuffix("'s"), Gazetteer.band(p.text) == nil else { return false }
+        let w = p.text.split(separator: " "), proper = w[0].utf8.first?.isLower == false
+        // "The Dalles" and "The Woodlands" exist, but a room is far likelier.
+        return p.keys[0] != "the" && p.keys[0] != "le" && (!proper || w.allSatisfy { $0.utf8.first?.isLower == false || ["on", "of", "the", "am", "an", "der", "de", "la", "sur", "les", "in", "upon", "del", "im"].contains($0) })
+    }
+
+    private static func takeCity(_ parts: inout [Part], _ anchor: (at: Int, glued: Bool)?, _ out: inout ParsedPlace) {
+        guard !parts.isEmpty else { return }
+        func take(_ i: Int, _ name: String, _ rest: String? = nil) {
+            out.place.city = name; out.knownCity = Gazetteer.isCity(name)
+            if let rest { parts[i] = Part(rest, bracketed: parts[i].bracketed) } else { parts.remove(at: i) }
+        }
+        if let (at, glued) = anchor, at < parts.count {
+            let p = parts[at], others = parts.indices.filter { $0 != at }
+            if p.isCity { return take(at, p.text) }
+            // "NY - Buffalo - Memorial Auditorium", "Toronto - Massey Hall, ON"
+            if !(Gazetteer.isNeighborhood(p.text) == false && couldBeTown(p) && !p.isVenueLike), let i = others.first(where: { parts[$0].isCity }) { return take(i, parts[i].text) }
+            if let (room, town) = peelCity(p.text, sure: true) { return take(at, town, room) }
+            if Gazetteer.venue(p.text) != nil { return }
+            if !glued {
+                if couldBeTown(p), !p.isVenueLike || (!others.isEmpty && townEndings.contains(p.keys.last!) && p.keys.count > 1 && !Gazetteer.isBuilding(p.keys[p.keys.count - 1]) && p.keys.count < 4) { return take(at, p.text) }
+                return
+            }
+            if let (room, town) = afterVenueWord(p.text) { return take(at, town, room) }
+            if couldBeTown(p), !p.isVenueLike, !others.isEmpty || p.keys.count <= 2 { return take(at, p.text) }
+            return
+        }
+        // Towns we know, standing alone
+        var known = parts.indices.filter { parts[$0].isCity }
+        if known.count > 1 {
+            // "Paris, Olympia" and "Olympia, Paris"
+            known = known.filter { i in !(Gazetteer.venue(parts[i].text)?.place.city.map { c in known.contains { $0 != i && PlaceResolver.sameCity(parts[$0].text, c) } } ?? false) }
+            if known.count > 1, parts[known.last!].bracketed { known.removeLast() }
+        }
+        if let i = known.last {
+            // "Le Transbordeur, Villeurbanne (Lyon)": the big town nearby
+            if parts[i].bracketed, i > 1, !parts[i - 1].bracketed, couldBeTown(parts[i - 1]), !parts[i - 1].isVenueLike, parts[..<(i - 1)].contains(where: \.isVenueLike) || i > 1 {
+                let big = parts[i].text
+                parts.remove(at: i)
+                if out.place.country == nil { out.place.country = Gazetteer.foreignCountry(big) }
+                return take(i - 1, parts[i - 1].text)
+            }
+            let t = parts[i].text
+            if foldKey(t) == "new york", i > 0, let j = parts[..<i].lastIndex(where: { boroughs.contains(foldKey($0.text)) }) {
+                parts.remove(at: i); out.place.region = "NY"; return take(j, parts[j].text)
+            }
+            if parts.count == 1, Gazetteer.venue(t) != nil, Gazetteer.venue(t)?.place.city.map({ PlaceResolver.sameCity($0, t) }) != true, out.place.country == nil { return }
+            return take(i, t)
+        }
+        for i in parts.indices.reversed() where Gazetteer.venue(parts[i].text) == nil {
+            if let c = cityThenTalk(parts[i].text) { return take(i, c) }
+            if let (room, town) = peelCity(parts[i].text, sure: out.place.country != nil) { return take(i, town, room) }
+            // 大阪フェスティバルホール
+            if let c = Gazetteer.eastAsianCity(startOf: parts[i].text) {
+                let w = splitOn(" ", parts[i].text)
+                if w.count > 1, Gazetteer.isCity(w[0]) { return take(i, w[0], w.dropFirst().joined(separator: " ")) }
+                out.place.city = c; out.knownCity = true; return
+            }
+        }
+        if out.place.country != nil, let p = parts.last, couldBeTown(p), !p.isVenueLike { return take(parts.count - 1, p.text) }
+        if parts.count > 1, let p = parts.last, !p.bracketed, couldBeTown(p), !p.isVenueLike, p.keys.count <= 3, !Gazetteer.isNeighborhood(p.text) { return take(parts.count - 1, p.text) }
+    }
+
+    /// "Madison Square Garden New York" → room and town, when the town is one we know. `sure`: a state or country follows.
+    private static func peelCity(_ s: String, sure: Bool) -> (String, String)? {
+        let w = s.split(separator: " ").map(String.init)
+        for n in [4, 3, 2, 1] where w.count > n {
+            let tail = w.suffix(n).joined(separator: " ")
+            guard Gazetteer.isCity(tail), Bytes(tail.utf8).first.map({ !$0.isLower }) ?? false || w[0].utf8.first?.isLower == true else { continue }
+            var head = Array(w.dropLast(n)), linked = false
+            if let l = head.last?.lowercased(), l == "in" || l == "-", head.count > 1 { head.removeLast(); linked = true }
+            if ["of", "at", "the", "and", "de", "du", "di"].contains(foldKey(head.last ?? "")) { return nil }
+            let room = trim(head.joined(separator: " "), ",-")
+            guard sure || linked || Gazetteer.isShortCity(tail) || Gazetteer.venue(room) != nil || Gazetteer.hasVenueWord(words(room)) else { continue }
+            return (room, tail)
+        }
+        return nil
+    }
+
+    private static func afterVenueWord(_ s: String) -> (String, String)? {
+        let w = s.split(separator: " ").map(String.init)
+        guard let at = w.lastIndex(where: { Gazetteer.hasVenueWord([foldKey($0)]) }), at + 1 < w.count else { return nil }
+        let town = w[(at + 1)...].joined(separator: " ")
+        guard couldBeTown(Part(town)), !["of", "at", "and", "for", "the", "&", "in"].contains(foldKey(w[at + 1])) else { return nil }
+        return (w[...at].joined(separator: " "), town)
     }
 
     private static func townFirst(_ s: String) -> (String, String, String)? {
         let w = s.split(separator: " ").map(String.init)
-        guard w.count >= 4 else { return nil }
+        guard w.count >= 3 else { return nil }
         for i in 1..<min(4, w.count - 1) where Gazetteer.isRegionCode(w[i]) && Gazetteer.isCity(w[..<i].joined(separator: " ")) {
             return (w[..<i].joined(separator: " "), Gazetteer.region(w[i])!.code, w[(i + 1)...].joined(separator: " "))
         }
@@ -201,81 +388,203 @@ enum PlaceParser {
         return nil
     }
 
-    /// People correct themselves on the line: "Belly Up... I mean the Double Diamond".
-    private static func afterCorrection(_ s: String) -> String {
-        let b = Bytes(s.utf8), l = b.map(\.lower)
-        guard find("...", in: b) != nil || b.contains(63) || find(" no ", in: l) != nil || find("not ", in: l) != nil else { return s }
-        for m in ["i mean ", " it was ", "actually ", "this is ", "rather "] { if let i = find(m, in: l) { return string(b[(i + m.utf8.count)...]) } }
-        return s
+    // MARK: Room
+
+    private static let stageWords: Set<String> = ["main", "stage", "mainstage", "second", "third", "side", "big", "small", "tent", "north", "south", "east", "west", "the", "1", "2", "3", "a", "b", "acoustic", "electric", "outdoor", "indoor", "campground"]
+    private static let roomWords: Set<String> = ["zaal", "kleine", "grote", "grosser", "kleiner", "saal", "room", "main", "upstairs", "downstairs", "stage", "big", "small", "bovenzaal", "oude", "old", "nieuwe", "mainstage", "tent", "lawn", "parking", "lot", "inside", "outside", "outdoors"]
+    private static let streetEnds: Set<String> = ["st", "street", "ave", "avenue", "rd", "road", "blvd", "boulevard", "broadway", "hwy", "highway", "drive", "dr", "lane", "ln", "way", "strasse", "straat"]
+
+    private static func isStage(_ p: Part) -> Bool {
+        guard p.keys.contains(where: { $0 == "stage" || $0 == "mainstage" || $0 == "tent" }), Gazetteer.venue(p.text) == nil else { return false }
+        return p.keys.allSatisfy { stageWords.contains($0) } || p.keys.last == "stage" && p.keys.count <= 3
+    }
+    private static func isAddress(_ p: Part) -> Bool {
+        p.keys.count > 1 && p.keys.count < 7 && p.keys[0].utf8.allSatisfy(\.isDigit) && streetEnds.contains(p.keys.last!)
+    }
+
+    private static func takeVenue(_ all: [Part], _ out: inout ParsedPlace) {
+        var parts = all
+        func dropIfOthers(_ bad: (Part) -> Bool) { let k = parts.filter { !bad($0) }; if !k.isEmpty { parts = k } }
+        let city = out.place.city
+        // "Keystone, Palo Alto": a room may be called what a town is, if it stands where the room stands.
+        let roomFirst = parts.first.map { p in p.isCity && !p.bracketed && parts.count == 1 && city.map { !PlaceResolver.sameCity(p.text, $0) && !PlaceResolver.sameArea(p.text, $0) } ?? false } ?? false
+        if !roomFirst { parts.removeAll { p in city.map { PlaceResolver.sameCity(p.text, $0) } ?? false || (p.isCity && city != nil && Gazetteer.venue(p.text) == nil && !Gazetteer.hasVenueWord(p.keys)) } }
+        parts.removeAll { Gazetteer.isNeighborhood($0.text) }
+        parts.removeAll { p in p.text.split(separator: " ").count <= 3 && p.isWhere && Gazetteer.venue(p.text) == nil && !p.isCity }
+        dropIfOthers(isAddress); dropIfOthers(isStage)
+        dropIfOthers { isBroadcast($0.text) }
+        dropIfOthers(\.bracketed)
+        guard !parts.isEmpty else { return }
+        if !roomFirst, parts[0].isWhere, parts.count == 1, Gazetteer.venue(parts[0].text) == nil { return }
+        var seen: Set<String> = []
+        parts = parts.filter { seen.insert(Gazetteer.venueKey($0.text)).inserted }
+        // "Paradiso kleine zaal" is a room in a building we know.
+        let w = parts[0].text.split(separator: " ").map(String.init)
+        for n in stride(from: w.count - 1, to: 0, by: -1) where w[n...].allSatisfy({ roomWords.contains(foldKey($0)) }) {
+            let head = w[..<n].joined(separator: " ")
+            if Gazetteer.venue(head) != nil, Gazetteer.venue(parts[0].text) == nil { parts[0] = Part(head); break }
+        }
+        var venue = trim(properName(parts.map(\.text).joined(separator: ", ")), ",-;.:")
+        if venue.hasPrefix("the "), venue.utf8.contains(where: \.isUpper) { venue = "The " + venue.dropFirst(4) }
+        guard !venue.isEmpty else { return }
+        if venue.hasSuffix(" Aud") || venue.hasSuffix(" Ctr") { venue += "." }
+        out.place.venue = venue
+        out.venueWord = Gazetteer.hasVenueWord(words(venue))
+        out.placed = out.place.city != nil || out.place.region != nil || out.place.country != nil
+    }
+
+    /// Большая спортивная арена "Лужники": the name is what's in the quotes.
+    private static func properName(_ s: String) -> String {
+        let b = Bytes(s.utf8)
+        guard let a = b.firstIndex(of: 34), let z = b.lastIndex(of: 34), z > a + 3 else { return s.utf8.contains(34) ? splitOn("\"", s).joined() : s }
+        let outside = b[..<a] + b[(z + 1)...]
+        if a > 0, !outside.contains(where: { $0.isLower || $0.isUpper }) { return string(b[(a + 1)..<z]) }
+        return splitOn("\"", s).joined()
+    }
+
+    private static func settle(_ out: inout ParsedPlace) {
+        if let c = out.place.city {
+            if Gazetteer.isNewYork(c) { out.place.region = "NY" }
+            out.place.city = Gazetteer.cityAsShown(c)
+        }
+        fill(&out)
+        if out.place.city == nil, out.place.region == "DC" { out.place.city = "Washington"; out.knownCity = true }
+        if out.place.city == nil, let v = out.place.venue, !out.knownVenue {
+            // "Chicago Theatre, IL", "Milton Keynes National Bowl, England"
+            let w = v.split(separator: " ").map(String.init)
+            for n in [3, 2, 1] where w.count > n {
+                let c = w[..<n].joined(separator: " ")
+                guard Gazetteer.isCity(c) else { continue }
+                if out.place.region != nil || out.place.country != nil || Gazetteer.foreignCountry(c) != nil && Gazetteer.hasVenueWord(words(v)) || Gazetteer.lendsItsName(c) && Gazetteer.venue(startingWith: w[n...].joined(separator: " "), in: c) != nil || Gazetteer.lendsItsName(c) && w[n...].allSatisfy({ Gazetteer.hasVenueWord([foldKey($0)]) || foldKey($0) == "civic" || foldKey($0) == "memorial" }) {
+                    out.place.city = c; out.knownCity = true
+                    if Gazetteer.lendsItsName(c), Gazetteer.venue(startingWith: w[n...].joined(separator: " "), in: c) != nil { out.knownVenue = true }
+                    break
+                }
+            }
+        }
+        if out.place.country == nil, out.place.region == nil, let c = out.place.city, let land = Gazetteer.foreignCountry(c) { out.place.country = land }
     }
 
     /// Adds town and state from a room everyone knows, when what's written doesn't contradict it.
     static func fill(_ p: inout ParsedPlace) {
         guard let venue = p.place.venue else { return }
         var hit = Gazetteer.venue(venue)
-        if hit == nil, let first = splitOn(",", venue).first, first.utf8.count < venue.utf8.count { hit = Gazetteer.venue(first) }
+        if hit == nil { for bit in splitOn(", ", venue) where hit == nil && bit.utf8.count < venue.utf8.count { hit = Gazetteer.venue(bit) } }
         if hit == nil, let c = p.place.city { hit = Gazetteer.venue(venue + " " + c) }
-        if hit == nil, let c = p.place.city, let full = Gazetteer.venue(startingWith: venue, in: c) { hit = full; p.place.venue = full.place.venue }
+        if hit == nil, let c = p.place.city, !Gazetteer.isBuilding(words(venue).last ?? ""), let full = Gazetteer.venue(startingWith: venue, in: c) { hit = full; p.place.venue = Gazetteer.withoutTown(full.place) }
         guard let known = hit?.place else { return }
         p.knownVenue = true
+        // A name in the local script comes out in full.
+        if !(p.place.venue ?? "").utf8.contains(where: { $0.isLower || $0.isUpper || $0.isDigit }) { p.place.venue = Gazetteer.withoutTown(known) }
         if p.place.city == nil, p.place.region == nil || p.place.region == known.region {
             p.place.city = known.city; p.place.region = known.region; p.cityFilled = true
+            if p.place.country == nil { p.place.country = known.country }
+        } else if p.place.region == nil, let c = p.place.city, let k = known.city, PlaceResolver.sameCity(c, k) {
+            p.place.region = known.region
             if p.place.country == nil { p.place.country = known.country }
         }
     }
 
-    static func split(_ s: String) -> [String] {
-        var out: [String] = [], cur = Bytes()
-        let b = Bytes(s.utf8)
-        func flush() { let t = trim(string(cur), ",;-."); if !t.isEmpty { out.append(t) }; cur.removeAll() }
-        var i = 0
-        while i < b.count {
-            let c = b[i]
-            // 東京・オーチャードホール
-            if c == 0xE3, i + 2 < b.count, b[i + 1] == 0x83, b[i + 2] == 0xBB, Gazetteer.isCity(string(cur)) { flush(); i += 3; continue }
-            if c == 40 || c == 91 {
-                // "Levon Helm Studios (the barn)": a nickname in brackets, unless it's the town
-                let close: UInt8 = c == 40 ? 41 : 93
-                if let e = b[i...].firstIndex(of: close), !cur.isEmpty || !out.isEmpty {
-                    let inner = string(b[(i + 1)..<e])
-                    if !Gazetteer.isCity(inner), Gazetteer.region(inner) == nil, Gazetteer.country(inner) == nil, !inner.utf8.contains(44), trim(string(cur), " ").utf8.count > 2 || !out.isEmpty, trim(string(b[(e + 1)...]), " ,.;-").isEmpty || Gazetteer.hasVenueWord(words(string(cur))) || !inner.utf8.contains(where: \.isUpper) { i = e + 1; continue }
-                }
-                flush(); i += 1; continue
-            }
-            if c == 41 || c == 93 { flush(); i += 1; continue }
-            if c == 44 || c == 59 || c == 124 { flush(); i += 1; continue }
-            if c == 32, i + 2 < b.count, b[i + 1] == 45 || b[i + 1] == 47 || b[i + 1] == 42, b[i + 2] == 32 { flush(); i += 3; continue }
-            cur.append(c); i += 1
-        }
-        flush()
-        // "Washington, D.C." loses its last dot above.
-        return out.map { $0 == "D.C" ? "DC" : $0 == "N.Y" ? "NY" : $0 == "St" ? "St." : $0.hasSuffix(" S.F") ? String($0.dropLast(3)) + "SF" : $0 == "S.F" ? "SF" : $0 }
-    }
+    // MARK: Radio
 
-    private static func isLowerWord(_ s: String) -> Bool { s.utf8.allSatisfy(\.isLower) }
-    private static func stripZip(_ s: String) -> String {
-        let w = s.split(separator: " ")
-        return w.count > 1 && w.last!.utf8.count == 5 && w.last!.utf8.allSatisfy(\.isDigit) ? w.dropLast().joined(separator: " ") : s
-    }
+    static func isSession(_ s: String) -> Bool { let k = foldKey(s); return k.hasSuffix("session") || k.hasSuffix("sessions") }
 
-    /// "Madison Square Garden New York" → room and town, when the town is one we know.
-    private static func peelCity(_ s: String) -> (String, String)? {
+    private static let radioWords: Set<String> = ["session", "sessions", "fm", "am", "radio", "studio", "studios", "broadcast", "simulcast", "webcast"]
+    private static func callLetters(_ s: String) -> Bool {
+        s.utf8.count == 4 && (s.utf8.first == 75 || s.utf8.first == 87) && s.utf8.allSatisfy(\.isUpper) || s.hasSuffix("-FM")
+    }
+    /// "KSAN broadcast", "WNEW-FM 102.7"
+    private static func isBroadcast(_ s: String) -> Bool {
         let w = s.split(separator: " ").map(String.init)
-        for n in [4, 3, 2, 1] where w.count > n {
-            let tail = w.suffix(n).joined(separator: " ")
-            guard Gazetteer.isCity(tail), Bytes(tail.utf8).first.map({ !$0.isLower }) ?? false || isLowerWord(w[0]) else { continue }
-            var head = Array(w.dropLast(n))
-            if head.last?.lowercased() == "in", head.count > 1 { head.removeLast() }
-            let room = trim(head.joined(separator: " "), ",-")
-            guard Gazetteer.venue(room) != nil || Gazetteer.hasVenueWord(words(room)) else { continue }
-            return (room, tail)
+        guard let c = w.first, callLetters(c) else { return false }
+        return w.dropFirst().allSatisfy { let k = foldKey($0); return k != "studio" && k != "studios" && (radioWords.contains(k) || $0.utf8.allSatisfy { $0.isDigit || $0 == 46 }) }
+    }
+
+    /// "KEXP session", "KEXP 90.3 Seattle": a radio station's call letters
+    private static func station(_ s: String) -> ParsedPlace? {
+        let w = s.split(separator: " ").map { trim(String($0), ",()") }
+        guard let c = w.first, w.count <= 7, callLetters(c) else { return nil }
+        let rest = w.dropFirst().filter { !$0.isEmpty && !radioWords.contains(foldKey($0)) && !$0.utf8.allSatisfy { $0.isDigit || $0 == 46 } }
+        guard rest.count < w.count - 1 || w.count == 1 else { return nil }
+        // In a line all in capitals any four letters look like a station.
+        if w.count == 1 { return nil }
+        var out = rest.isEmpty ? ParsedPlace() : parse(rest.joined(separator: " "))
+        if out.place.city == nil, let v = out.place.venue, Gazetteer.isCity(v) { out.place.city = v; out.knownCity = true }
+        guard rest.isEmpty || out.place.city != nil else { return nil }
+        out.place.venue = c; out.venueWord = true
+        return out
+    }
+
+    // MARK: Doubts
+
+    private static let strongFixes = ["actually ", "i mean ", "should be ", "correct venue is ", "correction: ", "really the ", "(no, ", "(no ", " no, it was ", " no it was "]
+    private static let mildFixes = [" it was ", " it's ", " this is ", " rather ", " but ", " no, ", " no "]
+    /// People correct themselves on the line: "Belly Up... I mean the Double Diamond", "Roseland (actually the Orpheum), Boston".
+    private static func corrected(_ s: String) -> ParsedPlace? {
+        let b = Bytes(s.utf8), l = b.map(\.lower)
+        let mild = l.starts(with: Bytes("not ".utf8)) || l.starts(with: Bytes("no wait".utf8)) || find(" no wait", in: l) != nil || find(" not ", in: l) != nil || find("...", in: b) != nil || b.contains(63)
+        guard let (at, end) = (strongFixes + (mild ? mildFixes : [])).lazy.compactMap({ m in find(m, in: l).map { ($0, $0 + m.utf8.count) } }).first(where: { $0.1 < b.count }) else { return nil }
+        var after = string(b[end...])
+        for _ in 0..<3 {
+            for m in ["no ", "no, ", "wait ", "wait, ", "it was ", "it's ", "that's ", "this is ", "was ", "at ", "in "] where after.lowercased().hasPrefix(m) { after = String(after.dropFirst(m.count)) }
+        }
+        var out = parse(after)
+        guard out.place != Place() else { return nil }
+        if out.place.city == nil || out.cityFilled || out.place.region == nil, at > 0 {
+            let old = parse(trim(string(b[..<at]), "(,.? "))
+            if out.place.city == nil, !old.cityFilled, old.place.city != nil { out.place.city = old.place.city; out.knownCity = old.knownCity; out.place.region = old.place.region; out.place.country = old.place.country }
+            // "Fox Theatre, actually Denver": only the town was wrong.
+            if out.place.venue == nil, old.place.venue != nil { out.place.venue = old.place.venue; out.venueWord = old.venueWord; out.knownVenue = old.knownVenue }
+        }
+        return out
+    }
+
+    /// Guesswork written down as such keeps its town, if one is named, and loses its certainty.
+    private static func hedge(_ s: String) -> ParsedPlace? {
+        let l = Bytes(s.utf8).map(\.lower)
+        guard l.contains(63) || ["unsure", "not sure", "maybe ", "i think", "probably", "possibly", "i guess", "could be "].contains(where: { find($0, in: l) != nil }) else { return nil }
+        var out = ParsedPlace(); out.hedged = true
+        // One mark after an otherwise clean line leaves the name in place, mark and all, to be asked about.
+        if l.last == 63, l.filter({ $0 == 63 }).count == 1, find("(?", in: l) == nil {
+            var p = parse(string(s.utf8.dropLast()))
+            guard p.strength > 0 else { return out }
+            p.hedged = true
+            if let v = p.place.venue { p.place.venue = v + "?" }
+            return p
+        }
+        let w = trim(s).split(whereSeparator: { " ,;.?!()".contains($0) }).map(String.init)
+        for n in [3, 2, 1] { for i in w.indices where i + n <= w.count {
+            let t = w[i..<(i + n)].joined(separator: " ")
+            if t.utf8.first?.isUpper == true, Gazetteer.isCity(t) {
+                out.place.city = Gazetteer.cityAsShown(t); out.knownCity = true
+                if i + n < w.count, Gazetteer.isRegionCode(w[i + n]) { out.place.region = Gazetteer.region(w[i + n])?.code }
+                return out
+            }
+        } }
+        return out
+    }
+
+    /// ID3v1 stops at 30 characters: "Paramount Theatre D" was going to be Denver.
+    static func dropCutWord(_ p: ParsedPlace) -> ParsedPlace {
+        guard let v = p.place.venue, p.place.city == nil || p.cityFilled else {
+            var q = p; if !p.knownCity { q.place.city = nil }; return q
+        }
+        let w = v.split(separator: " ").map(String.init)
+        guard w.count > 1, !p.knownVenue else { return p }
+        let short = w.dropLast().joined(separator: " ")
+        guard Gazetteer.hasVenueWord(words(short)), !Gazetteer.hasVenueWord(words(w[w.count - 1])) else { return p }
+        return parse(short)
+    }
+}
+
+private extension PlaceParser.Part {
+    /// A town we know at the end of the words: "Fox Theatre Atlanta" → "Atlanta".
+    var lastTown: String? {
+        let w = text.split(separator: " ").map(String.init)
+        for n in [3, 2, 1] where w.count > n {
+            let t = w.suffix(n).joined(separator: " ")
+            if Gazetteer.isCity(t), !["of", "the"].contains(foldKey(w[w.count - n - 1])) { return t }
         }
         return nil
-    }
-
-    private static func afterVenueWord(_ s: String) -> (String, String)? {
-        let w = s.split(separator: " ").map(String.init)
-        guard let at = w.lastIndex(where: { Gazetteer.hasVenueWord([foldKey($0)]) }), at + 1 < w.count, at > 0 || true else { return nil }
-        return (w[...at].joined(separator: " "), w[(at + 1)...].joined(separator: " "))
     }
 }
