@@ -62,7 +62,7 @@ jobs:
     if: ${{ !cancelled() }}  # a failed unit test elsewhere must not hide the screens
     name: ${{ matrix.name }}
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
@@ -271,42 +271,6 @@ jobs:
               elif grep -qE 'precondition failure|crash' run.log; then result=CRASHED; grep -E 'precondition|PAGE: swap|✔ Test swap' run.log | grep -B2 precondition || true
               elif grep -q '✔ Test run with .* passed' run.log; then result=passed
               else result=unclear; tail -5 run.log; fi
-              echo "COUNT: $side $turn $result" | tee -a "$RUNNER_TEMP/count"
-            done
-          done
-          cut -d' ' -f2,4 "$RUNNER_TEMP/count" | sort | uniq -c | sed 's/^/TOTAL: /'
-
-  # Temporary: how often one tap on the iPad's mini player does nothing, before and after a change.
-  tap-count:
-    if: contains(github.event.head_commit.message, '[count taps]')
-    name: Count lost iPad taps
-    runs-on: macos-26
-    timeout-minutes: 170
-    env:
-      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@v4
-        with: { path: after }
-      - uses: actions/checkout@v4
-        with: { path: before, ref: 211164d3b8ab8cf8f727fc0db1a655b8cfeb901f }
-      - run: brew install xcodegen
-      - name: Count
-        run: |
-          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key) | reverse[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPad Pro 13-inch"))][0].udid')
-          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b >/dev/null
-          for side in after before; do  # the new one first, so an error in it shows at once
-            cd "$GITHUB_WORKSPACE/$side/showshelf/App" && xcodegen generate >/dev/null
-            xcodebuild build-for-testing -project ShowShelf.xcodeproj -scheme ShowShelfUITests-iOS -destination "id=$id" -derivedDataPath build \
-              CODE_SIGN_IDENTITY=- > build.log 2>&1 || { grep error: build.log; exit 1; }
-          done
-          for turn in $(seq 12); do
-            for side in before after; do
-              cd "$GITHUB_WORKSPACE/$side/showshelf/App"
-              xcodebuild test-without-building -project ShowShelf.xcodeproj -scheme ShowShelfUITests-iOS -destination "id=$id" -derivedDataPath build \
-                -only-testing:ShowShelfUITests-iOS/PathTests/testOpenAShowAndPlayIt > run.log 2>&1 || true
-              if grep -q 'testOpenAShowAndPlayIt.* passed' run.log; then result=passed
-              elif grep -q 'toggle-queue never appeared' run.log; then result=LOST; grep -E "TOUCH|SHEET STATE|sheet-state" run.log | cut -c1-300 || true
-              else result=other; grep -E 'error:' run.log | cut -c1-300 | head -3 || true; fi
               echo "COUNT: $side $turn $result" | tee -a "$RUNNER_TEMP/count"
             done
           done

@@ -172,6 +172,7 @@ struct QueueList: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("queue")
     }
 

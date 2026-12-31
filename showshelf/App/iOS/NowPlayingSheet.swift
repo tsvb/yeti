@@ -91,7 +91,14 @@ struct NowPlayingSheet: View {
                 Spacer()
                 RoutePicker().frame(width: 44, height: 44).accessibilityLabel("AirPlay")
                 Spacer()
-                Toggle(isOn: $isQueueShown) { Label("Up Next", systemImage: "list.bullet").fingerSized() }.toggleStyle(.button)
+                // A plain button like Shuffle, because the system's toggle grows when it is on and moves the row.
+                Button { isQueueShown.toggle() } label: {
+                    Label("Up Next", systemImage: "list.bullet")
+                        .foregroundStyle(isQueueShown ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        .fingerSized()
+                }
+                    .buttonStyle(.borderless)
+                    .accessibilityAddTraits(isQueueShown ? .isSelected : [])
                     .accessibilityIdentifier("toggle-queue")
             }
             .labelStyle(.iconOnly)
