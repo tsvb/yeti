@@ -34,7 +34,11 @@ import Testing
         player.removeAllItems()
         let starts = zeros.compactMap { $0.isEmpty ? nil : $0.sorted()[$0.count / 2] }
         guard starts.count == 3 else { return measure("AVQueuePlayer on \(name): its clocks could not be read on this machine") }
-        let late = (1...2).map { ((starts[$0] - starts[$0 - 1] - Double(cuts[$0] - cuts[$0 - 1]) / 44_100) * 100_000).rounded() / 100 }
+        let late = (1...2).map { (n: Int) -> Double in
+            let heard: Double = starts[n] - starts[n - 1]
+            let exact: Double = Double(cuts[n] - cuts[n - 1]) / 44_100
+            return ((heard - exact) * 100_000).rounded() / 100
+        }
         measure("AVQueuePlayer on \(name), by its own clocks: the next song starts \(late) ms after the exact join")
     }
 
