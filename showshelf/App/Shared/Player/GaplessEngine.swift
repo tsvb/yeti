@@ -306,9 +306,13 @@ final class GaplessEngine: @unchecked Sendable {
     private func rendered(upTo end: Int64, epoch: Int) {
         // When the system stops the engine under us the node "completes" everything it held; none of that was heard.
         guard epoch == self.epoch, isNodeActive, fade == nil, engine.isRunning else { return }
-        scheduled.removeAll { $0.buffer != nil && $0.end <= end }
         playhead = max(playhead, end)
-        while let problem = scheduled.first, problem.buffer == nil { scheduled.removeFirst(); report(problem) }
+        // One at a time and in order: the node's callbacks can come late or swapped, and then a very short song may be over
+        // by the time we hear of the one before it. It still has to be told.
+        while let first = scheduled.first, first.buffer == nil || first.end <= end {
+            scheduled.removeFirst()
+            if first.buffer == nil { report(first) } else { announce(first.song) }
+        }
         if let song = scheduled.first?.song {
             announce(song)
         } else {

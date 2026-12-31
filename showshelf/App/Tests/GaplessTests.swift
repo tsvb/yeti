@@ -30,6 +30,23 @@ import Testing
         #expect(rig.isFinished)
     }
 
+    /// Several of these songs end within one render, so word of them reaches the engine in a bunch and in any order.
+    @Test func everyShortSongIsAnnouncedInOrder() throws {
+        let dir = try Fixture.folder(), count = 60, length = 1_501, signal = Fixture.signal(count * length)
+        let tracks = try (0..<count).map { n in
+            let url = dir.appending(path: "\(n).wav")
+            try Fixture.write(signal, n * length..<(n + 1) * length, to: url, Fixture.pcm(16, rate: 44_100))
+            return track(url)
+        }
+        for _ in 0..<10 {
+            let rig = Rig()
+            rig.load(tracks)
+            expectSame(rig.render(step: 4096), signal)
+            #expect(rig.began == tracks.map(\.id))
+            #expect(rig.isFinished)
+        }
+    }
+
     @Test(arguments: [("flac", kAudioFormatFLAC), ("m4a", kAudioFormatAppleLossless), ("wav", kAudioFormatLinearPCM)])
     func highResolutionFilesPlayAsOneSignal(ext: String, codec: AudioFormatID) throws {
         let dir = try Fixture.folder(), signal = Fixture.signal(300_007, rate: 96_000, bits: 24), cuts = [0, 77_777, 200_003, 300_007]
