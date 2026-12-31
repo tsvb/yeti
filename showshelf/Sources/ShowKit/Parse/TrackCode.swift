@@ -1,0 +1,249 @@
+/// The position written at the front of a file name or a set-list line: "d1t03", "1-03", "03.", "Track 3", "s2t04".
+struct TrackCode: Hashable, Sendable {
+    var disc: Int?
+    var set: SetName?
+    var track: Int
+    /// "03a" / "03b"
+    var sub = 0
+    /// Bytes used, separators included.
+    var end = 0
+    /// Spelled out as a position ("d1t03", "track 3"), not just a number in front.
+    var explicit = false
+    /// Number followed by punctuation ("3." or "3)") rather than only a space.
+    var firm = false
+
+    static func parse(_ b: ArraySlice<UInt8>) -> TrackCode? {
+        var i = b.startIndex
+        let e = b.endIndex
+        func skipSeps(_ from: Int, _ limit: Int = 4) -> Int {
+            var j = from
+            while j < e, j - from < limit, b[j] == 32 || b[j] == 45 || b[j] == 95 || b[j] == 46 || b[j] == 44 || b[j] == 58 || b[j] == 41 || b[j] == 93 || b[j] == 9 { j += 1 }
+            return j
+        }
+        func number(_ from: Int) -> (Int, Int)? {
+            var j = from, v = 0
+            while j < e, b[j].isDigit, j - from < 4 { v = v * 10 + Int(b[j] - 48); j += 1 }
+            return j > from && (j >= e || !b[j].isDigit) ? (v, j) : nil
+        }
+        func word(_ from: Int) -> (String, Int) {
+            var j = from
+            while j < e, b[j].isLetter, j - from < 8 { j += 1 }
+            return (string(b[from..<j].map(\.lower)), j)
+        }
+        func subLetter(_ at: Int) -> (Int, Int) {
+            guard at < e, b[at].lower >= 97, b[at].lower <= 101, at + 1 >= e || !b[at + 1].isWord else { return (0, at) }
+            // "4 a" is a title; "4a" is half a track.
+            return (Int(b[at].lower - 96), at + 1)
+        }
+        while i < e, b[i] == 32 || b[i] == 40 || b[i] == 91 || b[i] == 35 || b[i] == 9 { i += 1 }
+        guard i < e else { return nil }
+
+        if b[i].isLetter {
+            let (w, j0) = word(i)
+            let isTrackWord = w == "t" || w == "tr" || w == "trk" || w == "track" || w == "tk"
+            if isTrackWord {
+                let j = w.utf8.count == 1 ? j0 : skipSeps(j0)
+                guard let (n, k) = number(j), n < 400 else { return nil }
+                let (s, m) = subLetter(k)
+                guard m >= e || !b[m].isLetter else { return nil }
+                return TrackCode(track: n, sub: s, end: skipSeps(m, 6), explicit: true, firm: true)
+            }
+            let isDisc = w == "d" || w == "cd" || w == "disc" || w == "disk" || w == "side" || w == "tape", isSet = w == "s" || w == "set"
+            if w == "e" || w == "encore" {
+                guard w == "encore" || (j0 < e && (b[j0].isDigit)) else { return nil }
+                if let (n, k) = number(w == "e" ? j0 : skipSeps(j0)) {
+                    let t = skipSeps(k)
+                    let (tw, tj) = t < e && b[t].isLetter ? word(t) : ("", t)
+                    if tw == "t" || tw == "track", let (m, q) = number(tj) { return TrackCode(set: .encore(max(n, 1)), track: m, end: skipSeps(q, 6), explicit: true, firm: true) }
+                }
+                return nil
+            }
+            guard isDisc || isSet, let (d, k) = number(w.utf8.count == 1 ? j0 : skipSeps(j0)), d < 60 else { return nil }
+            var t = skipSeps(k)
+            if t < e, b[t].isLetter {
+                let (tw, tj) = word(t)
+                guard ["t", "tr", "trk", "track"].contains(tw) else { return nil }
+                t = tw.utf8.count == 1 ? tj : skipSeps(tj)
+            } else if t == k { return nil }
+            guard let (n, q) = number(t), n < 400 else { return nil }
+            let (s, m) = subLetter(q)
+            guard m >= e || !b[m].isLetter else { return nil }
+            var c = TrackCode(track: n, sub: s, end: skipSeps(m, 6), explicit: true, firm: true)
+            if isDisc { c.disc = d } else { c.set = .set(max(d, 1)) }
+            return c
+        }
+
+        guard b[i].isDigit, let (n, k) = number(i), k - i <= 3 else { return nil }
+        // "1-03 Title", "1.03", "1x03"
+        if k + 2 < e, n >= 1, n <= 40, b[k] == 45 || b[k] == 46 || b[k] == 120 || b[k] == 95, let (t, q) = number(k + 1), q - k == 3, t >= 1,
+           q >= e || !(b[q].isLetter || b[q] == 58), k - i == 1 || b[k] != 95 {
+            // "01-02-2003" and "12.31.95" are dates, not positions.
+            if !(q + 1 < e && (b[q] == b[k]) && b[q + 1].isDigit) {
+                return TrackCode(disc: n, track: t, end: skipSeps(q, 6), explicit: true, firm: true)
+            }
+            return nil
+        }
+        let (s, m) = subLetter(k)
+        if m < e {
+            if b[m] == 39 || b[m] == 58 && m + 1 < e && b[m + 1].isDigit { return nil } // 5:32, 5'32
+            if b[m].isLetter {
+                // "01Bertha" but not "3rd Stone" or "2nd"
+                guard k - i == 2, b[m].isUpper else { return nil }
+                return TrackCode(track: n, end: m)
+            }
+            if (b[m] == 47 || b[m] == 45 || b[m] == 46), m + 1 < e, b[m + 1].isDigit, b[m] == 47 || DateScanner.scan(Bytes(b[i...])).first?.range.lowerBound == 0 { return nil }
+        }
+        var c = TrackCode(track: n, sub: s, end: skipSeps(m, 6))
+        c.firm = m < e && b[m] != 32
+        return c
+    }
+}
+
+struct ParsedFileName: Sendable {
+    var code: TrackCode?
+    var title: CleanTitle?
+    var date: DateHit?
+    var initials: String?
+    var showOfDay: String?
+    /// "… (1).flac", "… copy.flac"
+    var isCopyName = false
+    /// The name with its position and title gone; files of one show share it.
+    var family = ""
+}
+
+/// Reads all the names in one folder together: what they share is not a title.
+enum FileNames {
+    static func parse(_ names: [String], bandKeys: Set<String> = []) -> [ParsedFileName] {
+        var out = names.map { _ in ParsedFileName() }
+        var body: [String] = []
+        for (n, name) in names.enumerated() {
+            var s = tidy(name)
+            if !s.utf8.contains(32) || s.utf8.contains(95) { s = tidy(splitOn("_", s).joined(separator: " ")) }
+            for tail in [" copy", " - Copy", " (1)", " (2)"] where s.hasSuffix(tail) && s.utf8.count > tail.utf8.count + 2 { s = String(s.dropLast(tail.count)); out[n].isCopyName = true }
+            if let d = NameParser.showOfDay(foldKey(s)), names.count > 1 || true { out[n].showOfDay = d }
+            let b = Bytes(s.utf8)
+            let hit = DateScanner.scan(b, ranges: false).first { $0.isComplete }
+            guard let hit else { body.append(s); continue }
+            out[n].date = hit
+            var h = hit.range.lowerBound
+            while h > 0, b[h - 1] == 45 || b[h - 1] == 46 || b[h - 1] == 32 { h -= 1 }
+            var j = h
+            while j > 0, b[j - 1].isLetter || b[j - 1] == 38 { j -= 1 }
+            if j < h, j == 0 {
+                out[n].initials = string(b[j..<h])
+            } else { j = hit.range.lowerBound }
+            let head = trimmed(b[..<j], "-._([,"), tail = trimmed(b[hit.range.upperBound...], "-._)],")
+            // "gd77-05-08 early d1t03", "gd77-05-08.sbd.d1t03"
+            if let c = TrackCode.parse(head), !tail.isEmpty, TrackCode.parse(tail) == nil {
+                out[n].code = c; body.append(string(tail))
+            } else if tail.isEmpty { body.append(string(head)) }
+            else if head.isEmpty { body.append(string(tail)) }
+            else { body.append(string(tail)); out[n].family = foldKey(string(head)) }
+        }
+        let strip = sharedPrefix(body)
+        // "46 Days" in a folder nobody numbered is a title, not track 46.
+        let bare = body.map { s -> TrackCode? in let b = Bytes(s.utf8); return TrackCode.parse(b[min(strip, b.count)...].map { $0 }[...]) }
+        let coded = zip(bare, out).filter { $0 != nil || $1.code != nil }.count
+        let trustBare = coded * 10 >= names.count * 6
+        for n in body.indices {
+            var b = Bytes(body[n].utf8)
+            let shared = min(strip, b.count)
+            if shared > 0 { out[n].family += " " + foldKey(string(b[..<shared])); b = Bytes(b[shared...]) }
+            if out[n].code == nil {
+                if let c = TrackCode.parse(b[...]), trustBare || c.explicit || (c.firm && c.end >= b.count) { out[n].code = c; b = c.end <= b.count ? Bytes(b[c.end...]) : [] }
+                else if let (at, c) = buriedCode(b) {
+                    out[n].code = c
+                    let before = trimmed(b[..<at], "-._[("), after = c.end <= b.count ? trimmed(b[c.end...], "-._])") : []
+                    b = Bytes(after.isEmpty ? before : after)
+                    if !after.isEmpty { out[n].family += " " + foldKey(string(before)) }
+                } else if let k = b.lastIndex(where: { !$0.isDigit }), k + 1 < b.count, b.count - k <= 4, b[k].isLetter, k < 12, b[...k].allSatisfy(\.isLetter), let v = Int(string(b[(k + 1)...])) {
+                    // "slip03": a short label and a number
+                    out[n].code = TrackCode(track: v, end: b.count, firm: true); out[n].family += " " + foldKey(string(b[...k])); b = []
+                }
+            }
+            body[n] = string(b)
+        }
+        // "01 - Band - Title": once positions are gone, drop pieces every name repeats.
+        var pieces = body.map { splitOn(" - ", $0).map { trim($0, "-.") }.filter { !$0.isEmpty } }
+        for _ in 0..<3 {
+            let some = pieces.filter { !$0.isEmpty }
+            guard some.count > 0 else { break }
+            if let f = some.first?.first, some.allSatisfy({ $0.count > 1 && $0[0] == f }), some.count >= 3 || bandKeys.contains(Gazetteer.bandKey(f)) || Gazetteer.band(f) != nil {
+                for n in pieces.indices where !pieces[n].isEmpty { pieces[n].removeFirst() }
+            } else if let l = some.first?.last, some.count >= 3, some.allSatisfy({ $0.count > 1 && $0.last == l }) {
+                for n in pieces.indices where !pieces[n].isEmpty { pieces[n].removeLast() }
+            } else { break }
+        }
+        for n in pieces.indices {
+            var text = pieces[n].joined(separator: " - ")
+            if out[n].code == nil, pieces[n].count > 1, let c = TrackCode.parse(Bytes(pieces[n][0].utf8)[...]), c.end >= pieces[n][0].utf8.count {
+                out[n].code = c; text = pieces[n].dropFirst().joined(separator: " - ")
+            }
+            if out[n].showOfDay != nil, foldKey(text).split(separator: " ").count <= 2, NameParser.showOfDay(foldKey(text)) != nil { text = "" }
+            let t = TitleCleaner.clean(text)
+            if !t.title.isEmpty, !TitleCleaner.isGeneric(t.title) { out[n].title = t }
+        }
+        fixHundreds(&out)
+        return out
+    }
+
+    /// 101, 102, 201: disc and track in one number, but only if the whole folder counts that way.
+    private static func fixHundreds(_ f: inout [ParsedFileName]) {
+        let plain = f.compactMap(\.code).filter { $0.disc == nil && $0.set == nil }
+        guard plain.count >= 1, plain.allSatisfy({ $0.track > 100 && $0.track < 1000 && $0.track % 100 > 0 }) else { return }
+        guard Set(plain.map { $0.track / 100 }).count > 1 || plain.contains(where: { $0.track % 100 <= 2 }) || plain.count == 1 else { return }
+        for n in f.indices { if var c = f[n].code, c.disc == nil, c.set == nil { c.disc = c.track / 100; c.track %= 100; f[n].code = c } }
+    }
+
+    private static func sharedPrefix(_ names: [String]) -> Int {
+        guard names.count >= 2, let first = names.first else { return 0 }
+        let a = Bytes(first.utf8)
+        var n = a.count
+        for s in names.dropFirst() {
+            var k = 0
+            for c in s.utf8 { if k >= n || a[k] != c { break }; k += 1 }
+            n = k
+            if n == 0 { return 0 }
+        }
+        // Back to a word break that isn't inside a position such as "Disc 1 - 0".
+        while n > 0, a[n - 1].isWord || a[n - 1] == 39 || a[n - 1] == 40 { n -= 1 }
+        guard n > 0 else { return 0 }
+        var i = 0
+        while i < n {
+            if i == 0 || !a[i - 1].isWord, let c = TrackCode.parse(a[i...]), a[i].isDigit ? c.end > 0 : c.explicit { return names.count >= 3 || i == 0 ? i : 0 }
+            if (i == 0 || !a[i - 1].isWord), let p = discWordAt(a, i), p { return i }
+            i += 1
+        }
+        // Two songs may honestly start alike; a separator says otherwise.
+        let tail = string(a[..<n])
+        return names.count >= 3 || tail.hasSuffix("- ") || tail.hasSuffix(".") ? n : 0
+    }
+
+    private static func discWordAt(_ a: Bytes, _ i: Int) -> Bool? {
+        for w in ["disc", "disk", "side", "tape", "cd", "set", "track", "d", "s", "t"] {
+            let u = Bytes(w.utf8)
+            guard i + u.count < a.count, a[i..<(i + u.count)].map(\.lower) == u else { continue }
+            var j = i + u.count
+            if u.count > 1, a[j] == 32 { j += 1 }
+            if j < a.count, a[j].isDigit { return true }
+        }
+        return false
+    }
+
+    /// "msg_d1t03_title", "Band - Album - 03 - Title"
+    private static func buriedCode(_ b: Bytes) -> (Int, TrackCode)? {
+        var i = 1
+        while i < b.count {
+            if !b[i - 1].isWord, b[i].isLetter, let c = TrackCode.parse(b[i...]), c.explicit, c.disc != nil || c.set != nil || b[i].lower == 116 { return (i, c) }
+            if i >= 3, b[i].isDigit, b[i - 1] == 32, b[i - 2] == 45, b[i - 3] == 32, let c = TrackCode.parse(b[i...]), c.end >= b.count || (c.end >= 3 && b[c.end - 2] == 45) { return (i, c) }
+            i += 1
+        }
+        // Everything ran together: gd770508d1t03 has lost its date already; "xyzd1t03" has not.
+        i = 1
+        while i + 3 < b.count {
+            if b[i].lower == 100, b[i + 1].isDigit, let c = TrackCode.parse(b[i...]), c.explicit { return (i, c) }
+            i += 1
+        }
+        return nil
+    }
+}

@@ -1,0 +1,283 @@
+enum DateStyle: Hashable, Sendable { case iso, monthFirst, dayFirst, shortYearFirst, named, compact }
+
+struct DateReading: Hashable, Sendable { var date: ShowDate; var style: DateStyle }
+
+/// One date-looking stretch of text and every way it can honestly be read.
+struct DateHit: Sendable {
+    var range: Range<Int>
+    var readings: [DateReading] = []
+    /// "05-08" with no year: every (month, day) it could be, month-first reading first.
+    var monthDay: [(Int, Int)] = []
+    var isRange = false
+    /// The text names a day of the week that no reading falls on.
+    var weekdayConflict = false
+    var weekdayAgreed = false
+
+    var isComplete: Bool { readings.first?.date.isComplete ?? false }
+    var isYearOnly: Bool { readings.count == 1 && readings[0].date.month == nil }
+    /// Readings that name different days.
+    var dates: [ShowDate] {
+        var out: [ShowDate] = []
+        for r in readings where !out.contains(r.date) { out.append(r.date) }
+        return out
+    }
+}
+
+enum DateScanner {
+    static let years = 1930...2035
+
+    static func fullYear(_ n: Int, digits: Int) -> Int? {
+        if digits == 4 { return years.contains(n) ? n : nil }
+        guard digits == 2 else { return nil }
+        return n >= 36 ? 1900 + n : 2000 + n
+    }
+
+    static func daysIn(_ m: Int, _ y: Int) -> Int {
+        switch m {
+        case 2: (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 ? 29 : 28
+        case 4, 6, 9, 11: 30
+        default: 31
+        }
+    }
+
+    static func make(_ y: Int?, _ m: Int, _ d: Int) -> ShowDate? {
+        guard let y, m >= 1, m <= 12, d >= 1, d <= daysIn(m, y) else { return nil }
+        return ShowDate(y, m, d)
+    }
+
+    /// 0 = Sunday.
+    static func weekday(_ date: ShowDate) -> Int? {
+        guard let m = date.month, let d = date.day, m >= 1, m <= 12 else { return nil }
+        let t = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
+        let y = m < 3 ? date.year - 1 : date.year
+        return (y + y / 4 - y / 100 + y / 400 + t[m - 1] + d) % 7
+    }
+
+    private static let monthNames: [String: Int] = {
+        var t: [String: Int] = [:]
+        let rows = ["january jan januar janvier enero gennaio januari", "february feb febr februar fevrier febrero febbraio februari",
+                    "march mar marz mars marzo maart mrz", "april apr avril abril aprile", "may mai mayo maggio mei", "june jun juni juin junio giugno",
+                    "july jul juli juillet julio luglio", "august aug aout agosto augustus", "september sep sept septembre septiembre settembre",
+                    "october oct okt oktober octobre octubre ottobre", "november nov novembre noviembre", "december dec dez dezember decembre diciembre dicembre"]
+        for (i, row) in rows.enumerated() { for w in row.split(separator: " ") { t[String(w)] = i + 1 } }
+        return t
+    }()
+
+    private static let dayNames: [String: Int] = {
+        var t: [String: Int] = [:]
+        let rows = ["sunday sun sonntag dimanche domingo zondag", "monday mon montag lundi lunes maandag", "tuesday tue tues dienstag mardi martes dinsdag",
+                    "wednesday wed weds mittwoch mercredi miercoles woensdag", "thursday thu thur thurs donnerstag jeudi jueves donderdag",
+                    "friday fri freitag vendredi viernes vrijdag", "saturday sat samstag samedi sabado zaterdag"]
+        for (i, row) in rows.enumerated() { for w in row.split(separator: " ") { t[String(w)] = i } }
+        return t
+    }()
+
+    private struct Num { var value: Int; var digits: Int; var end: Int; var unknown = false }
+
+    private static func number(_ b: Bytes, _ i: Int) -> Num? {
+        var j = i, v = 0
+        while j < b.count, b[j].isDigit, j - i < 9 { v = v * 10 + Int(b[j] - 48); j += 1 }
+        return j > i ? Num(value: v, digits: j - i, end: j) : nil
+    }
+
+    /// "xx" or "??" standing in for a part nobody knows.
+    private static func numberOrUnknown(_ b: Bytes, _ i: Int) -> Num? {
+        if let n = number(b, i) { return n }
+        guard i + 1 < b.count, b[i] == b[i + 1], b[i] == 63 || b[i].lower == 120,
+              i + 2 >= b.count || !b[i + 2].isLetter else { return nil }
+        return Num(value: 0, digits: 2, end: i + 2, unknown: true)
+    }
+
+    private static func word(_ b: Bytes, _ i: Int) -> (String, Int)? {
+        var j = i
+        while j < b.count, b[j].isLetter, j - i < 14 { j += 1 }
+        guard j > i, j >= b.count || !b[j].isLetter else { return nil }
+        return (foldKey(string(b[i..<j])), j)
+    }
+
+    private static func isSep(_ c: UInt8) -> Bool { c == 45 || c == 46 || c == 47 || c == 95 || c == 32 || c == 92 }
+
+    /// Skips the filler people put between the parts of a written-out date.
+    private static func gap(_ b: Bytes, _ i: Int) -> Int {
+        var j = i
+        while j < b.count, j - i < 4, isSep(b[j]) || b[j] == 44 || b[j] == 39 { j += 1 }
+        return j
+    }
+
+    private static func ordinal(_ b: Bytes, _ i: Int) -> Int {
+        guard i + 1 < b.count else { return i }
+        let two = string([b[i].lower, b[i + 1].lower])
+        guard ["st", "nd", "rd", "th"].contains(two), i + 2 >= b.count || !b[i + 2].isLetter else { return i }
+        return i + 2
+    }
+
+    static func scan(_ s: String, ranges: Bool = true) -> [DateHit] { scan(Bytes(s.utf8), ranges: ranges) }
+
+    static func scan(_ b: Bytes, ranges: Bool = true) -> [DateHit] {
+        var hits: [DateHit] = [], days: [(at: Int, day: Int)] = []
+        var i = 0
+        while i < b.count {
+            let c = b[i]
+            if c.isDigit {
+                if let hit = fromDigit(b, i, ranges) { hits.append(hit); i = max(hit.range.upperBound, i + 1); continue }
+                while i < b.count, b[i].isDigit { i += 1 }
+                continue
+            }
+            if c.isLetter {
+                if let (w, end) = word(b, i) {
+                    if let m = monthNames[w], let hit = fromMonth(b, i, end, m) { hits.append(hit); i = hit.range.upperBound; continue }
+                    if let d = dayNames[w] { days.append((i, d)) }
+                    i = end
+                } else { while i < b.count, b[i].isLetter { i += 1 } }
+                continue
+            }
+            i += 1
+        }
+        for h in hits.indices {
+            guard let near = days.filter({ $0.at <= hits[h].range.lowerBound ? hits[h].range.lowerBound - $0.at < 14 : $0.at - hits[h].range.upperBound < 5 })
+                .min(by: { abs($0.at - hits[h].range.lowerBound) < abs($1.at - hits[h].range.lowerBound) }) else { continue }
+            guard hits[h].isComplete else { continue }
+            let fits = hits[h].readings.filter { weekday($0.date) == near.day }
+            if fits.isEmpty { hits[h].weekdayConflict = true } else { hits[h].readings = fits; hits[h].weekdayAgreed = true }
+        }
+        return hits
+    }
+
+    private static func boundary(_ b: Bytes, _ i: Int) -> Bool { i >= b.count || !b[i].isDigit }
+
+    private static func fromDigit(_ b: Bytes, _ i: Int, _ ranges: Bool) -> DateHit? {
+        guard let a = number(b, i) else { return nil }
+        // 19770508, or 770508 right after a band's initials
+        if a.digits == 8, boundary(b, a.end) {
+            if let d = make(fullYear(a.value / 10000, digits: 4), a.value / 100 % 100, a.value % 100) { return DateHit(range: i..<a.end, readings: [.init(date: d, style: .iso)]) }
+            var out: [DateReading] = []
+            let y = fullYear(a.value % 10000, digits: 4)
+            if let d = make(y, a.value / 1_000_000, a.value / 10000 % 100) { out.append(.init(date: d, style: .monthFirst)) }
+            if let d = make(y, a.value / 10000 % 100, a.value / 1_000_000) { out.append(.init(date: d, style: .dayFirst)) }
+            return out.isEmpty ? nil : DateHit(range: i..<a.end, readings: out)
+        }
+        if a.digits == 6, boundary(b, a.end) {
+            guard i > 0, b[i - 1].isLetter, let d = make(fullYear(a.value / 10000, digits: 2), a.value / 100 % 100, a.value % 100) else { return nil }
+            return DateHit(range: i..<a.end, readings: [.init(date: d, style: .compact)])
+        }
+        guard a.digits <= 4, a.digits != 3 else { return nil }
+        // 8 May 1977, 8th of May '77, 1977 May 8
+        var j = ordinal(b, a.end)
+        let hadOrdinal = j > a.end
+        j = gap(b, j)
+        if j < b.count, b[j].isLetter, j > a.end || hadOrdinal || a.digits == 4 || true, var (w, end) = word(b, j) {
+            if w == "of" || w == "de", let next = word(b, gap(b, end)) { w = next.0; end = next.1 }
+            if let m = monthNames[w], !(a.digits == 4 && !years.contains(a.value)) {
+                let k = gap(b, end)
+                if a.digits == 4 {
+                    if let d = number(b, k), d.digits <= 2, let date = make(a.value, m, d.value) {
+                        return DateHit(range: i..<ordinal(b, d.end), readings: [.init(date: date, style: .named)])
+                    }
+                    return DateHit(range: i..<end, readings: [.init(date: ShowDate(a.value, m), style: .named)])
+                }
+                if let y = number(b, k), boundary(b, y.end), y.digits == 4 || y.digits == 2, let date = make(fullYear(y.value, digits: y.digits), m, a.value) {
+                    return DateHit(range: i..<y.end, readings: [.init(date: date, style: .named)])
+                }
+                if a.value >= 1, a.value <= 31, a.digits <= 2 { return DateHit(range: i..<end, monthDay: [(m, a.value)]) }
+            }
+        }
+        guard a.end < b.count, isSep(b[a.end]), let second = numberOrUnknown(b, a.end + 1) else { return yearOnly(b, i, a) }
+        let sep = b[a.end]
+        if second.digits <= 2, second.end < b.count, isSep(b[second.end]), b[second.end] == sep || a.digits == 4 {
+            var at = second.end + 1
+            if at < b.count, b[at] == 39 { at += 1 }
+            if let third = numberOrUnknown(b, at), boundary(b, third.end), third.digits == 2 || third.digits == 1 || third.digits == 4,
+               let hit = triple(b, i, a, second, third, sep, ranges) { return hit }
+        }
+        guard second.digits <= 2 else { return yearOnly(b, i, a) }
+        if a.digits == 4 {
+            guard years.contains(a.value) else { return nil }
+            if !second.unknown, second.digits == 2, second.value >= 1, second.value <= 12, sep != 32, boundary(b, second.end),
+               second.end >= b.count || !b[second.end].isLetter {
+                return DateHit(range: i..<second.end, readings: [.init(date: ShowDate(a.value, second.value), style: .iso)])
+            }
+            return yearOnly(b, i, a)
+        }
+        if !second.unknown, boundary(b, second.end), sep != 32, a.digits <= 2, second.end >= b.count || !(b[second.end] == 58 || b[second.end] == 39) {
+            var out: [(Int, Int)] = []
+            if a.value >= 1, a.value <= 12, second.value >= 1, second.value <= 31 { out.append((a.value, second.value)) }
+            if second.value >= 1, second.value <= 12, a.value >= 1, a.value <= 31, a.value != second.value { out.append((second.value, a.value)) }
+            if !out.isEmpty { return DateHit(range: i..<second.end, monthDay: out) }
+        }
+        return nil
+    }
+
+    private static func yearOnly(_ b: Bytes, _ i: Int, _ a: Num) -> DateHit? {
+        guard a.digits == 4, years.contains(a.value), i == 0 || !b[i - 1].isLetter || true, a.end >= b.count || !b[a.end].isLetter else { return nil }
+        return DateHit(range: i..<a.end, readings: [.init(date: ShowDate(a.value), style: .iso)])
+    }
+
+    private static func triple(_ b: Bytes, _ i: Int, _ a: Num, _ m: Num, _ c: Num, _ sep: UInt8, _ ranges: Bool) -> DateHit? {
+        var out: [DateReading] = [], end = c.end, isRange = false
+        func add(_ d: ShowDate?, _ s: DateStyle) { if let d { out.append(.init(date: d, style: s)) } }
+        if a.digits == 4 {
+            guard years.contains(a.value), c.digits <= 2 else { return nil }
+            if sep == 32, m.digits < 2 || c.digits < 2 { return nil }
+            let noMonth = m.unknown || m.value == 0, noDay = c.unknown || c.value == 0
+            if noMonth { return DateHit(range: i..<end, readings: [.init(date: ShowDate(a.value), style: .iso)]) }
+            if noDay {
+                guard m.value <= 12 else { return nil }
+                return DateHit(range: i..<end, readings: [.init(date: ShowDate(a.value, m.value), style: .iso)])
+            }
+            add(make(a.value, m.value, c.value), .iso)
+            if out.isEmpty { add(make(a.value, c.value, m.value), .iso) }
+        } else {
+            guard a.digits <= 2, !m.unknown else {
+                if a.digits == 2, m.unknown, c.unknown, a.value > 31, let y = fullYear(a.value, digits: 2) {
+                    return DateHit(range: i..<end, readings: [.init(date: ShowDate(y), style: .shortYearFirst)])
+                }
+                return nil
+            }
+            if c.unknown {
+                guard let y = fullYear(a.value, digits: a.digits), a.value > 31, m.value >= 1, m.value <= 12 else { return nil }
+                return DateHit(range: i..<end, readings: [.init(date: ShowDate(y, m.value), style: .shortYearFirst)])
+            }
+            if c.digits == 1 { guard a.digits == 2, a.value > 31 else { return nil } }
+            if sep == 32, c.digits != 4, a.digits < 2 || m.digits < 2 || (a.value <= 31 && c.value <= 31) { return nil }
+            let attached = i > 0 && b[i - 1].isLetter && a.digits == 2 && m.digits == 2 && c.digits == 2
+            let first = make(fullYear(a.value, digits: a.digits), m.value, c.value)
+            if attached, let first { add(first, .shortYearFirst) }
+            else {
+                let y = fullYear(c.value, digits: c.digits)
+                // "04.07.1972": dots are how day-first countries write it.
+                if sep == 46 { add(make(y, m.value, a.value), .dayFirst); add(make(y, a.value, m.value), .monthFirst) }
+                else { add(make(y, a.value, m.value), .monthFirst); add(make(y, m.value, a.value), .dayFirst) }
+                if c.digits == 2, a.digits == 2, m.digits == 2 {
+                    if a.value > 31 { out.removeAll() }
+                    if c.value <= 31 { add(first, .shortYearFirst) }
+                }
+            }
+        }
+        guard !out.isEmpty else { return nil }
+        if ranges, end + 2 < b.count, b[end] == 45, let r = number(b, end + 1), r.digits == 2, r.value > c.value, r.value <= 31, a.digits == 4 || a.value > 31,
+           r.end >= b.count || !(b[r.end].isDigit || b[r.end] == 46 || b[r.end] == 45) { end = r.end; isRange = true }
+        return DateHit(range: i..<end, readings: out, isRange: isRange)
+    }
+
+    private static func fromMonth(_ b: Bytes, _ i: Int, _ end: Int, _ m: Int) -> DateHit? {
+        let j = gap(b, end)
+        guard let d = number(b, j) else { return nil }
+        if d.digits == 4 {
+            guard years.contains(d.value) else { return nil }
+            return DateHit(range: i..<d.end, readings: [.init(date: ShowDate(d.value, m), style: .named)])
+        }
+        guard d.digits <= 2, d.value >= 1, d.value <= 31 else { return nil }
+        let e = ordinal(b, d.end)
+        var isRange = false
+        var k = gap(b, e)
+        // "May 8-9, 1977"
+        if k > e, let r = number(b, k), r.digits <= 2, r.value > d.value, r.value <= 31 {
+            let k2 = gap(b, ordinal(b, r.end))
+            if let y = number(b, k2), y.digits == 4 { k = k2; isRange = true }
+        }
+        if let y = number(b, k), k > e, boundary(b, y.end), y.digits == 4 || y.digits == 2, let date = make(fullYear(y.value, digits: y.digits), m, d.value) {
+            return DateHit(range: i..<y.end, readings: [.init(date: date, style: .named)], isRange: isRange)
+        }
+        return DateHit(range: i..<e, monthDay: [(m, d.value)])
+    }
+}

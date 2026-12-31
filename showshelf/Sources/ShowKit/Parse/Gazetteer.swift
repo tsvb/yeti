@@ -1,0 +1,136 @@
+/// Looks names up in the hand-written lists. A miss is normal and must never count against a name.
+enum Gazetteer {
+    struct Band: Sendable { var name: String; var isCommonWord: Bool }
+    struct Region: Sendable { var code: String; var country: String? }
+
+    /// Band names that are also ordinary words or towns: only a whole, standalone match counts.
+    private static let commonWords: Set<String> = [
+        "yes", "free", "love", "rush", "heart", "boston", "chicago", "cake", "can", "focus", "traffic", "kansas", "rainbow", "them",
+        "band", "who", "gong", "journey", "zero", "camel", "taste", "faces", "queen", "television", "eagles", "stones", "police", "cure",
+        "pulp", "wings", "outlaws", "styx", "tool", "utopia", "cream", "slip", "duo", "word", "national", "free", "trax", "lotus", "clash",
+        "jam", "garcia", "reconstruction", "caravan", "blur", "muse", "particle", "genesis", "cracker", "guster", "dispatch", "lettuce",
+        "conspirator", "soulive", "love", "boston", "meters", "motet", "werks", "radiators", "television", "doors", "prince", "shakti"]
+
+    private static let bands: (names: [String: Band], initials: [String: [String]]) = {
+        var names: [String: Band] = [:], initials: [String: [String]] = [:]
+        for row in bandRows.split(separator: "\n") {
+            let p = row.split(separator: "|", omittingEmptySubsequences: false)
+            guard p.count == 3 else { continue }
+            let name = String(p[0])
+            for n in [name] + p[1].split(separator: ",").map(String.init).filter({ !$0.hasPrefix(" ") }) {
+                let k = bandKey(n)
+                if names[k] == nil { names[k] = Band(name: name, isCommonWord: commonWords.contains(k)) }
+            }
+            names[bandKey(name)] = Band(name: name, isCommonWord: commonWords.contains(bandKey(name)))
+            for a in p[2].split(separator: ",") { initials[String(a), default: []].append(name) }
+        }
+        return (names, initials)
+    }()
+
+    /// "The Band" and "Band" compare equal; so do "&" and "and".
+    static func bandKey(_ s: String) -> String {
+        let k = foldKey(s)
+        return k.hasPrefix("the ") && k.utf8.count > 4 ? String(k.dropFirst(4)) : k
+    }
+
+    static func band(_ s: String) -> Band? { bands.names[bandKey(s)] }
+    static func bands(initials: String) -> [String] { bands.initials[foldKey(initials)] ?? [] }
+
+    /// Longest band name at the front of `words`, with how many words it used.
+    static func bandPrefix(_ w: [String]) -> (Band, Int)? {
+        let skip = w.first == "the" ? 1 : 0
+        var n = min(w.count - skip, 9)
+        while n > 0 {
+            let k = w[skip..<(skip + n)].joined(separator: " ")
+            if let b = bands.names[k] { return (b, n + skip) }
+            n -= 1
+        }
+        return nil
+    }
+
+    struct Venue: Sendable { var place: Place }
+    private static let venues: [String: Venue] = {
+        var out: [String: Venue] = [:], clash: Set<String> = []
+        func text(_ s: Substring) -> String? { s.isEmpty ? nil : String(s) }
+        for row in venueRows.split(separator: "\n") {
+            let p = row.split(separator: "|", omittingEmptySubsequences: false)
+            guard p.count == 5 else { continue }
+            let v = Venue(place: Place(venue: String(p[0]), city: text(p[1]), region: text(p[2]), country: text(p[3])))
+            for n in [p[0]] + p[4].split(separator: ",") {
+                let k = venueKey(String(n))
+                if let old = out[k], old.place.city != v.place.city { clash.insert(k) }
+                out[k] = v
+            }
+        }
+        for k in clash { out[k] = nil }
+        return out
+    }()
+
+    static func venueKey(_ s: String) -> String {
+        let w = foldKey(s).split(separator: " ").map { $0 == "theater" ? "theatre" : $0 == "amphitheater" ? "amphitheatre" : $0 == "centre" ? "center" : $0 }
+        return (w.first == "the" && w.count > 1 ? w.dropFirst() : w[...]).joined(separator: " ")
+    }
+    static func venue(_ s: String) -> Venue? { venues[venueKey(s)] }
+
+    private static let regions: [String: Region] = {
+        var out: [String: Region] = [:]
+        for (rows, country) in [(regionRows, "USA"), (provinceRows, nil as String?)] {
+            for row in rows.split(whereSeparator: { $0 == "|" || $0 == "\n" }) {
+                guard let sp = row.firstIndex(of: " ") else { continue }
+                let r = Region(code: String(row[..<sp]), country: country ?? (row[..<sp].count == 2 ? "Canada" : "Australia"))
+                out[foldKey(String(row[..<sp]))] = r
+                out[foldKey(String(row[row.index(after: sp)...]))] = r
+            }
+        }
+        out["pq"] = out["qc"]; out["ont"] = out["on"]; out["mass"] = out["ma"]; out["calif"] = out["ca"]; out["colo"] = out["co"]
+        out["conn"] = out["ct"]; out["penn"] = out["pa"]; out["d c"] = out["dc"]; out["n y"] = out["ny"]; out["n j"] = out["nj"]
+        return out
+    }()
+    static func region(_ s: String) -> Region? { regions[foldKey(s)] }
+    static func isRegionCode(_ w: String) -> Bool {
+        let b = Bytes(w.utf8)
+        return b.count >= 2 && b.count <= 3 && b.allSatisfy(\.isUpper) && regions[foldKey(w)] != nil
+    }
+
+    private static let countries: [String: String] = {
+        var out: [String: String] = [:]
+        for row in countryRows.split(whereSeparator: { $0 == "|" || $0 == "\n" }) {
+            let p = row.split(separator: ",")
+            for n in p { out[foldKey(String(n))] = String(p[0]) }
+        }
+        out["u s a"] = "USA"; out["u k"] = "UK"
+        return out
+    }()
+    static func country(_ s: String) -> String? {
+        let k = foldKey(s)
+        guard let c = countries[k] else { return nil }
+        // "it", "be", "at", "us" are words before they are countries.
+        return k.utf8.count == 2 && Bytes(s.utf8).contains(where: \.isLower) ? nil : c
+    }
+
+    private static let cities: Set<String> = {
+        var out: Set<String> = []
+        for c in cityRows.split(whereSeparator: { $0 == "," || $0 == "\n" }) { out.insert(foldKey(String(c))) }
+        for row in venueRows.split(separator: "\n") {
+            let p = row.split(separator: "|", omittingEmptySubsequences: false)
+            if p.count == 5 { out.insert(foldKey(String(p[1]))) }
+        }
+        return out
+    }()
+    static func isCity(_ s: String) -> Bool { cities.contains(foldKey(s)) }
+
+    private static let venueWords: Set<String> = [
+        "hall", "theatre", "theater", "theatres", "arena", "auditorium", "center", "centre", "coliseum", "colosseum", "stadium", "ballroom",
+        "club", "park", "amphitheatre", "amphitheater", "amphitheatre", "pavilion", "garden", "gardens", "university", "college", "church",
+        "cafe", "lounge", "bar", "tavern", "house", "room", "festival", "fest", "farm", "farms", "field", "fields", "fairgrounds", "fairground",
+        "opera", "casino", "palace", "forum", "gym", "gymnasium", "school", "saloon", "inn", "hotel", "playhouse", "barn", "ranch", "winery",
+        "brewery", "speedway", "raceway", "civic", "memorial", "halle", "zentrum", "salle", "zenith", "fieldhouse", "armory", "armoury",
+        "pub", "grill", "cinema", "odeon", "plaza", "resort", "bowl", "studio", "studios", "museum", "library", "chapel", "cathedral",
+        "temple", "lodge", "campground", "campgrounds", "beach", "pier", "dome", "rink", "ampitheatre", "ampitheater", "nightclub", "taproom",
+        "music", "stage", "union", "polo", "grounds", "academy", "roadhouse", "loft", "warehouse", "depot", "station", "cellar", "keller",
+        "teatro", "stadthalle", "sporthalle", "stadion", "arts", "conservatory", "commons", "green", "amphitheatre", "jamboree", "fairgrounds",
+        "town", "sala", "palais", "palasport", "parc", "schouwburg", "pub", "hangar", "yard", "mansion", "lawn", "mall", "quad", "institute"]
+    static func hasVenueWord(_ keys: [String]) -> Bool {
+        keys.contains { venueWords.contains($0) || ($0.utf8.count > 7 && ($0.hasSuffix("halle") || $0.hasSuffix("theater") || $0.hasSuffix("theatre") || $0.hasSuffix("hallen"))) }
+    }
+}

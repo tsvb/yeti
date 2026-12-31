@@ -1,0 +1,331 @@
+/// What one line (a folder name, an album tag, a header line) says about a show.
+struct NameFacts: Sendable {
+    var date: DateHit?
+    var otherDates: [DateHit] = []
+    /// Bands we know. More than one only when initials are shared.
+    var bands: [String] = []
+    /// Bands known from initials rather than spelled out.
+    var fromInitials = false
+    /// Words where a band name would stand, not in the gazetteer.
+    var bandGuess: String?
+    /// Words that could be a band or a room; other evidence has to say which.
+    var unplaced: [String] = []
+    var place: ParsedPlace?
+    var kind: SourceKind = .unknown
+    var shnid: String?
+    var showOfDay: String?
+    var saysLive = false
+    var initials: String?
+}
+
+/// "CD1", "Disc Two", "Set II", "gd77-05-08d1": a folder that is only part of a show.
+struct PartName: Sendable {
+    /// What's left of the name without the part; empty when the name was only a part.
+    var stem: String
+    var disc: Int?
+    var set: SetName?
+}
+
+enum NameParser {
+    static let discWords: Set<String> = ["cd", "disc", "disk", "d", "cdr", "dvd", "disque", "volume", "tape", "reel", "part"]
+
+    static func part(_ name: String) -> PartName? {
+        let b = Bytes(tidy(name).utf8)
+        var toks: [(key: String, range: Range<Int>)] = []
+        var i = 0
+        while i < b.count {
+            if !b[i].isWord { i += 1; continue }
+            var j = i
+            let digit = b[i].isDigit
+            while j < b.count, b[j].isWord || b[j] == 39, b[j].isDigit == digit || (digit && isOrdinalTail(b, j)) { j += 1 }
+            toks.append((foldKey(string(b[i..<j])), i..<j)); i = j
+        }
+        guard !toks.isEmpty else { return nil }
+        // "Disc 1 of 2" says the same as "Disc 1".
+        if toks.count > 3, toks[toks.count - 2].key == "of", Int(toks[toks.count - 1].key) != nil { toks.removeLast(2) }
+        func partAt(_ k: Int) -> (PartName, Int)? {
+            let t = toks[k].key, next = k + 1 < toks.count ? toks[k + 1].key : ""
+            if discWords.contains(t), let n = smallNumber(next), n > 0, n < 40 { return (PartName(stem: "", disc: n), 2) }
+            if t == "set", let n = smallNumber(next), n > 0, n < 9 { return (PartName(stem: "", set: .set(n)), 2) }
+            if next == "set", let n = smallNumber(t), n > 0, n < 9 { return (PartName(stem: "", set: .set(n)), 2) }
+            if t == "encore" || t == "encores" { return (PartName(stem: "", set: .encore(1)), 1) }
+            if t == "soundcheck" { return (PartName(stem: "", set: .soundcheck), 1) }
+            return nil
+        }
+        // The whole name is the part, perhaps with a remark: "Disc 1 - First Set", "CD2 [Set II]"
+        if var (p, used) = partAt(0) {
+            let isLetterD = toks[0].key == "d" || toks[0].key == "part" || toks[0].key == "volume" || toks[0].key == "tape"
+            if used < toks.count, let (q, more) = partAt(used) { p.disc = p.disc ?? q.disc; p.set = p.set ?? q.set; used += more }
+            if used >= toks.count || (!isLetterD && DateScanner.scan(b).allSatisfy { !$0.isComplete }) { return p }
+        }
+        guard toks.count >= 3 || (toks.count == 2 && false) else { return nil }
+        for back in [2, 1] where toks.count > back {
+            let at = toks.count - back
+            guard case (var p, let used)? = partAt(at), used == back, toks[at].key != "volume", toks[at].key != "part" else { continue }
+            if p.set == .encore(1), back == 1, at > 0, !(b[toks[at].range.lowerBound - 1] == 32) { continue }
+            var end = toks[at].range.lowerBound
+            if toks[at].key == "d", back == 2, end > 0, b[end - 1].isLetter { continue }
+            // "… Disc 1 (Set 1)": two parts at the end.
+            if at >= 2, let (q, n) = partAt(at - 2), n == 2 { p.disc = p.disc ?? q.disc; p.set = p.set ?? q.set; end = toks[at - 2].range.lowerBound }
+            let stem = trim(string(b[..<end]), "-_.,([{")
+            guard !stem.isEmpty else { continue }
+            p.stem = stem
+            return p
+        }
+        return nil
+    }
+
+    private static func isOrdinalTail(_ b: Bytes, _ j: Int) -> Bool {
+        guard j > 0, b[j - 1].isDigit, j + 1 < b.count, j + 2 >= b.count || !b[j + 2].isWord else {
+            return j > 1 && b[j - 1].isLetter && b[j - 2].isDigit && ["st", "nd", "rd", "th"].contains(string([b[j - 1].lower, b[j].lower]))
+        }
+        return ["st", "nd", "rd", "th"].contains(string([b[j].lower, b[j + 1].lower]))
+    }
+
+    private static let formatWords: Set<String> = [
+        "flac", "flac16", "flac24", "flacf", "flac16f", "flac24f", "shn", "shnf", "shnid", "mp3", "mp3f", "vbr", "v0", "v2", "320", "256", "192", "128", "cbr", "kbps",
+        "16bit", "24bit", "bit", "1644", "2496", "2448", "2444", "2488", "16", "24", "44", "48", "88", "96", "192khz", "khz", "hz", "44khz", "48khz", "96khz", "wav", "alac", "m4a",
+        "aac", "ogg", "web", "cd", "cds", "2cd", "3cd", "4cd", "dvd", "dat", "cdr", "sbeok", "sbefail", "remaster", "remastered", "lossless", "unc", "complete", "eac", "log", "cue",
+        "tracked", "untracked", "retracked", "eq", "fixed", "vinyl", "silver", "bootleg", "boot", "wma", "lame", "320kbps", "24b", "16b", "48k", "96k", "44k", "torrent", "t16", "t24", "seed", "reseed"]
+    static func sourceKind(_ w: String) -> SourceKind? {
+        switch w {
+        case "sbd", "soundboard", "dsbd", "ssbd", "sdb", "board", "ultramatrix", "sbds": return w == "ultramatrix" ? .matrix : .soundboard
+        case "aud", "audience", "schoeps", "neumann", "akg", "fob", "nak", "naks", "nakamichi", "senn", "sennheiser", "akg414", "akg480", "mk4", "mk41", "mk4v", "mk5", "dpa", "dpa4061", "km140", "km184", "ck61", "ck63", "beyer", "caud", "mbho", "ccm4", "ccm41", "dfc", "iem": return w == "iem" ? .unknown : .audience
+        case "matrix", "mtx", "mx": return .matrix
+        case "fm", "prefm", "broadcast", "webcast", "radio", "kfog", "simulcast", "wbcn", "wnew", "ksan", "satellite", "stream", "tv", "bbc": return .broadcast
+        case "official", "dicks", "livephish", "retail": return .official
+        default: return nil
+        }
+    }
+
+    static func isTechnical(_ w: String) -> Bool { formatWords.contains(w) || sourceKind(w) != nil }
+
+    static func showOfDay(_ key: String) -> String? {
+        let w = key.split(separator: " ")
+        for (i, t) in w.enumerated() where t == "early" || t == "late" || t == "matinee" {
+            let next = i + 1 < w.count ? w[i + 1] : ""
+            if next == "show" || next == "set" || next == "performance" || w.count == 1 { return t == "late" ? "late" : "early" }
+            if t == "matinee" { return "early" }
+        }
+        return nil
+    }
+
+    /// `context`: folded band names other evidence already offered, with how they were written.
+    static func parse(_ raw: String, context: [String: String] = [:]) -> NameFacts {
+        var f = NameFacts()
+        var s = tidy(raw)
+        if !s.utf8.contains(32) { s = splitOn("_", s).joined(separator: " ") } else if s.utf8.contains(95) { s = trim(splitOn("_", s).joined(separator: " ")) }
+        s = dropBrackets(s, &f)
+        let b = Bytes(s.utf8)
+        let hits = DateScanner.scan(b)
+        let best = hits.filter(\.isComplete).first ?? hits.filter { ($0.readings.first?.date.month) != nil }.first ?? hits.first { !$0.monthDay.isEmpty } ?? hits.first
+        f.date = best
+        f.otherDates = hits.filter { $0.range != best?.range }
+
+        var pieces: [String] = []
+        if let d = best, !(d.isYearOnly && !(d.range.lowerBound == 0 || b.count == d.range.upperBound || b[d.range.lowerBound - 1] == 40)) {
+            var head = Bytes(b[..<d.range.lowerBound]), tail = Bytes(b[d.range.upperBound...])
+            // "(1972) 04-14 Tivoli": the year is part of the date, not of a name.
+            for y in hits where y.isYearOnly && y.range != d.range && !d.isComplete {
+                if y.range.upperBound <= head.count { for i in y.range { head[i] = 32 } }
+            }
+            // Initials glued to the date: gd77-05-08, gd_1977-05-08
+            var k = head.count
+            while k > 0, head[k - 1] == 95 || head[k - 1] == 46 || head[k - 1] == 45 || head[k - 1] == 32 { k -= 1 }
+            let glued = k == head.count
+            var j = k
+            while j > 0, head[j - 1].isLetter || head[j - 1].isDigit && glued || head[j - 1] == 38 { j -= 1 }
+            let word = string(head[j..<k])
+            if j < k, j == 0 || !head[j - 1].isWord {
+                let known = Gazetteer.bands(initials: word)
+                let lower = word.utf8.allSatisfy { $0.isLower || $0 == 38 || $0.isDigit }
+                if glued || (j == 0 && !known.isEmpty && (lower || Gazetteer.band(word) == nil)), known.count > 0 || (lower && k - j <= 8 && j == 0) {
+                    f.initials = word
+                    if known.isEmpty, let c = context.first(where: { initialsMatch(word, $0.key) }) { f.bands = [c.value] }
+                    else { f.bands = known; f.fromInitials = true }
+                    head = Bytes(head[..<j])
+                    if !tail.contains(32) { etree(tail, &f); tail = [] }
+                    else if let sp = tail.firstIndex(of: 32), tail.first == 46 { etree(Bytes(tail[..<sp]), &f); tail = Bytes(tail[sp...]) }
+                }
+            }
+            pieces = segments(string(head)) + ["\u{1}"] + segments(string(tail))
+        } else { pieces = segments(s) }
+        classify(pieces, context, &f)
+        return f
+    }
+
+    /// Do these initials fit a band name? "umph" / "Umphrey's McGee", "gsb" / "Greensky Bluegrass".
+    static func initialsMatch(_ word: String, _ key: String) -> Bool {
+        let w = Bytes(foldKey(word).utf8)
+        guard w.count >= 2 else { return false }
+        let all = key.split(separator: " ")
+        let main = all.filter { $0 != "the" && $0 != "and" && $0 != "of" }
+        let run = Bytes(main.joined().utf8)
+        if run.starts(with: w), w.count >= 3 || main.count == 1 { return true }
+        return w == main.compactMap(\.utf8.first) || w == all.compactMap(\.utf8.first)
+    }
+
+    /// The dotted fields after an old-style name: .sbd.hicks.4982.sbeok.shnf
+    private static func etree(_ tail: Bytes, _ f: inout NameFacts) {
+        for t in tail.split(whereSeparator: { !$0.isWord }).map({ foldKey(string($0)) }) {
+            if t.utf8.allSatisfy(\.isDigit) { if t.utf8.count >= 3, t.utf8.count <= 6, f.shnid == nil, !formatWords.contains(t) { f.shnid = t } }
+            else if t.hasPrefix("shnid"), Int(t.dropFirst(5)) != nil { f.shnid = String(t.dropFirst(5)) }
+            else if let k = sourceKind(t), f.kind == .unknown { f.kind = k }
+            else if t == "early" || t == "late" { f.showOfDay = t }
+        }
+    }
+
+    private static func dropBrackets(_ s: String, _ f: inout NameFacts) -> String {
+        let b = Bytes(s.utf8)
+        var out = Bytes(), i = 0
+        while i < b.count {
+            let c = b[i]
+            if c == 40 || c == 91 || c == 123 {
+                let close: UInt8 = c == 40 ? 41 : c == 91 ? 93 : 125
+                if let e = b[i...].firstIndex(of: close) {
+                    let inner = string(b[(i + 1)..<e]), k = foldKey(inner), w = k.split(separator: " ").map(String.init)
+                    if let d = showOfDay(k) { f.showOfDay = d; out.append(32); i = e + 1; continue }
+                    let hasDate = DateScanner.scan(inner).contains { $0.isComplete || $0.isYearOnly }
+                    if w.first == "shnid", w.count > 1 { f.shnid = w[1]; i = e + 1; continue }
+                    if !hasDate, w.allSatisfy({ isTechnical($0) || $0.utf8.allSatisfy(\.isDigit) }) || (c != 40 && !hasDate && PlaceParser.parse(inner).strength < 2 && Gazetteer.band(inner) == nil) {
+                        for t in w { if let k = sourceKind(t), f.kind == .unknown { f.kind = k }; if t.utf8.count >= 4, t.utf8.count <= 6, t.utf8.allSatisfy(\.isDigit), !formatWords.contains(t) { f.shnid = f.shnid ?? t } }
+                        out.append(32); i = e + 1; continue
+                    }
+                    if hasDate || c != 40 { out.append(32); out.append(contentsOf: b[(i + 1)..<e]); out.append(32); i = e + 1; continue }
+                }
+            }
+            out.append(c); i += 1
+        }
+        return tidy(string(out))
+    }
+
+    static func segments(_ s: String) -> [String] {
+        var b = Bytes(s.utf8)
+        if !b.contains(32) {
+            b = b.map { $0 == 46 ? 32 : $0 }
+            if b.filter({ $0 == 45 }).count > 0 { return string(b).split(separator: "-").map { trim(String($0), ",_.:") }.filter { !$0.isEmpty } }
+        }
+        var out: [String] = [], cur = Bytes(), i = 0
+        func flush() { let t = trim(string(cur), ",-_.:~"); if !t.isEmpty { out.append(t) }; cur.removeAll() }
+        while i < b.count {
+            if b[i] == 32, i + 2 < b.count, b[i + 2] == 32 || b[i + 1] == 64, [45, 124, 126, 58, 42, 47].contains(b[i + 1]) || b[i + 1] == 64 {
+                flush()
+                if b[i + 1] == 64 { cur = Bytes("@ ".utf8) }
+                i += b[i + 2] == 32 ? 3 : 2; continue
+            }
+            if b[i] == 124 { flush(); i += 1; continue }
+            if b[i] == 58, i + 1 < b.count, b[i + 1] == 32 { flush(); i += 2; continue }
+            cur.append(b[i]); i += 1
+        }
+        flush()
+        return out
+    }
+
+    private static func dropTechnicalTail(_ seg: String, _ f: inout NameFacts) -> String {
+        var w = seg.split(separator: " ").map(String.init)
+        while let last = w.last {
+            let k = foldKey(last)
+            let parts = k.split(separator: " ").map(String.init)
+            guard k.isEmpty || (isTechnical(k) && !(k == "board" || k == "radio" || k == "bbc" || k == "stream" || k == "complete" || k == "official" || k == "silver" || k == "seed")) || (parts.count > 1 && parts.allSatisfy(isTechnical)) else { break }
+            for p in parts { if let s = sourceKind(p), f.kind == .unknown { f.kind = s } }
+            w.removeLast()
+        }
+        if w.count >= 2, foldKey(w[w.count - 2]) == "shnid", Int(w[w.count - 1]) != nil { f.shnid = w[w.count - 1]; w.removeLast(2) }
+        return w.joined(separator: " ")
+    }
+
+    private static func classify(_ pieces: [String], _ context: [String: String], _ f: inout NameFacts) {
+        let hasDateMark = pieces.contains("\u{1}")
+        var beforeDate = hasDateMark
+        var placeParts: [String] = [], unknown: [(text: String, before: Bool)] = []
+        func takeBand(_ s: String) -> Bool {
+            let k = Gazetteer.bandKey(s)
+            if let c = context[k] { f.bands = [c]; f.fromInitials = false; return true }
+            guard let b = Gazetteer.band(s) else { return false }
+            f.bands = [b.name]; f.fromInitials = false
+            return true
+        }
+        for p in pieces {
+            if p == "\u{1}" { beforeDate = false; continue }
+            var seg = p
+            let k0 = foldKey(seg)
+            if let d = showOfDay(k0) {
+                f.showOfDay = d
+                let w = k0.split(separator: " ")
+                if w.count <= 2 { continue }
+                seg = removeWords(seg, ["early show", "late show", "early performance", "late performance", "early set", "late set"])
+            }
+            seg = trim(dropTechnicalTail(seg, &f), ",-_.:~")
+            if seg.isEmpty { continue }
+            if let q = part(seg), q.stem.isEmpty { continue }
+            if seg.hasPrefix("@ ") { placeParts.append(String(seg.dropFirst(2))); f.saysLive = true; continue }
+            let k = foldKey(seg)
+            if k == "live" || k == "unknown" || k == "unknown artist" || k == "various" || k == "bootlegs" || k == "live shows" || k == "shows" { if k == "live" { f.saysLive = true }; continue }
+            if k.hasPrefix("shnid"), let id = k.split(whereSeparator: { !$0.isNumber }).first { f.shnid = String(id); continue }
+            if k.utf8.allSatisfy({ $0.isDigit || $0 == 32 }) {
+                if k.utf8.count >= 4, k.utf8.count <= 6, !beforeDate, f.shnid == nil { f.shnid = k }
+                continue
+            }
+            if f.bands.isEmpty, placeParts.isEmpty, takeBand(seg) { continue }
+            // "… Live at the Fillmore"
+            if let (left, right) = splitLive(seg) {
+                f.saysLive = true
+                if !left.isEmpty, f.bands.isEmpty, !takeBand(left) { f.bandGuess = f.bandGuess ?? left }
+                placeParts.append(right); continue
+            }
+            // "Grateful Dead Barton Hall": a known name with the room right behind it
+            if f.bands.isEmpty, placeParts.isEmpty, let (rest, name, common) = leadingBand(seg, context) {
+                let p = PlaceParser.parse(rest)
+                if !common || p.strength >= 3 {
+                    f.bands = [name]; f.fromInitials = false
+                    if p.strength > 0 || !f.bands.isEmpty { placeParts.append(rest) }
+                    continue
+                }
+            }
+            if PlaceParser.parse(seg).strength > 0 || !placeParts.isEmpty { placeParts.append(seg); continue }
+            unknown.append((seg, beforeDate))
+        }
+        // What stands before the date is the band; what stands after it is where they played.
+        for (n, u) in unknown.enumerated() {
+            if f.bands.isEmpty, f.bandGuess == nil, u.before || (n == 0 && (unknown.count > 1 || !placeParts.isEmpty) && (hasDateMark || !placeParts.isEmpty)) { f.bandGuess = u.text }
+            else if placeParts.isEmpty, hasDateMark, !f.bands.isEmpty || f.bandGuess != nil, !u.before { placeParts.append(u.text) }
+            else if !placeParts.isEmpty, hasDateMark, n > 0 || f.bandGuess != nil || !f.bands.isEmpty, f.unplaced.isEmpty, !u.before, unknown.count == 1 { placeParts.insert(u.text, at: 0) }
+            else { f.unplaced.append(u.text) }
+        }
+        if !placeParts.isEmpty {
+            let p = PlaceParser.parse(placeParts.joined(separator: ", "))
+            if p.place != Place() { f.place = p }
+        }
+    }
+
+    private static func splitLive(_ s: String) -> (String, String)? {
+        let l = Bytes(s.utf8).map(\.lower), b = Bytes(s.utf8)
+        for m in [" live at ", " live in ", " live from ", " live @ ", " recorded live at ", " at the ", " at "] {
+            guard let i = find(m, in: l) else { continue }
+            let end = m == " at the " ? i + 4 : i + m.utf8.count
+            return (string(b[..<i]), string(b[end...]))
+        }
+        for m in ["live at ", "live in ", "live from ", "live @ ", "at "] where l.starts(with: Bytes(m.utf8)) { return ("", string(b[m.utf8.count...])) }
+        return nil
+    }
+
+    private static func removeWords(_ s: String, _ phrases: [String]) -> String {
+        var b = Bytes(s.utf8)
+        for p in phrases { if let i = find(p, in: b.map(\.lower)) { b.removeSubrange(i..<(i + p.utf8.count)) } }
+        return trim(string(b), "-,()")
+    }
+
+    private static func leadingBand(_ s: String, _ context: [String: String]) -> (rest: String, name: String, common: Bool)? {
+        let raw = s.split(separator: " ").map(String.init)
+        guard raw.count > 1 else { return nil }
+        var n = min(raw.count - 1, 9)
+        while n > 0 {
+            let head = raw[..<n].joined(separator: " "), k = Gazetteer.bandKey(head)
+            let rest = trim(raw[n...].joined(separator: " "), ",-:")
+            if !k.isEmpty, let c = context[k] { return (rest, c, false) }
+            if let b = Gazetteer.band(head) { return (rest, b.name, b.isCommonWord || n == 1) }
+            n -= 1
+        }
+        return nil
+    }
+}

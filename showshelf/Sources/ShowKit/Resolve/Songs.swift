@@ -1,0 +1,323 @@
+/// Gives every file its song.
+enum Songs {
+    /// 0…1 for two folded titles. Knows about cut-off tags and short forms.
+    static func similar(_ a: String, _ b: String) -> Double {
+        if a == b { return a.isEmpty ? 0 : 1 }
+        let (s, l) = a.utf8.count <= b.utf8.count ? (a, b) : (b, a)
+        if s.isEmpty { return 0 }
+        if l.hasPrefix(s), s.utf8.count >= 4 { return s.utf8.count >= 20 || Bytes(l.utf8)[s.utf8.count] == 32 ? 0.9 : 0.75 }
+        let u = s.split(separator: " "), v = l.split(separator: " ")
+        if u.joined() == v.joined() { return 0.97 }
+        if s.utf8.count >= 5, Facts.editDistance(s, l, limit: 3) <= max(1, s.utf8.count / 6) { return 0.9 }
+        let small: Set<Substring> = ["the", "a", "of", "and", "in", "on", "to", "jam"]
+        let x = u.filter { !small.contains($0) }, y = v.filter { !small.contains($0) }
+        guard !x.isEmpty, !y.isEmpty else { return 0 }
+        let common = x.filter { w in y.contains { $0 == w || (w.utf8.count >= 4 && $0.hasPrefix(w)) || (w.utf8.count >= 5 && Facts.editDistance(String(w), String($0), limit: 1) <= 1) } }.count
+        if common == x.count { return x.count >= 2 || y.count <= 2 ? 0.85 : 0.6 }
+        return Double(common) / Double(max(x.count, y.count))
+    }
+
+    /// Best in-order pairing of two lists; gaps cost nothing. pairs[i] = matched index in `b`.
+    static func align(_ n: Int, _ m: Int, _ score: (Int, Int) -> Double) -> [Int?] {
+        guard n > 0, m > 0, n * m <= 250_000 else { return [Int?](repeating: nil, count: n) }
+        var t = [Double](repeating: 0, count: (n + 1) * (m + 1)), s = [Double](repeating: 0, count: n * m)
+        for i in 0..<n { for j in 0..<m {
+            let v = score(i, j); s[i * m + j] = v
+            t[(i + 1) * (m + 1) + j + 1] = max(t[i * (m + 1) + j + 1], t[(i + 1) * (m + 1) + j], v > 0 ? t[i * (m + 1) + j] + v : 0)
+        } }
+        var pairs = [Int?](repeating: nil, count: n), i = n, j = m
+        while i > 0, j > 0 {
+            let here = t[i * (m + 1) + j], v = s[(i - 1) * m + j - 1]
+            if v > 0, abs(here - (t[(i - 1) * (m + 1) + j - 1] + v)) < 1e-9 { pairs[i - 1] = j - 1; i -= 1; j -= 1 }
+            else if abs(here - t[(i - 1) * (m + 1) + j]) < 1e-9 { i -= 1 } else { j -= 1 }
+        }
+        return pairs
+    }
+
+    /// Titles from tags, once numbers and repeated words are gone.
+    static func tagTitles(_ files: [AudioFile]) -> [CleanTitle?] {
+        let raw = files.map { f in f.info.tags.title.map { tidy($0) } }
+        let present = raw.compactMap { $0 }.count
+        guard present > 0 else { return raw.map { _ in nil } }
+        // Every title the same means the tagger pasted the album in.
+        if present >= 3, Set(raw.compactMap { $0.map(foldKey) }).count == 1 { return raw.map { _ in nil } }
+        var numbered = 0
+        for (f, r) in zip(files, raw) {
+            guard let r, let c = TrackCode.parse(Bytes(r.utf8)[...]), c.end < r.utf8.count else { continue }
+            let t = f.info.tags.track ?? f.name.code?.track
+            if c.explicit || t == nil || c.track == t || c.track % 100 == t! % 100 { numbered += 1 }
+        }
+        let strip = numbered * 10 >= present * 7 && (present >= 3 || numbered == present)
+        var titles = raw.map { r -> String? in
+            guard let r, strip, let c = TrackCode.parse(Bytes(r.utf8)[...]), c.end < r.utf8.count else { return r }
+            return string(Bytes(r.utf8)[c.end...])
+        }
+        // "Band - Song" or "Song - 1977-05-08" on every file
+        for _ in 0..<2 {
+            let split = titles.map { $0.map { splitOn(" - ", $0) } }, some = split.compactMap { $0 }
+            guard some.count >= 3 else { break }
+            if let f = some[0].first, some.allSatisfy({ $0.count > 1 && $0[0] == f }) { titles = split.map { $0.map { $0.dropFirst().joined(separator: " - ") } } }
+            else if let l = some[0].last, some.allSatisfy({ $0.count > 1 && $0.last == l }) { titles = split.map { $0.map { $0.dropLast().joined(separator: " - ") } } }
+            else { break }
+        }
+        return titles.map { t in
+            guard let t else { return nil }
+            let c = TitleCleaner.clean(t)
+            return c.title.isEmpty || TitleCleaner.isGeneric(c.title) || !c.title.utf8.contains(where: \.isWord) ? nil : c
+        }
+    }
+
+    private static func isShouting(_ s: String) -> Bool { !s.utf8.contains(where: \.isLower) && s.utf8.filter(\.isUpper).count > 3 }
+    private static func isWhisper(_ s: String) -> Bool { !s.utf8.contains(where: \.isUpper) }
+
+    /// Of two spellings of one title, the one to show.
+    static func better(_ text: String, _ tag: String) -> String {
+        let a = foldKey(text), b = foldKey(tag)
+        if a != b {
+            // A cut-off or shortened title loses to the full one.
+            if a.hasPrefix(b), !b.isEmpty { return text }
+            if b.hasPrefix(a), !a.isEmpty { return b.utf8.count - a.utf8.count > 2 ? tag : text }
+            let x = a.split(separator: " ").count, y = b.split(separator: " ").count
+            if x != y { return x > y ? text : tag }
+        }
+        if (isShouting(text) && !isShouting(tag)) || (isWhisper(text) && !isWhisper(tag)) { return tag }
+        return text
+    }
+
+    /// The text's songs laid against the files in running order. `agreed` is false when the text seems to be about another show.
+    static func titles(_ files: [AudioFile], lists: [TrackList], textTrusted: Bool, tagsTrusted: Bool) -> (tracks: [SortedTrack], question: Question?, agreed: Bool?) {
+        let n = files.count
+        let tags = tagTitles(files), names = files.map(\.name.title)
+        let tagCount = tags.compactMap { $0 }.count, nameCount = names.compactMap { $0 }.count
+        var own: [CleanTitle?] = [], ownLabel = "tags", backed = 0
+        for (a, b) in zip(tags, names) { if let a, let b, similar(foldKey(a.title), foldKey(b.title)) >= 0.75 { backed += 1 } }
+        if tagCount == 0 { own = names; ownLabel = "file names" }
+        else if nameCount == 0 { own = tags }
+        else if backed * 2 >= min(tagCount, nameCount) {
+            own = zip(tags, names).map { a, b in
+                guard let a else { return b }; guard let b else { return a }
+                var c = a; c.title = better(a.title, b.title); c.segue = a.segue || b.segue; c.note = a.note ?? b.note; return c
+            }
+        } else if (nameCount == n && !tagsTrusted) || nameCount > tagCount { own = names; ownLabel = "file names" }
+        else { own = tags }
+        let conflict = tagCount > 0 && nameCount * 2 > n && backed * 2 < min(tagCount, nameCount)
+
+        // The list that fits best: files named in it, then likeness to what the files say, then counts and lengths.
+        var best: (list: TrackList, pairs: [Int?], share: Double, how: Int)?
+        let ownKeys = own.map { $0.map { foldKey($0.title) } }
+        let ownCount = ownKeys.compactMap { $0 }.count
+        for list in lists {
+            let m = list.tracks.count
+            let keys = list.tracks.map { foldKey($0.title) }
+            var pairs = [Int?](repeating: nil, count: n), share = 0.0, how = 0
+            if list.tracks.filter({ $0.fileName != nil }).count * 2 > m {
+                var at: [String: Int] = [:]
+                for (k, t) in list.tracks.enumerated() { if let f = t.fileName { at[stem(f).0.lowercased()] = k } }
+                for i in 0..<n { pairs[i] = at[files[i].stem.lowercased()] }
+                if pairs.compactMap({ $0 }).count * 2 > n { how = 5 } else { pairs = [Int?](repeating: nil, count: n) }
+            }
+            if how == 0, ownCount * 2 >= n {
+                var p = align(n, m) { i, j in ownKeys[i].map { let s = similar($0, keys[j]); return s >= 0.6 ? s : 0 } ?? 0 }
+                share = Double(p.compactMap { $0 }.count) / Double(max(1, min(ownCount, m)))
+                if share >= 0.5 { bridge(&p, m); pairs = p; how = 4 } else if m == n { how = 1 }
+            } else if how == 0 { (pairs, how) = blind(files, list) }
+            if m == n { share += 0.01 }
+            guard how > 0 else { continue }
+            if best == nil || how > best!.how || (how == best!.how && share > best!.share) { best = (list, pairs, share, how) }
+        }
+
+        func result(_ make: (Int) -> (Finding<String>, TextTrack?, CleanTitle?)) -> [SortedTrack] {
+            (0..<n).map { i in
+                let (title, t, o) = make(i)
+                return SortedTrack(number: i + 1, set: t?.set ?? files[i].name.code?.set ?? files[i].part?.set, title: title, segue: t?.segue ?? o?.segue ?? false,
+                                   file: files[i].path, seconds: files[i].seconds, note: t?.note ?? o?.note)
+            }
+        }
+        func plain(_ certainty: Certainty) -> [SortedTrack] {
+            var out = result { i in own[i].map { (Finding($0.title, certainty, evidence: [ownLabel]), nil, $0) } ?? (.unknown, nil, nil) }
+            for i in out.indices.dropLast() where own[i + 1]?.segueBefore == true { out[i].segue = true }
+            return out
+        }
+
+        guard let b = best else {
+            if ownCount == n { return (plain(conflict ? .unsure : .likely), conflict ? Question(.songs, "The tags and the file names give different songs. Which are right?", choices: ["Tags", "File names"]) : nil, nil) }
+            if ownCount > 0 { return (plain(.likely), Question(.songs, "\(n - ownCount) of these \(n) files have no song name. What are they?"), nil) }
+            let q = lists.first.map { "The text file lists \($0.tracks.count) songs but there are \(n) files. Which songs go where?" } ?? "What songs are these?"
+            return (plain(.unsure), Question(.songs, q), nil)
+        }
+        if b.how == 1 {
+            // Same number of songs, different songs. Believe the one that belongs to this show.
+            if textTrusted, !tagsTrusted || (conflict && ownLabel == "tags") {
+                return (result { i in let t = b.list.tracks[i]; return (Finding(t.title, .likely, evidence: ["text file"]), t, nil) }, nil, true)
+            }
+            if tagsTrusted, !textTrusted { return (plain(.likely), nil, false) }
+            return (plain(.unsure), Question(.songs, "The text file and the \(ownLabel) list different songs. Which are right?", choices: ["Text file", ownLabel == "tags" ? "Tags" : "File names"]), false)
+        }
+        let certainty: Certainty = b.how >= 3 ? .sure : .likely
+        var missing = 0
+        let tracks = result { i in
+            guard let j = b.pairs[i] else {
+                if let o = own[i] { return (Finding(o.title, .likely, evidence: [ownLabel]), nil, o) }
+                missing += 1
+                return (.unknown, nil, nil)
+            }
+            let t = b.list.tracks[j]
+            if let o = own[i], similar(foldKey(o.title), foldKey(t.title)) < 0.6 { return (Finding(o.title, .likely, evidence: [ownLabel]), t, o) }
+            return (Finding(own[i].map { better(t.title, $0.title) } ?? t.title, certainty, evidence: own[i] == nil ? ["text file"] : ["text file", ownLabel]), t, own[i])
+        }
+        let q = missing > 0 ? Question(.songs, missing == 1 ? "One file here isn't in the text file's list of songs. What is it?" : "\(missing) files here aren't in the text file's list of songs. What are they?") : nil
+        return (tracks, q, true)
+    }
+
+    /// A file between two matched neighbors takes the one song left between them.
+    private static func bridge(_ pairs: inout [Int?], _ m: Int) {
+        var i = 0
+        while i < pairs.count {
+            guard pairs[i] == nil else { i += 1; continue }
+            var e = i
+            while e < pairs.count, pairs[e] == nil { e += 1 }
+            let lo = i > 0 ? pairs[i - 1]! + 1 : 0, hi = e < pairs.count ? pairs[e]! : m
+            if hi - lo == e - i { for k in 0..<(e - i) { pairs[i + k] = lo + k } }
+            i = e
+        }
+    }
+
+    private static let betweenSongs: Set<String> = ["tuning", "banter", "crowd", "intro", "introduction", "introductions", "band introductions", "band intros", "stage banter", "applause", "encore break", "crowd noise", "talk", "talking", "stage announcements", "announcements", "announcer", "tape flip", "noise", "dead air", "band intro"]
+    static func isBetweenSongs(_ s: String) -> Bool {
+        let k = foldKey(s)
+        return betweenSongs.contains(k) || k.hasSuffix(" banter") || k.hasSuffix(" tuning") || (k.hasPrefix("crowd") && k.utf8.count < 20) || k.hasPrefix("tuning")
+    }
+
+    /// Files that say nothing about their songs: only counts, positions and lengths can place them.
+    private static func blind(_ files: [AudioFile], _ list: TrackList) -> ([Int?], Int) {
+        let n = files.count, m = list.tracks.count
+        let times = list.tracks.map(\.seconds), timed = times.compactMap { $0 }.count
+        let lengths = files.map(\.seconds), allLengths = !lengths.contains { $0 == nil }
+        let useTimes = timed * 10 >= m * 7 && !list.timesAreOffsets && allLengths
+        func close(_ i: Int, _ j: Int) -> Bool { if let a = lengths[i], let b = times[j] { return abs(a - b) <= max(4, a * 0.02) }; return false }
+
+        if n == m {
+            let same: [Int?] = (0..<n).map { $0 }
+            if useTimes { return (same, (0..<n).filter { close($0, $0) }.count * 10 >= n * 7 ? 3 : 2) }
+            return (same, discsAgree(files, list) ? 3 : 2)
+        }
+        if useTimes {
+            var p = align(n, m) { i, j in close(i, j) ? 1 : 0 }
+            if p.compactMap({ $0 }).count * 10 >= min(n, m) * 7 { bridge(&p, m); return (p, 3) }
+        }
+        // Same positions written in both places: "d2t03" and "Disc 2 … 3."
+        if list.numbered, let p = byPosition(files, list) { return (p, 3) }
+        // Entries for talk and tuning that nobody made a file of
+        let songs = list.tracks.indices.filter { !isBetweenSongs(list.tracks[$0].title) }
+        if songs.count == n { return (songs.map { $0 }, 2) }
+        if n == m + 1, allLengths {
+            // One very short file at either end is the crowd, not a song.
+            let l = lengths.map { $0! }, others = l.dropFirst().dropLast().min() ?? 0
+            if l[0] < 75, l[0] * 2 < others, l[n - 1] > 75 { return ([nil] + (0..<m).map { $0 }, 2) }
+            if l[n - 1] < 75, l[n - 1] * 2 < others, l[0] > 75 { return ((0..<m).map { $0 } + [nil], 2) }
+        }
+        return ([Int?](repeating: nil, count: n), 0)
+    }
+
+    private static func discsAgree(_ files: [AudioFile], _ list: TrackList) -> Bool {
+        func runs(_ v: [Int]) -> [Int] { var out: [Int] = [], last: Int?; for x in v { if x == last { out[out.count - 1] += 1 } else { out.append(1); last = x } }; return out }
+        let a = files.map { $0.name.code?.disc ?? $0.part?.disc ?? $0.info.tags.disc ?? 0 }, b = list.tracks.map { $0.disc ?? 0 }
+        guard Set(a).count > 1 else { return list.numbered }
+        return runs(a) == runs(b)
+    }
+
+    private static func byPosition(_ files: [AudioFile], _ list: TrackList) -> [Int?]? {
+        var at: [String: Int] = [:]
+        for (k, t) in list.tracks.enumerated() {
+            guard let num = t.number else { return nil }
+            let key = "\(t.disc ?? 0).\(num)"
+            if at[key] != nil { return nil }
+            at[key] = k
+        }
+        let hasDiscs = list.tracks.contains { $0.disc != nil }
+        var out: [Int?] = [], hits = 0
+        for f in files {
+            guard let c = f.name.code else { return nil }
+            let d = c.disc ?? f.part?.disc ?? 0
+            if !hasDiscs, d > 1 { return nil }
+            let k = at["\(hasDiscs ? d : 0).\(c.track)"]
+            out.append(k); if k != nil { hits += 1 }
+        }
+        // Only a list the files run past, by one file at most a disc, proves its positions.
+        return hits == list.tracks.count && hits * 10 >= files.count * 9 ? out : nil
+    }
+
+    // MARK: Whole shows in one file
+
+    /// Songs inside a few long files, from a cue sheet or times in the text. nil when the files are per song.
+    static func longFiles(_ files: [AudioFile], cues: [CueSheet], lists: [TrackList]) -> (tracks: [SortedTrack], question: Question?)? {
+        guard files.count <= 4, !files.isEmpty else { return nil }
+        let seconds = files.map { $0.seconds ?? 0 }
+        var fromCue: [SortedTrack] = [], covered = 0
+        for f in files {
+            var sheets = cues
+            if let c = f.info.tags.cueSheet { sheets.insert(CueSheet.parse(c), at: 0) }
+            var picked: [CueTrack] = []
+            for c in sheets where c.tracks.count > 1 {
+                if let i = c.files.firstIndex(where: { stem($0).0.lowercased() == f.stem.lowercased() }) { picked = c.tracks.filter { $0.file == i } }
+                else if files.count == 1, c.files.count <= 1 { picked = c.tracks }
+                if picked.count > 1 { break }
+            }
+            guard picked.count > 1, zip(picked, picked.dropFirst()).allSatisfy({ $0.start < $1.start }) else { continue }
+            covered += 1
+            for (k, t) in picked.enumerated() {
+                let end = k + 1 < picked.count ? picked[k + 1].start : f.seconds
+                let c = t.title.map { TitleCleaner.clean($0) }
+                let known = c.map { !$0.title.isEmpty && !TitleCleaner.isGeneric($0.title) } ?? false
+                fromCue.append(SortedTrack(number: fromCue.count + 1, title: known ? Finding(c!.title, .sure, evidence: ["cue sheet"]) : .unknown, segue: c?.segue ?? false,
+                                           file: f.path, startSeconds: t.start, seconds: end.map { max(0, $0 - t.start) }, note: c?.note))
+            }
+        }
+        if covered == files.count {
+            // The text may know titles the cue sheet doesn't.
+            if let l = lists.first(where: { $0.tracks.count == fromCue.count }) {
+                for i in fromCue.indices {
+                    fromCue[i].set = l.tracks[i].set; fromCue[i].segue = fromCue[i].segue || l.tracks[i].segue
+                    if fromCue[i].title.value == nil { fromCue[i].title = Finding(l.tracks[i].title, .likely, evidence: ["text file"]) }
+                }
+            }
+            let nameless = fromCue.contains { $0.title.value == nil }
+            return (fromCue, nameless ? Question(.songs, "The cue sheet marks \(fromCue.count) songs but doesn't name them all. What are they?") : nil)
+        }
+        func rank(_ l: TrackList) -> Int { l.tracks.compactMap(\.seconds).count * 4 + (l.numbered ? 1 : 0) }
+        guard let list = lists.filter({ $0.tracks.count >= files.count * 3 }).max(by: { rank($0) < rank($1) }), seconds.reduce(0, +) / Double(files.count) > 900 else { return nil }
+        // Which songs are in which file: one per disc, or one per set with the encore on the last.
+        var share: [[TextTrack]] = files.count == 1 ? [list.tracks] : []
+        if files.count > 1 {
+            func disc(_ t: TextTrack) -> String { t.disc.map { "\($0)" } ?? "" }
+            func set(_ t: TextTrack) -> String { if case .set(let n)? = t.set { "\(n)" } else { "" } }
+            for key in [disc, set] {
+                var groups: [[TextTrack]] = [], last: String?
+                for t in list.tracks { let k = key(t); if groups.isEmpty || (k != last && !k.isEmpty) { groups.append([t]); last = k } else { groups[groups.count - 1].append(t) } }
+                if groups.count == files.count { share = groups; break }
+            }
+        }
+        guard !share.isEmpty else {
+            let tracks = files.enumerated().map { SortedTrack(number: $0 + 1, set: $1.part?.set, title: .unknown, file: $1.path, seconds: $1.seconds) }
+            return (tracks, Question(.songs, "The text file lists \(list.tracks.count) songs for \(files.count) long files. Which songs are on which file?"))
+        }
+        var out: [SortedTrack] = []
+        for (f, songs) in zip(files, share) {
+            let t = songs.map(\.seconds), total = f.seconds
+            var starts = [Double?](repeating: nil, count: songs.count)
+            if !t.contains(where: { $0 == nil }) {
+                if TrackList(tracks: songs, numbered: false).timesAreOffsets, total == nil || t.last!! < total! { starts = t }
+                else if let total, abs(t.map { $0! }.reduce(0, +) - total) <= max(20, total * 0.03) { var at = 0.0; for i in songs.indices { starts[i] = at; at += t[i]! } }
+            }
+            let known = !starts.contains { $0 == nil }
+            for (i, s) in songs.enumerated() {
+                let end = i + 1 < songs.count ? starts[i + 1] : total
+                // Without times only the first song has a known start; the rest are listed, not guessed at.
+                let start = known ? starts[i] : (i == 0 ? 0 : nil)
+                out.append(SortedTrack(number: out.count + 1, set: s.set, title: Finding(s.title, known ? .sure : .likely, evidence: ["text file"]), segue: s.segue, file: f.path,
+                                       startSeconds: start, seconds: known ? end.map { max(0, $0 - start!) } : (i == 0 ? total : nil), note: s.note))
+            }
+        }
+        return (out, nil)
+    }
+}

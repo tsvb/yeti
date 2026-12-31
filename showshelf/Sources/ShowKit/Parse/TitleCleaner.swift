@@ -1,0 +1,235 @@
+struct CleanTitle: Hashable, Sendable {
+    var title = ""
+    var segue = false
+    /// ">" stood in front: the song before runs into this one.
+    var segueBefore = false
+    var note: String?
+    /// Footnote marks taken off the end: "*", "^", "1".
+    var marks: [String] = []
+    var seconds: Double?
+}
+
+enum TitleCleaner {
+    static func clean(_ raw: String, footnotes: [String: String] = [:]) -> CleanTitle {
+        var out = CleanTitle(), notes: [String] = []
+        var b = Bytes(tidy(raw).utf8)
+        func set(_ s: ArraySlice<UInt8>) { b = Bytes(trimmed(s)) }
+
+        // Front: segue, time, stray punctuation
+        var again = true
+        while again, !b.isEmpty {
+            again = false
+            if b.starts(with: [45, 62]) { out.segueBefore = true; set(b[2...]); again = true }
+            else if b[0] == 62 { out.segueBefore = true; set(b[1...]); again = true }
+            else if b.starts(with: [47, 47]) { notes.append("cut"); set(b[2...]); again = true }
+            else if b[0] == 45 || b[0] == 44 || b[0] == 58 || b[0] == 59 { set(b[1...]); again = true }
+            else if let (sec, end) = time(b, 0), end >= b.count || !b[end].isWord { if out.seconds == nil { out.seconds = sec }; set(b[end...]); again = b.count > 0 }
+            else if b[0] == 42 || b[0] == 94, b.count > 1, b[1] != 42 || footnotes["**"] != nil {
+                if footnotes[string([b[0]])] != nil { out.marks.append(string([b[0]])) }
+                set(b[1...]); again = true
+            }
+        }
+
+        // Back: peel one thing at a time until nothing more comes off
+        var guardCount = 0
+        peel: while !b.isEmpty, guardCount < 24 {
+            guardCount += 1
+            let n = b.count, last = b[n - 1]
+            if last == 62 {
+                var k = n - 1
+                while k > 0, b[k - 1] == 62 || b[k - 1] == 45 || b[k - 1] == 61 { k -= 1 }
+                // "<1>"
+                if let open = b.lastIndex(of: 60), k - open <= 3, b[(open + 1)..<k].allSatisfy(\.isDigit), k > open + 1 { out.marks.append(string(b[(open + 1)..<k])); set(b[..<open]); continue }
+                out.segue = true; set(b[..<k]); continue
+            }
+            if last == 45 || last == 44 || last == 59 || last == 95 || last == 124 || last == 61 { set(b[..<(n - 1)]); continue }
+            if n >= 2, last == 47, b[n - 2] == 47 { notes.append("cut"); set(b[..<(n - 2)]); continue }
+            if last == 58, n > 1 { set(b[..<(n - 1)]); continue }
+            if let start = timeAtEnd(b) {
+                if out.seconds == nil { out.seconds = time(b, start.0)?.0 }
+                if start.1 == 0 { break }
+                set(b[..<start.1]); continue
+            }
+            if last == 41 || last == 93 || last == 125 {
+                let open: UInt8 = last == 41 ? 40 : last == 93 ? 91 : 123
+                guard let o = matching(b, open, last) else { break }
+                let inner = string(trimmed(b[(o + 1)..<(n - 1)]))
+                if o == 0 { if last == 93 { b = Bytes(inner.utf8); continue }; break }
+                if inner.isEmpty { set(b[..<o]); continue }
+                if let (sec, e) = time(Bytes(inner.utf8), 0), e == inner.utf8.count { if out.seconds == nil { out.seconds = sec }; set(b[..<o]); continue }
+                if inner.utf8.count <= 2, inner.utf8.allSatisfy(\.isDigit), last == 93 || footnotes[inner] != nil { out.marks.append(inner); set(b[..<o]); continue }
+                if inner.utf8.count <= 3, inner.utf8.allSatisfy({ !$0.isWord }) {
+                    if inner.utf8.contains(62) { out.segue = true } else { out.marks.append(inner) }
+                    set(b[..<o]); continue
+                }
+                if isNote(inner) || (last == 93 && !isPartOfTitle(inner)) { notes.insert(inner, at: 0); set(b[..<o]); continue }
+                break
+            }
+            // Superscript digits
+            if n >= 2, let sup = superscript(b) { out.marks.append(sup.0); set(b[..<sup.1]); continue }
+            // Footnote marks
+            if let (mark, at) = trailingMark(b, footnotes) { out.marks.append(mark); set(b[..<at]); continue }
+            if let at = inlineNote(b) {
+                notes.insert(string(trimmed(b[at...], "-,;")), at: 0); set(b[..<at]); continue
+            }
+            break
+        }
+        // "Me and My Uncle"" → balanced quotes only
+        if b.count > 2, b[0] == 34, b.last == 34 { set(b[1..<(b.count - 1)]) }
+        out.title = string(b)
+        for m in out.marks { if let f = footnotes[m], !notes.contains(f) { notes.append(f) } }
+        out.note = notes.isEmpty ? nil : notes.joined(separator: "; ")
+        return out
+    }
+
+    /// "5:32", "05:32.15", "1:02:03", "5'32\"", "5m32s"; returns seconds and where it ends.
+    static func time(_ b: Bytes, _ i: Int) -> (Double, Int)? {
+        var j = i, close: UInt8 = 0
+        if j < b.count, b[j] == 91 || b[j] == 40 || b[j] == 123 { close = b[j] == 91 ? 93 : b[j] == 40 ? 41 : 125; j += 1; while j < b.count, b[j] == 32 { j += 1 } }
+        func num() -> (Int, Int)? {
+            var k = j, v = 0
+            while k < b.count, b[k].isDigit, k - j < 4 { v = v * 10 + Int(b[k] - 48); k += 1 }
+            return k > j ? (v, k - j) : nil
+        }
+        guard let (a, ad) = num(), ad <= 3 else { return nil }
+        j += ad
+        guard j < b.count, b[j] == 58 || b[j] == 39 || b[j] == 109 else { return nil }
+        let quote = b[j] != 58
+        j += 1
+        guard let (s, sd) = num(), sd == 2, s < 60 else { return nil }
+        j += sd
+        var total = Double(a * 60 + s)
+        if !quote, j < b.count, b[j] == 58 {
+            let keep = j
+            j += 1
+            if let (t, td) = num(), td == 2 {
+                j += 2
+                // h:mm:ss or mm:ss:ff (CD frames)
+                if a >= 5, ad == 2 { total += Double(t) / 75 } else if t < 60 { total = Double(a * 3600 + s * 60 + t) }
+            } else { j = keep }
+        }
+        if j + 1 < b.count, b[j] == 46 || b[j] == 44, b[j + 1].isDigit {
+            j += 1
+            var scale = 0.1
+            while j < b.count, b[j].isDigit { total += Double(b[j] - 48) * scale; scale /= 10; j += 1 }
+        }
+        if quote, j < b.count, b[j] == 34 || b[j] == 115 || b[j] == 39 { j += 1; if j < b.count, b[j] == 39 { j += 1 } }
+        if close != 0 {
+            while j < b.count, b[j] == 32 { j += 1 }
+            guard j < b.count, b[j] == close else { return nil }
+            j += 1
+        }
+        if j < b.count, b[j].isDigit || b[j] == 58 { return nil }
+        return (total, j)
+    }
+
+    private static func timeAtEnd(_ b: Bytes) -> (Int, Int)? {
+        let last = b[b.count - 1]
+        guard last.isDigit || last == 34 || last == 39 || last == 115 || last == 93 || last == 41 else { return nil }
+        var i = max(0, b.count - 14)
+        while i < b.count {
+            if b[i].isDigit || b[i] == 91 || b[i] == 40, i == 0 || !b[i - 1].isWord && b[i - 1] != 58 && b[i - 1] != 46, let (_, e) = time(b, i), e == b.count {
+                var cut = i
+                while cut > 0, b[cut - 1] == 32 || b[cut - 1] == 45 || b[cut - 1] == 46 || b[cut - 1] == 61 || b[cut - 1] == 126 || b[cut - 1] == 44 { cut -= 1 }
+                // Keep the dots of "Mr." and "..." only when it isn't a dot leader.
+                if cut < i, b[cut] == 46, cut + 3 >= i || (cut + 1 < i && b[cut + 1] != 46) { cut += 1; if cut + 1 < i, b[cut] == 46 { while cut < i, b[cut] == 46 { cut += 1 } } }
+                return (i, cut)
+            }
+            i += 1
+        }
+        return nil
+    }
+
+    private static func matching(_ b: Bytes, _ open: UInt8, _ close: UInt8) -> Int? {
+        var depth = 0, i = b.count - 1
+        while i >= 0 {
+            if b[i] == close { depth += 1 } else if b[i] == open { depth -= 1; if depth == 0 { return i } }
+            i -= 1
+        }
+        return nil
+    }
+
+    private static func superscript(_ b: Bytes) -> (String, Int)? {
+        let n = b.count
+        if n >= 3, b[n - 2] == 0xC2, b[n - 1] == 0xB9 || b[n - 1] == 0xB2 || b[n - 1] == 0xB3 { return (b[n - 1] == 0xB9 ? "1" : b[n - 1] == 0xB2 ? "2" : "3", n - 2) }
+        if n >= 4, b[n - 3] == 0xE2, b[n - 2] == 0x81, b[n - 1] >= 0xB4, b[n - 1] <= 0xB9 { return (String(b[n - 1] - 0xB0), n - 3) }
+        return nil
+    }
+
+    private static let markBytes: [UInt8] = [42, 94, 35, 64, 126, 37, 38, 43, 36, 33]
+
+    private static func trailingMark(_ b: Bytes, _ keys: [String: String]) -> (String, Int)? {
+        let n = b.count, c = b[n - 1]
+        if n >= 3, b[n - 3] == 0xE2, b[n - 2] == 0x80, c == 0xA0 || c == 0xA1 { return (string(b[(n - 3)...]), n - 3) }
+        if n >= 3, b[n - 2] == 0xC2, c == 0xA7 { return ("§", n - 2) }
+        guard markBytes.contains(c), n > 1 else { return nil }
+        var k = n - 1
+        while k > 1, b[k - 1] == c { k -= 1 }
+        let run = string(b[k...]), one = string([c])
+        guard b[..<k].contains(where: \.isWord) else { return nil }
+        if keys[run] != nil { return (run, k) }
+        if keys[one] != nil { return (one, n - 1) }
+        // "What's Up!" and "Q&" stay; only marks nobody ends a title with come off unasked.
+        return c == 42 || c == 94 || c == 126 || c == 64 || (c == 35 && b[k - 1] != 32) || (c == 43 && b[k - 1] != 32) ? (run, k) : nil
+    }
+
+    private static let noteStarts = ["with ", "w/", "w ", "feat", "ft.", "ft ", "featuring", "cut", "fade", "tape ", "first ", "last ", "false start", "abort", "incomplete", "partial",
+        "missing", "unfinished", "tease", "debut", "cover", "aud ", "sbd ", "patched", "patch", "encore", "continued", "cont", "end ", "start", "beginning", "fades", "from ", "acapella", "a capella",
+        "no ", "only ", "dedicated", "filler", "bust", "new song", "tour debut", "skip", "splice", "clip", "breakdown", "e:", "1st", "original", "for ", "not ", "digi", "flip", "joined", "in "]
+    private static let noteEnds = [" cover", " debut", " tease", " teases", " cut", " missing", " only", " on vocals", " on guitar", " on sax", " on drums", " on keys", " on harmonica", " on fiddle", " on bass",
+        " song", " played", " fade", " fades", " version", " sits in", " out", " flip", " patch", " quote", " solo"]
+    private static let titleWords: Set<String> = ["reprise", "jam", "part", "pt", "intro", "outro", "instrumental", "acoustic", "electric", "slow", "fast", "medley", "interlude", "coda", "live", "remix", "reggae"]
+
+    static func isNote(_ inner: String) -> Bool {
+        let k = string(inner.utf8.map(\.lower))
+        if isPartOfTitle(inner) { return false }
+        for s in noteStarts where k.hasPrefix(s) {
+            // "(In the Midnight Hour)", "(For the Love…)" are more likely titles.
+            if ["in ", "for ", "no ", "not ", "from ", "only ", "first ", "last ", "w "].contains(s) {
+                if s == "first " || s == "last " { return k.contains("time") || k.contains("played") || k.contains("since") || k.contains("verse") }
+                if s == "in " || s == "for " || s == "not " || s == "only " || s == "no " { return false }
+                if s == "from " { return DateScanner.scan(inner).contains { $0.isComplete } }
+            }
+            if s == "end " || s == "start" || s == "original" || s == "beginning" { return k.contains("cut") || k.contains("miss") || k == s }
+            return true
+        }
+        return noteEnds.contains { k.hasSuffix($0) } || (["soundcheck", "tuning", "crowd", "aborted", "bustout", "bust out", "ftp", "ltp", "sbd", "aud", "encore", "e", "filler"].contains(k))
+    }
+
+    private static func isPartOfTitle(_ inner: String) -> Bool {
+        let w = words(inner)
+        return !w.isEmpty && w.count <= 3 && titleWords.contains(w[0]) || (w.count <= 2 && w.last.map { titleWords.contains($0) } ?? false)
+    }
+
+    /// Where an unbracketed remark starts: "Fire on the Mountain w/ Branford", "Eyes feat. X".
+    private static func inlineNote(_ b: Bytes) -> Int? {
+        let l = b.map(\.lower)
+        for m in [" w/ ", " w/", " feat. ", " feat ", " ft. ", " featuring ", " - with ", " [with ", " (with "] { if let i = find(m, in: l), i > 1 { return i } }
+        return nil
+    }
+
+    private static let genericWords: Set<String> = ["track", "titel", "title", "piste", "audiotrack", "audio", "untitled", "unknown", "traccia", "pista", "spur", "trk", "song", "tr", "t", "no", "nr", "number"]
+    /// "Track 01", "Unknown", "gd77-05-08d1t01": names that say nothing.
+    static func isGeneric(_ s: String) -> Bool {
+        let w = foldKey(s).split(separator: " ")
+        if w.isEmpty { return true }
+        if w.count <= 4, genericWords.contains(where: { w[0].hasPrefix($0) && w[0].dropFirst($0.count).allSatisfy(\.isNumber) }),
+           w.dropFirst().allSatisfy({ genericWords.contains(String($0)) || $0.allSatisfy(\.isNumber) }) {
+            // "Song 2" is a song; "Song 02" is not worth the risk either way.
+            return !(w[0] == "song" && w.count == 2 && s.hasPrefix("Song ")) && !(w.count == 1 && ["t", "no", "song", "number"].contains(String(w[0])))
+        }
+        let b = Bytes(s.utf8)
+        if !b.contains(32), let c = TrackCode.parse(b[...]), c.explicit, c.end >= b.count { return true }
+        if !b.contains(32), DateScanner.scan(b, ranges: false).contains(where: \.isComplete) { return true }
+        return false
+    }
+
+    /// Numbers a tagger left in the title: "03 - Bertha" with track 3.
+    static func dropOwnNumber(_ s: String, track: Int?) -> String {
+        let b = Bytes(tidy(s).utf8)
+        guard let c = TrackCode.parse(b[...]), c.end < b.count, b[c.end...].contains(where: \.isWord) else { return s }
+        if c.explicit && b[0].isLetter { return string(b[c.end...]) }
+        guard let track, c.track == track || c.track % 100 == track, c.firm || b[0] == 48 else { return s }
+        return string(b[c.end...])
+    }
+}
