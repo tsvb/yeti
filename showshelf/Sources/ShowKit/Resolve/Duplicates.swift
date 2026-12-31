@@ -13,12 +13,20 @@ enum Duplicates {
         var place = [Int](repeating: 0, count: drafts.count)
         for (k, n) in ranked.enumerated() { place[n] = k }
         for n in ranked.reversed() {
+            // Broken downloads all hold the same nothing.
+            guard drafts[n].unit.files.contains(where: { ($0.seconds ?? 2) >= 1 }) else { continue }
             let mine = drafts[n].hashes
             guard !mine.contains(where: { $0 == nil }), let first = mine.first??.description else { continue }
             guard let keep = owners[first]?.filter({ $0 != n && !gone.contains($0) && place[$0] < place[n] }).min(by: { place[$0] < place[$1] }) else { continue }
             let theirs = Set(drafts[keep].hashes.compactMap { $0 })
             guard mine.allSatisfy({ theirs.contains($0!) }) else { continue }
             record(drafts[n], in: drafts[keep], mine.count == drafts[keep].hashes.count ? .identicalAudio : .partialCopy)
+            // The same sound filed under two days: one name is wrong, and the audio can't say which.
+            if let p = drafts[n].show.date.value, let q = drafts[keep].show.date.value, p.isComplete, q.isComplete, p != q, mine.count == theirs.count {
+                drafts[keep].show.date.certainty = .unsure
+                drafts[keep].show.questions.removeAll { $0.topic == .date }
+                drafts[keep].show.questions.append(Question(.date, "Is this \(Facts.spoken(q)) or \(Facts.spoken(p))? The same recording is filed under both.", choices: [q.text, p.text]))
+            }
             gone.insert(n)
         }
         // The same tape in another format: same night, same lengths
@@ -82,28 +90,37 @@ enum Duplicates {
         }
     }
 
+    /// Converting a file keeps its length to within a few hundredths of a second; MP3 and AAC pad the ends by less than a tenth.
+    /// Two tapes of one night, or two nights, miss that on nearly every song. A copy put away wrongly is a show lost from
+    /// view, so anything looser stays on the shelf, linked as another tape of the night.
+    private static let slack = 0.15
+
     private static func sameTape(_ a: Draft, _ b: Draft) -> DuplicateCopy.Match? {
         if let p = a.show.band.value, let q = b.show.band.value, !Facts.related(p, q) { return nil }
-        let x = a.show.tracks.map(\.seconds), y = b.show.tracks.map(\.seconds)
-        guard !x.isEmpty, x.count <= y.count, !x.contains(where: { $0 == nil }), !y.contains(where: { $0 == nil }) else { return nil }
-        let lossy = !(a.unit.files[0].info.codec.isLossless && b.unit.files[0].info.codec.isLossless)
-        let slack = lossy ? 1.6 : 0.5
+        // Early and late are two shows, whatever the lengths say.
+        if let p = a.show.showOfDay, let q = b.show.showOfDay, p != q { return nil }
+        let x = a.show.tracks.compactMap(\.seconds), y = b.show.tracks.compactMap(\.seconds)
+        guard !x.isEmpty, x.count <= y.count, x.count == a.show.tracks.count, y.count == b.show.tracks.count else { return nil }
+        // One or two lengths prove little unless both copies name the band and the full date.
+        let named = a.show.band.value != nil && b.show.band.value != nil && a.show.date.value?.isComplete == true && a.show.date.value == b.show.date.value
+        guard x.count > 2 || named else { return nil }
+        // Every file cut to one length, as when a tape is split each five minutes
+        guard x.count < 3 || Set(x.map { Int($0) }).count > 2 else { return nil }
+        let match: DuplicateCopy.Match = x.count == y.count ? .sameRecordingOtherFormat : .partialCopy
         var j = 0, hits = 0
         for s in x {
-            while j < y.count, abs(y[j]! - s!) > slack { j += 1 }
-            if j < y.count { hits += 1; j += 1 } else { break }
+            while j < y.count, abs(y[j] - s) > slack { j += 1 }
+            guard j < y.count else { break }
+            hits += 1; j += 1
         }
-        if hits < x.count, x.count >= 2 {
-            // Favorites pulled out of the show: any order, same titles, same lengths
-            var used = Set<Int>()
-            for t in a.show.tracks {
-                guard let name = t.title.value, let k = b.show.tracks.indices.first(where: { !used.contains($0) && abs(y[$0]! - t.seconds!) <= slack && Songs.similar(foldKey(b.show.tracks[$0].title.value ?? ""), foldKey(name)) >= 0.7 }) else { return nil }
-                used.insert(k)
-            }
-            return x.count == y.count ? .sameRecordingOtherFormat : .partialCopy
+        if hits == x.count, x.count > 2 || x.count == y.count { return match }
+        // Favorites pulled out of the show: any order, same titles, same lengths
+        guard x.count > 1 else { return nil }
+        var used = Set<Int>()
+        for (i, t) in a.show.tracks.enumerated() {
+            guard let name = t.title.value, let k = y.indices.first(where: { !used.contains($0) && abs(y[$0] - x[i]) <= slack && Songs.similar(foldKey(b.show.tracks[$0].title.value ?? ""), foldKey(name)) >= 0.7 }) else { return nil }
+            used.insert(k)
         }
-        guard hits == x.count, x.count >= 3 || x.count == y.count else { return nil }
-        if x.count == y.count { return .sameRecordingOtherFormat }
-        return .partialCopy
+        return match
     }
 }

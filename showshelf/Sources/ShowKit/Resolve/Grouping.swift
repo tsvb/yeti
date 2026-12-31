@@ -582,7 +582,7 @@ enum Grouping {
         }
         for (_, g) in byName where g.count > 1 {
             let first = g.min { (u.files[$0].stem.utf8.count, $0) < (u.files[$1].stem.utf8.count, $1) }!
-            for i in g where i != first { if let a = u.files[i].seconds, let b = u.files[first].seconds, abs(a - b) < 0.5 { gone.insert(i) } }
+            for i in g where i != first { if let a = u.files[i].seconds, let b = u.files[first].seconds, abs(a - b) < 0.15 { gone.insert(i) } }
         }
         guard !gone.isEmpty, gone.count * 2 <= u.files.count else { return }
         u.repeats = gone.sorted().map { u.files[$0] }

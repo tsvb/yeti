@@ -811,7 +811,7 @@ final class Draft {
             let backed = unit.files.first?.name.date.map { $0.dates.contains(d) } ?? false || dv.contains { $0.label == "tags" && $0.dates.contains(d) }
             dv.removeAll { v in v.label != "folder name" && v.label != "file names" && v.label != "tags" && !v.dates.contains(d) && v.dates.contains { $0.month == d.month && $0.day == d.day && $0.year != d.year && (backed || $0.year > 2029) } }
         }
-        var (date, dateQ) = Facts.date(dv, partial: partial, habit: habits[parent] ?? habits["\u{1}"] ?? DateHabit(), place: place.value)
+        var (date, dateQ) = Facts.date(dv, partial: partial, habit: habits[parent].flatMap { $0.monthFirst + $0.dayFirst + $0.yearFirst > 0 ? $0 : nil } ?? habits["\u{1}"] ?? DateHabit(), place: place.value)
         // Only the day it went out on the air is known.
         if dv.isEmpty, partial.isEmpty, let a = texts.lazy.flatMap(\.aired).first?.dates.first { dateQ = [Question(.date, "The notes only say when this was broadcast (\(Facts.spoken(a))). When was it played?")] }
         if fixed != nil, date.certainty == .sure { date.certainty = .likely }
