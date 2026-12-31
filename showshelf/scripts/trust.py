@@ -49,7 +49,9 @@ def fit(rows):
 
 def stated(r, rate):
     sig, t = r["sig"], r["topic"]
-    if t == "band": return r["now"] in ("ok", "bad")  # the band resolver judges its own
+    if t == "band":  # a rule, see Trust.hasEarnedBand; signals taken before it lack three of its own
+        if "reads" not in sig: return r["now"] in ("ok", "bad")
+        return not held(t, sig) and (sig["known"] == "y" or sig["odd"] == "n" and (sig["reads"] != "n" or (sig["agree"] == "2" or sig["slot"] == "y") and sig["opens"] != "x"))
     if not sig or t == "songs" and sig["whole"] == "n" or held(t, sig): return False
     return next((rate[p] for p in reversed(paths(t, sig)) if p in rate), .9) >= FLOOR[t]
 
@@ -57,7 +59,7 @@ def stated(r, rate):
 def held(t, sig):
     """Two answers stand against each other; no table settles that. Keep in step with Trust.isHeld."""
     if t == "songs": return sig["prior"].startswith("0") or sig["prior"].endswith("q")
-    return sig["prior"] == "0" and (sig["against"] == "1" or t == "date")
+    return sig["prior"] == "0" and (sig["against"] == "1" or t in ("date", "band"))
 
 
 def outcome(facts, says):

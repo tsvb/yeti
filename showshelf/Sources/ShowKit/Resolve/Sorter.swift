@@ -34,6 +34,8 @@ public enum Sorter {
                 if d.isShow { if let a = d.tags.artist, signers.contains(Gazetteer.bandKey(a)) { d.signer = true }; d.decide(habits, neighbors: neighbors, siblings: BandResolver.shelfMark(d.unit.folder).flatMap { beside[$0] } ?? []); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
             }
         }
+        let slots = Slots.proved(drafts.map(\.slotEntry))
+        for (d, p) in zip(drafts, slots) where d.signals[.band]?.isEmpty == false { d.signals[.band]! += [("slot", p ? "y" : "n"), ("reads", d.readsWhole)] }
         for d in drafts { Trust.settle(&d.show, d.signals) }
         return (drafts, loose)
     }
@@ -432,6 +434,30 @@ final class Draft {
         return h.utf8.count > 2 && files.allSatisfy { head($0.stem) == h } ? h : nil
     }
 
+    /// One source that reads whole: the band, a full date and a place, each where it belongs. Says which, or "n".
+    var readsWhole: String {
+        guard let b = show.band.value.map(foldKey) else { return "n" }
+        func names(_ f: NameFacts?) -> Bool { f.map { ($0.bands + [$0.bandGuess].compactMap { $0 }).contains { foldKey($0) == b } } ?? false }
+        func isPlaced(_ p: Place?) -> Bool { p.map { $0.venue != nil && ($0.city.map(Gazetteer.isCity) ?? false) } ?? false }
+        if texts.prefix(3).contains(where: { t in t.saysBand && t.bandGuess.map { foldKey($0) == b } ?? t.bands.contains { foldKey($0) == b } }) { return "label" }
+        func readsAlone(_ f: NameFacts) -> Bool { f.date?.isComplete == true && f.place?.place.venue != nil && f.unplaced.isEmpty && names(f) }
+        if let own, readsAlone(own) { return "folder" }
+        // "Harbor Lights 2016-02-19 The Earl, Atlanta, GA/SBD"
+        if own.map({ $0.date == nil && $0.bands.isEmpty && $0.bandGuess == nil && $0.place == nil && $0.unplaced.isEmpty }) ?? true, let up = parents.first, readsAlone(up) { return "folder" }
+        if show.date.value?.isComplete == true, let t = texts.first, let p = t.place?.place {
+            let head = slotEntry.page.prefix(3).map(foldKey)
+            if t.date?.isComplete == true, head.first == b || head.contains(b) && isPlaced(p) { return "page" }
+            if isPlaced(p), head.first == b || head.contains(where: { $0.hasPrefix(b + " ") }) { return "page" }
+        }
+        return "n"
+    }
+
+    var slotEntry: Slots.Entry {
+        func has(_ n: String, _ v: String) -> Bool { signals[.band]?.contains { $0.name == n && $0.value == v } ?? false }
+        let page = unit.texts.first { !$0.isSidecar }.map { splitLines(String(decoding: Bytes($0.string.utf8.prefix(1000)), as: UTF8.self)).filter { !foldKey($0).isEmpty } } ?? []
+        return Slots.Entry(folder: unit.folder, page: page, artist: TagSummary(unit.files).artist, band: show.band.value, isCertain: has("known", "y") || has("agree", "2") && has("odd", "n"))
+    }
+
     private func bandEvidence(_ elsewhere: Bool, _ neighbors: Set<String>, _ siblings: Set<String>) -> BandEvidence {
         var e = BandEvidence(folder: own, parents: parents, fileNames: lead, cue: cue, album: album, texts: texts, tags: tags)
         e.cueNamesPerformer = unit.texts.contains { $0.ext == "cue" && $0.cue.performer != nil }
@@ -714,7 +740,8 @@ final class Draft {
             var others = [own, album].compactMap { $0 }.flatMap { $0.bands.count == 1 ? $0.bands : [] } + texts.prefix(2).flatMap { $0.bands.count == 1 ? $0.bands : [] }
             if let a = tags.artist { others.append(a) }
             let guess = Gazetteer.band(b) == nil && ![own?.bands, texts.first?.bands].contains { $0?.contains { Facts.related($0, b) } ?? false } && tags.artist.map { Facts.related($0, b) } != true
-            signals[.band] = Trust.band(show.band, sources, against: others.count { !Facts.related($0, b) && !Facts.related(b, $0) }, isGuess: guess, leftover: left, nights: nights)
+            signals[.band] = Trust.band(show.band, sources, against: others.count { !Facts.related($0, b) && !Facts.related(b, $0) }, isGuess: guess, leftover: left, nights: nights,
+                                        opening: Trust.opening(last, band: b, [p?.venue, p?.city, p?.region, p?.country] + tracks.prefix(60).map(\.title.value)), town: p?.city)
         }
         signals[.venue] = Trust.place(show.place, sources, votes: places, leftover: left, nights: nights)
         signals[.date] = Trust.date(show.date, votes: dv, nights: nights, folder: last)

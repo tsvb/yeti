@@ -44,7 +44,7 @@ Bustle in Your Hedgerow||
 Widespread Panic|WSP,Panic|wsp,wp
 JoJo Hermann|John Hermann|
 Brute.||brute
-Allman Brothers Band|The Allman Brothers Band,Allman Brothers,The Allman Brothers,ABB,Allmans|abb,allmans
+Allman Brothers Band|The Allman Brothers Band,Allman Brothers,The Allman Brothers,Allman Bros,Allman Bros Band,ABB,Allmans|abb,allmans
 Gov't Mule|Mule,Government Mule,Govt Mule,Gov't. Mule|gm,mule,govtmule,gmule
 Warren Haynes|Warren Haynes Band|wh,whb
 Derek Trucks Band|The Derek Trucks Band|dtb
@@ -928,6 +928,190 @@ Sam & Dave||
 Earth, Wind & Fire||
 Gil Scott-Heron||
 Chicago Transit Authority||
+Old 97's||
+Songs: Ohia||
+John Hartford||
+The SteelDrivers||
+Dry Branch Fire Squad||
+Pert Near Sandstone||
+Charlie Parr||
+Mike Watt||
+Magnolia Electric Co.||
+The Bottle Rockets||
+Slobberbone||
+BR5-49||
+Dale Watson||
+Wayne Hancock||
+Robbie Fulks||
+Kelly Willis||
+Bruce Robison||
+Joe Ely||
+Butch Hancock||
+Jimmie Dale Gilmore||
+Terry Allen||
+Jerry Jeff Walker||
+Ray Wylie Hubbard||
+Blaze Foley||
+Hayes Carll||
+James McMurtry||
+Slaid Cleaves||
+Mary Gauthier||
+Patty Griffin||
+Christine Lavin||
+Eric Andersen||
+Ramblin' Jack Elliott||
+Rosalie Sorrels||
+Norman Blake||
+Tut Taylor||
+The Nashville Bluegrass Band||
+Blue Highway||
+Mountain Heart||
+The Johnson Mountain Boys||
+Jim & Jesse||
+The Osborne Brothers||
+Mac Wiseman||
+Larry Sparks||
+Balfa Brothers||
+BeauSoleil||
+Buckwheat Zydeco||
+Clifton Chenier||
+Boozoo Chavis||
+Beau Jocque||
+Steve Riley and the Mamou Playboys||
+Flaco Jimenez||
+Texas Tornados||
+Tito Puente||
+Eddie Palmieri||
+Ray Barretto||
+Celia Cruz||
+Los Van Van||
+Irakere||
+Ruben Blades||
+Willie Colon||
+Hector Lavoe||
+Maria Bethania||
+Fito Paez||
+Ebenezer Obey||
+Baaba Maal||
+Thomas Mapfumo||
+Franco & TPOK Jazz||
+Hariprasad Chaurasia||
+Shivkumar Sharma||
+Vilayat Khan||
+Culture||
+Israel Vibration||
+Black Uhuru||
+Third World||
+Gregory Isaacs||
+Dennis Brown||
+Mad Professor||
+The Skatalites||
+Augustus Pablo||
+Klaus Schulze||
+Hatfield and the North||
+Henry Cow||
+Art Zoyd||
+Samla Mammas Manna||
+Jean-Luc Ponty||
+Alain Bashung||
+Jacques Higelin||
+Dominique A||
+Yann Tiersen||
+Francesco De Gregori||
+Czeslaw Niemen||
+Kult||
+Maanam||
+Republika||
+The Plastic People of the Universe||
+Kino||
+Akvarium||
+Boris Grebenshchikov||
+Les Rallizes Denudes||
+Merzbow||
+High Rise||
+Ghost||
+Keiji Haino||
+Soul Asylum||
+Big Black||
+Shellac||
+The Jesus Lizard||
+Unwound||
+Drive Like Jehu||
+Jawbox||
+Bikini Kill||
+Sleater-Kinney||
+Team Dresch||
+Sebadoh||
+Superchunk||
+Archers of Loaf||
+Polvo||
+Galaxie 500||
+Luna||
+Lush||
+Magazine||
+Swell Maps||
+The Sisters of Mercy||
+The Go-Betweens||
+The Triffids||
+Hoodoo Gurus||
+Radio Birdman||
+The Saints||
+Cold Chisel||
+The Church||
+The Chills||
+The Clean||
+Gorguts||
+Cryptopsy||
+Kataklysm||
+Enslaved||
+Coroner||
+Autopsy||
+Overkill||
+Sleep||
+Electric Wizard||
+The Obsessed||
+Kyuss||
+Fu Manchu||
+High on Fire||
+David S. Ware||
+Derek Bailey||
+Dewey Redman||
+Charlie Haden||
+Paul Motian||
+Johnny Griffin||
+Phil Woods||
+Zoot Sims||
+Art Pepper||
+Woody Shaw||
+Tony Williams||
+Carmen McRae||
+Abbey Lincoln||
+Bang on a Can All-Stars||
+Steve Reich and Musicians||
+Ohio Players||
+Bootsy Collins||
+Zapp||
+Cameo||
+The Bar-Kays||
+Con Funk Shun||
+Maze featuring Frankie Beverly||
+Teddy Pendergrass||
+Donny Hathaway||
+Bobby Womack||
+Johnnie Taylor||
+Little Milton||
+Bobby "Blue" Bland||
+Z.Z. Hill||
+Otis Clay||
+Public Enemy||
+Boogie Down Productions||
+De La Soul||
+A Tribe Called Quest||
+Gang Starr||
+Black Star||
+The Pharcyde||
+Digable Planets||
+MF DOOM||
 """
 
 /// main band|bands its members lead or led

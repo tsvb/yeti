@@ -238,6 +238,13 @@ enum BandResolver {
         v.name = NameParser.unturned(NameParser.firstPlayer(v.name) ?? v.name)
         // "Stan Getz 4tet"
         for (a, b) in [(" 3io", " Trio"), (" 4tet", " Quartet"), (" 5tet", " Quintet"), (" 6tet", " Sextet"), (" qt", " Quartet"), (" qrt", " Quartet")] where string(v.name.utf8.map(\.lower)).hasSuffix(a) { v.name = string(v.name.utf8.dropLast(a.utf8.count)) + b }
+        // "JD Crowe + New South"
+        for m in [" + ", " & ", " and "] where Gazetteer.band(v.name) == nil {
+            guard case let two = splitOn(m, v.name), two.count == 2, !two[0].isEmpty, !two[1].isEmpty else { continue }
+            for lead in [two[0], Bytes(two[0].utf8.prefix(3)).count == 3 && two[0].utf8.prefix(2).allSatisfy(\.isUpper) && Array(two[0].utf8)[2] == 32 ? "\(string(two[0].utf8.prefix(1))).\(string(two[0].utf8.dropFirst().prefix(1))).\(string(two[0].utf8.dropFirst(2)))" : two[0]] {
+                for join in [" & ", " and the "] { if let b = Gazetteer.band(lead + join + two[1]) { v.name = b.name } }
+            }
+        }
         if let b = Gazetteer.misspelled(v.name) { v.name = b.name }
         return v
     }

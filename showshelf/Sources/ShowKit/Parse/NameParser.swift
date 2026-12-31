@@ -143,6 +143,18 @@ enum NameParser {
 
     /// `context`: folded band names other evidence already offered, with how they were written.
     /// `settled`: other names already say who played, so leftover words are not a band.
+    /// "VOIVOD Mtl Spectrum 86-11-28": the band in capitals, the rest not.
+    private static func partCapitals(_ s: String) -> String {
+        let w = splitOn(" ", s)
+        guard w.count > 1, find(" - ", in: Bytes(s.utf8)) == nil else { return s }
+        func isShout(_ x: String) -> Bool { x.utf8.contains(where: \.isUpper) && !x.utf8.contains { $0.isLower || $0.isDigit || $0 >= 0x80 || $0 == 44 } }
+        let n = w.prefix { isShout($0) || $0 == "&" }.count
+        guard n > 0, n < w.count, w[..<n].contains(where: { $0.utf8.count > 3 }), w[n - 1] != "&", !["WITH", "LIVE"].contains(w[n - 1]) else { return s }
+        let next = Bytes(w[n].utf8)
+        guard next.count > 2, next[0].isUpper, next[1].isLower, next.allSatisfy(\.isLetter), !groupWords.contains(foldKey(w[n])), !isAboutCopy(w[..<n].map(foldKey)), !Gazetteer.isCity(w[..<n].joined(separator: " ")), !Gazetteer.isRoom(w[..<n].joined(separator: " ")) else { return s }
+        return w[..<n].joined(separator: " ") + " - " + w[n...].joined(separator: " ")
+    }
+
     static func parse(_ raw: String, context: [String: String] = [:], settled: Bool = false) -> NameFacts {
         var f = NameFacts()
         var s = dropGroupTag(dropCatalog(tidy(splitCamel(raw))))
@@ -162,6 +174,7 @@ enum NameParser {
             s = trim(splitOn("_", s).map { trim($0) }.filter { !$0.isEmpty }.joined(separator: few ? " - " : " "))
         }
         s = whoPlays(dropBrackets(s, &f))
+        s = partCapitals(s)
         // "The 1975", "blink-182": the number is no date.
         var numbered: String?
         if let (name, used) = numberName(s) { numbered = name; s = trim(string(s.utf8.dropFirst(used)), "-_,") }
@@ -509,7 +522,7 @@ enum NameParser {
 
     private static let eventWords: Set<String> = ["new", "years", "year", "eve", "nye", "halloween", "christmas", "xmas", "birthday", "thanksgiving", "spring", "summer", "fall", "winter", "tour", "run", "show", "shows", "weekend", "opener", "finale", "bash", "reunion", "taping", "bootleg", "live", "set", "s", "late", "early", "night", "nite", "evening", "afternoon", "complete", "full", "entire"]
     private static let namesTribute: Set<String> = ["tribute", "experience", "project", "revival", "legacy", "allstars", "celebration", "family"]
-    private static let groupWords: Set<String> = ["tribute", "project", "experience", "revival", "family", "band", "brothers", "trio", "quartet", "quintet", "orchestra", "ensemble", "group", "all", "allstars", "and", "with", "feat", "friends", "sisters", "duo", "revue", "jr", "ii"]
+    static let groupWords: Set<String> = ["tribute", "project", "experience", "revival", "family", "band", "brothers", "trio", "quartet", "quintet", "orchestra", "ensemble", "group", "all", "allstars", "and", "with", "feat", "friends", "sisters", "duo", "revue", "jr", "ii"]
 
     /// "Free Trade Hall", "Boston Garden", "High Sierra Music Festival": the room's name begins like a band's.
     private static func isRoomName(_ seg: String, _ rest: String) -> Bool {

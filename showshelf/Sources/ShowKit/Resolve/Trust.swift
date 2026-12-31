@@ -15,10 +15,10 @@ enum Trust {
 
     typealias Signals = [(name: String, value: String)]
 
-    static func band(_ v: Finding<String>, _ s: Sources, against: Int, isGuess: Bool, leftover: Int, nights: Int) -> Signals {
+    static func band(_ v: Finding<String>, _ s: Sources, against: Int, isGuess: Bool, leftover: Int, nights: Int, opening: String, town: String?) -> Signals {
         guard let name = v.value else { return [] }
-        return [("prior", "\(v.certainty.rawValue)"), ("agree", "\(min(2, s.naming(name)))"), ("known", Gazetteer.band(name) != nil ? "y" : "n"), ("against", "\(min(1, against))"),
-                ("odd", oddName(name) ? "y" : "n"), ("guess", isGuess ? "y" : "n"), ("left", "\(min(1, leftover))"), ("nights", "\(nights)")]
+        return [("prior", "\(v.certainty.rawValue)"), ("agree", "\(min(2, s.naming(name)))"), ("known", Gazetteer.band(name).map { !$0.isCommonWord || opening == "b" || s.naming(name) > 1 } ?? isLeader(name) ? "y" : "n"), ("against", "\(min(1, against))"),
+                ("odd", oddName(name, town: town, isRepeated: s.naming(name) > 1) ? "y" : "n"), ("guess", isGuess ? "y" : "n"), ("left", "\(min(1, leftover))"), ("nights", "\(nights)"), ("opens", opening)]
     }
 
     static func place(_ v: Finding<Place>, _ s: Sources, votes: [PlaceVote], leftover: Int, nights: Int) -> Signals {
@@ -91,15 +91,30 @@ enum Trust {
     private static func isHeld(_ t: Question.Topic, _ s: Signals) -> Bool {
         func has(_ n: String) -> String { s.first { $0.name == n }?.value ?? "" }
         if t == .songs { return has("prior").hasPrefix("0") || has("prior").hasSuffix("q") || has("whole") == "n" }
-        return has("prior") == "0" && (t == .date || has("against") == "1")
+        return has("prior") == "0" && (t == .date || t == .band || has("against") == "1")
+    }
+
+    /// "Keith Jarrett Trio", "Ralph Stanley & the Clinch Mountain Boys": somebody we know and tonight's players
+    private static func isLeader(_ s: String) -> Bool {
+        let w = foldKey(s).split(separator: " ").map(String.init)
+        guard let (b, n) = Gazetteer.bandPrefix(w), !b.isCommonWord, n > 1, n < w.count else { return false }
+        return w[n] == "and" && w.count > n + 2 && ["the", "his", "her"].contains(w[n + 1]) || w.count == n + 1 && ["band", "trio", "quartet", "quintet", "sextet", "septet", "octet", "group", "orchestra", "ensemble", "duo"].contains(w[n])
+    }
+
+    /// A band is stated when it is a name we know, or when something proves an unknown one and nothing in it speaks against it. Proof is a second kind of source,
+    /// the collector's other folders, or a source that reads whole: band, date and place, each where it belongs.
+    /// A rule, not the table: practice folders the code was fixed against make every unknown name look right. scripts/trust.py follows it too.
+    private static func hasEarnedBand(_ s: Signals) -> Bool {
+        func has(_ n: String, _ v: String) -> Bool { s.contains { $0.name == n && $0.value == v } }
+        return has("known", "y") || has("odd", "n") && (!has("reads", "n") || (has("agree", "2") || has("slot", "y")) && !has("opens", "x"))
     }
 
     /// States what has earned it and asks about the rest. Every question names the doubt and offers the best guess first.
     static func settle(_ show: inout SortedShow, _ signals: [Question.Topic: Signals]) {
         func has(_ t: Question.Topic, _ n: String) -> String { signals[t]?.first { $0.name == n }?.value ?? "" }
         func verdict(_ t: Question.Topic) -> Bool? {
-            // The band resolver judges its own for now.
-            guard t != .band, let s = signals[t], !s.isEmpty, !isHeld(t, s) else { return nil }
+            guard let s = signals[t], !s.isEmpty, !isHeld(t, s) else { return nil }
+            if t == .band { return hasEarnedBand(s) }
             return rate(t, s) >= floors[t] ?? 100
         }
         func apply<V>(_ t: Question.Topic, _ f: inout Finding<V>, _ guess: String?, _ ask: String) {
@@ -147,10 +162,14 @@ enum Trust {
 
     /// = : ; > ? _ | [ "
     private static func isMarked(_ s: String) -> Bool { s.utf8.contains { [61, 58, 59, 62, 63, 95, 124, 91, 34].contains($0) } }
-    static func oddName(_ s: String) -> Bool {
+    static func oddName(_ s: String, town: String? = nil, isRepeated: Bool = false) -> Bool {
         if Gazetteer.band(s) != nil { return false }
         let w = words(s)
-        return w.count > 5 || isMarked(s) || s.utf8.contains { $0.isDigit || $0 == 44 || $0 == 40 } || !talk.isDisjoint(with: w) || w.count == 1 && s.utf8.count < 4
+        // "Voivod Mtl Spectrum": a name we know with a place or a remark still stuck to it
+        if let (b, n) = Gazetteer.bandPrefix(foldKey(s).split(separator: " ").map(String.init)), n < w.count, !b.isCommonWord, !["and", "with", "featuring"].contains(w[n]), !NameParser.groupWords.contains(w[w.count - 1]) { return true }
+        // Not "Legião Urbana" in Brasília: a show has one town.
+        if w.count > 1, Gazetteer.isCity(w[w.count - 1]), town.map({ foldKey($0).hasSuffix(w[w.count - 1]) || !Gazetteer.isCity($0) }) ?? true { return true }
+        return w.count { !["and", "the", "his", "her", "of"].contains($0) } > 5 || isMarked(s) || s.utf8.contains { $0.isDigit || $0 == 44 || $0 == 40 || $0 == 42 || $0 == 43 } || !talk.isDisjoint(with: w) || w.count == 1 && s.utf8.count < 4 && !isRepeated
     }
     static func oddRoom(_ s: String) -> Bool {
         if Gazetteer.venue(s) != nil { return false }
@@ -185,6 +204,21 @@ enum Trust {
         let b = Bytes(s.utf8), n = b.prefix(while: \.isDigit).count
         if n > 4 || n > 0 && n < b.count && [46, 41, 58, 45, 61].contains(b[n]) { return true }
         return b.contains { [61, 58, 59, 95, 124, 91, 42, 64].contains($0) } || !b.contains { $0.isLetter || $0 > 127 }
+    }
+
+    /// What the folder's own name opens with: the band ("b"), a word no answer accounts for ("x"), or a date, a place or nothing of note ("-").
+    static func opening(_ folder: String, band: String, _ facts: [String?]) -> String {
+        let who = foldKey(band), dense = who.split(separator: " ").joined(), initials = string(who.split(separator: " ").compactMap(\.utf8.first))
+        func holds(_ all: String, _ w: String) -> Bool { find(w, in: Bytes(all.utf8)) != nil }
+        let rest = foldKey(facts.compactMap { $0 }.joined(separator: " ")).split(separator: " ").map(String.init), run = rest.joined()
+        for w in words(folder) {
+            if w.utf8.allSatisfy(\.isDigit) || joiners.contains(w) || DateScanner.monthNumber(w) != nil || DateScanner.isDayName(w) { continue }
+            let l = string(w.utf8.prefix { !$0.isDigit })
+            if l.isEmpty || ["r", "cdr", "reel", "tape", "tapes", "c", "dat", "md", "box", "no", "track"].contains(l) { continue }
+            if l == initials || l.utf8.count > 1 && (holds(dense, l) || l.hasPrefix(dense)) || who.split(separator: " ").contains(Substring(l)) { return "b" }
+            return rest.contains(l) || l.utf8.count > 3 && holds(run, l) || Gazetteer.region(l) != nil || NameParser.isAboutCopy([l]) ? "-" : "x"
+        }
+        return "-"
     }
 
     /// Words of the folder's name that neither an answer nor any known talk accounts for
