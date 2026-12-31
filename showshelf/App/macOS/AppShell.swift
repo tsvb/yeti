@@ -9,20 +9,21 @@ struct AppShell: View {
 
     var body: some View {
         @Bindable var app = app
-        NavigationSplitView {
-            sidebar.navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 300)
-        } detail: {
-            NavigationStack(path: $app.path) {
-                detail
-                    .safeAreaInset(edge: .top, spacing: 0) {
-                        if app.scan != .idle, app.section != .folders {
-                            VStack(spacing: 0) { ScanBanner(); Divider() }.background(.bar)
+        // A pushed page takes the place of the whole detail column, with anything attached to it. So what must stay in view
+        // on every page (the player, the queue and its button) belongs to the window.
+        VStack(spacing: 0) {
+            NavigationSplitView {
+                sidebar.navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 300)
+            } detail: {
+                NavigationStack(path: $app.path) {
+                    detail
+                        .safeAreaInset(edge: .top, spacing: 0) {
+                            if app.scan != .idle, app.section != .folders {
+                                VStack(spacing: 0) { ScanBanner(); Divider() }.background(.bar)
+                            }
                         }
-                    }
-                    .shelfDestinations()
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if app.player.current != nil || app.player.errorText != nil { TransportBar() }
+                        .shelfDestinations()
+                }
             }
             .inspector(isPresented: $app.isQueueShown) {
                 QueueList().padding(.top, 8).inspectorColumnWidth(min: 240, ideal: 300, max: 420)
@@ -34,6 +35,7 @@ struct AppShell: View {
                         .accessibilityIdentifier("toggle-queue")
                 }
             }
+            if app.player.current != nil || app.player.errorText != nil { TransportBar() }
         }
         .dropDestination(for: URL.self) { urls, _ in
             app.addFolders(urls)

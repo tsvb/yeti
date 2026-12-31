@@ -29,6 +29,10 @@ struct DemoApp {
 
     func press(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
         let target = expect(id, file: file, line: line)
+        // Something still sliding into place has no point to tap. XCUITest would then tap twice, and on iPad the second tap
+        // lands outside the sheet the first one opened, which closes it.
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: target)
+        _ = XCTWaiter.wait(for: [ready], timeout: 10)
         #if os(macOS)
         target.click()
         #else

@@ -10,6 +10,9 @@ final class PathTests: XCTestCase {
         demo.press("play-show")
         #if os(macOS)
         demo.expect("transport")
+        demo.press("toggle-queue")
+        demo.expect("queue")
+        demo.press("toggle-queue")
         #else
         demo.press("mini-player")
         demo.press("toggle-queue")
