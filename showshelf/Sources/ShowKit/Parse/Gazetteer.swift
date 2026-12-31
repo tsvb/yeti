@@ -15,7 +15,8 @@ enum Gazetteer {
 
     private static let bands: (names: [String: Band], initials: [String: [String]]) = {
         var names: [String: Band] = [:], initials: [String: [String]] = [:]
-        for row in bandRows.split(separator: "\n") {
+        let commonWords = Self.commonWords.union(moreCommonNames.split(separator: "|").map(String.init))
+        for row in bandRows.split(separator: "\n") + moreBandRows.split(separator: "\n") {
             let p = row.split(separator: "|", omittingEmptySubsequences: false)
             guard p.count == 3 else { continue }
             let name = String(p[0])

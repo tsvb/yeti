@@ -155,9 +155,22 @@ enum NameParser {
         return w[..<n].joined(separator: " ") + " - " + w[n...].joined(separator: " ")
     }
 
+    /// "7_19_96 Newport Folk", "10:19:02 The Ark": a disk that takes no slash in a name wrote something else there.
+    private static func slashed(_ s: String) -> String {
+        guard s.utf8.contains(32) else { return s }
+        var b = Bytes(s.utf8), i = 0
+        while i < b.count {
+            guard b[i].isDigit, i == 0 || !b[i - 1].isDigit && b[i - 1] != 95 && b[i - 1] != 58 else { i += 1; continue }
+            var ends: [Int] = [], k = i
+            while ends.count < 3 { let from = k; while k < b.count, b[k].isDigit { k += 1 }; guard k > from, k - from < 5 else { break }; ends.append(k); if ends.count < 3 { guard k < b.count, b[k] == 95 || b[k] == 58 && i == 0 else { break }; k += 1 } }
+            if ends.count == 3, b[ends[0]] == b[ends[1]], ends[0] - i < 3, ends[1] - ends[0] < 4, [3, 5].contains(ends[2] - ends[1]), ends[2] == b.count || !b[ends[2]].isWord && b[ends[2]] != 95 { b[ends[0]] = 47; b[ends[1]] = 47; i = ends[2] } else { i = max(k, i + 1) }
+        }
+        return string(b)
+    }
+
     static func parse(_ raw: String, context: [String: String] = [:], settled: Bool = false) -> NameFacts {
         var f = NameFacts()
-        var s = dropGroupTag(dropCatalog(tidy(splitCamel(raw))))
+        var s = dropGroupTag(dropCatalog(slashed(tidy(splitCamel(raw)))))
         s = dropLeadIn(afterCorrection(s))
         for m in ["an evening with ", "a night with ", "an acoustic evening with ", "the return of ", "peel session ", "peel sessions ", "bbc session ", "radio session "] where string(s.utf8.prefix(m.utf8.count).map(\.lower)) == m { s = string(s.utf8.dropFirst(m.utf8.count)) }
         // "Wire@Bottom Line"

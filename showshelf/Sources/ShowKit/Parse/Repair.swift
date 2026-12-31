@@ -7,7 +7,7 @@ enum Repair {
         t = fields(t)
         t = mail(t)
         t = marks(t)
-        return scanned(t)
+        return talk(scanned(t))
     }
 
     // MARK: Mail
@@ -51,10 +51,66 @@ enum Repair {
         lines = lines.compactMap { raw in
             let l = bare(raw), low = l.lowercased()
             if header(l) != nil { return nil }
+            // Somebody else's question
+            if l != trim(raw), l.contains("?"), !DateScanner.scan(l).contains(where: \.isComplete) || l.contains("anybody") || l.contains("anyone") { return nil }
             if low.hasSuffix(" wrote:") || low.hasSuffix(" said:") || low.hasSuffix(" writes:") || low.contains("forwarded message") || low.contains("original message") || low.hasPrefix("--=_") || low.hasPrefix("from ") && DateScanner.scan(l).contains(where: { !$0.readings.isEmpty }) && l.utf8.filter({ $0 == 58 }).count > 1 { return nil }
             return l
         }
         return lines.joined(separator: "\n")
+    }
+
+    // MARK: Talk
+
+    private static let greetings: Set<String> = ["hi", "hello", "hey", "dear", "hiya", "salut", "bonjour", "hallo", "hola", "oi", "ciao", "moin", "cheers", "thanks"]
+    private static let chatter: Set<String> = ["i", "you", "your", "yours", "me", "my", "we", "it", "its", "it's", "i'm", "i've", "didn't", "don't", "sorry", "please", "thanks", "wasn't", "was", "got", "mailed", "missed"]
+    private static let short: Set<String> = ["st", "mt", "dr", "mr", "mrs", "ms", "jr", "sr", "vs", "no", "ft", "feat", "ave", "sat", "sun", "mon", "tue", "tues", "wed", "thu", "thur", "thurs", "fri", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "univ", "aud", "co", "inc", "etc", "approx", "vol", "pt"]
+
+    /// "Mailed your discs today. The Townes Van Zandt is Anderson Fair, Houston TX, October 19, 1979.": one sentence of a letter holds the show, so it gets a line of its own.
+    static func talk(_ s: String) -> String {
+        guard s.utf8.count < 60_000 else { return s }
+        var out: [String] = [], isChanged = false, seen = 0
+        for l in splitLines(s) {
+            let t = trim(l), low = t.lowercased(), w = words(t)
+            if !w.isEmpty { seen += 1 }
+            // "Hi Marcia,", "82% Upvoted    31 comments", "[4 people liked this]"
+            if seen < 8, let f = w.first, greetings.contains(f), w.count < 5, t.hasSuffix(",") || t.hasSuffix("!") && f != "hey" { isChanged = true; continue }
+            if low.contains("% upvoted") || low.contains("liked this") || low.contains("posted by u/") || low.hasPrefix("thread locked") || low.hasPrefix("page ") && w.count > 3 && w.count(where: { Int($0) != nil }) == 2 { isChanged = true; continue }
+            let first = t.utf8.first ?? 32
+            guard seen < 40, !first.isDigit, w.count > 7, case let parts = sentences(t), parts.count > 1 || w.contains("have"),
+                  w.contains(where: chatter.contains), let told = parts.firstIndex(where: { p in DateScanner.scan(p).contains { $0.isComplete || !$0.monthDay.isEmpty } }), told > 0 ? parts[..<told].contains(where: { words($0).contains(where: chatter.contains) }) : t.hasPrefix("I ") || t.hasPrefix("I've ") else { out.append(l); continue }
+            isChanged = true
+            // What comes before is chat; what comes after may be about the tape.
+            out += subject(parts[told]) + parts[(told + 1)...]
+        }
+        return isChanged ? out.joined(separator: "\n") : s
+    }
+
+    /// Cut at a full stop with a capital after it, unless the word before it is a short form.
+    private static func sentences(_ s: String) -> [String] {
+        let b = Bytes(s.utf8)
+        var out: [String] = [], from = 0, depth = 0
+        for i in b.indices {
+            if b[i] == 40 { depth += 1 } else if b[i] == 41 { depth = max(0, depth - 1) }
+            guard depth == 0, b[i] == 46 || b[i] == 33 || b[i] == 63, i + 2 < b.count, b[i + 1] == 32, b[i + 2].isUpper || b[i + 2].isDigit else { continue }
+            let w = string(b[from..<i]).split(separator: " ").last.map { foldKey(String($0)) } ?? ""
+            if b[i] == 46, i > 0, b[i - 1].isWord, w.utf8.count < 3 && w.utf8.allSatisfy(\.isLetter) || short.contains(w) { continue }
+            out.append(trim(string(b[from...i]), " .")); from = i + 1
+        }
+        out.append(trim(string(b[from...])))
+        return out.filter { !$0.isEmpty }
+    }
+
+    /// "The Townes Van Zandt is Anderson Fair, Houston TX, …" → the name, and what is said of it
+    private static func subject(_ s: String) -> [String] {
+        var t = s
+        for lead in ["I have ", "I've got ", "I got ", "This is ", "It's ", "Here is ", "Here's ", "That is ", "That's "] where t.hasPrefix(lead) { t = String(t.dropFirst(lead.count)); break }
+        for cut in [", also ", ", and also ", " and also "] { t = splitOn(cut, t)[0] }
+        for verb in [" is from ", " is ", " was "] {
+            let p = splitOn(verb, t)
+            guard p.count == 2, case let who = p[0].hasPrefix("The ") && Gazetteer.band(p[0]) == nil ? String(p[0].dropFirst(4)) : p[0], (1...5).contains(words(who).count), !words(who).contains(where: chatter.contains), DateScanner.scan(who).isEmpty else { continue }
+            return [who, p[1]]
+        }
+        return [t]
     }
 
     // MARK: Letters
@@ -174,10 +230,11 @@ enum Repair {
             guard b[i].isLetter || b[i].isDigit else { i += 1; continue }
             var j = i; while j < b.count, inWord(j) { j += 1 }
             let w = b[i..<j]
-            if w.count > 2, w.indices.dropFirst().dropLast().contains(where: { (w[$0] == 48 || w[$0] == 49 || w[$0] == 53 || w[$0] == 33) && w[$0 - 1].isLetter && w[$0 + 1].isLetter }), w.count(where: \.isLetter) > w.count(where: \.isDigit) + 1, !w.contains(where: { $0.isDigit && $0 != 48 && $0 != 49 && $0 != 53 }) { hits.insert(Bytes(w)) }
+            if w.count > 2, w.indices.dropFirst().dropLast().contains(where: { (w[$0] == 48 || w[$0] == 49 || w[$0] == 53 || w[$0] == 33) && w[$0 - 1].isLetter && w[$0 + 1].isLetter }), w.count(where: \.isLetter) > w.count(where: \.isDigit) + (w.contains(where: \.isLower) ? 1 : 0), !w.contains(where: { $0.isDigit && $0 != 48 && $0 != 49 && $0 != 53 }) { hits.insert(Bytes(w)) }
             i = j
         }
-        guard hits.count > 2 else { return s }
+        // "H0T TUNA   PALLAD1UM": two are enough when they are printed in capitals.
+        guard hits.count > 2 || hits.count == 2 && hits.allSatisfy({ w in w.count > 2 && !w.contains(where: \.isLower) && w.count(where: \.isDigit) == 1 }) else { return s }
         func isVowel(_ c: UInt8) -> Bool { [97, 101, 105, 111, 117, 121].contains(c.lower) }
         var out = Bytes(); i = 0
         while i < b.count {

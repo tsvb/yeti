@@ -124,6 +124,7 @@ enum Pages {
     /// "side A = X    side B = THE BLASTERS   both 9.1.83 Olympic Auditorium, Los Angeles", then "A1 …", "B1 …"
     static func sides(_ text: String) -> [Part] {
         guard text.utf8.count < 100_000 else { return [] }
+        if let two = twoSides(text) { return two }
         let lines = splitLines(text).prefix(500).map { trim($0) }
         for (n, l) in lines.prefix(12).enumerated() {
             let b = Bytes(l.utf8), low = b.map(\.lower)
@@ -145,6 +146,49 @@ enum Pages {
             }
         }
         return []
+    }
+
+    /// "Side A:  AFGHAN WHIGS   Sudsy Malone's   2/22/92" over "Side B:  BREEDERS   Newport Music Hall   6-11-92", with the songs below in two columns or under each line
+    private static func twoSides(_ text: String) -> [Part]? {
+        let raw = splitLines(text).prefix(300).map { splitOn("\t", $0).joined(separator: "    ") }, low = raw.map { trim($0).lowercased() }
+        func told(_ side: String) -> Int? { low.firstIndex { l in l.hasPrefix(side) && DateScanner.scan(l).contains(where: \.isComplete) && !l.contains(side == "side a" ? "side b" : "side a") } }
+        guard let a = told("side a"), let b = told("side b"), a < b, case let x = DateScanner.scan(raw[a]).first(where: \.isComplete)!, case let y = DateScanner.scan(raw[b]).first(where: \.isComplete)! else { return nil }
+        // "a1 …", "b1 …" is read below.
+        if low.contains(where: { l in let u = Bytes(l.utf8.prefix(3)); return u.count == 3 && (u[0] == 97 || u[0] == 98) && u[1].isDigit }) { return nil }
+        func head(_ i: Int) -> [String] { splitOn("  ", trim(String(trim(raw[i]).dropFirst(6)), " =:-")).map { trim($0) }.filter { !$0.isEmpty } }
+        guard let one = head(a).first, let two = head(b).first, foldKey(one) != foldKey(two), !Set(x.dates).contains(y.dates[0]) || words(one).first != words(two).first else { return nil }
+        var songs: [[String]] = [[], []]
+        if let c = low.firstIndex(where: { $0.hasPrefix("side a") && $0.contains("side b") }), let at = find("side b", in: Bytes(raw[c].utf8).map(\.lower)) {
+            for l in raw[(c + 1)...] {
+                let u = Bytes(l.utf8)
+                if trim(l).isEmpty { if songs[0].isEmpty { continue }; break }
+                songs[0].append(trim(string(u.prefix(at)))); if u.count > at { songs[1].append(trim(string(u[at...]))) }
+            }
+        } else if b > a + 1 { songs = [Array(raw[(a + 1)..<b]), Array(raw[(b + 1)...])] }
+        return [a, b].enumerated().map { k, i in Part(page: (head(i) + [""] + songs[k].filter { !$0.isEmpty }).joined(separator: "\n"), side: k + 1) }
+    }
+
+    /// "Tape 1: Grateful Dead, Red Rocks 7/8/78" with "a: …" and "b: …" below: a page for each number asked for, nil where the list has none
+    static func tapes(_ text: String, _ numbers: [Int]) -> [String?] {
+        let none = [String?](repeating: nil, count: numbers.count)
+        guard text.utf8.count < 200_000 else { return none }
+        func entry(_ l: String) -> (Int, String)? {
+            let w = splitOn(" ", trim(l)).filter { !$0.isEmpty }
+            guard w.count > 2, ["tape", "reel", "cassette", "cd", "disc", "disk", "md", "dat", "cdr", "cd-r", "dvd", "no.", "#"].contains(w[0].lowercased()), case let d = w[1].prefix(while: \.isNumber), let n = Int(d), n < 10_000, w[1].dropFirst(d.count).allSatisfy({ ":.)-=".contains($0) }) else { return nil }
+            return (n, trim(w[2...].joined(separator: " "), " -:="))
+        }
+        var pages: [Int: [String]] = [:], at: Int?
+        for l in splitLines(text).prefix(5000) {
+            if let (n, rest) = entry(l) { guard pages[n] == nil else { return none }; at = n; pages[n] = [rest, ""]; continue }
+            guard let n = at, !trim(l).isEmpty else { continue }
+            let t = trim(l), b = Bytes(t.utf8)
+            // "a: Bertha, Good Lovin', Dire Wolf"
+            if b.count > 4, b[0].lower >= 97, b[0].lower <= 98, b[1] == 58 || b[1] == 41 || b[1] == 61 {
+                pages[n]! += ["Side \(b[0].lower == 97 ? "A" : "B")"] + splitOn(",", string(b[2...])).map { trim($0) }.reduce(into: []) { out, s in if s.first?.isLowercase == true, let p = out.popLast() { out.append(p + ", " + s) } else { out.append(s) } }
+            } else { pages[n]!.append(t) }
+        }
+        let out = numbers.map { pages[$0]?.joined(separator: "\n") }
+        return out.count(where: { $0 != nil }) > 1 && out.count(where: { $0 != nil }) * 2 > out.count ? out : none
     }
 
     private static let early: Set<String> = ["early", "early show", "first show", "1st show", "matinee", "afternoon show", "afternoon"]
@@ -188,6 +232,19 @@ enum Pages {
             return head + "\n" + lines[marks[n].at..<(n + 1 < marks.count ? marks[n + 1].at : lines.count)].joined(separator: "\n")
         }
         return out.count(where: { $0 != nil }) * 2 > out.count && Set(out.compactMap { $0 }).count == out.count(where: { $0 != nil }) ? out : none
+    }
+
+    /// A log with a paragraph for each file, found by the name on the paragraph's first line.
+    static func cut(_ text: String, names: [String]) -> [String?] {
+        let none = [String?](repeating: nil, count: names.count)
+        guard names.count > 1, names.count < 200, names.allSatisfy({ $0.utf8.count > 3 }), Set(names).count == names.count, text.utf8.count < 100_000 else { return none }
+        var blocks: [[String]] = [[]]
+        for l in splitLines(text).prefix(3000) { if trim(l).isEmpty { if !blocks[blocks.count - 1].isEmpty { blocks.append([]) } } else { blocks[blocks.count - 1].append(l) } }
+        let first = blocks.map { " " + foldKey($0.first ?? "") + " " }
+        let own = names.map { n in first.indices.filter { first[$0].contains(" " + n + " ") } }
+        guard let top = own.compactMap(\.first).min() else { return none }
+        let head = blocks[..<top].flatMap { $0 }.joined(separator: "\n")
+        return own.map { $0.count == 1 ? ([blocks[$0[0]][0]] + [head] + blocks[$0[0]].dropFirst()).joined(separator: "\n") : nil }
     }
 
     static func nights(_ text: String) -> [Part] {

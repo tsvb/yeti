@@ -1,16 +1,22 @@
 /// The engine's front door.
 public enum Sorter {
     public static func sort(_ files: [InputFile]) -> SortResult {
-        let (drafts, loose) = draft(files)
-        return Duplicates.settle(drafts, loose: loose)
+        examine(files, signals: false).result
     }
 
     /// The result with the signals behind every fact, by show and topic: "agree=2 known=y …". For measuring which of them can be believed.
     package static func examine(_ files: [InputFile]) -> (result: SortResult, signals: [String: [Question.Topic: String]]) {
-        let (drafts, loose) = draft(files)
+        examine(files, signals: true)
+    }
+
+    private static func examine(_ files: [InputFile], signals: Bool) -> (result: SortResult, signals: [String: [Question.Topic: String]]) {
+        let flat = Flattened.undo(files)
+        let (drafts, loose) = draft(flat?.files ?? files)
         var out: [String: [Question.Topic: String]] = [:]
-        for d in drafts { out[d.show.id] = d.signals.mapValues { $0.map { "\($0.name)=\($0.value)" }.joined(separator: " ") } }
-        return (Duplicates.settle(drafts, loose: loose), out)
+        if signals { for d in drafts { out[d.show.id] = d.signals.mapValues { $0.map { "\($0.name)=\($0.value)" }.joined(separator: " ") } } }
+        var result = Duplicates.settle(drafts, loose: loose)
+        if let flat { Flattened.restore(&result, flat.back) }
+        return (result, out)
     }
 
     private static func draft(_ files: [InputFile]) -> ([Draft], [String]) {
@@ -161,6 +167,13 @@ final class Draft {
 
         let again = parts.enumerated().map { NameParser.parse($1, context: context, settled: $0 == 0 && above != nil) }
         own = again.first; parents = Array(again.dropFirst())
+        // "My Music", "Voice Recorder": where files are kept, not where a band played
+        if let w = parts.first.map(words), !w.isEmpty, w.allSatisfy({ Self.shelfWords.contains($0) || ["recorder", "voice", "memos", "memo", "napster", "kazaa", "limewire", "received"].contains($0) }), own?.bands.isEmpty == true { own = NameFacts() }
+        for i in parents.indices where parents[i].bands.isEmpty { if let w = Optional(words(parts[i + 1])), !w.isEmpty, w.allSatisfy(Self.shelfWords.contains) { parents[i].place = nil } }
+        if u.isOneOfMany, let o = own, !o.bands.isEmpty || o.bandGuess != nil {
+            let files = " " + u.files.prefix(3).map { foldKey($0.stem) }.joined(separator: " ") + " "
+            if !(o.bands + [o.bandGuess].compactMap { $0 }).contains(where: { files.contains(" " + foldKey($0) + " ") }) { own!.bands = []; own!.bandGuess = nil }
+        }
         // "…/Early Show", "…/Night 2 (2015-05-12)": the folder above says who and where.
         if let o = own, o.bands.isEmpty, o.bandGuess == nil || NameParser.showOfDay(foldKey(parts[0])) != nil, o.place?.place.venue == nil, o.initials == nil, let p = parents.first, !p.bands.isEmpty || p.bandGuess != nil, p.place != nil, texts.allSatisfy({ $0.bands.isEmpty && $0.bandGuess == nil }),
            words(parts[0]).allSatisfy({ w in w.utf8.allSatisfy(\.isDigit) || DateScanner.monthNumber(w) != nil || DateScanner.isDayName(w) || ["early", "late", "show", "night", "day", "nite", "first", "second", "third", "1st", "2nd", "3rd", "one", "two", "three", "matinee", "evening", "afternoon", "concert", "gig", "flac", "mp3"].contains(w) }) {
@@ -245,6 +258,10 @@ final class Draft {
             texts.append(t); fromBlock = true
             return
         }
+        // "All of these were recorded at Caffe Lena, 47 Phila Street, Saratoga Springs, New York, on the house reel machine"
+        if t.place == nil { t.place = Self.commonRoom(file.string) }
+        // "(Eighth Step, Albany, Feb 28)" in the folder's own name: not where the others were.
+        if let c = own?.place?.place.city, let g = t.place?.place.city, foldKey(c) != foldKey(g) { t.place = nil }
         guard t.date != nil || t.place != nil else { return }
         t.isGeneral = true; t.lists = []; t.showOfDay = nil
         if let span = t.date, let d = Weekend.day(folder: splitPath(unit.folder).last ?? "", page: file.string, span) { t.date = DateHit(range: 0..<0, readings: [.init(date: d, style: .named)]) }
@@ -252,9 +269,25 @@ final class Draft {
         texts.append(t)
     }
 
+    private static func commonRoom(_ page: String) -> ParsedPlace? {
+        for l in splitLines(page).prefix(30) where l.utf8.count < 400 {
+            let k = l.lowercased()
+            guard k.contains("all ") || k.contains("every") || k.contains("these ") else { continue }
+            for lead in ["recorded at ", "taped at ", "live at ", "made at ", "shows at ", "are from ", "were at "] {
+                guard case let p = splitOn(lead, l), p.count > 1 else { continue }
+                let cells = splitOn(",", splitOn(". ", p[1])[0]).map { trim($0) }.prefix(6).filter { c in !(c.utf8.first?.isDigit ?? true) }.prefix { $0.first?.isLowercase != true }
+                for n in stride(from: cells.count, to: 1, by: -1) {
+                    let q = PlaceParser.parse(cells[..<n].joined(separator: ", "))
+                    if q.place.venue != nil, q.place.city.map(Gazetteer.isCity) == true { return q }
+                }
+            }
+        }
+        return nil
+    }
+
     /// One folder, several shows, told apart only by the text file's sections: "Filler:", or night after night.
     func partition() -> [Unit]? {
-        guard unit.section == nil, unit.bill == nil, unit.files.count > 3 else { return nil }
+        guard unit.section == nil, unit.bill == nil, unit.files.count > 3 || unit.files.count == 2 && Set(unit.files.compactMap { $0.name.code?.disc ?? $0.part?.disc ?? $0.name.code?.track }) == [1, 2] else { return nil }
         if !unit.isSlice, let b = byPages() { return b }
         if let b = byBill() { return b }
         for t in unit.texts where !t.isSidecar {
@@ -290,7 +323,7 @@ final class Draft {
             var parts: [Pages.Part], counts: [Int]
             if nights { parts = Pages.nights(t.string); counts = parts.map(\.songs) } else {
                 parts = Pages.ranges(t.string, files: n); counts = parts.compactMap { $0.files?.count }
-                if parts.isEmpty { parts = Pages.sides(t.string); counts = parts.map { p in unit.files.count { ($0.name.code?.disc ?? $0.part?.disc) == p.side } } }
+                if parts.isEmpty { parts = Pages.sides(t.string); counts = parts.map { p in unit.files.count { ($0.name.code?.disc ?? $0.part?.disc ?? (n == 2 ? $0.name.code?.track : nil)) == p.side } } }
                 if parts.isEmpty, unit.showOfDay == nil { parts = Pages.twoShows(t.string); counts = parts.map { p in ShowTextParser.parseAll(p.page, path: t.path, context: context, files: n).first?.lists.first?.tracks.count ?? 0 } }
             }
             guard parts.count > 1, !counts.contains(0), counts.reduce(0, +) == n else { continue }
@@ -402,6 +435,8 @@ final class Draft {
             if let d = f.date, d.isComplete || !d.monthDay.isEmpty { return true }
             if f.kind != .unknown || f.saysLive || f.shnid != nil || f.showOfDay != nil { return true }
             if let p = f.place, p.knownVenue || p.strength >= 4 { return true }
+            // "71-03 Paris Olympia", "Leningrad - SKK - 1991": a month or a town beside a year is no record's title.
+            if let d = f.date?.readings.first?.date, d.month != nil && (f.place != nil || !f.unplaced.isEmpty) || f.place?.place.city != nil { return true }
         }
         if tags.venue != nil { return true }
         // "Son Seals live, ask Ray where this is from"
@@ -454,6 +489,17 @@ final class Draft {
         if let own, readsAlone(own) { return "folder" }
         // "Harbor Lights 2016-02-19 The Earl, Atlanta, GA/SBD"
         if own.map({ $0.date == nil && $0.bands.isEmpty && $0.bandGuess == nil && $0.place == nil && $0.unplaced.isEmpty }) ?? true, let up = parents.first, readsAlone(up) { return "folder" }
+        // "dry cleaning - the windmill brixton - 7 feb 2019", "Michael Cooney, Oct 7": the name fills its own part of the folder's, and the rest is a night or a room.
+        if let last = splitPath(unit.folder).last {
+            for cut in [" - ", ", ", " ("] {
+                let p = splitOn(cut, last)
+                guard p.count > 1, foldKey(BandResolver.peeled(p[0])) == b else { continue }
+                let rest = p.dropFirst().joined(separator: " ")
+                if !DateScanner.scan(rest).isEmpty || Gazetteer.isRoom(p[1]) || show.place.value?.venue.map({ foldKey(p[1]).contains(foldKey($0)) }) ?? false { return "front" }
+            }
+        }
+        // Every file is tagged with it, and nothing here says otherwise.
+        if !signer, tags.artistShare >= 0.8, tags.artist.map({ foldKey($0) == b }) ?? false, texts.allSatisfy({ t in t.bands.allSatisfy { foldKey($0) == b } && t.bandGuess.map { foldKey($0) == b } ?? true }), own.map({ o in o.bands.allSatisfy { foldKey($0) == b } }) ?? true { return "tag" }
         if show.date.value?.isComplete == true, let t = texts.first, let p = t.place?.place {
             let head = slotEntry.page.prefix(3).map(foldKey)
             if t.date?.isComplete == true, head.first == b || head.contains(b) && isPlaced(p) { return "page" }
@@ -471,6 +517,7 @@ final class Draft {
     private func bandEvidence(_ elsewhere: Bool, _ neighbors: Set<String>, _ siblings: Set<String>) -> BandEvidence {
         var e = BandEvidence(folder: own, parents: parents, fileNames: lead, cue: cue, album: album, texts: texts, tags: tags)
         e.cueNamesPerformer = unit.texts.contains { $0.ext == "cue" && $0.cue.performer != nil }
+        e.folderName = splitPath(unit.folder).last ?? ""
         e.fileInitials = unit.files.first?.name.initials
         e.isSigned = signer || Self.isDevice(tags.artist, unit.folder)
         e.topLines = texts.prefix(2).flatMap { t in unit.texts.first { $0.path == t.path }.map { splitLines($0.string).lazy.filter { $0.utf8.contains(where: \.isWord) }.prefix(4) }.map(Array.init) ?? [] }

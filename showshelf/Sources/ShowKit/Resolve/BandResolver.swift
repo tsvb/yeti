@@ -24,6 +24,7 @@ struct BandEvidence {
     var isSigned = false
     /// The first lines of the texts, as written.
     var topLines: [String] = []
+    var folderName = ""
     /// "ask jen who this was"
     var doubts = false
     /// Every file's name starts with the same words.
@@ -103,6 +104,11 @@ enum BandResolver {
         for i in votes.indices where votes[i].isGuess && votes[i].label == "text file" && votes[i].name.utf8.first?.isLower == true && find(". ", in: Bytes(votes[i].name.utf8)) != nil { votes[i].weight *= 0.4 }
         if votes.isEmpty, let g = e.texts.first(where: { $0.isGeneral && $0.bands.count == 1 && Gazetteer.band($0.bands[0]) != nil }) { votes.append(BandVote(name: g.bands[0], weight: 1.8, label: g.label)) }
         votes = votes.map(spelled)
+        // "itunes thinks this is …", "What he sang, in order": no name in the place for one, but one we know close by.
+        if votes.allSatisfy({ $0.isGuess && Gazetteer.band($0.name) == nil && (isRemark($0.name) || Trust.oddName($0.name)) }) {
+            let near = ([e.folderName] + e.topLines).map(mentions).first { !$0.isEmpty } ?? []
+            if near.count == 1, !([e.folderName] + e.topLines).contains(where: { l in ["and", "with", "for"].contains { (" " + foldKey(l) + " ").contains(" \($0) " + foldKey(near[0]) + " ") } }) { votes = votes.map { var v = $0; v.weight *= 0.3; return v } + [BandVote(name: near[0], weight: 1.8, label: mentions(e.folderName) == near ? "folder name" : "text file")] }
+        }
         if !votes.contains(where: { v in !v.isGuess && v.initials.map { Gazetteer.isTelling(initials: $0) } ?? true && Gazetteer.band(v.name) != nil }) { for p in e.parents where p.bands.count == 1 { vote(p, 2, "folder name"); break } }
         // "Quill, Mara/Paper Lanterns": what stands under a person's drawer is a record's title, unless it is a name we know.
         if let d = e.drawer, e.folder?.date == nil { for i in votes.indices where votes[i].label != "tags" && Gazetteer.band(votes[i].name) == nil && !Facts.related(votes[i].name, d) { votes[i].weight *= 0.4 } }
@@ -224,7 +230,7 @@ enum BandResolver {
         return found
     }
     private static let crewWords: Set<String> = ["taped", "taper", "tapers", "recorded", "transferred", "transfer", "seeded", "seeder", "uploaded", "uploader", "upload", "mastered", "remastered", "tracked", "edited", "source", "shared", "torrented", "encoded", "mics", "recording", "taping"]
-    private static let notArtists: Set<String> = ["livephish", "live phish", "livephish com", "wolfgangs vault", "concert vault", "archive org", "internet archive", "live music archive", "etree", "bt etree", "dimeadozen", "dime", "bootleg", "bootlegs", "live bootleg", "soundboard", "audience recording", "radio broadcast", "fm broadcast",
+    private static let notArtists: Set<String> = ["gospel", "bluegrass", "blues", "country", "jazz", "rock", "classical", "folk", "soul", "reggae", "world", "jam", "jam band", "jam bands", "hip hop", "livephish", "live phish", "livephish com", "wolfgangs vault", "concert vault", "archive org", "internet archive", "live music archive", "etree", "bt etree", "dimeadozen", "dime", "bootleg", "bootlegs", "live bootleg", "soundboard", "audience recording", "radio broadcast", "fm broadcast",
         "various artist", "verschiedene interpreten", "artistes divers", "varios artistas", "artista desconocido", "unknown band", "band", "tba", "n a", "festival"]
     private static func isWebsite(_ s: String) -> Bool {
         let w = foldKey(s).split(separator: " ")
@@ -232,9 +238,44 @@ enum BandResolver {
     }
 
     /// The usual name behind "Dylan, Bob" and "Umphries McGee".
+    private static let players: Set<String> = ["pianist", "piano", "violinist", "violin", "cellist", "cello", "soprano", "mezzo", "alto", "tenor", "tenors", "baritone", "bass", "guitar", "guitarist", "organ", "organist", "sitar", "sarod", "tabla", "vocal", "vocals", "voc", "vocalist", "conductor", "conducting", "sax", "saxophone", "trumpet", "drums", "banjo", "fiddle", "mandolin", "flute", "harp", "singer", "solo", "sarangi", "santoor", "shehnai", "flugelhorn", "clarinet", "trombone", "vibes"]
+
+    /// "ARTHUR RUBINSTEIN, Pianist", "Marilyn Horne, mezzo-soprano; Martin Katz, piano", "@@ SLUM VILLAGE", "Nikhil Banerjee sitar + …": the name without what they play
+    static func peeled(_ raw: String) -> String {
+        guard Gazetteer.band(raw) == nil else { return raw }
+        var s = trim(raw, "@#*~=!|<>_-:; ")
+        if s.utf8.count < 2 || foldKey(s) == foldKey(raw) && s.utf8.count + 1 >= raw.utf8.count && raw.hasSuffix("!") { s = raw }
+        let semi = splitOn(";", s)
+        if semi.count > 1, words(semi[0]).count > 1 { s = trim(semi[0]) }
+        // Two or three names, then what is played
+        let c = splitOn(",", s)
+        if c.count > 1, words(c[0]).count > 1, let w = words(c[1]).first, players.contains(w) { s = trim(c[0]) }
+        let w = s.split(separator: " ")
+        if let i = w.firstIndex(where: { players.contains(foldKey(String($0))) }), i > 1, i + 1 == w.count || ["+", "&", "and", "with", "w/", "/", "-"].contains(String(w[i + 1])), Gazetteer.band(w[...i].joined(separator: " ")) == nil { s = w[..<i].joined(separator: " ") }
+        // "John Coltrane Quintet with Eric Dolphy"
+        for m in [" with ", " feat. ", " featuring ", " w/ ", " (with "] {
+            let p = splitOn(m, s)
+            if p.count == 2, words(p[0]).count > 1, Gazetteer.bandPrefix(foldKey(p[0]).split(separator: " ").map(String.init)) != nil { s = trim(p[0]) }
+        }
+        for lead in ["this is ", "i have ", "it's ", "c'est bien ", "c'est ", "das ist "] where s.lowercased().hasPrefix(lead) && s.utf8.count > lead.utf8.count + 2 { s = String(s.dropFirst(lead.count)) }
+        return s
+    }
+
+    /// A name we know standing anywhere in a line, long enough to be no accident
+    private static func mentions(_ line: String) -> [String] {
+        let w = foldKey(line).split(separator: " ").prefix(40).map(String.init)
+        var out: [String] = [], i = 0
+        while i < w.count {
+            if let (b, n) = Gazetteer.bandPrefix(Array(w[i...])), !b.isCommonWord, n > 1 || w[i].utf8.count > 5, !Gazetteer.isCity(w[i..<(i + n)].joined(separator: " ")) { if !out.contains(b.name) { out.append(b.name) }; i += n } else { i += 1 }
+        }
+        return out
+    }
+
     private static func spelled(_ v: BandVote) -> BandVote {
         guard v.initials == nil, Gazetteer.band(v.name) == nil else { return v }
         var v = v
+        v.name = peeled(v.name)
+        if let b = Gazetteer.band(v.name) { v.name = b.name; v.isGuess = false; return v }
         v.name = NameParser.unturned(NameParser.firstPlayer(v.name) ?? v.name)
         // "Stan Getz 4tet"
         for (a, b) in [(" 3io", " Trio"), (" 4tet", " Quartet"), (" 5tet", " Quintet"), (" 6tet", " Sextet"), (" qt", " Quartet"), (" qrt", " Quartet")] where string(v.name.utf8.map(\.lower)).hasSuffix(a) { v.name = string(v.name.utf8.dropLast(a.utf8.count)) + b }

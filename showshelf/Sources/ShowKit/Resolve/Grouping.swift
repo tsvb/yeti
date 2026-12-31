@@ -31,6 +31,8 @@ final class Unit {
     /// The label its files carry: "JD" in "JD1.wav"
     var family = ""
     var isFiller = false, isElsewhere = false
+    /// Its neighbors in the folder are other bands' files, by their names.
+    var isOneOfMany = false
     init(folder: String) { self.folder = folder }
     var dirs: [String] {
         var out: [String] = []
@@ -152,6 +154,14 @@ enum Grouping {
             guard !p.isSidecar, let d = ShowTextParser.topDate(p.string) else { continue }
             pages[h.key, default: [:]][dir, default: []].formUnion(d)
         } }
+        // "E" and "Set" beside "Set 1" and "Encore"
+        let dirs = Set(files.lazy.filter { $0.audio != nil }.map { dirName($0.path).0 })
+        var sets: Set<String> = [], bare: [String] = []
+        for d in dirs { let (up, n) = dirName(d), k = foldKey(n); if ["e", "enc", "set", "s"].contains(k) { bare.append(d) } else if let p = NameParser.part(n), p.stem.isEmpty, p.set != nil { sets.insert(up) } }
+        for d in bare where sets.contains(dirName(d).0) || bare.contains(where: { $0 != d && dirName($0).0 == dirName(d).0 }) {
+            let up = dirName(d).0, k = foldKey(dirName(d).1), h = home(up)
+            homes[d] = Home(folder: h.folder, key: h.key, format: h.format, part: PartName(stem: "", set: k.hasPrefix("e") ? .encore(1) : .set(1)))
+        }
         for (key, list) in pages where list.count > 1 {
             guard list.values.contains(where: { a in list.values.contains { $0.isDisjoint(with: a) } }) else { continue }
             for f in files where f.audio != nil || f.text != nil { let d = dirName(f.path).0; if home(d).key == key, home(d).part != nil { homes[d] = Home(folder: d, key: d, format: "", part: nil) } }
@@ -214,6 +224,26 @@ enum Grouping {
                 for p in pairs { let u = Unit(folder: folder); u.files = [p.file]; u.isSlice = true; u.title = p.file.stem; if let t = p.text { u.texts = [t] }; units.append(u) }
                 continue
             }
+            if let tapes = Piles.byTape(members, mine) {
+                for p in tapes {
+                    let u = Unit(folder: folder), parsed = FileNames.parse(p.files.map(\.stem))
+                    u.files = p.files; for i in p.files.indices { u.files[i].name = parsed[i]; u.files[i].name.title = nil }
+                    u.isSlice = true; u.isOneOfMany = true
+                    if let t = p.text, let page = p.page { u.texts = [t.with(page)] }
+                    units.append(u)
+                }
+                continue
+            }
+            if let piles = Piles.byLabel(members), let pages = Piles.byRow(piles, mine) {
+                for ((label, files), page) in zip(piles, pages) {
+                    let u = Unit(folder: folder), parsed = FileNames.parse(files.map(\.stem))
+                    u.files = files; for i in files.indices { u.files[i].name = parsed[i] }
+                    u.isSlice = true; u.family = label; u.isOneOfMany = true
+                    u.texts = mine.filter { !$0.isSidecar }.prefix(1).map { $0.with(page) }
+                    units.append(u)
+                }
+                continue
+            }
             // Only where the texts are parted the same way; one page about all of them is dealt out further down.
             if let piles = Piles.byLabel(members), case let own = piles.map({ p in Set(mine.filter { !$0.isSidecar && Piles.isAbout($0, p.label) }.map(\.path)) }), own.count(where: { !$0.isEmpty }) * 2 > own.count, own.reduce(0, { $0 + $1.count }) == own.reduce(into: Set<String>(), { $0.formUnion($1) }).count {
                 for (label, files) in piles {
@@ -240,8 +270,22 @@ enum Grouping {
                 for (p, page) in zip(parts, cut) { if let page { p.texts = p.texts.filter { $0 !== t } + [t.with(page)] } }
             } }
             else if parts.count > 1, case let days = parts.map({ $0.sliceDate?.dates ?? [] }), !days.contains([]) { for t in u.texts where !t.isSidecar {
-                for (p, page) in zip(parts, Pages.cut(t.string, days: days)) { if let page { p.texts = p.texts.filter { $0 !== t } + [t.with(page)] } }
+                var pages = Pages.cut(t.string, days: days)
+                // "102712 Lake Street Dive" over a log that says 10/26: the name finds what the date misses.
+                if parts.allSatisfy({ $0.files.count == 1 }) { for (n, p) in Pages.cut(t.string, names: parts.map { words($0.files[0].stem).filter { !$0.utf8.contains(where: \.isDigit) }.joined(separator: " ") }).enumerated() { if let p { pages[n] = p } } }
+                for (p, page) in zip(parts, pages) { if let page { p.texts = p.texts.filter { $0 !== t } + [t.with(page)] } }
             } }
+            if parts.count > 1, parts.allSatisfy({ $0.files.count == 1 }), case let names = parts.map({ p in words(p.files[0].stem).filter { !$0.utf8.contains(where: \.isDigit) }.joined(separator: " ") }), !names.contains(""), Set(names).count == names.count { for p in parts { p.isOneOfMany = true } }
+            // "BS 80-12-28 Nassau Coliseum, Uniondale.md5" in folder "0005"
+            if parts.count == 1, !(splitPath(folder).last?.utf8.contains(where: \.isLetter) ?? true) {
+                let named = u.texts.filter { $0.isSidecar && $0.nameDate != nil && $0.stem.utf8.contains(32) }
+                if named.count == 1, !u.texts.contains(where: { !$0.isSidecar }) { u.texts.append(named[0].with(named[0].stem)) }
+            }
+            // ";Boulder Theater, Boulder, CO  12/31/97" on top of the checksums
+            for t in mine where ["md5", "ffp", "st5", "sfv"].contains(t.ext) && t.bytes.count < 200_000 {
+                let said = splitLines(t.string).filter { $0.hasPrefix(";") || $0.hasPrefix("#") }.map { trim($0, ";# ") }.filter { l in l.utf8.count(where: \.isLetter) > 3 && !["generated", "created", "md5", "sfv", "ffp", "shntool", "http"].contains { l.lowercased().contains($0) } }
+                if !said.isEmpty, !u.texts.contains(where: { !$0.isSidecar }) { for p in parts { p.texts.append(t.with(said.joined(separator: "\n"))) } }
+            }
             units.append(contentsOf: parts)
         }
 
@@ -442,7 +486,7 @@ enum Grouping {
         // Several albums dumped in one place
         groups = [:]; order = []
         for f in u.files { let k = album(f); if groups[k] == nil { order.append(k) }; groups[k, default: []].append(f) }
-        if groups.count > 1, groups.values.allSatisfy({ $0.count >= 3 && Set($0.compactMap { $0.info.tags.track }).count == $0.count }), !groups.keys.contains(""), repeatsTracks(u.files) { return order.map { slice(u, groups[$0]!) } }
+        if groups.count > 1, splitPath(u.folder).last.map({ DateScanner.scan($0).contains(where: \.isComplete) }) != true || u.files.contains(where: { $0.name.date != nil }), groups.values.allSatisfy({ $0.count >= 3 && Set($0.compactMap { $0.info.tags.track }).count == $0.count }), !groups.keys.contains(""), repeatsTracks(u.files) { return order.map { slice(u, groups[$0]!) } }
         // "f01204415.flac" and on, half with one album's tags and half with none, beside a page that lists as many songs as the bare ones: two shows.
         if let bare = groups["|"], groups.count == 2, let full = groups.first(where: { $0.key != "|" })?.value, bare.count > 2, full.count > 2, u.files.allSatisfy({ $0.name.title == nil && $0.name.date == nil }),
            bare.allSatisfy({ $0.info.tags.title == nil }), case let named = Set(full.compactMap { $0.info.tags.title.map(foldKey) }), named.count == full.count {

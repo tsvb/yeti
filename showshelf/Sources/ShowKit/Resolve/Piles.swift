@@ -30,6 +30,46 @@ enum Piles {
         return order.map { ($0, groups[$0]!) }
     }
 
+    /// "tape01a", "tape01b", "tape02a": files called after the tape they came from
+    static func byTape(_ files: [AudioFile], _ texts: [TextFile]) -> [(files: [AudioFile], text: TextFile?, page: String?)]? {
+        guard files.count > 2, Set(files.map(\.dir)).count == 1 else { return nil }
+        var groups: [Int: [AudioFile]] = [:]
+        for f in files {
+            let b = Bytes(foldKey(f.stem).utf8.filter { $0 != 32 }), w = b.prefix(while: \.isLetter), d = b.dropFirst(w.count).prefix(while: \.isDigit), tail = b.dropFirst(w.count + d.count)
+            guard ["tape", "reel", "cassette", "cd", "disc", "md", "dat", "cdr", "dvd", "side"].contains(string(w)), let n = Int(string(d)), tail.isEmpty || tail.count == 1 && tail.first! < 101 || ["sidea", "sideb", "side1", "side2"].contains(string(tail)) else { return nil }
+            groups[n, default: []].append(f)
+        }
+        guard groups.count > 1 else { return nil }
+        let numbers = groups.keys.sorted()
+        for t in texts where !t.isSidecar {
+            let pages = Pages.tapes(t.string, numbers)
+            if pages.contains(where: { $0 != nil }) { return zip(numbers, pages).map { (groups[$0]!, $1 == nil ? nil : t, $1) } }
+        }
+        return nil
+    }
+
+    /// Files called "mandrill_1", "war_1" and a page with a line for each: "MANDRILL  1 Mandrill  2 Fencewalk"
+    static func byRow(_ piles: [(label: String, files: [AudioFile])], _ texts: [TextFile]) -> [String]? {
+        for t in texts where !t.isSidecar && t.bytes.count < 50_000 {
+            let lines = splitLines(t.string).map { trim($0) }
+            let at = piles.map { p in lines.indices.filter { (foldKey(lines[$0]) + " ").hasPrefix(p.label + " ") } }
+            guard at.allSatisfy({ $0.count == 1 }), case let marks = at.map({ $0[0] }), Set(marks).count == marks.count, let top = marks.min(), top > 0 else { continue }
+            return marks.map { m in
+                let end = marks.filter { $0 > m }.min() ?? lines.count, k = piles[marks.firstIndex(of: m)!].label
+                let rest = trim(splitOn(" ", lines[m]).filter { !$0.isEmpty }.dropFirst(words(k).count).joined(separator: " "), " :=-")
+                // "SCENE = the Seldom Scene" stands over the songs.
+                let named = splitOn(" = ", lines[m])
+                if named.count == 2, end > m + 1, !named[1].hasPrefix("1") { return ([trim(named[1])] + lines[..<top] + [""] + lines[(m + 1)..<end]).joined(separator: "\n") }
+                // "1 Mandrill  2 Fencewalk  3 Git It All" on one line
+                var songs: [String] = [], n = 1, left = rest
+                while left.hasPrefix("\(n) ") || left.hasPrefix("\(n). ") { let cut = splitOn(" \(n + 1)", left); songs.append(cut[0]); n += 1; left = cut.count > 1 ? "\(n)" + cut.dropFirst().joined(separator: " \(n)") : "" }
+                let name = string(Bytes(lines[m].utf8).prefix(lines[m].utf8.count - (splitOn(rest, lines[m]).count == 2 ? rest.utf8.count : 0)))
+                return ([trim(name, " :=-")] + lines[..<top] + [""] + (songs.count > 1 ? songs : [rest]) + lines[(m + 1)..<end]).joined(separator: "\n")
+            }
+        }
+        return nil
+    }
+
     /// One long file to a show, each with a text of its own name: "X Live [id].opus" and "X Live [id].info.txt".
     static func byText(_ files: [AudioFile], _ texts: [TextFile]) -> [(file: AudioFile, text: TextFile?)]? {
         guard files.count > 1, texts.count > 1, Set(files.map(\.dir)).count == 1 else { return nil }
