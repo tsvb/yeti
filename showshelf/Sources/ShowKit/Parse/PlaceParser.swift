@@ -35,6 +35,16 @@ enum PlaceParser {
         }
         // "John Peel Session, BBC Maida Vale Studios": the session isn't the room
         if parts.count > 1 { let k = parts.filter { !isSession($0.text) }; if !k.isEmpty { parts = k } }
+        // "zwei lange Improvisationen, ohne Titel": a remark starts small where names around it don't
+        func named(_ p: Part) -> Bool {
+            if p.isWhere { return false }
+            let w = p.text.split(separator: " ").map(String.init), n = w.count > 1 && Gazetteer.isRegionCode(w[w.count - 1]) ? w.count - 1 : w.count
+            return !Gazetteer.isCity(w[..<n].joined(separator: " ")) && p.text.utf8.contains(where: \.isUpper)
+        }
+        if parts.contains(where: named) {
+            // and once somebody is talking, only a place still counts
+            if let i = parts.firstIndex(where: isRemark) { parts = parts[..<i] + parts[i...].filter { $0.isWhere || $0.isVenueLike } }
+        }
         // "Night Owls (Paradiso, Amsterdam, Holland)": the title of a bootleg, then the place
         let inside = parts.filter(\.bracketed), outside = parts.filter { !$0.bracketed }
         if inside.count > 1, inside.contains(where: \.isCity), inside.contains(where: { !$0.isWhere && ($0.isVenueLike || inside.count > 2) }), !outside.contains(where: { $0.isWhere || Gazetteer.venue($0.text) != nil }) { parts = inside.map { Part($0.text) } }
@@ -60,6 +70,28 @@ enum PlaceParser {
         takeVenue(parts, &out)
         settle(&out)
         return out
+    }
+
+    private static let articles: Set<String> = ["the", "le", "la", "les", "el", "los", "las", "il", "lo", "de", "den", "der", "die", "das", "het", "o", "a", "os", "as", "al", "au", "im", "in", "at", "van", "von"]
+    private static func isRemark(_ p: Part) -> Bool {
+        guard let c = p.text.utf8.first, c.isLower, p.keys.count > 2, !p.isWhere, !p.isVenueLike else { return false }
+        return !articles.contains(p.keys[0]) && !p.keys.contains { Gazetteer.hasVenueWord([$0]) }
+    }
+
+    /// The room everyone knows at the end of a longer phrase: "SKB 1998 Great American Music Hall", "97 Calvin Theatre".
+    /// Two words will do only when what stands before them can't be part of a name.
+    static func roomInside(_ s: String, city: String?) -> String? {
+        let w = s.split(separator: " ").map(String.init)
+        guard w.count > 2, w.count < 12, Gazetteer.venue(s) == nil else { return nil }
+        for i in 1..<(w.count - 1) {
+            let tail = w[i...].joined(separator: " "), before = w[i - 1]
+            guard let v = Gazetteer.venue(tail), let last = words(tail).last, Gazetteer.hasVenueWord([last]) else { continue }
+            if let c = city, let home = v.place.city, !PlaceResolver.sameCity(c, home) { continue }
+            if ["of", "at", "and", "new", "old", "little", "the"].contains(foldKey(before)) && w.count - i < 3 { return nil }
+            let shouts = before.utf8.count > 3 && before.utf8.allSatisfy(\.isUpper) && tail.utf8.contains(where: \.isLower)
+            if w.count - i >= 3 || shouts || before.utf8.allSatisfy({ $0.isDigit || $0 == 39 }) { return tail }
+        }
+        return nil
     }
 
     // MARK: Pieces
@@ -189,7 +221,11 @@ enum PlaceParser {
         if k.count == 1, ["to", "from", "subject", "re", "fwd", "hi", "hey", "channel", "date"].contains(first) || text.utf8.count == 2 && text.utf8.first!.isLower && text.utf8.last!.isDigit { return true }
         // "Shockoe something or other"
         if k.contains("something") || k.contains("whatever") || k.contains("whatsit"), !wordy { return true }
-        if k.count == 2, ["bands", "songs", "sets", "tapes", "tracks", "discs", "bucks", "dollars", "quid"].contains(k[1]) { return true }
+        // "21.30 hs", "20 Uhr", "56:51 one track", "AUD B- 55m"
+        let t = text.split(separator: " ").map { $0.utf8 }
+        if t[0].contains(where: \.isDigit), t[0].allSatisfy({ $0.isDigit || $0 == 58 || $0 == 46 }), t[0].contains(58) || t.count == 2 && ["hs", "h", "hrs", "uhr", "min", "mins", "pm", "am"].contains(k[k.count - 1]) { return true }
+        if k.count > 1, k.allSatisfy({ copyWords.contains($0) || $0.utf8.count == 1 || $0.utf8.first!.isDigit && ["m", "min"].contains(String($0.drop { $0.isNumber })) }), k.contains(where: { copyWords.contains($0) }) { return true }
+        if k.count == 2, ["bands", "songs", "sets", "tapes", "tracks", "track", "discs", "bucks", "dollars", "quid"].contains(k[1]) { return true }
         if let i = k.firstIndex(of: "side"), i + 1 < k.count, k[i + 1] == "a" || k[i + 1] == "b", k.count > i + 2 || i == 0 { return true }
         if k.joined(separator: " ") == "in order" { return true }
         if !wordy, let d = k.firstIndex(of: "day"), d > 0, ["labor", "memorial", "boxing", "independence"].contains(k[d - 1]) || k[d - 1] == "s" { return true }
@@ -464,7 +500,7 @@ enum PlaceParser {
             // "S. Burlington" and "West Allis" are towns whole.
             if head.count == 1, townFronts.contains(foldKey(head[0])) { return nil }
             let room = trim(head.joined(separator: " "), ",-")
-            guard sure || linked || Gazetteer.isShortCity(tail) || Gazetteer.venue(room) != nil || Gazetteer.hasVenueWord(words(room)) else { continue }
+            guard sure || linked || Gazetteer.isShortCity(tail) && foldKey(tail) != "rio" || Gazetteer.venue(room) != nil || Gazetteer.hasVenueWord(words(room)) else { continue }
             return (room, tail)
         }
         return nil
@@ -583,6 +619,7 @@ enum PlaceParser {
 
     /// Adds town and state from a room everyone knows, when what's written doesn't contradict it.
     static func fill(_ p: inout ParsedPlace) {
+        if let v = p.place.venue, let room = roomInside(v, city: p.place.city) { p.place.venue = room }
         guard let venue = p.place.venue else { return }
         var hit = Gazetteer.venue(venue)
         if hit == nil { for bit in splitOn(", ", venue) where hit == nil && bit.utf8.count < venue.utf8.count { hit = Gazetteer.venue(bit) } }

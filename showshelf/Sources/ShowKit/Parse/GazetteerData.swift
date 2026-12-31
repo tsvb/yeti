@@ -1671,6 +1671,7 @@ Nice Jazz Festival|Nice||France|Arènes de Cimiez,Arenes de Cimiez,Jardins de Ci
 Jazz à Juan|Antibes||France|Antibes Jazz Festival,Juan-les-Pins Jazz Festival,Pinède Gould,Pinede Gould
 Jazz à Vienne|Vienne||France|Théâtre Antique de Vienne
 Festival de Marciac|Marciac||France|Jazz in Marciac
+ABC No Rio|New York|NY|USA|ABC NoRio
 Eurockéennes|Belfort||France|Eurockeennes,Les Eurockéennes,Eurockéennes de Belfort,Les Eurockéennes de Belfort
 Vieilles Charrues|Carhaix||France|Festival des Vieilles Charrues
 Rock en Seine|Saint-Cloud||France|

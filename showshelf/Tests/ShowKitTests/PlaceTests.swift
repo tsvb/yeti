@@ -194,6 +194,15 @@ Milton Keynes National Bowl, England => National Bowl | Milton Keynes | - | Engl
 Riviera Chicago => The Riviera Theatre | Chicago | IL
 於:大阪フェスティバルホール => Osaka Festival Hall | Osaka | - | Japan
 Pine St something or other, it was the Hinge Zone, five bucks, Boise ID => Hinge Zone | Boise | ID
+Copper 1998 Great American Music Hall, San Francisco => Great American Music Hall | San Francisco | CA
+94 Barrowland Ballroom, Glasgow => Barrowland Ballroom | Glasgow | - | Scotland
+Little Rusty Hinge Theatre, Boise ID => Little Rusty Hinge Theatre | Boise | ID
+Teatro Azul, Buenos Aires, 21.30 hs => Teatro Azul | Buenos Aires | - | Argentina
+Rusty Hinge, Boise ID, AUD B- 55m => Rusty Hinge | Boise | ID
+Kupferkeller, Bremen, drei sehr lange Stücke => Kupferkeller | Bremen | - | Germany
+the rusty hinge, Boise ID => the rusty hinge | Boise | ID
+copper east downstairs, Boise ID => copper east downstairs | Boise | ID
+Hinge Sin Rio, Austin TX => Hinge Sin Rio | Austin | TX
 Uptown Theater KC MO => Uptown Theater | Kansas City | MO
 Rosebud Pittsburgh PA => Rosebud | Pittsburgh | PA
 The Channel Boston MA => The Channel | Boston | MA
@@ -227,6 +236,11 @@ Mt. Tam Theater, Mill Valley, Calif. => Mt. Tam Theater | Mill Valley | CA
 
 /// Lines that hold no place at all.
 private let nowhere = """
+21.30 hs
+20 Uhr
+12:41 one track
+AUD B- 55m
+zwei lange Stücke, ohne Titel und Datum
 ten dollars
 Subject
 To
