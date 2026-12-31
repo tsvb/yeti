@@ -84,6 +84,7 @@ enum Gazetteer {
         }
         out["pq"] = out["qc"]; out["ont"] = out["on"]; out["mass"] = out["ma"]; out["calif"] = out["ca"]; out["colo"] = out["co"]
         out["conn"] = out["ct"]; out["penn"] = out["pa"]; out["d c"] = out["dc"]; out["n y"] = out["ny"]; out["n j"] = out["nj"]
+        out["r i"] = out["ri"]; out["n c"] = out["nc"]; out["s c"] = out["sc"]; out["n h"] = out["nh"]; out["n m"] = out["nm"]; out["tenn"] = out["tn"]; out["wash"] = out["wa"]; out["ariz"] = out["az"]; out["ill"] = out["il"]; out["mich"] = out["mi"]; out["minn"] = out["mn"]; out["wisc"] = out["wi"]; out["wis"] = out["wi"]; out["fla"] = out["fl"]; out["tex"] = out["tx"]; out["okla"] = out["ok"]; out["ore"] = out["or"]; out["va"] = out["va"]
         return out
     }()
     static func region(_ s: String) -> Region? { regions[foldKey(s)] }
@@ -110,14 +111,38 @@ enum Gazetteer {
 
     private static let cities: Set<String> = {
         var out: Set<String> = []
-        for c in cityRows.split(whereSeparator: { $0 == "," || $0 == "\n" }) { out.insert(foldKey(String(c))) }
+        for rows in [cityRows, moreCityRows] { for c in rows.split(whereSeparator: { $0 == "," || $0 == "\n" }) { out.insert(foldKey(String(c))) } }
+        for (k, _) in cityNames { out.insert(k) }
         for row in venueRows.split(separator: "\n") {
             let p = row.split(separator: "|", omittingEmptySubsequences: false)
             if p.count == 5 { out.insert(foldKey(String(p[1]))) }
         }
         return out
     }()
-    static func isCity(_ s: String) -> Bool { cities.contains(foldKey(s)) }
+    static func isCity(_ s: String) -> Bool { let k = foldKey(s); return cities.contains(k) || foreign[k] != nil }
+
+    private static let cityNames: [String: String] = {
+        var out: [String: String] = [:]
+        for row in cityAliasRows.split(whereSeparator: { $0 == "|" || $0 == "\n" }) {
+            let p = row.split(separator: ",")
+            for n in p { out[foldKey(String(n))] = String(p[0]) }
+        }
+        return out
+    }()
+    /// The town's English name, however it was written.
+    static func cityName(_ s: String) -> String { cityNames[foldKey(s)] ?? s }
+
+    /// Towns outside the USA whose name points at one country.
+    private static let foreign: [String: String] = {
+        var out: [String: String] = [:]
+        for row in foreignRows.split(separator: "\n") {
+            let p = row.split(separator: ":")
+            guard p.count == 2 else { continue }
+            for c in p[1].split(separator: ",") { out[foldKey(trim(String(c)))] = String(p[0]) }
+        }
+        return out
+    }()
+    static func foreignCountry(_ city: String) -> String? { foreign[foldKey(city)] ?? foreign[foldKey(cityName(city))] }
 
     private static let venueWords: Set<String> = [
         "hall", "theatre", "theater", "theatres", "arena", "auditorium", "center", "centre", "coliseum", "colosseum", "stadium", "ballroom",
@@ -129,7 +154,7 @@ enum Gazetteer {
         "temple", "lodge", "campground", "campgrounds", "beach", "pier", "dome", "rink", "ampitheatre", "ampitheater", "nightclub", "taproom",
         "music", "stage", "union", "polo", "grounds", "academy", "roadhouse", "loft", "warehouse", "depot", "station", "cellar", "keller",
         "teatro", "stadthalle", "sporthalle", "stadion", "arts", "conservatory", "commons", "green", "amphitheatre", "jamboree", "fairgrounds",
-        "town", "sala", "palais", "palasport", "parc", "schouwburg", "pub", "hangar", "yard", "mansion", "lawn", "mall", "quad", "institute"]
+        "stadio", "teatro", "estadio", "halli", "zaal", "sporthal", "schlachthof", "philharmonie", "vfw", "legion", "shop", "session", "sessions", "town", "sala", "palais", "palasport", "parc", "schouwburg", "pub", "hangar", "yard", "mansion", "lawn", "mall", "quad", "institute"]
     static func hasVenueWord(_ keys: [String]) -> Bool {
         keys.contains { venueWords.contains($0) || ($0.utf8.count > 7 && ($0.hasSuffix("halle") || $0.hasSuffix("theater") || $0.hasSuffix("theatre") || $0.hasSuffix("hallen"))) }
     }

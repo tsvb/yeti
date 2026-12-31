@@ -180,9 +180,18 @@ enum TitleCleaner {
         " song", " played", " fade", " fades", " version", " sits in", " out", " flip", " patch", " quote", " solo"]
     private static let titleWords: Set<String> = ["reprise", "jam", "part", "pt", "intro", "outro", "instrumental", "acoustic", "electric", "slow", "fast", "medley", "interlude", "coda", "live", "remix", "reggae"]
 
+    /// "(yes, really)", "(sorry about the cut)", "(!)"
+    private static func isChatter(_ inner: String) -> Bool {
+        guard !inner.utf8.contains(where: \.isUpper) else { return false }
+        let w = words(inner)
+        if w.isEmpty { return true }
+        return w.contains { ["yes", "yeah", "really", "sorry", "lol", "wow", "haha", "whoa", "awesome", "amazing", "great", "crazy", "weird", "maybe", "think", "guess", "unsure", "unknown", "title", "sic", "ouch", "oops", "finally", "monster", "smokin", "killer"].contains($0) }
+    }
+
     static func isNote(_ inner: String) -> Bool {
         let k = string(inner.utf8.map(\.lower))
         if isPartOfTitle(inner) { return false }
+        if isChatter(inner) { return true }
         for s in noteStarts where k.hasPrefix(s) {
             // "(In the Midnight Hour)", "(For the Love…)" are more likely titles.
             if ["in ", "for ", "no ", "not ", "from ", "only ", "first ", "last ", "w "].contains(s) {

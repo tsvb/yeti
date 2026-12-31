@@ -49,6 +49,11 @@ struct TrackCode: Hashable, Sendable {
                 return TrackCode(track: n, sub: s, end: skipSeps(m, 6), explicit: true, firm: true)
             }
             let isDisc = w == "d" || w == "cd" || w == "disc" || w == "disk" || w == "side" || w == "tape", isSet = w == "s" || w == "set"
+            // "sc-1", "enc 2"
+            if w == "sc" || w == "soundcheck" || w == "enc", let (n, k) = number(skipSeps(j0)), k >= e || !b[k].isWord {
+                return TrackCode(set: w == "enc" ? .encore(1) : .soundcheck, track: n, end: skipSeps(k, 6), explicit: true, firm: true)
+            }
+            if w == "enc" || w == "encore", j0 >= e { return TrackCode(set: .encore(1), track: 1, end: e, explicit: true, firm: true) }
             if w == "e" || w == "encore" {
                 guard w == "encore" || (j0 < e && (b[j0].isDigit)) else { return nil }
                 if let (n, k) = number(w == "e" ? j0 : skipSeps(j0)) {
@@ -107,6 +112,10 @@ struct ParsedFileName: Sendable {
     var showOfDay: String?
     /// "… (1).flac", "… copy.flac"
     var isCopyName = false
+    /// Words every name starts with, as written: often the band and the room.
+    var lead = ""
+    /// "e1", "f02": the short label in front, for text files that list songs by it.
+    var label = ""
     /// The name with its position and title gone; files of one show share it.
     var family = ""
 }
@@ -132,6 +141,7 @@ enum FileNames {
             if j < h, j == 0 {
                 out[n].initials = string(b[j..<h])
             } else { j = hit.range.lowerBound }
+            out[n].lead = string(b[..<h])
             let head = trimmed(b[..<j], "-._([,"), tail = trimmed(b[hit.range.upperBound...], "-._)],")
             // "gd77-05-08 early d1t03", "gd77-05-08.sbd.d1t03"
             if let c = TrackCode.parse(head), !tail.isEmpty, TrackCode.parse(tail) == nil {
@@ -140,15 +150,27 @@ enum FileNames {
             else if head.isEmpty { body.append(string(tail)) }
             else { body.append(string(tail)); out[n].family = foldKey(string(head)) }
         }
-        let strip = sharedPrefix(body)
+        // Names from different shows share nothing; read each night's names together.
+        var nights: [String: [Int]] = [:]
+        for n in body.indices { nights[out[n].date.map { "\($0.dates[0].text)|\((out[n].initials ?? "").lowercased())" } ?? "", default: []].append(n) }
+        var strips = [Int](repeating: 0, count: body.count), sides = Set<Int>()
+        for (_, g) in nights { let s = sharedPrefix(g.map { body[$0] }); for n in g { strips[n] = s }; if isSides(g.map { Bytes(body[$0].utf8.dropFirst(s)) }) { sides.formUnion(g) } }
         // "46 Days" in a folder nobody numbered is a title, not track 46.
-        let bare = body.map { s -> TrackCode? in let b = Bytes(s.utf8); return TrackCode.parse(b[min(strip, b.count)...].map { $0 }[...]) }
+        let bare = body.enumerated().map { n, s -> TrackCode? in let b = Bytes(s.utf8); return TrackCode.parse(b[min(strips[n], b.count)...].map { $0 }[...]) }
         let coded = zip(bare, out).filter { $0 != nil || $1.code != nil }.count
         let trustBare = coded * 10 >= names.count * 6
         for n in body.indices {
             var b = Bytes(body[n].utf8)
-            let shared = min(strip, b.count)
-            if shared > 0 { out[n].family += " " + foldKey(string(b[..<shared])); b = Bytes(b[shared...]) }
+            let shared = min(strips[n], b.count)
+            if shared > 0 { out[n].family += " " + foldKey(string(b[..<shared])); out[n].lead += " " + string(b[..<shared]); b = Bytes(b[shared...]) }
+            out[n].label = string(b.prefix { $0.isWord }.map(\.lower))
+            if sides.contains(n), out[n].code == nil {
+                // Cassette sides: A1, A2 … B1
+                let side = Int(b[0].lower - 96); var k = 1, v = 0
+                while k < b.count, b[k].isDigit { v = v * 10 + Int(b[k] - 48); k += 1 }
+                out[n].code = TrackCode(disc: side, track: v, end: k, explicit: true, firm: true)
+                b = Bytes(trimmed(b[k...], "-_.,:)"))
+            }
             if out[n].code == nil {
                 if let c = TrackCode.parse(b[...]), trustBare || c.explicit || (c.firm && c.end >= b.count) { out[n].code = c; b = c.end <= b.count ? Bytes(b[c.end...]) : [] }
                 else if let (at, c) = buriedCode(b) {
@@ -183,8 +205,22 @@ enum FileNames {
             let t = TitleCleaner.clean(text)
             if !t.title.isEmpty, !TitleCleaner.isGeneric(t.title) { out[n].title = t }
         }
+        // What most names repeat is not a song.
+        var same: [String: Int] = [:]
+        for f in out { if let t = f.title { same[foldKey(t.title), default: 0] += 1 } }
+        if out.count >= 3 { for n in out.indices { if let t = out[n].title, same[foldKey(t.title)]! * 10 >= out.count * 6 { out[n].title = nil } } }
         fixHundreds(&out)
         return out
+    }
+
+    private static func isSides(_ names: [Bytes]) -> Bool {
+        guard names.count >= 3 else { return false }
+        var letters = Set<UInt8>()
+        for b in names {
+            guard b.count >= 2, b[0].lower >= 97, b[0].lower <= 104, b[1].isDigit, let e = b.firstIndex(where: { !$0.isDigit && $0 != b[0] }) ?? Optional(b.count), e <= 3, e >= b.count || !b[e].isWord else { return false }
+            letters.insert(b[0].lower)
+        }
+        return letters.min() == 97 && Int(letters.max()! - 96) == letters.count
     }
 
     /// 101, 102, 201: disc and track in one number, but only if the whole folder counts that way.
@@ -210,7 +246,7 @@ enum FileNames {
         guard n > 0 else { return 0 }
         var i = 0
         while i < n {
-            if i == 0 || !a[i - 1].isWord, let c = TrackCode.parse(a[i...]), a[i].isDigit ? c.end > 0 : c.explicit { return names.count >= 3 || i == 0 ? i : 0 }
+            if i == 0 || !a[i - 1].isWord, let c = TrackCode.parse(a[i...]), a[i].isDigit ? c.end > n || c.disc != nil : c.explicit { return names.count >= 3 || i == 0 ? i : 0 }
             if (i == 0 || !a[i - 1].isWord), let p = discWordAt(a, i), p { return i }
             i += 1
         }

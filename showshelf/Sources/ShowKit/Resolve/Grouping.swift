@@ -4,6 +4,10 @@ final class Unit {
     var folder: String
     var files: [AudioFile] = []
     var texts: [TextFile] = []
+    /// Lists of many shows found above this folder.
+    var lists: [TextFile] = []
+    /// Which section of which text file this slice is.
+    var section: (path: String, date: ShowDate?)?
     var images: [String] = []
     /// Early or late, from a folder or file name.
     var showOfDay: String?
@@ -41,6 +45,7 @@ final class TextFile {
     init(path: String, dir: String, stem: String, ext: String, bytes: Bytes) { self.path = path; self.dir = dir; self.stem = stem; self.ext = ext; self.bytes = bytes }
     lazy var string: String = TextFileDecoding.decode(bytes, ext: ext)
     lazy var nameDate: DateHit? = DateScanner.scan(stem).first(where: \.isComplete)
+    lazy var isShelfList: Bool = !isSidecar && ShowTextParser.shelfList(string, [:]).count > 1
     lazy var hashList = ShowTextParser.parseHashList(string)
     lazy var cue = CueSheet.parse(string)
     lazy var playlist = PlayList.parse(string)
@@ -63,14 +68,15 @@ enum Grouping {
     struct Home { var folder: String; var key: String; var format: String; var part: PartName? }
 
     /// Walks up past "CD1", "flac" and "artwork" to the folder that names the show.
-    static func home(_ dir: String) -> Home {
+    /// `numbered`: folders called just "1", "2", "3" that sit side by side.
+    static func home(_ dir: String, numbered: Set<String> = []) -> Home {
         var comps = splitPath(dir)
         var part: PartName?, format = ""
         while let last = comps.last {
             let k = foldKey(last)
             if sideFolders.contains(k) { comps.removeLast(); continue }
             if isFormatFolder(last), format.isEmpty { format = k; comps.removeLast(); continue }
-            guard let p = NameParser.part(last) else { break }
+            guard let p = numbered.contains(comps.joined(separator: "/")) ? PartName(stem: "", disc: Int(last)) : NameParser.part(last) else { break }
             var merged = p
             if let q = part { merged.disc = q.disc ?? p.disc; merged.set = q.set ?? p.set }
             part = merged
@@ -92,9 +98,28 @@ enum Grouping {
         name.hasPrefix("._") || path.hasPrefix("__MACOSX/") || path.contains("/__MACOSX/") || path.contains("/.Trash")
     }
 
+    /// "show/1", "show/2", "show/3" are discs; "1977/5/8" is a date.
+    private static func numberedFolders(_ files: [InputFile]) -> Set<String> {
+        var kids: [String: Set<Int>] = [:], seen = Set<String>()
+        for f in files where f.audio != nil {
+            let (dir, _) = dirName(f.path)
+            guard seen.insert(dir).inserted else { continue }
+            let (parent, name) = dirName(dir)
+            if name.utf8.count <= 2, let n = Int(name), n > 0, n < 13 { kids[parent, default: []].insert(n) }
+        }
+        var out = Set<String>()
+        for (p, k) in kids where k.count > 1 && k.count < 10 && k.max() == k.count {
+            let last = dirName(p).1
+            if Int(last) != nil || last.isEmpty { continue }
+            for n in k { out.insert(p + "/\(n)"); out.insert(p + "/0\(n)") }
+        }
+        return out
+    }
+
     static func units(_ files: [InputFile]) -> [Unit] {
         var homes: [String: Home] = [:]
-        func home(_ d: String) -> Home { if let h = homes[d] { return h }; let h = Self.home(d); homes[d] = h; return h }
+        let numbered = numberedFolders(files)
+        func home(_ d: String) -> Home { if let h = homes[d] { return h }; let h = Self.home(d, numbered: numbered); homes[d] = h; return h }
         var groups: [String: [AudioFile]] = [:], order: [String] = []
         var texts: [String: [TextFile]] = [:], images: [String: [String]] = [:]
 
@@ -139,6 +164,7 @@ enum Grouping {
         for (key, list) in texts where !own.contains(key) {
             guard let below = byFolder[key.hasSuffix("\u{1}") ? "" : key], below.count < 5000 else { continue }
             for t in list {
+                if below.count > 1, t.isShelfList { for u in below { u.lists.append(t) }; continue }
                 if below.count == 1 { below[0].texts.append(t); continue }
                 let k = foldKey(t.stem), compact = k.split(separator: " ").joined()
                 for u in below {

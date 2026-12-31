@@ -55,22 +55,28 @@ enum DateScanner {
 
     private static let monthNames: [String: Int] = {
         var t: [String: Int] = [:]
-        let rows = ["january jan januar janvier enero gennaio januari", "february feb febr februar fevrier febrero febbraio februari",
-                    "march mar marz mars marzo maart mrz", "april apr avril abril aprile", "may mai mayo maggio mei", "june jun juni juin junio giugno",
-                    "july jul juli juillet julio luglio", "august aug aout agosto augustus", "september sep sept septembre septiembre settembre",
-                    "october oct okt oktober octobre octubre ottobre", "november nov novembre noviembre", "december dec dez dezember decembre diciembre dicembre"]
+        let rows = ["january jan januar janvier enero gennaio januari janeiro", "february feb febr februar fevrier febrero febbraio februari fevereiro",
+                    "march mar marz mars marzo maart mrz marco", "april apr avril abril aprile", "may mai mayo maggio mei maio", "june jun juni juin junio giugno junho",
+                    "july jul juli juillet julio luglio julho", "august aug aout agosto augustus", "september sep sept septembre septiembre settembre setembro",
+                    "october oct okt oktober octobre octubre ottobre outubro", "november nov novembre noviembre novembro", "december dec dez dezember decembre diciembre dicembre dezembro"]
         for (i, row) in rows.enumerated() { for w in row.split(separator: " ") { t[String(w)] = i + 1 } }
         return t
     }()
 
     private static let dayNames: [String: Int] = {
         var t: [String: Int] = [:]
-        let rows = ["sunday sun sonntag dimanche domingo zondag", "monday mon montag lundi lunes maandag", "tuesday tue tues dienstag mardi martes dinsdag",
-                    "wednesday wed weds mittwoch mercredi miercoles woensdag", "thursday thu thur thurs donnerstag jeudi jueves donderdag",
-                    "friday fri freitag vendredi viernes vrijdag", "saturday sat samstag samedi sabado zaterdag"]
+        let rows = ["sunday sun sonntag dimanche domingo domenica zondag", "monday mon montag lundi lunes lunedi maandag", "tuesday tue tues dienstag mardi martes martedi dinsdag",
+                    "wednesday wed weds mittwoch mercredi miercoles mercoledi woensdag", "thursday thu thur thurs donnerstag jeudi jueves giovedi donderdag",
+                    "friday fri freitag vendredi viernes venerdi vrijdag", "saturday sat samstag samedi sabado sabato zaterdag"]
         for (i, row) in rows.enumerated() { for w in row.split(separator: " ") { t[String(w)] = i } }
         return t
     }()
+
+    /// Short forms too, for cleaning up around a date ("zo 11 feb", "Fr. 3.10.").
+    static func isDayName(_ w: String) -> Bool {
+        dayNames[w] != nil || ["so", "mo", "di", "mi", "do", "fr", "sa", "za", "zo", "vr", "wo", "ma", "lun", "mar", "mer", "gio", "ven", "sab", "dom", "jeu", "sam", "dim", "th", "sunda", "terca", "quarta", "quinta", "sexta", "segunda"].contains(w)
+    }
+    static func isFullDayName(_ w: String) -> Bool { dayNames[w] != nil && w.utf8.count > 3 }
 
     private struct Num { var value: Int; var digits: Int; var end: Int; var unknown = false }
 
@@ -93,6 +99,22 @@ enum DateScanner {
         while j < b.count, b[j].isLetter, j - i < 14 { j += 1 }
         guard j > i, j >= b.count || !b[j].isLetter else { return nil }
         return (foldKey(string(b[i..<j])), j)
+    }
+
+    /// 1996年3月30日
+    private static func eastAsian(_ b: Bytes, _ i: Int) -> DateHit? {
+        let marks = [Bytes("年".utf8), Bytes("月".utf8), Bytes("日".utf8)]
+        var at = i, parts: [Int] = []
+        for m in marks {
+            while at < b.count, b[at] == 32 { at += 1 }
+            guard let n = number(b, at), n.end + 3 <= b.count else { return nil }
+            at = n.end
+            while at < b.count, b[at] == 32 { at += 1 }
+            guard at + 3 <= b.count, Bytes(b[at..<(at + 3)]) == m else { return nil }
+            parts.append(n.value); at += 3
+        }
+        guard years.contains(parts[0]), let d = make(parts[0], parts[1], parts[2]) else { return nil }
+        return DateHit(range: i..<at, readings: [.init(date: d, style: .iso)])
     }
 
     private static func isSep(_ c: UInt8) -> Bool { c == 45 || c == 46 || c == 47 || c == 95 || c == 32 || c == 92 }
@@ -119,7 +141,7 @@ enum DateScanner {
         while i < b.count {
             let c = b[i]
             if c.isDigit {
-                if let hit = fromDigit(b, i, ranges) { hits.append(hit); i = max(hit.range.upperBound, i + 1); continue }
+                if let hit = eastAsian(b, i) ?? fromDigit(b, i, ranges) { hits.append(hit); i = max(hit.range.upperBound, i + 1); continue }
                 while i < b.count, b[i].isDigit { i += 1 }
                 continue
             }
@@ -157,7 +179,8 @@ enum DateScanner {
             return out.isEmpty ? nil : DateHit(range: i..<a.end, readings: out)
         }
         if a.digits == 6, boundary(b, a.end) {
-            guard i > 0, b[i - 1].isLetter, let d = make(fullYear(a.value / 10000, digits: 2), a.value / 100 % 100, a.value % 100) else { return nil }
+            // Alone it could be any number, so only years that can't be mistaken count.
+            guard (i > 0 && b[i - 1].isLetter) || (a.value >= 600_000 && (a.end >= b.count || !b[a.end].isLetter)), let d = make(fullYear(a.value / 10000, digits: 2), a.value / 100 % 100, a.value % 100) else { return nil }
             return DateHit(range: i..<a.end, readings: [.init(date: d, style: .compact)])
         }
         guard a.digits <= 4, a.digits != 3 else { return nil }
@@ -168,7 +191,8 @@ enum DateScanner {
         if j < b.count, b[j].isLetter, j > a.end || hadOrdinal || a.digits == 4 || true, var (w, end) = word(b, j) {
             if w == "of" || w == "de", let next = word(b, gap(b, end)) { w = next.0; end = next.1 }
             if let m = monthNames[w], !(a.digits == 4 && !years.contains(a.value)) {
-                let k = gap(b, end)
+                var k = gap(b, end)
+                if let (of, e) = word(b, k), of == "de" || of == "of" || of == "del" { k = gap(b, e) }
                 if a.digits == 4 {
                     if let d = number(b, k), d.digits <= 2, let date = make(a.value, m, d.value) {
                         return DateHit(range: i..<ordinal(b, d.end), readings: [.init(date: date, style: .named)])

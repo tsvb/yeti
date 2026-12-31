@@ -120,6 +120,7 @@ func tidy(_ raw: String) -> String {
         if v <= 32 || v == 0x7F || v == 0xA0 || v == 0x3000 || (v >= 0x2000 && v <= 0x200A) || v == 0x2028 || v == 0x202F {
             gap = true; continue
         }
+        if v >= 0x2500, v < 0x25A0 { gap = true; continue }
         if (v >= 0x200B && v <= 0x200F) || v == 0xFEFF || v == 0xAD || v == 0xFFFD || (v >= 0x80 && v < 0xA0) { continue }
         if gap { if !out.isEmpty { out.append(32) }; gap = false }
         switch v {
@@ -178,8 +179,37 @@ func smallNumber(_ w: String, letters: Bool = false) -> Int? {
     return wordNumbers[w]
 }
 
-/// Dotted, folded path pieces: file name without its extension.
 func splitPath(_ p: String) -> [String] { p.split(separator: "/", omittingEmptySubsequences: true).map(String.init) }
+
+/// "ChicagoTheatreIL" → "Chicago Theatre IL"; left alone when the name already has spaces.
+func splitCamel(_ s: String) -> String {
+    let b = Bytes(s.utf8)
+    guard !b.contains(32), !b.contains(95), zip(b, b.dropFirst()).filter({ $0.isLower && $1.isUpper }).count >= 2 else { return s }
+    var out = Bytes()
+    for i in b.indices {
+        if i > 0, b[i].isUpper, b[i - 1].isLower || (b[i - 1].isUpper && i + 1 < b.count && b[i + 1].isLower) { out.append(32) }
+        out.append(b[i])
+    }
+    return string(out)
+}
+
+private let smallWords: Set<String> = ["a", "an", "and", "the", "of", "in", "on", "at", "to", "for", "or", "by", "with", "from"]
+/// "SCARLET BEGONIAS" and "scarlet begonias" → "Scarlet Begonias". Mixed case is somebody's choice and stays.
+func presentable(_ s: String, short: Bool = false) -> String {
+    let b = Bytes(s.utf8)
+    let upper = b.contains(where: \.isUpper), lower = b.contains(where: \.isLower)
+    guard upper != lower, !b.contains(where: { $0 >= 0x80 }) || lower else { return s }
+    if upper, !short, b.filter(\.isUpper).count <= 4 { return s }
+    var out: [String] = []
+    for (n, w) in s.lowercased().split(separator: " ", omittingEmptySubsequences: false).enumerated() {
+        if n > 0, smallWords.contains(String(w)) { out.append(String(w)); continue }
+        var u = Bytes(w.utf8)
+        if let i = u.firstIndex(where: \.isLetter) { if u[i].isLower { u[i] -= 32 } }
+        for i in u.indices.dropFirst() where u[i - 1] == 45 || u[i - 1] == 47 || u[i - 1] == 46 { if u[i].isLower { u[i] -= 32 } }
+        out.append(string(u))
+    }
+    return out.joined(separator: " ")
+}
 
 func stem(_ name: String) -> (String, String) {
     let b = Bytes(name.utf8)

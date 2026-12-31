@@ -1,7 +1,7 @@
 /// What most of a show's files carry in their tags.
 struct TagSummary {
     var artist: String?, artistShare = 0.0
-    var album: String?, venue: String?, location: String?, date: String?, comment: String?
+    var album: String?, albumIsCut = false, venue: String?, location: String?, date: String?, comment: String?
     var count = 0
 
     init(_ files: [AudioFile]) {
@@ -15,6 +15,7 @@ struct TagSummary {
         let vague: Set<String> = ["unknown artist", "unknown", "various", "various artists", "artist", "va", "live", "no artist", "unbekannter interpret", "artiste inconnu", "none", "misc"]
         for v in [most(\.albumArtist), most(\.artist)] { if let (a, s) = v, !vague.contains(foldKey(a)) { artist = a; artistShare = s; break } }
         album = most(\.album)?.0
+        albumIsCut = album.map { (28...30).contains($0.utf8.count) } ?? false
         if let a = album, ["unknown album", "unknown", "unknown title", "live", "untitled"].contains(foldKey(a)) { album = nil }
         venue = most { $0.venue ?? $0.other["VENUE"] }?.0
         location = most { $0.location ?? $0.other["LOCATION"] ?? $0.other["CITY"] }?.0
@@ -24,7 +25,7 @@ struct TagSummary {
 }
 
 struct DateVote { var dates: [ShowDate]; var styles: [DateStyle]; var weight: Double; var label: String; var isAmbiguous: Bool { dates.count > 1 } }
-struct BandVote { var name: String; var weight: Double; var label: String; var isGuess = false }
+struct BandVote { var name: String; var weight: Double; var label: String; var isGuess = false; var initials: String? }
 struct PlaceVote { var place: ParsedPlace; var weight: Double; var label: String }
 
 /// Which way a pile of numeric dates is written, learned from the ones that can only be read one way.
@@ -45,7 +46,16 @@ enum Facts {
 
     static func band(_ votes: [BandVote], initials: [String]) -> (Finding<String>, [Question]) {
         var piles: [(name: String, weight: Double, labels: [String], solid: Bool)] = []
-        for v in votes.sorted(by: { $0.weight > $1.weight }) {
+        // "MM" next to "Midnight Mercury" is the same band written short, not a rival. A name spelled out beats what initials might mean.
+        let full = votes.filter { $0.initials == nil && !isShort($0.name) }
+        for v in votes.map({ v -> BandVote in
+            let short = v.initials ?? (isShort(v.name) ? v.name : nil)
+            guard let short else { return v }
+            var w = v
+            if let f = full.first(where: { NameParser.initialsMatch(short, Gazetteer.bandKey($0.name)) }) { w.name = f.name; w.weight = min(v.weight, 1.8); w.isGuess = false }
+            else if !full.isEmpty, v.initials != nil { w.weight = 0.8 }
+            return w
+        }).sorted(by: { $0.weight > $1.weight }) {
             if let i = piles.firstIndex(where: { related($0.name, v.name) }) {
                 piles[i].weight += v.weight
                 if !piles[i].labels.contains(v.label) { piles[i].labels.append(v.label) }
@@ -66,6 +76,8 @@ enum Facts {
         if top.weight < 1.5 { return (Finding(top.name, .unsure, evidence: top.labels), [Question(.band, "Is this band “\(top.name)”?", choices: [top.name])]) }
         return (Finding(top.name, rival == nil && (top.weight >= 5 || (top.solid && top.weight >= 3)) ? .sure : .likely, evidence: top.labels), [])
     }
+
+    private static func isShort(_ s: String) -> Bool { s.utf8.count <= 6 && !s.utf8.contains(32) && Gazetteer.band(s) == nil }
 
     static func editDistance(_ a: String, _ b: String, limit: Int) -> Int {
         let x = Bytes(a.utf8.prefix(80)), y = Bytes(b.utf8.prefix(80))
@@ -114,7 +126,7 @@ enum Facts {
             if let us, let eu {
                 if habit.monthFirst > 0, habit.dayFirst == 0 { pick = us; why = "how the other folders write dates" }
                 else if habit.dayFirst > 0, habit.monthFirst == 0 { pick = eu; why = "how the other folders write dates" }
-                else if let c = place?.country ?? (place?.region != nil ? "USA" : nil) {
+                else if let c = place?.country ?? (place?.region != nil || place?.city.map { Gazetteer.isCity($0) && Gazetteer.foreignCountry($0) == nil } ?? false ? "USA" : nil) {
                     if c == "USA" { pick = us; why = "an American venue" } else if c != "Canada" { pick = eu; why = "the country it was played in" }
                 }
             }
@@ -165,6 +177,8 @@ enum Facts {
         var venues: [(name: String, weight: Double, labels: [String])] = []
         for v in votes.sorted(by: { $0.weight > $1.weight }) {
             guard let name = v.place.place.venue else { continue }
+            // "Peel Session" names a program; any room beats it.
+            let v = PlaceParser.isSession(name) ? PlaceVote(place: v.place, weight: v.weight * 0.3, label: v.label) : v
             if let i = venues.firstIndex(where: { sameVenue($0.name, name) }) { venues[i].weight += v.weight; venues[i].labels.append(v.label) }
             else { venues.append((name, v.weight, [v.label])) }
         }
@@ -204,7 +218,7 @@ enum Facts {
     }
 
     static func sameCity(_ a: String, _ b: String) -> Bool {
-        let x = foldKey(a), y = foldKey(b)
+        let x = foldKey(Gazetteer.cityName(a)), y = foldKey(Gazetteer.cityName(b))
         if x == y { return true }
         func plain(_ s: String) -> String { s.split(separator: " ").map { $0 == "saint" ? "st" : $0 == "nyc" ? "new york" : $0 }.filter { $0 != "city" }.joined(separator: " ") }
         return plain(x) == plain(y) || (x.utf8.count > 5 && editDistance(x, y, limit: 1) <= 1)

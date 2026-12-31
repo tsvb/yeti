@@ -6,7 +6,9 @@ public enum Sorter {
         var drafts: [Draft] = [], loose: [String] = []
         for u in units {
             let d = Draft(u)
-            if d.isShow { d.decide(habits); drafts.append(d) } else { loose += u.files.map(\.path) }
+            for d in d.partition().map({ $0.map { Draft($0) } }) ?? [d] {
+                if d.isShow { d.decide(habits); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
+            }
         }
         return Duplicates.settle(drafts, loose: loose)
     }
@@ -32,6 +34,11 @@ final class Draft {
     var parents: [NameFacts] = []
     var texts: [ShowText] = []
     var album: NameFacts?
+    /// What the words shared by the file names say, when files lie loose in a folder about nothing.
+    var lead: NameFacts?
+    var cue: NameFacts?
+    /// Songs the text lists by this unit's own file names.
+    var named: [TextTrack] = []
     var show: SortedShow!
     var context: [String: String] = [:]
     var hashes: [String?] = []
@@ -50,27 +57,86 @@ final class Draft {
         for (n, c) in parts.enumerated() { let f = NameParser.parse(c, context: context); if n == 0 || !f.bands.isEmpty { learn(f) } }
         if let a = tags.album { album = NameParser.parse(a, context: context) }
 
-        let stems = Set(u.files.map { $0.stem.lowercased() })
-        for t in u.texts where !t.isSidecar { let s = ShowTextParser.parse(t.string, path: t.path, context: context, stems: stems); if s.isShowInfo { texts.append(s) } }
+        // A label such as "e1" in "vv_e1" is how the text may call the file.
+        let labels = u.files.map(\.name.label), handy = Set(labels).count == labels.count && labels.allSatisfy { $0.utf8.count <= 6 && $0.utf8.first?.isLetter == true && $0.utf8.contains(where: \.isDigit) }
+        let stems = Set(u.files.map { $0.stem.lowercased() } + (handy ? labels : []))
+        for t in u.texts where !t.isSidecar { for s in ShowTextParser.parseAll(t.string, path: t.path, context: context, stems: stems) { if s.isShowInfo || !s.index.isEmpty { texts.append(s) } } }
+        if let pick = u.section { texts = texts.filter { $0.path != pick.path || ($0.date?.dates.first) == pick.date } }
+        if texts.count > 1 || texts.contains(where: { $0.lists.count > 1 }) {
+            func mine(_ t: ShowText) -> [TextTrack] { t.lists.map { $0.tracks.filter { $0.fileName.map { stems.contains(stem($0).0.lowercased()) } ?? false } }.max { $0.count < $1.count } ?? [] }
+            let counts = texts.map { mine($0).count }
+            if let top = counts.max(), top * 10 >= u.files.count * 8 { let t = texts[counts.firstIndex(of: top)!]; named = mine(t); texts = [t] }
+        } else if let t = texts.first?.lists.first { named = t.tracks.filter { $0.fileName.map { stems.contains(stem($0).0.lowercased()) } ?? false } }
         for t in texts { for b in t.bands where t.bands.count == 1 { context[Gazetteer.bandKey(b)] = b }; if t.bands.isEmpty, let g = t.bandGuess { let k = Gazetteer.bandKey(g); if context[k] == nil, k.utf8.count > 1 { context[k] = g } } }
 
         let again = parts.map { NameParser.parse($0, context: context) }
         own = again.first; parents = Array(again.dropFirst())
+        if let l = u.files.first?.name.lead, u.files.count > 1 || !l.isEmpty {
+            let shared = trim(l, "-_.,")
+            if shared.utf8.count > 3 { let f = NameParser.parse(shared, context: context); lead = f }
+        }
+        if let c = u.texts.first(where: { $0.ext == "cue" })?.cue ?? u.files.first?.info.tags.cueSheet.map(CueSheet.parse) {
+            if let t = c.title { cue = NameParser.parse(t, context: context) }
+            if let p = c.performer, !["various", "various artists", "unknown artist"].contains(foldKey(p)) { var f = cue ?? NameFacts(); if let b = Gazetteer.band(p) { f.bands = [b.name]; f.bandGuess = nil } else { f.bands = []; f.bandGuess = p }; cue = f }
+        }
         if let a = tags.album { album = NameParser.parse(a, context: context) }
+    }
+
+    /// One folder, several shows, told apart only by the text file's sections: "Filler:", or night after night.
+    func partition() -> [Unit]? {
+        guard unit.section == nil, unit.files.count > 3 else { return nil }
+        for t in unit.texts where !t.isSidecar {
+            let parts = texts.filter { $0.path == t.path }
+            guard parts.count > 1, parts.count < 12 else { continue }
+            let options = parts.map { p in p.lists.map(\.tracks.count) }
+            // Some choice of lists must use up the files exactly.
+            var counts: [Int] = []
+            func fit(_ k: Int, _ left: Int) -> Bool {
+                if k == options.count { return left == 0 }
+                for c in Set(options[k]).sorted(by: >) where c > 0 && c <= left { counts.append(c); if fit(k + 1, left - c) { return true }; counts.removeLast() }
+                return false
+            }
+            guard fit(0, unit.files.count) else { continue }
+            let order = RunningOrder.find(unit.files, sidecars: [], lists: [], titles: unit.files.map(\.name.title))
+            guard order.certainty > .unsure else { return nil }
+            var at = 0, out: [Unit] = []
+            for (p, c) in zip(parts, counts) {
+                let u = Unit(folder: unit.folder)
+                u.files = order.order[at..<(at + c)].map { unit.files[$0] }; at += c
+                u.texts = unit.texts; u.images = unit.images; u.lists = unit.lists; u.isSlice = true; u.sliceDate = p.date; u.section = (t.path, p.date?.dates.first)
+                out.append(u)
+            }
+            return out
+        }
+        return nil
+    }
+
+    /// Do the text's songs look like these files? nil when there is nothing to compare.
+    private func songsFit(_ t: ShowText) -> Bool? {
+        let own = zip(Songs.tagTitles(unit.files), unit.files).map { $0 ?? $1.name.title }.compactMap { $0.map { foldKey($0.title) } }
+        guard !t.lists.isEmpty else { return nil }
+        guard own.count * 2 >= unit.files.count, !own.isEmpty else {
+            return t.lists.contains { abs($0.tracks.count - unit.files.count) <= 1 } ? true : (unit.files.count > 3 ? false : nil)
+        }
+        return t.lists.contains { l in
+            let keys = l.tracks.map { foldKey($0.title) }
+            return own.filter { o in keys.contains { Songs.similar($0, o) >= 0.7 } }.count * 2 >= own.count
+        }
     }
 
     /// A studio album has a tidy artist and album and nothing that speaks of a night on stage.
     var isShow: Bool {
-        if texts.contains(where: { $0.date != nil || $0.lists.contains { $0.tracks.count > 2 } }) { return true }
+        let says = [own, album, lead, cue].compactMap { $0 } + parents.prefix(1)
+        if texts.contains(where: { t in t.date != nil || (t.lists.contains { $0.tracks.count > 2 } && (tags.album == nil || t.place.map { $0.knownVenue || $0.strength >= 4 } ?? false || t.saysLive || t.source.kind != .unknown)) }) { return true }
         if unit.files.contains(where: { $0.name.date != nil }) || unit.sliceDate != nil { return true }
-        for f in [own, album].compactMap({ $0 }) + parents.prefix(1) {
+        for f in says {
             if let d = f.date, d.isComplete || !d.monthDay.isEmpty { return true }
             if f.kind != .unknown || f.saysLive || f.shnid != nil || f.showOfDay != nil { return true }
             if let p = f.place, p.knownVenue || p.strength >= 4 { return true }
         }
         if tags.venue != nil { return true }
         let named = Songs.tagTitles(unit.files).compactMap { $0 }.count
-        if tags.album != nil, tags.artist != nil, named * 2 > unit.files.count { return false }
+        if tags.album != nil, named * 2 > unit.files.count { return false }
         // One or two stray songs are not a show.
         return unit.files.count > 2 || unit.files.contains { ($0.seconds ?? 0) > 1500 }
     }
@@ -108,6 +174,8 @@ final class Draft {
         for t in texts { add(t.date, 3, "text file") }
         for t in unit.texts where !t.isSidecar { if let d = t.nameDate { add(d, 1, "text file's name"); break } }
         add(album?.date, 2, "tags")
+        add(cue?.date, 2.5, "cue sheet")
+        for c in unit.texts where c.ext == "cue" { if let d = c.cue.date { add(DateScanner.scan(d).first, 1, "cue sheet"); break } }
         if let d = tags.date { let h = DateScanner.scan(d).first; if h?.isComplete == true { add(h, 1.5, "tags") } else { add(h, 1, "tags") } }
         return (votes, partial)
     }
@@ -117,8 +185,10 @@ final class Draft {
         // Leave out a text file that is plainly about another night.
         let fromNames = Set((unit.sliceDate ?? own?.date).flatMap { $0.isComplete ? $0.dates : nil } ?? unit.files.first?.name.date?.dates ?? [])
         let fromAlbum = Set(album?.date.flatMap { $0.isComplete ? $0.dates : nil } ?? [])
+        let twice = !fromNames.isEmpty && (unit.files.first?.name.date.map { !fromNames.isDisjoint(with: $0.dates) } ?? false) && own?.date?.isComplete == true
         func fits(_ t: ShowText) -> Int {
             guard let d = t.date, d.isComplete else { return 1 }
+            if !fromNames.isEmpty, fromNames.isDisjoint(with: d.dates), fromNames.isDisjoint(with: t.allDates), songsFit(t) == false { return twice || !fromAlbum.isDisjoint(with: fromNames) ? -1 : 0 }
             if !fromNames.isEmpty { if !fromNames.isDisjoint(with: d.dates) || !fromNames.isDisjoint(with: t.allDates) { return 3 } }
             if !fromAlbum.isEmpty { if !fromAlbum.isDisjoint(with: d.dates) { return 2 } }
             if fromNames.isEmpty && fromAlbum.isEmpty { return 2 }
@@ -134,16 +204,25 @@ final class Draft {
 
         // Band
         var bandVotes: [BandVote] = [], shared: [String] = []
+        let headings = Set(named.compactMap(\.heading))
+        if headings.count == 1, let h = headings.first, let t = texts.first, t.lists.contains(where: { Set($0.tracks.compactMap(\.heading)).count > 1 }) {
+            // Several bands on one bill: each block of songs has its own heading.
+            let name = trim(splitOn(",", splitOn(": ", h).last ?? h)[0], "\"-")
+            if NameParser.showOfDay(foldKey(name)) == nil, PlaceParser.parse(name).strength < 2, !DateScanner.scan(name).contains(where: \.isComplete) { bandVotes.append(BandVote(name: Gazetteer.band(name)?.name ?? name, weight: 7, label: "text file")) }
+        }
         func vote(_ f: NameFacts?, _ w: Double, _ label: String) {
             guard let f else { return }
-            if f.bands.count == 1 { bandVotes.append(BandVote(name: f.bands[0], weight: f.fromInitials ? min(w, 2.5) : w, label: label)) }
+            if f.bands.count == 1 { bandVotes.append(BandVote(name: f.bands[0], weight: f.fromInitials ? min(w, 1.8) : w, label: label, initials: f.fromInitials ? f.initials : nil)) }
             else if f.bands.count > 1 { shared = f.bands }
             else if let g = f.bandGuess { bandVotes.append(BandVote(name: g, weight: w * 0.6, label: label, isGuess: true)) }
         }
         vote(own, 3, "folder name")
+        if own?.bands.isEmpty != false, own?.bandGuess == nil { vote(lead, 2.5, "file names") }
+        vote(cue, 2, "cue sheet")
         if let i = unit.files.first?.name.initials, own?.initials == nil {
             let known = Gazetteer.bands(initials: i)
-            if known.count == 1 { bandVotes.append(BandVote(name: known[0], weight: 2, label: "file names")) } else if known.count > 1 { shared = known }
+            if let b = Gazetteer.band(i) { bandVotes.append(BandVote(name: b.name, weight: b.isCommonWord ? 1.5 : 2.5, label: "file names")) }
+            else if known.count == 1 { bandVotes.append(BandVote(name: known[0], weight: 1.8, label: "file names", initials: i)) } else if known.count > 1 { shared = known }
         }
         for t in texts.prefix(2) {
             if t.bands.count == 1 { bandVotes.append(BandVote(name: t.bands[0], weight: 3, label: "text file")) }
@@ -158,15 +237,26 @@ final class Draft {
 
         // Place
         var places: [PlaceVote] = []
+        if own?.place == nil, let p = lead?.place, p.strength > 0 { places.append(PlaceVote(place: p, weight: 2.5, label: "file names")) }
+        if let p = cue?.place { places.append(PlaceVote(place: p, weight: 2.5, label: "cue sheet")) }
         for t in texts.prefix(2) { if let p = t.place { places.append(PlaceVote(place: p, weight: 3.2, label: "text file")) } }
         if let p = own?.place { places.append(PlaceVote(place: p, weight: 3, label: "folder name")) }
         if tags.venue != nil || tags.location != nil { places.append(PlaceVote(place: PlaceParser.parse([tags.venue, tags.location].compactMap { $0 }.joined(separator: ", ")), weight: 2.5, label: "tags")) }
-        if let p = album?.place { places.append(PlaceVote(place: p, weight: 2, label: "tags")) }
+        if let p = album?.place { places.append(PlaceVote(place: tags.albumIsCut ? PlaceParser.dropCutWord(p) : p, weight: 2, label: "tags")) }
+        if let c = tags.comment, c.utf8.count < 60 {
+            // "live - denver" in every comment is worth a town.
+            for bit in PlaceParser.split(c) where Gazetteer.isCity(bit) { var p = ParsedPlace(); p.place.city = presentable(Gazetteer.cityName(bit)); p.knownCity = true; places.append(PlaceVote(place: p, weight: 1, label: "tags")); break }
+        }
         if own?.date?.isComplete != true { for p in parents { if p.date?.isComplete == true || p.date?.monthDay.isEmpty == false, let q = p.place { places.append(PlaceVote(place: q, weight: 2, label: "folder name")); break } } }
-        let (place, placeQ) = Facts.place(places)
-
         // Date
         let (dv, partial) = dateVotes()
+        if places.allSatisfy({ $0.place.place.venue == nil || $0.place.strength < 3 }) {
+            let mine = Set(dv.flatMap(\.dates))
+            for t in unit.lists + unit.texts.filter({ t in texts.contains { $0.path == t.path && !$0.index.isEmpty } }) {
+                if let f = ShowTextParser.shelfList(t.string, context).first(where: { !mine.isDisjoint(with: $0.date?.dates ?? []) }), let p = f.place { places.append(PlaceVote(place: p, weight: 2.5, label: "your list “\(t.stem)”")); break }
+            }
+        }
+        let (place, placeQ) = Facts.place(places)
         let parent = splitPath(unit.folder).dropLast().joined(separator: "/")
         let (date, dateQ) = Facts.date(dv, partial: partial, habit: habits[parent] ?? DateHabit(), place: place.value)
         questions += dateQ + placeQ
@@ -182,6 +272,7 @@ final class Draft {
             let t = c.tracks.compactMap { t in t.title.map { TitleCleaner.clean($0) } }
             if t.count == c.tracks.count, !t.contains(where: { TitleCleaner.isGeneric($0.title) }) { lists.append(TrackList(tracks: t.map { TextTrack(title: $0.title, segue: $0.segue, note: $0.note) }, numbered: true)) }
         }
+        if unit.showOfDay == nil, own?.showOfDay == nil, !named.isEmpty { let d = Set(named.compactMap(\.showOfDay)); if d.count == 1, named.allSatisfy({ $0.showOfDay != nil }) { unit.showOfDay = d.first } }
         let titles = zip(Songs.tagTitles(unit.files), unit.files).map { $0 ?? $1.name.title }
         let order = RunningOrder.find(unit.files, sidecars: sidecars, lists: lists, titles: titles)
         let files = order.order.map { unit.files[$0] }
@@ -190,7 +281,8 @@ final class Draft {
             tracks = long.tracks
             if let q = long.question { questions.append(q) }
         } else {
-            let tagBand = tags.artist.map { a in band.value.map { Facts.related($0, a) } ?? true } ?? true
+            // Tags that name neither the band nor the night came from somewhere else.
+            let tagBand = tags.artist.map { a in band.value.map { Facts.related($0, a) } ?? true } ?? (tags.album == nil || album?.date?.isComplete == true)
             let tagDate = album?.date.map { h in !h.isComplete || date.value.map { h.dates.contains($0) } ?? true } ?? true
             let textDate = texts.first?.date.map { h in !h.isComplete || date.value.map { h.dates.contains($0) } ?? true } ?? true
             let r = Songs.titles(files, lists: lists, textTrusted: textDate && !texts.isEmpty, tagsTrusted: tagBand && tagDate)
@@ -200,11 +292,26 @@ final class Draft {
         if let q = order.question { questions.append(q) }
 
         var source = texts.first?.source ?? SourceInfo()
+        polish(&band, &tracks)
         for f in [own, album].compactMap({ $0 }) { if source.kind == .unknown { source.kind = f.kind }; if source.shnid == nil { source.shnid = f.shnid } }
         hashes = files.map(\.info.audioHash)
         let art = unit.images.first { let k = foldKey($0); return k.contains("cover") || k.contains("folder") || k.contains("front") } ?? unit.images.first
         show = SortedShow(id: identity(files), band: band, date: date, showOfDay: unit.showOfDay ?? own?.showOfDay ?? texts.first?.showOfDay ?? parents.first?.showOfDay,
-                          place: place, tracks: tracks, order: order.certainty, source: source, folders: unit.dirs, textFile: texts.first?.path, artwork: art, questions: questions)
+                          place: tidyPlace(place), tracks: tracks, order: order.certainty, source: source, folders: unit.dirs, textFile: texts.first?.path, artwork: art, questions: questions)
+    }
+
+    /// "SCARLET BEGONIAS" and "tell me why" read better with capitals where a title has them.
+    private func polish(_ band: inout Finding<String>, _ tracks: inout [SortedTrack]) {
+        if let b = band.value, Gazetteer.band(b) == nil { band.value = presentable(b) }
+        let all = tracks.compactMap(\.title.value), up = all.filter { !$0.utf8.contains(where: \.isLower) }.count, low = all.filter { !$0.utf8.contains(where: \.isUpper) }.count
+        guard all.count > 1, max(up, low) * 10 >= all.count * 7 else { return }
+        for i in tracks.indices { if let t = tracks[i].title.value { tracks[i].title.value = presentable(t, short: true) } }
+    }
+    private func tidyPlace(_ p: Finding<Place>) -> Finding<Place> {
+        var q = p
+        if let v = p.value?.venue { q.value?.venue = presentable(v) }
+        if let c = p.value?.city { q.value?.city = presentable(c) }
+        return q
     }
 
     /// Same audio, same id, whatever the folder or the tags are called.

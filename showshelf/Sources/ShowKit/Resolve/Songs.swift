@@ -110,10 +110,10 @@ enum Songs {
             let m = list.tracks.count
             let keys = list.tracks.map { foldKey($0.title) }
             var pairs = [Int?](repeating: nil, count: n), share = 0.0, how = 0
-            if list.tracks.filter({ $0.fileName != nil }).count * 2 > m {
+            if list.tracks.filter({ $0.fileName != nil }).count * 2 > min(m, n) {
                 var at: [String: Int] = [:]
                 for (k, t) in list.tracks.enumerated() { if let f = t.fileName { at[stem(f).0.lowercased()] = k } }
-                for i in 0..<n { pairs[i] = at[files[i].stem.lowercased()] }
+                for i in 0..<n { pairs[i] = at[files[i].stem.lowercased()] ?? at[files[i].name.label] }
                 if pairs.compactMap({ $0 }).count * 2 > n { how = 5 } else { pairs = [Int?](repeating: nil, count: n) }
             }
             if how == 0, ownCount * 2 >= n {

@@ -24,6 +24,18 @@ enum Duplicates {
         // The same tape in another format: same night, same lengths
         var nights: [String: [Int]] = [:]
         for n in ranked where !gone.contains(n) { if let d = drafts[n].show.date.value, d.isComplete { nights[d.text, default: []].append(n) } }
+        // A copy that only knows its year or its band meets every show it could be.
+        for n in ranked where !gone.contains(n) {
+            let s = drafts[n].show!
+            guard s.date.value?.isComplete != true, let b = s.band.value else { continue }
+            var tried = 0
+            for keep in ranked where keep != n && !gone.contains(keep) && tried < 200 {
+                let k = drafts[keep].show!
+                guard let d = k.date.value, d.isComplete, s.date.value.map({ $0.year == d.year && ($0.month == nil || $0.month == d.month) }) ?? true, k.band.value.map({ Facts.related($0, b) }) ?? false else { continue }
+                tried += 1
+                if let m = sameTape(drafts[n], drafts[keep]) { record(drafts[n], in: drafts[keep], m); gone.insert(n); break }
+            }
+        }
         for (_, list) in nights where list.count > 1 {
             for (i, n) in list.enumerated().reversed() {
                 for keep in list[..<min(i, 40)] where !gone.contains(keep) {
@@ -80,6 +92,15 @@ enum Duplicates {
         for s in x {
             while j < y.count, abs(y[j]! - s!) > slack { j += 1 }
             if j < y.count { hits += 1; j += 1 } else { break }
+        }
+        if hits < x.count, x.count >= 2 {
+            // Favorites pulled out of the show: any order, same titles, same lengths
+            var used = Set<Int>()
+            for t in a.show.tracks {
+                guard let name = t.title.value, let k = b.show.tracks.indices.first(where: { !used.contains($0) && abs(y[$0]! - t.seconds!) <= slack && Songs.similar(foldKey(b.show.tracks[$0].title.value ?? ""), foldKey(name)) >= 0.7 }) else { return nil }
+                used.insert(k)
+            }
+            return x.count == y.count ? .sameRecordingOtherFormat : .partialCopy
         }
         guard hits == x.count, x.count >= 3 || x.count == y.count else { return nil }
         if x.count == y.count { return .sameRecordingOtherFormat }

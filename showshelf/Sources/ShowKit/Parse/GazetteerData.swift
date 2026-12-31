@@ -17,13 +17,13 @@ Dead & Company|Dead and Co,Dead & Co|dac,deadco,deadandco,dc
 The Dead||
 The Other Ones||too,toos
 Furthur||furthur
-Phil Lesh & Friends|Phil Lesh and Friends,Phil & Friends,Phil Lesh|paf,plf,phil,plq
+Phil Lesh & Friends|Phil Lesh and Friends,Phil & Friends|paf,plf,phil,plq
 RatDog|Bob Weir & RatDog,Ratdog,Bob Weir and Ratdog|rd,ratdog,rdog
 Bob Weir|Bobby Weir|bw
 Bobby Weir & Wolf Bros|Bob Weir & Wolf Bros,Wolf Bros|wolfbros,bwwb
 Kingfish||kf,kingfish
 Bobby and the Midnites|Bobby & The Midnites|batm
-Mickey Hart Band|Mickey Hart|mhb
+Mickey Hart Band||mhb
 Billy & the Kids|Billy and the Kids|batk
 7 Walkers|Seven Walkers|
 New Riders of the Purple Sage|NRPS,New Riders|nrps
@@ -31,7 +31,7 @@ Robert Hunter||rh
 Dark Star Orchestra|DSO|dso
 Joe Russo's Almost Dead|JRAD|jrad
 Phish||ph,phish
-Trey Anastasio Band|TAB,Trey Anastasio|tab,ta,trey
+Trey Anastasio Band|TAB|tab,ta,trey
 Trey Anastasio Trio||tat
 Mike Gordon|Mike Gordon Band|mg,mgb
 Page McConnell||pm
@@ -144,7 +144,7 @@ Buffalo Springfield||
 The Byrds|Byrds|byrds
 Flying Burrito Brothers|The Flying Burrito Brothers|fbb
 Gram Parsons||
-Commander Cody & His Lost Planet Airmen|Commander Cody|
+Commander Cody & His Lost Planet Airmen||
 Crosby, Stills, Nash & Young|CSNY,Crosby Stills Nash and Young,Crosby Stills Nash & Young|csny
 Crosby, Stills & Nash|CSN,Crosby Stills and Nash,Crosby Stills & Nash|csn
 Stephen Stills|Manassas|
@@ -156,11 +156,11 @@ Neil Young & Promise of the Real||
 Bob Dylan|Bob Dylan and His Band|bd,dylan
 Bob Dylan & The Band|Bob Dylan and The Band|
 The Band||tb,band
-Levon Helm Band|Levon Helm|lhb
+Levon Helm Band||lhb
 Bruce Springsteen & the E Street Band|Bruce Springsteen and the E Street Band,Bruce Springsteen & The E-Street Band|bsesb
 Bruce Springsteen||bs,boss,springsteen
 Southside Johnny & the Asbury Jukes||
-Tom Petty & the Heartbreakers|Tom Petty and the Heartbreakers,Tom Petty|tpath,tp
+Tom Petty & the Heartbreakers|Tom Petty and the Heartbreakers|tpath,tp
 Eagles|The Eagles|
 Jackson Browne||
 Linda Ronstadt||
@@ -223,7 +223,7 @@ Faces|The Faces|
 Rod Stewart||
 Fleetwood Mac||fm
 Peter Green||
-John Mayall & the Bluesbreakers|John Mayall|
+John Mayall & the Bluesbreakers||
 Ten Years After||tya
 Rory Gallagher||rg
 Taste||
@@ -237,7 +237,7 @@ Slade||
 The Clash|Clash|
 Sex Pistols||
 The Jam||
-Elvis Costello & the Attractions|Elvis Costello|
+Elvis Costello & the Attractions||
 The Police|Police|
 Dire Straits||
 Mark Knopfler||
@@ -287,7 +287,7 @@ Whiskeytown||
 Lucinda Williams||
 Steve Earle||
 Drive-By Truckers|DBT,Drive By Truckers|dbt
-Jason Isbell & the 400 Unit|Jason Isbell|
+Jason Isbell & the 400 Unit||
 My Morning Jacket|MMJ|mmj
 The Black Keys|Black Keys|
 The White Stripes|White Stripes|
@@ -295,7 +295,7 @@ Jack White||
 The Black Crowes|Black Crowes|bc,tbc,crowes
 Chris Robinson Brotherhood|CRB|crb
 North Mississippi Allstars|NMA|nma
-Robert Randolph & the Family Band|Robert Randolph|rrfb
+Robert Randolph & the Family Band||rrfb
 The Word||
 Ben Harper|Ben Harper & the Innocent Criminals|bh
 Jack Johnson||
@@ -332,7 +332,7 @@ Marshall Tucker Band|The Marshall Tucker Band|mtb
 Charlie Daniels Band||cdb
 Outlaws|The Outlaws|
 Molly Hatchet||
-Stevie Ray Vaughan & Double Trouble|Stevie Ray Vaughan and Double Trouble,Stevie Ray Vaughan,SRV|srv
+Stevie Ray Vaughan & Double Trouble|Stevie Ray Vaughan and Double Trouble,SRV|srv
 Johnny Winter||
 Edgar Winter||
 Buddy Guy||
@@ -362,7 +362,7 @@ James Brown||
 Prince|Prince & The Revolution|
 Stevie Wonder||
 Marvin Gaye||
-Bob Marley & the Wailers|Bob Marley and the Wailers,Bob Marley|bmw,bm
+Bob Marley & the Wailers|Bob Marley and the Wailers|bmw,bm
 Peter Tosh||
 Jimmy Cliff||
 Toots & the Maytals|Toots and the Maytals|
@@ -384,7 +384,7 @@ Pat Metheny|Pat Metheny Group|pmg
 Bela Fleck & the Flecktones|Béla Fleck & the Flecktones,Bela Fleck and the Flecktones|bfft
 Bela Fleck|Béla Fleck|
 New Grass Revival||ngr
-David Grisman Quintet|David Grisman|dgq
+David Grisman Quintet||dgq
 Tony Rice|Tony Rice Unit|
 Sam Bush|Sam Bush Band|
 Del McCoury Band|The Del McCoury Band|
@@ -392,7 +392,7 @@ Bill Monroe|Bill Monroe & The Blue Grass Boys|
 Punch Brothers||
 Nickel Creek||
 Chris Thile||
-Alison Krauss & Union Station|Alison Krauss|
+Alison Krauss & Union Station||
 Old Crow Medicine Show|OCMS|ocms
 The Avett Brothers|Avett Brothers|
 Mumford & Sons||
@@ -414,7 +414,7 @@ Acoustic Syndicate||
 Bruce Hornsby|Bruce Hornsby & The Range,Bruce Hornsby & The Noisemakers|bh
 Tom Waits||tw
 Leonard Cohen||lc
-Nick Cave & the Bad Seeds|Nick Cave and the Bad Seeds,Nick Cave|
+Nick Cave & the Bad Seeds|Nick Cave and the Bad Seeds|
 Patti Smith|Patti Smith Group|
 Television||
 Talking Heads||th
@@ -487,7 +487,7 @@ Jazz Is Dead||jid
 Everyone Orchestra||
 Assembly of Dust|AOD|aod
 Reid Genauer||
-Ryan Montbleau Band|Ryan Montbleau|
+Ryan Montbleau Band||
 Brothers Past||bp
 Benevento Russo Duo|Benevento-Russo Duo,The Duo|
 Marco Benevento||
@@ -549,6 +549,22 @@ Split Enz||
 Hunters & Collectors||
 INXS||
 Men at Work||
+Phil Lesh||
+Mickey Hart||
+Trey Anastasio||
+Commander Cody||
+Levon Helm||
+Tom Petty||
+John Mayall||
+Elvis Costello||
+Jason Isbell||
+Robert Randolph||
+Stevie Ray Vaughan||
+Bob Marley||
+David Grisman||
+Alison Krauss||
+Nick Cave||
+Ryan Montbleau||
 """
 
 /// room|city|region|country|other names — only rooms whose name points at one town.
@@ -864,7 +880,7 @@ Vorst Nationaal|Brussels||Belgium|Forest National
 Konserthuset Stockholm|Stockholm||Sweden|
 Scandinavium|Gothenburg||Sweden|
 Palau Sant Jordi|Barcelona||Spain|
-Nippon Budokan|Tokyo||Japan|Budokan
+Nippon Budokan|Tokyo||Japan|Budokan,日本武道館,武道館
 Festival Hall Osaka|Osaka||Japan|
 Sydney Opera House|Sydney||Australia|
 Hordern Pavilion|Sydney||Australia|
@@ -878,10 +894,60 @@ let provinceRows = """
 AB Alberta|BC British Columbia|MB Manitoba|NB New Brunswick|NL Newfoundland|NS Nova Scotia|ON Ontario|PE Prince Edward Island|QC Quebec|SK Saskatchewan|NSW New South Wales|QLD Queensland|VIC Victoria
 """
 let countryRows = """
-USA,US,United States,United States of America,U.S.A.|England|Scotland|Wales|Northern Ireland|UK,United Kingdom,Great Britain,GB,U.K.|Ireland,Republic of Ireland|Canada,CAN|Netherlands,The Netherlands,Holland,NL|Germany,West Germany,Deutschland,GER,East Germany|France,FR|Belgium,BE|Luxembourg|Switzerland,CH|Austria,AT|Italy,Italia,IT|Spain,Espana|Portugal|Denmark,DK|Sweden,SE|Norway|Finland|Iceland|Poland|Czech Republic,Czechoslovakia|Hungary|Yugoslavia|Croatia|Slovenia|Greece|Turkey|Israel|Egypt|Russia|Japan,JP|Australia,AUS|New Zealand,NZ|Mexico|Jamaica|Brazil,Brasil|Argentina|Chile|Dominican Republic|Costa Rica|South Africa|India|China|South Korea|Singapore|Bahamas
+USA,US,United States,United States of America,U.S.A.|England|Scotland|Wales|Northern Ireland|UK,United Kingdom,Great Britain,GB,U.K.|Ireland,Republic of Ireland|Canada,CAN|Netherlands,The Netherlands,Holland,NL,Nederland|Germany,West Germany,Deutschland,GER,East Germany|France,FR|Belgium,BE,Belgique,Belgie|Luxembourg|Switzerland,CH,Schweiz,Suisse|Austria,AT,Österreich|Italy,Italia,IT|Spain,España|Portugal|Denmark,DK,Danmark|Sweden,SE,Sverige|Norway,Norge|Finland,Suomi|Iceland,Ísland|Poland,Polska|Czech Republic,Czechoslovakia|Hungary|Yugoslavia|Croatia|Slovenia|Greece|Turkey|Israel|Egypt|Russia|Japan,JP,日本|Australia,AUS|New Zealand,NZ|Mexico|Jamaica|Brazil,Brasil|Argentina|Chile|Dominican Republic|Costa Rica|South Africa|India|China|South Korea|Singapore|Bahamas
 """
 
 /// Towns common enough on tape labels to recognize without a comma or a state.
 let cityRows = """
 Aberdeen,Akron,Albany,Albuquerque,Alexandria,Allentown,Ames,Amherst,Amsterdam,Anaheim,Anchorage,Ann Arbor,Antwerp,Arcata,Arlington,Arnhem,Arrington,Asbury Park,Asheville,Ashland,Aspen,Athens,Atlanta,Atlantic City,Auburn,Auburn Hills,Augusta,Aurora,Austin,Avon,Bakersfield,Baltimore,Bangor,Barcelona,Basel,Baton Rouge,Belfast,Belgrade,Bend,Bergen,Berkeley,Berlin,Bern,Bethel,Bethlehem,Big Sky,Biloxi,Binghamton,Birmingham,Bloomington,Boise,Bologna,Bonn,Boone,Bordeaux,Boston,Boulder,Bozeman,Bradford,Breckenridge,Bremen,Brighton,Brisbane,Bristol,Bristow,Brooklyn,Brunswick,Brussels,Budapest,Buenos Aires,Buffalo,Burgettstown,Burlington,Calgary,Cambridge,Camden,Canandaigua,Canton,Carbondale,Cardiff,Carrboro,Cedar Rapids,Champaign,Chapel Hill,Charleston,Charlotte,Charlottesville,Chattanooga,Chicago,Chico,Christchurch,Cincinnati,Clarkston,Clemson,Cleveland,Clifton Park,Cologne,Colorado Springs,Columbia,Columbus,Commerce City,Concord,Copenhagen,Corvallis,Cork,Costa Mesa,Council Bluffs,Covington,Croydon,Crested Butte,Cuyahoga Falls,Dallas,Daly City,Davenport,Davis,Dayton,DeKalb,Del Mar,Denver,Des Moines,Detroit,Dortmund,Dresden,Dublin,Duluth,Durango,Durham,Dusseldorf,Düsseldorf,East Lansing,East Rutherford,East Troy,Easton,Edinburgh,Edmonton,Eindhoven,El Paso,Englewood,Erie,Essen,Eugene,Eureka,Evanston,Evansville,Fairfax,Falcon Ridge,Fargo,Fayetteville,Flagstaff,Flint,Florence,Fort Collins,Fort Lauderdale,Fort Wayne,Fort Worth,Frankfurt,Freiburg,Fresno,Fribourg,Gainesville,Garden City,Geneva,Genoa,Ghent,Glasgow,Glens Falls,Golden,Gothenburg,Grand Junction,Grand Rapids,Green Bay,Greensboro,Greenville,Groningen,Guelph,Hague,Halifax,Hamburg,Hamilton,Hampton,Hampton Beach,Hannover,Hanover,Hartford,Heidelberg,Helsinki,Hershey,Highgate,Hoboken,Holmdel,Honolulu,Horseheads,Houston,Hull,Huntington,Huntsville,Independence,Indianapolis,Indio,Inglewood,Innsbruck,Iowa City,Irvine,Isle of Wight,Ithaca,Jackson,Jacksonville,Jersey City,Jerusalem,Kalamazoo,Kansas City,Karlsruhe,Ketchum,Kingston,Kitchener,Knoxville,Köln,Kyoto,Lafayette,Laguna Beach,Lake Placid,Lake Tahoe,Lakeland,Lancaster,Landover,Lansing,Las Vegas,Lausanne,Lawrence,Leeds,Leicester,Leipzig,Lenox,Lexington,Lille,Lincoln,Lisbon,Little Rock,Liverpool,London,Long Beach,Los Angeles,Louisville,Lowell,Lubbock,Luxembourg,Lyon,Lyons,Macon,Madison,Madrid,Malmo,Manchester,Mannheim,Mansfield,Marseille,Melbourne,Memphis,Merriweather,Mexico City,Miami,Miami Beach,Middletown,Milan,Mill Valley,Milwaukee,Minneapolis,Missoula,Mobile,Monterey,Montpellier,Montreal,Montréal,Montreux,Morgantown,Morrison,Moscow,Mountain View,München,Munich,Muncie,Myrtle Beach,Nagoya,Nancy,Nantes,Napa,Nashville,New Brunswick,New Haven,New Orleans,New Paltz,New York,New York City,NYC,Newark,Newcastle,Newport,Newport News,Nice,Noblesville,Norfolk,Norman,Northampton,Northfield,Norwich,Nottingham,Nuremberg,Oakland,Ocean City,Ogden,Oklahoma City,Olympia,Omaha,Orlando,Orono,Osaka,Oslo,Ottawa,Oxford,Palo Alto,Paris,Park City,Pasadena,Passaic,Pensacola,Peoria,Perth,Philadelphia,Phoenix,Pittsburgh,Pittsfield,Plymouth,Port Chester,Portland,Portsmouth,Poughkeepsie,Prague,Princeton,Providence,Provo,Quebec City,Queens,Raleigh,Red Bank,Reno,Richfield,Richmond,Rio de Janeiro,Roanoke,Rochester,Rome,Rosemont,Rotterdam,Sacramento,Saginaw,Salem,Salina,Salt Lake City,San Antonio,San Bernardino,San Diego,San Francisco,San Jose,San Juan,San Luis Obispo,San Rafael,Santa Barbara,Santa Cruz,Santa Fe,Santa Monica,Santa Rosa,Sao Paulo,Sapporo,Saratoga,Saratoga Springs,Savannah,Schenectady,Scranton,Scottsdale,Seattle,Sebastopol,Sedona,Sheffield,Shreveport,Sioux Falls,Solana Beach,Somerville,South Bend,South Burlington,Southampton,Spokane,Springfield,St. Louis,Saint Louis,St. Paul,Saint Paul,St. Petersburg,Stamford,Stanford,Starkville,State College,Stateline,Steamboat Springs,Stockholm,Stockton,Stowe,Strasbourg,Stuttgart,Sunrise,Sydney,Syracuse,Tacoma,Tallahassee,Tampa,Tel Aviv,Telluride,Tempe,Terre Haute,The Hague,Tinley Park,Tokyo,Toledo,Topeka,Toronto,Toulouse,Towson,Trenton,Troy,Truckee,Tucson,Tulsa,Turin,Tuscaloosa,Uniondale,University Park,Upper Darby,Urbana,Utica,Utrecht,Vail,Valencia,Vancouver,Veneta,Venice,Ventura,Victoria,Vienna,Virginia Beach,Waco,Wallingford,Wantagh,Warsaw,Washington,Watkins Glen,Waterloo,Wellington,West Hollywood,West Lafayette,West Palm Beach,Wheeling,White Plains,White River Junction,Wichita,Wilkes-Barre,Williamsburg,Wilmington,Winnipeg,Winston-Salem,Winter Park,Woodstock,Worcester,Yokohama,York,Youngstown,Ypsilanti,Zurich,Zürich
+"""
+
+/// Country: towns there that share a name with no well-known American one.
+let foreignRows = """
+England: London,Liverpool,Leeds,Sheffield,Nottingham,Leicester,Brighton,Southampton,Coventry,Wolverhampton,Newcastle upon Tyne,Croydon,Milton Keynes,Stoke-on-Trent,Bournemouth,Ipswich,Aylesbury,Guildford,Hull,Derby,Knebworth,Glastonbury,Sunderland,Middlesbrough
+Scotland: Edinburgh,Glasgow,Dundee,Inverness
+Wales: Cardiff,Swansea
+Northern Ireland: Belfast
+Ireland: Dublin,Cork,Galway,Limerick,Slane
+Netherlands: Amsterdam,Rotterdam,Utrecht,Eindhoven,Groningen,Arnhem,Nijmegen,Den Haag,The Hague,Tilburg,Haarlem,Leiden,Maastricht,Enschede,Zwolle,Den Bosch,Breda,Hengelo,Landgraaf
+Belgium: Brussels,Bruxelles,Brussel,Antwerp,Antwerpen,Ghent,Gent,Liege,Leuven,Werchter,Brugge,Bruges,Hasselt,Charleroi
+Germany: Berlin,Hamburg,Munich,München,Cologne,Köln,Koeln,Frankfurt,Frankfurt am Main,Düsseldorf,Duesseldorf,Stuttgart,Essen,Dortmund,Bremen,Hannover,Leipzig,Dresden,Nuremberg,Nürnberg,Mannheim,Karlsruhe,Freiburg,Heidelberg,Bonn,Münster,Bochum,Offenbach,Oberhausen,Bielefeld,Würzburg,Augsburg,Regensburg,Erlangen,Loreley,Wiesbaden,Mainz,Saarbrücken,Kiel,Ulm,Tübingen,Aachen,Kassel,Braunschweig,Ludwigshafen,Neu-Isenburg
+France: Paris,Lyon,Marseille,Toulouse,Bordeaux,Lille,Nantes,Strasbourg,Montpellier,Rennes,Grenoble,Nîmes,Clermont-Ferrand,Dijon,Rouen,Reims,Antibes,Juan-les-Pins,Colmar
+Switzerland: Zurich,Geneva,Genève,Basel,Bern,Lausanne,Montreux,Fribourg,Winterthur,Luzern,Lugano,Nyon
+Austria: Vienna,Wien,Graz,Linz,Salzburg,Innsbruck,Wiesen
+Italy: Rome,Roma,Milan,Milano,Turin,Torino,Bologna,Florence,Firenze,Genoa,Genova,Naples,Napoli,Verona,Venezia,Padova,Pisa,Perugia,Modena,Rimini,Udine,Pistoia,Mestre,Treviso,Brescia,Bari,Cesena
+Spain: Madrid,Barcelona,Valencia,Sevilla,Bilbao,Zaragoza,San Sebastian,Benicassim,Mallorca
+Portugal: Lisbon,Lisboa,Porto
+Denmark: Copenhagen,København,Aarhus,Odense,Roskilde,Aalborg
+Sweden: Stockholm,Gothenburg,Göteborg,Malmö,Lund,Uppsala,Hultsfred
+Norway: Oslo,Bergen,Trondheim,Stavanger
+Finland: Helsinki,Tampere,Turku,Seinajoki
+Iceland: Reykjavik
+Poland: Warsaw,Warszawa,Krakow,Gdansk,Poznan,Katowice,Wroclaw
+Czech Republic: Prague,Praha,Brno
+Hungary: Budapest
+Croatia: Zagreb
+Slovenia: Ljubljana
+Greece: Thessaloniki
+Turkey: Istanbul
+Israel: Tel Aviv,Jerusalem,Haifa
+Russia: Leningrad
+Japan: Tokyo,Osaka,Nagoya,Yokohama,Kyoto,Sapporo,Fukuoka,Hiroshima,Sendai,Kobe,Kawasaki
+Australia: Sydney,Brisbane,Adelaide,Perth,Canberra,Hobart,Byron Bay,Fremantle,Geelong
+New Zealand: Auckland,Christchurch,Dunedin
+Brazil: Sao Paulo,Rio de Janeiro,Belo Horizonte,Porto Alegre,Curitiba,Brasilia
+Argentina: Buenos Aires
+Mexico: Mexico City,Guadalajara,Cancun,Riviera Maya,Puerto Aventuras
+Canada: Toronto,Montreal,Montréal,Vancouver,Ottawa,Calgary,Edmonton,Winnipeg,Quebec City,Halifax,Saskatoon,Kitchener,Guelph
+Jamaica: Negril,Montego Bay
+"""
+
+/// More American towns with a stage or a campus.
+let moreCityRows = """
+Pomona,Falls Church,Bowling Green,Santa Clara,Santa Ana,San Mateo,San Marcos,San Bernardino,Petaluma,Marin City,Novato,Fairfax,Sausalito,Ojai,Paso Robles,Redding,Ukiah,Laytonville,Grass Valley,Nevada City,Quincy,Bolinas,Cotati,Healdsburg,Bend,Medford,Hood River,Bellingham,Everett,Redmond,Yakima,Walla Walla,Pullman,Coeur d'Alene,Sandpoint,Idaho Falls,Whitefish,Billings,Helena,Butte,Jackson Hole,Laramie,Cheyenne,Casper,Pueblo,Greeley,Loveland,Longmont,Nederland,Dillon,Frisco,Snowmass,Snowmass Village,Glenwood Springs,Keystone,Buena Vista,Salida,Pagosa Springs,Gunnison,Oklahoma City,Stillwater,Norman,Lawton,Denton,Fort Worth,Ft Worth,Ft Collins,Ft Lauderdale,Galveston,Corpus Christi,McAllen,Amarillo,Abilene,Beaumont,College Station,New Braunfels,Kerrville,Luckenbach,Bossier City,Houma,Lake Charles,Hattiesburg,Starkville,Gulfport,Pelham,Montgomery,Dothan,Auburn,Live Oak,Panama City,Fort Myers,Sarasota,Clearwater,Daytona Beach,Boca Raton,Coconut Grove,Key West,Pompano Beach,Jupiter,Decatur,Marietta,Alpharetta,Duluth,Statesboro,Valdosta,Spartanburg,Hilton Head,Clemson,Mount Pleasant,Winston-Salem,Black Mountain,Wilkesboro,Cullowhee,Rocky Mount,Floyd,Blacksburg,Harrisonburg,Fredericksburg,Lynchburg,Bristol,Johnson City,Murfreesboro,Manchester,Pikeville,Lexington,Covington,Huntington,Charles Town,Thornville,Oxford,Athens,Oberlin,Nelsonville,Mansfield,Sandusky,Kalamazoo,East Lansing,Marquette,Traverse City,Battle Creek,Royal Oak,Pontiac,Ferndale,Fort Wayne,Valparaiso,Gary,Terre Haute,DeKalb,Carbondale,Rockford,Joliet,Elgin,Evanston,Highland Park,Tinley Park,Davenport,Rock Island,Moline,Dubuque,Cedar Falls,Sioux City,La Crosse,LaCrosse,Eau Claire,Stevens Point,Oshkosh,Appleton,East Troy,Menomonie,Rochester,St Cloud,Mankato,Moorhead,Grand Forks,Bismarck,Rapid City,Sioux Falls,St Charles,Lake Ozark,Branson,Fayetteville,Hot Springs,Eureka Springs,Salina,Winfield,Potsdam,Oswego,Oneonta,Oneida,Geneseo,Brockport,Cortland,Hempstead,Stony Brook,Port Jefferson,Patchogue,Westbury,Bay Shore,Montauk,Woodbury,Cooperstown,Saugerties,Katonah,Tarrytown,Peekskill,Kingston,Rhinebeck,Morristown,Montclair,Sayreville,Asbury Park,Wildwood,Atlantic City,Teaneck,Hackensack,Lakewood,Millville,Bryn Mawr,Ardmore,West Chester,Harrisburg,Lancaster,Bloomsburg,Lewisburg,Altoona,Johnstown,Stroudsburg,Camp Hill,Newark,Frederick,Annapolis,College Park,Silver Spring,Rockville,Bethesda,Danbury,Bridgeport,Norwalk,Westport,Fairfield,New London,Storrs,Middletown,Waterbury,Willimantic,Pawtucket,Westerly,Charlestown,Waltham,Framingham,Hyannis,Truro,Falmouth,Great Barrington,North Adams,Fitchburg,Southbridge,Newburyport,Durham,Keene,Laconia,Gilford,Plymouth,Hanover,Montpelier,Rutland,Killington,Brattleboro,Castleton,Middlebury,Stowe,Waitsfield,Lewiston,Augusta,Brunswick,Waterville,Limestone,Maui,Hilo,Kahului,Lahaina,Fairbanks,Hoboken,Gothenburg NE
+"""
+
+/// Local and older names for towns: English name, then the others.
+let cityAliasRows = """
+Milan,Milano|Rome,Roma|Turin,Torino|Florence,Firenze|Genoa,Genova|Naples,Napoli|Venice,Venezia|Munich,München,Muenchen|Cologne,Köln,Koeln|Nuremberg,Nürnberg,Nuernberg|Düsseldorf,Duesseldorf|Vienna,Wien|Geneva,Genève,Genf|Zurich,Zürich,Zuerich|Gothenburg,Göteborg|Malmö,Malmoe|Copenhagen,København,Kobenhavn|Brussels,Bruxelles,Brussel|Antwerp,Antwerpen|Ghent,Gent|The Hague,Den Haag,'s-Gravenhage|Warsaw,Warszawa|Prague,Praha|Lisbon,Lisboa|Seville,Sevilla|Moscow,Moskva|New York,NYC,New York City,N.Y.C.|Tokyo,東京|Osaka,大阪|Nagoya,名古屋|Yokohama,横浜|Kyoto,京都|Sapporo,札幌|Fukuoka,福岡|Hiroshima,広島|Sendai,仙台|Montreal,Montréal|San Francisco,SF,S.F.|Los Angeles,L.A.|Philadelphia,Philly|Fort Collins,Ft. Collins|Fort Worth,Ft. Worth|Fort Lauderdale,Ft. Lauderdale|Washington,Washington DC
 """

@@ -44,11 +44,17 @@ enum TextFileDecoding {
         if b.contains(13), !b.contains(10) { score[1] += 3 }
         for i in b.indices where b[i] >= 0x80 {
             let before = i > 0 ? b[i - 1] : 32, after = i + 1 < b.count ? b[i + 1] : 32
+            // The same odd byte in a row is a box drawn in DOS.
+            if b[i] == before, b[i] == after, b[i] >= 0xB0, b[i] <= 0xDF { score[2] += 4; continue }
             for t in 0..<3 { score[t] += fit(tables[t][Int(b[i]) - 0x80], before, after) }
         }
         let best = score.indices.max { score[$0] < score[$1] || (score[$0] == score[$1] && $0 > $1) } ?? 0
         var out = String.UnicodeScalarView()
+        // The Icelandic Mac set puts its own letters over a few symbols.
+        let icelandic = best == 1 && zip(b, b.dropFirst()).contains { ($0.isLower || $0 >= 0x80) && ($1 == 0xDD || $1 == 0xDF || $1 == 0xE0) }
+        let thorns: [UInt8: Unicode.Scalar] = [0xA0: "Ý", 0xDC: "Ð", 0xDD: "ð", 0xDE: "Þ", 0xDF: "þ", 0xE0: "ý"]
         for c in b {
+            if icelandic, let u = thorns[c] { out.append(u); continue }
             if c < 0x80 { out.append(Unicode.Scalar(c)) }
             else if let u = Unicode.Scalar(tables[best][Int(c) - 0x80]) { out.append(u) }
         }
@@ -64,6 +70,7 @@ enum TextFileDecoding {
         case 0xC0...0xDE where v != 0xD7: return before.isLower ? -3 : (after.isLower ? 2 : 0)
         case 0x161, 0x17E, 0x153: return inWord ? 1 : 0
         case 0x2192, 0xA0, 0xB0, 0xA9, 0xAE, 0xBD, 0xBC: return 0
+        case 0x2500: return 0
         default: return -2
         }
     }
