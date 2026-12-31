@@ -1,6 +1,19 @@
 /// The engine's front door.
 public enum Sorter {
     public static func sort(_ files: [InputFile]) -> SortResult {
+        let (drafts, loose) = draft(files)
+        return Duplicates.settle(drafts, loose: loose)
+    }
+
+    /// The result with the signals behind every fact, by show and topic: "agree=2 known=y …". For measuring which of them can be believed.
+    package static func examine(_ files: [InputFile]) -> (result: SortResult, signals: [String: [Question.Topic: String]]) {
+        let (drafts, loose) = draft(files)
+        var out: [String: [Question.Topic: String]] = [:]
+        for d in drafts { out[d.show.id] = d.signals.mapValues { $0.map { "\($0.name)=\($0.value)" }.joined(separator: " ") } }
+        return (Duplicates.settle(drafts, loose: loose), out)
+    }
+
+    private static func draft(_ files: [InputFile]) -> ([Draft], [String]) {
         let units = Grouping.units(files)
         let habits = learnHabits(units), neighbors = Set(units.lazy.flatMap { BandResolver.spelledOut($0) })
         var beside: [String: Set<String>] = [:]
@@ -21,7 +34,7 @@ public enum Sorter {
                 if d.isShow { if let a = d.tags.artist, signers.contains(Gazetteer.bandKey(a)) { d.signer = true }; d.decide(habits, neighbors: neighbors, siblings: BandResolver.shelfMark(d.unit.folder).flatMap { beside[$0] } ?? []); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
             }
         }
-        return Duplicates.settle(drafts, loose: loose)
+        return (drafts, loose)
     }
 
     private static let dayFirstWords: Set<String> = ["fecha", "data", "datum", "dato", "enregistre le", "enregistre", "date du concert", "diffuse le", "aufnahme", "aufgenommen", "aufgenommen am", "sendung", "grabado", "grabado el", "emitido", "registrato", "registrato il", "opgenomen", "gravado em", "paiva", "le", "wann", "konzert"]
@@ -71,6 +84,7 @@ final class Draft {
     var show: SortedShow!
     var context: [String: String] = [:]
     var hashes: [String?] = []
+    var signals: [Question.Topic: Trust.Signals] = [:]
     /// This folder's songs are one block of a text that covers its neighbors too.
     private var fromBlock = false
     private var repeated: [DuplicateCopy] = []
@@ -688,6 +702,23 @@ final class Draft {
         show = SortedShow(id: identity(files), band: band, date: date, showOfDay: unit.showOfDay ?? own?.showOfDay ?? texts.first?.showOfDay ?? parents.first?.showOfDay ?? album?.showOfDay,
                           place: tidyPlace(place), tracks: tracks, order: order.certainty, source: source, folders: unit.dirs, textFile: texts.first.flatMap { $0.path.isEmpty ? nil : $0.path }, artwork: art, questions: questions)
         show.duplicates = repeated
+
+        let last = splitPath(unit.folder).last ?? "", p = show.place.value
+        let raw = (unit.texts + unit.shared).filter { !$0.isSidecar }.prefix(4).map { String(decoding: Bytes($0.string.utf8.prefix(4000)), as: UTF8.self) }.joined(separator: " ")
+        let sources = Trust.Sources(names: " " + foldKey(splitPath(unit.folder).suffix(3).joined(separator: " ") + " " + (unit.files.first?.stem ?? "")) + " ", texts: " " + foldKey(raw) + " ",
+                                    tags: " " + foldKey([tags.artist, tags.album, tags.venue, tags.location, tags.comment.map { String($0.prefix(400)) }].compactMap { $0 }.joined(separator: " ")) + " ")
+        let left = Trust.leftover(last, [show.band.value, p?.venue, p?.city, p?.region, p?.country] + tracks.prefix(60).map(\.title.value))
+        if let b = show.band.value {
+            var others = [own, album].compactMap { $0 }.flatMap { $0.bands.count == 1 ? $0.bands : [] } + texts.prefix(2).flatMap { $0.bands.count == 1 ? $0.bands : [] }
+            if let a = tags.artist { others.append(a) }
+            let guess = Gazetteer.band(b) == nil && ![own?.bands, texts.first?.bands].contains { $0?.contains { Facts.related($0, b) } ?? false } && tags.artist.map { Facts.related($0, b) } != true
+            signals[.band] = Trust.band(show.band, sources, against: others.count { !Facts.related($0, b) && !Facts.related(b, $0) }, isGuess: guess, leftover: left)
+        }
+        signals[.venue] = Trust.place(show.place, sources, votes: places, leftover: left)
+        signals[.date] = Trust.date(show.date, votes: dv)
+        signals[.songs] = Trust.songs(tracks, lists: lists, files: files.count, asked: questions.contains { $0.topic == .songs })
+        signals[.order] = [("prior", "\(order.certainty.rawValue)")]
+        Trust.settle(&show, signals)
     }
 
     /// "1998-11-05 (or 11/6?)", "3-14-71?"

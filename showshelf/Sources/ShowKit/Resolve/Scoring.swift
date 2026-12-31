@@ -106,6 +106,8 @@ public struct ShowScore: Sendable, Hashable {
     }
     /// Position in the answer sheet; nil for a show the app made out of files the sheet doesn't call a show.
     public var answer: Int?
+    /// The id of the app's show it was held against.
+    public var show: String?
     public var outcome: Outcome
     public var problems: [Problem]
     /// Unrevealed facts the app rightly left open.
@@ -364,13 +366,13 @@ private struct Marker {
             } else {
                 mark.add(.grouping, true, "files missing from the result")
             }
-            report.shows.append(ShowScore(answer: i, outcome: mark.outcome, problems: mark.problems, admitted: mark.admitted, alternatives: mark.alternatives))
+            report.shows.append(ShowScore(answer: i, show: match[i].map { app[$0].id }, outcome: mark.outcome, problems: mark.problems, admitted: mark.admitted, alternatives: mark.alternatives))
         }
 
         let listed = owned.reduce(into: Set<String>()) { $0.formUnion($1) }
         report.askedAboutNonShows = app.indices.count { trackFiles[$0].isDisjoint(with: listed) && !app[$0].isSorted }
         for s in app.indices where trackFiles[s].isDisjoint(with: listed) && app[s].isSorted {
-            report.shows.append(ShowScore(answer: nil, outcome: .confidentlyWrong, problems: [.init(topic: .grouping, confident: true, detail: "made a show of files that aren't one")], admitted: []))
+            report.shows.append(ShowScore(answer: nil, show: app[s].id, outcome: .confidentlyWrong, problems: [.init(topic: .grouping, confident: true, detail: "made a show of files that aren't one")], admitted: []))
         }
         return report
     }

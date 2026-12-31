@@ -29,10 +29,44 @@ enum CLI {
             guard let output else { out(usage); return 2 }
             return answers(args[0], to: output, csv: csv || !json && AnswerCSV.isName(output), out: out)
         case ("score", 2): return score(args[0], args[1], csv: csv || !json && AnswerCSV.isName(args[1]), out: out)
+        case ("signals", 1...): return signals(args, out: out)
         case ("score-corpus", 1...): return scoreCorpus(args, detail: detail, out: out)
         case ("help", _), ("--help", _), ("-h", _): out(usage); return 0
         default: out(usage); return 2
         }
+    }
+
+    // MARK: signals
+
+    /// One line per show and fact, for scripts/trust.py: what the evidence looked like, whether stating the value would be right, and whether the folder reveals it at all.
+    private static func signals(_ paths: [String], out: (String) -> Void) -> Int32 {
+        for path in paths {
+            guard let d = FileManager.default.contents(atPath: path), let corpus = try? JSONDecoder().decode(Corpus.self, from: d) else { out("Can't read \(path)"); return 1 }
+            for c in corpus.cases {
+                let files = c.files.map(\.input), (result, signals) = Sorter.examine(files)
+                func all(_ to: Certainty) -> SortResult {
+                    var r = result
+                    for i in r.shows.indices {
+                        r.shows[i].band.certainty = r.shows[i].band.value == nil ? .unsure : to; r.shows[i].place.certainty = r.shows[i].place.value == nil ? .unsure : to
+                        r.shows[i].date.certainty = r.shows[i].date.value?.isComplete == true ? to : .unsure
+                        r.shows[i].order = to; r.shows[i].questions = []
+                        for t in r.shows[i].tracks.indices where r.shows[i].tracks[t].title.value != nil { r.shows[i].tracks[t].title.certainty = to }
+                    }
+                    return r
+                }
+                let now = Scoring.score(result, files: files, answers: c.answer).shows, stated = Scoring.score(all(.sure), files: files, answers: c.answer).shows, asked = Scoring.score(all(.unsure), files: files, answers: c.answer).shows
+                let base = (path as NSString).lastPathComponent
+                for ((n, s), a) in zip(zip(now, stated), asked) {
+                    guard let id = s.show, let mine = signals[id], s.answer != nil else { out([base, c.name, "\(n.answer ?? -1)", "lost", "\(n.outcome)", "", "", ""].joined(separator: "\t")); continue }
+                    for t in [Question.Topic.band, .date, .venue, .songs, .order, .grouping, .duplicate] {
+                        let wrong = s.problems.contains { $0.topic == t && $0.confident }, wanted = a.problems.contains { $0.topic == t }
+                        let open = n.problems.contains { $0.topic == t && !$0.confident } || n.admitted.contains(t), bad = n.problems.contains { $0.topic == t && $0.confident }
+                        out([base, c.name, "\(n.answer ?? -1)", t.rawValue, wrong ? "wrong" : "right", wanted ? "wanted" : "-", bad ? "bad" : open ? "open" : "ok", mine[t] ?? ""].joined(separator: "\t"))
+                    }
+                }
+            }
+        }
+        return 0
     }
 
     // MARK: scan
