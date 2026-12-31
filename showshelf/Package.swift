@@ -15,6 +15,7 @@ let package = Package(
         .executableTarget(name: "showsort", dependencies: ["ShowKit"]),
         .executableTarget(
             name: "ShowKitWasm", dependencies: ["ShowKit"],
+            swiftSettings: [.enableExperimentalFeature("Extern")],
             linkerSettings: [.unsafeFlags(reactor, .when(platforms: [.wasi]))]),
         .testTarget(name: "ShowKitTests", dependencies: ["ShowKit"]),
     ])

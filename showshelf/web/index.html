@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Show Shelf: try it</title>
+<meta name="claude:search" content="Try-it page for a music app in development that sorts folders of live concert recordings. Choose a folder and the page works out band, date, venue and songs in the browser, plays songs back to back and lets you mark each answer right or wrong. Also shows project status and what is needed from the owner. Teal page with white tape cards.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--field:light-dark(#00707a,#04343a);--on:#f2fbfa;--card:light-dark(#fff,#0c4a51);--ink:light-dark(#0c2326,#eefaf8);--soft:light-dark(#4a6468,#a9cdcc);--line:light-dark(#cfdfdf,#23636a);--hot:light-dark(#d63a14,#ff8d6b);--hotbg:light-dark(#ffe6de,#5a2a1e);--low:light-dark(#e3f0ef,#083f45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--field);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:auto;padding:0 clamp(16px,3vw,32px)}
+header{color:var(--on);padding:36px 0 22px;display:grid;gap:18px 40px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:end}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.02;margin:0 0 10px;font-weight:800;font-stretch:88%}
+header p{margin:0;max-width:56ch}h2{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0 0 16px;font-weight:750;font-stretch:90%}h3{margin:0;font-size:17px}
+button,.pick{font:inherit;font-weight:650;min-height:44px;padding:9px 18px;border:0;border-radius:6px;cursor:pointer;background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center}
+.pick{background:#ffd9cc;color:#3b1207;font-size:18px;padding:14px 24px}.pick:focus-within,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #ffb39c;outline-offset:2px}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:end}
+#say{color:var(--on);min-height:26px;margin:0 0 12px;font-weight:550}
+.shelf{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);background:var(--card);border-radius:8px;overflow:hidden;min-height:460px}
+#list{border-inline-end:1px solid var(--line);max-height:720px;overflow:auto}
+#list button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr;gap:0 16px;width:100%;padding:13px 18px;border-bottom:1px solid var(--line);align-items:baseline}
+#list button[aria-current=true]{background:var(--low)}#list button:focus-visible{outline:3px solid var(--hot);outline-offset:-3px}
+.date{font-weight:750;font-size:21px;font-stretch:80%;font-variant-numeric:tabular-nums;white-space:nowrap}
+#list b,#list small{grid-column:2}#list b{font-weight:650}#list small{color:var(--soft);font-size:14px}#list .date{grid-row:1/3}
+.mark{color:var(--hot);font-weight:650}#card{padding:22px 26px 28px;max-height:720px;overflow:auto}
+#card .date{font-size:clamp(34px,5vw,54px);line-height:1}#card h3{font-size:22px;margin-top:6px}.muted{color:var(--soft)}
+.ask{background:var(--hotbg);padding:12px 14px;border-radius:6px;margin:14px 0}.ask p{margin:0}
+ol{list-style:none;margin:0;padding:0}.set{font-weight:700;margin:18px 0 4px}#card li{display:grid;grid-template-columns:2em 1fr auto;gap:8px;border-bottom:1px solid var(--line);padding:0}
+#card li button{all:unset;cursor:pointer;grid-column:1/-1;display:grid;grid-template-columns:subgrid;padding:9px 0;min-height:26px}#card li button:focus-visible{outline:2px solid var(--hot)}
+#card li{font-variant-numeric:tabular-nums}.on{color:var(--hot);font-weight:700}
+.judge{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:18px}.judge button{background:var(--low)}.judge button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:32px}
+.band{margin-top:44px;padding:44px 0;background:var(--card)}.need{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:26px 40px}.need p{margin:4px 0 0;max-width:60ch}
+.dark{background:var(--field);color:var(--on);margin:0}.bars{display:grid;gap:14px}.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:4px 24px;border-top:1px solid #ffffff40;padding-top:12px}.bar b{font-weight:700}
+.tag{display:inline-block;font-weight:700;margin-inline-end:.4em}a{color:inherit}
+@media(max-width:820px){header,.shelf{grid-template-columns:minmax(0,1fr)}.acts{justify-content:start}#list{border:0;max-height:300px}#card{max-height:none;padding:20px 18px}.bar{grid-template-columns:1fr}}
+</style></head><body>
+<div class="wrap">
+<header><div><h1>Point it at a folder of shows</h1><p>This page runs the new app's own sorting engine in your browser. Your files are read on this computer and are never uploaded or changed. “Show Shelf” is a stand-in name.</p></div>
+<div class="acts"><label class="pick">Choose a folder<input id="folder" type="file" webkitdirectory multiple></label><button id="sample">Show the samples</button></div></header>
+<p id="say" role="status">Loading the engine…</p>
+<main class="shelf"><nav id="list" aria-label="Shows found"></nav><section id="card" aria-live="polite"></section></main>
+</div>
+<section class="band"><div class="wrap"><h2>What I need from you</h2><div class="need" id="need"></div></div></section>
+<section class="band dark"><div class="wrap"><h2>Where it stands</h2><p id="stamp"></p><div class="bars" id="state"></div></div></section>
+<script src="samples.js"></script><script src="status.js"></script><script src="app.js"></script>
+</body></html>
