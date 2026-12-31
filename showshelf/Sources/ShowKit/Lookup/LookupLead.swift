@@ -1,4 +1,4 @@
-/// Rule C, "the reader leads": the sorter's facts are the second opinion. Only `lookup-merge` uses it so far.
+/// The app's rule, "the reader leads" (C in `lookup-merge`): on a show the sorter is unsure of, its facts are the second opinion.
 /// A guess still fills nothing by itself, and what the reader can't see stays the sorter's: which files belong together, copies,
 /// early or late, the files' order, and which title goes with which file.
 extension Lookup {

@@ -45,10 +45,10 @@ extension Lookup {
     /// The reply is evidence to be checked, never the truth: docs/LOOKUP.md, "What the engine does with a reply". `show` comes from the
     /// sorter; the customer's corrections are laid over the result, so they always win. Merging the same reply again changes nothing.
     public static func merge(_ reply: LookupReply, into show: SortedShow, request: LookupRequest) -> SortedShow {
-        merge(reply, into: show, request: request, disagreement: .ask)
+        merge(reply, into: show, request: request, disagreement: .readerLeads)
     }
 
-    /// What a checked statement does to a likely fact it disagrees with. The app asks; the others are there to be measured.
+    /// What a checked statement does to a likely fact it disagrees with. In the app the reader leads; the others are there to be measured against.
     package enum Disagreement: Sendable { case ask, replaceWeaker, readerLeads }
 
     package static func merge(_ reply: LookupReply, into show: SortedShow, request: LookupRequest, disagreement: Disagreement) -> SortedShow {

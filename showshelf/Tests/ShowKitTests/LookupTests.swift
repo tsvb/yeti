@@ -231,6 +231,7 @@ struct LookupMergeTests {
     private func lead(_ r: R, _ s: SortedShow, _ more: [InputFile] = []) throws -> SortedShow {
         let q = try #require(Lookup.anyRequest(for: s, in: files() + more)), once = Lookup.merge(r, into: s, request: q, disagreement: .readerLeads)
         #expect(Lookup.merge(r, into: once, request: q, disagreement: .readerLeads) == once, "merging twice")
+        #expect(Lookup.merge(r, into: s, request: q) == once, "The app's rule")
         return once
     }
 
