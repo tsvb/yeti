@@ -13,7 +13,12 @@ public enum PairingCode: Sendable, Equatable {
     /// The 22 random characters, canonical form. The app stretches them to a key with HKDF.
     case typed(String)
 
-    public static let typedLength = 22
+    static let typedLength = 22
+    /// What a text field should expect, not counting dashes and spaces. Show the field's Connect button as enabled
+    /// once `characterCount(of:)` reaches this; `parse` then says whether the code is right.
+    public static let typedCharacters = 24
+    public static func characterCount(of typing: String) -> Int { typing.unicodeScalars.count { !isGap($0) } }
+    private static func isGap(_ s: Unicode.Scalar) -> Bool { s.properties.isWhitespace || s.properties.generalCategory == .dashPunctuation }
     static let prefix = "SHELFPAIR", version = "1"
     // Crockford's base 32: no I, L, O or U. All upper case, so the QR code can use its compact alphabet.
     static let alphabet = Array("0123456789ABCDEFGHJKMNPQRSTVWXYZ".utf8)
@@ -23,15 +28,20 @@ public enum PairingCode: Sendable, Equatable {
         return body + ":" + check(body, 4)
     }
 
-    /// `random` supplies 22 random bytes; the low 5 bits of each are used, so every character is equally likely.
-    public static func typedCode(random: [UInt8]) -> String? {
+    /// "AB12-…", ready to show. Uses the system's cryptographic random numbers.
+    public static func randomTypedCode() -> String {
+        typedCode(random: (0..<typedLength).map { _ in UInt8.random(in: .min ... .max) }) ?? ""
+    }
+
+    /// The low 5 bits of each of 22 random bytes, so every character is equally likely.
+    static func typedCode(random: [UInt8]) -> String? {
         guard random.count == typedLength else { return nil }
         let body = String(decoding: random.map { alphabet[Int($0 & 31)] }, as: UTF8.self)
         let all = Array(body + check(body, 2))
         return stride(from: 0, to: all.count, by: 4).map { String(all[$0..<$0 + 4]) }.joined(separator: "-")
     }
 
-    /// Reads either form. nil for anything else, including codes from a newer version.
+    /// Reads either form, from the camera or the keyboard: case, dashes, spaces and O/0, I/L/1 mix-ups don't matter. nil for anything else, including codes from a newer version.
     public static func parse(_ text: String) -> PairingCode? {
         guard text.utf8.count <= 400 else { return nil }
         let text = text.uppercased()
@@ -45,7 +55,7 @@ public enum PairingCode: Sendable, Equatable {
         var typed: [UInt8] = []
         for scalar in text.unicodeScalars {
             switch scalar {
-            case "-", "–", "—", " ", "\n", "\t", "\u{A0}": continue
+            case _ where isGap(scalar): continue
             case "O": typed.append(UInt8(ascii: "0"))
             case "I", "L": typed.append(UInt8(ascii: "1"))
             default:

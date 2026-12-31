@@ -157,7 +157,7 @@ import Testing
         p.mac.setWanted(true, showID: "one")
         try await until("copied") { p.mac.onPhone == ["one"] }
         let source = p.macLibrary.shows.removeValue(forKey: "one")
-        p.mac.libraryChanged()
+        p.macLibrary.changed()
         p.relaunch()
         try await until("back") { p.phone.isConnected && p.mac.isConnected }
         try await Task.sleep(for: .milliseconds(200))
@@ -176,7 +176,7 @@ import Testing
         p.transport.received = 0
         p.macLibrary.shows["one"]!.show.tracks[0].title = .init("Better Title", .sure)
         p.macLibrary.shows["one"]!.edit = ShowEdit(titles: [1: "Better Title"])
-        p.mac.libraryChanged()
+        p.macLibrary.changed()
         try await until("corrected") { p.phoneLibrary.copies.first?.show.tracks[0].title.value == "Better Title" }
         #expect(p.phoneLibrary.copies.first?.edit?.titles == [1: "Better Title"])
         #expect(p.transport.received == 0)
@@ -193,7 +193,7 @@ import Testing
         p.transport.received = 0
         let changed = p.macLibrary.shows["one"]!.files[1].url
         try Data(repeating: 5, count: 123_456).write(to: changed)
-        p.mac.libraryChanged()
+        p.macLibrary.changed()
         try await until("changed") { p.phoneLibrary.copies.first?.bytes == 500_000 * 2 + 123_456 }
         #expect(p.transport.received == 123_456)
         try p.expectWholeCopy("one")
@@ -210,6 +210,21 @@ import Testing
         #expect(p.mac.notice != nil)
         try await until("one fits") { p.phone.onPhone.count == 1 && p.phone.needUnlock.count == 2 && p.phone.isConnected }
         #expect(p.phone.onPhone == ["a"])
+        #expect(!p.phoneUnlock.isUnlocked && !p.macUnlock.isUnlocked, "pairing buys nothing")
+    }
+
+    @Test func askingAgainRetriesAShowThatFailed() async throws {
+        let p = try Pair()
+        defer { p.stop() }
+        try p.macLibrary.add("one")
+        try await p.pair()
+        p.transport.spoil = .max
+        p.mac.setWanted(true, showID: "one")
+        try await until("given up") { p.phone.problems["one"] != nil && p.phone.isConnected }
+        p.transport.spoil = 0
+        p.phone.syncNow()
+        try await until("copied") { p.phone.onPhone == ["one"] }
+        #expect(p.phone.problems.isEmpty)
     }
 
     @Test func aFullPhoneSaysSo() async throws {
@@ -231,7 +246,7 @@ import Testing
         let folder = try TempFolder(), library = try FakeLibrary()
         let other = SyncModel(role: .phone, base: folder.url, secrets: MemorySecrets(), transport: p.transport)
         other.patience = 0.05
-        other.connect(library: library, unlock: UnlockStore())
+        other.connect(library: library, unlock: .locked(folder.url))
         p.mac.beginPairing()
         other.pair(scanned: try #require(p.mac.pairingCode))
         try await until("second") { other.isConnected && p.mac.paired.count == 2 }
@@ -257,6 +272,57 @@ import Testing
         func send(_ message: SyncMessage) async throws {}
         func receive() async throws -> SyncMessage { throw SyncProblem.dropped }
         func close() {}
+    }
+}
+
+/// The shipping library on both ends, over files it reads itself.
+@MainActor @Suite(.serialized) struct SyncLibraryTests {
+    private func library(_ temp: TempFolder, _ sort: @escaping @Sendable ([InputFile]) -> SortResult) -> LibraryStore {
+        let scanner = FolderScanner(readTags: { _, _ in AudioInfo() }, sort: sort, engine: "test")
+        return LibraryStore(directory: temp.url.appending(path: "library"), scanner: scanner)
+    }
+
+    @Test func theMacsAnswerAndCorrectionsArriveInThePhonesLibrary() async throws {
+        let macTemp = try TempFolder(), phoneTemp = try TempFolder(), music = try TempFolder(), transport = testTransport()
+        let show = music.url.appending(path: "tape 7")
+        try FileManager.default.createDirectory(at: show, withIntermediateDirectories: true)
+        for n in 1...2 { try Data(repeating: UInt8(n), count: 5_000).write(to: show.appending(path: "\(n).flac")) }
+
+        // The Mac knows the show; the phone's own sorting would make nothing of it.
+        let macLibrary = library(macTemp) { files in
+            let tracks = files.enumerated().map { SortedTrack(number: $0 + 1, title: .init("Song \($0 + 1)", .sure), file: $1.path) }
+            return SortResult(shows: [SortedShow(id: "tape", band: .init("The Invented", .likely), date: .init(ShowDate(2001, 2, 3), .sure), place: .unknown,
+                                                 tracks: tracks, order: .sure, folders: ["tape 7"])])
+        }
+        let phoneLibrary = library(phoneTemp) { SortResult(loose: $0.map(\.path)) }
+        try await macLibrary.addFolder(music.url, isAppOwned: true)
+        macLibrary.apply(ShowEdit(band: "The Corrected", titles: [2: "Finale"], order: [2, 1], isConfirmed: true), to: "tape")
+
+        let mac = SyncModel(role: .mac, base: macTemp.url, secrets: MemorySecrets(), transport: transport)
+        let phone = SyncModel(role: .phone, base: phoneTemp.url, secrets: MemorySecrets(), transport: transport)
+        mac.patience = 0.05; phone.patience = 0.05
+        let unlocks = (UnlockStore.locked(macTemp.url), UnlockStore.locked(phoneTemp.url))
+        mac.connect(library: macLibrary, unlock: unlocks.0); phone.connect(library: phoneLibrary, unlock: unlocks.1)
+        defer { mac.stop(); phone.stop() }
+        mac.beginPairing()
+        phone.pair(scanned: try #require(mac.pairingPayload))
+        try await until("paired") { phone.isConnected && mac.isConnected }
+        mac.setWanted(true, showID: "tape")
+        try await until("on the phone's shelf") { phoneLibrary.show(id: "tape")?.isConfirmed == true }
+
+        let copy = try #require(phoneLibrary.show(id: "tape"))
+        #expect(copy.show.band.value == "The Corrected" && copy.show.tracks.map(\.title.value) == ["Finale", "Song 1"])
+        #expect(phoneLibrary.loose.isEmpty && phoneLibrary.folders.map(\.isAppOwned) == [true])
+        let first = try #require(phoneLibrary.queueItems(for: copy).first)
+        #expect(try Data(contentsOf: phoneLibrary.url(for: first)) == Data(repeating: 2, count: 5_000))
+
+        // A later correction on the Mac arrives by itself, with no file changed.
+        macLibrary.apply(ShowEdit(band: "Third Time", titles: [2: "Finale"], order: [2, 1], isConfirmed: true), to: "tape")
+        try await until("corrected again") { phoneLibrary.show(id: "tape")?.show.band.value == "Third Time" }
+
+        phone.removeFromPhone(showID: "tape")
+        try await until("off the shelf") { phoneLibrary.shows.isEmpty && phoneLibrary.folders.isEmpty && mac.wanted.isEmpty }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: show.path).sorted() == ["1.flac", "2.flac"])
     }
 }
 

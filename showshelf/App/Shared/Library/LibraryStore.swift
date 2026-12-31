@@ -259,9 +259,10 @@ final class LibraryStore {
         guard folders.contains(where: { $0.id == id }) else { return }
         let isBack = note(opened, for: id)
         let task = Task.detached(priority: .userInitiated) {
-            let shelf = try await scanner.scan(opened.folder, id: id, files: files, previous: previous) { progress in
+            var shelf = try await scanner.scan(opened.folder, id: id, files: files, previous: previous) { progress in
                 self.show(progress, for: id)
             }
+            if folder.isAppOwned { shelf.useCopiedAnswers(in: opened.folder.url) }
             if shelf.engine != previous?.engine || shelf.result != previous?.result || shelf.report != previous?.report {
                 try files.save(shelf, LibraryStore.shelfName(id))
             }

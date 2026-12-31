@@ -123,6 +123,8 @@ private func roundTrip(_ frame: [UInt8]) throws -> SyncMessage {
     var wrong = Array(code); wrong[0] = wrong[0] == "2" ? "3" : "2"
     #expect(PairingCode.parse(String(wrong)) == nil)
     #expect(PairingCode.typedCode(random: [1, 2]) == nil)
+    #expect(PairingCode.characterCount(of: " \(code.lowercased()) ") == PairingCode.typedCharacters)
+    #expect(PairingCode.parse(PairingCode.randomTypedCode()) != nil)
 }
 
 @Test func pairingFuzz() {

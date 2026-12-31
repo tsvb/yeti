@@ -87,6 +87,11 @@ final class SyncModel {
             awake.watch(isBusy: { [weak self] in self?.isCopying ?? false }, leave: { [weak self] in self?.pauseForBackground() },
                         back: { [weak self] in self?.resumeFromBackground() })
         }
+        if role == .mac {
+            library.whenShowsChange { [weak self] in self?.libraryChanged() }
+        } else if !onPhone.isEmpty {
+            Task { await tellLibrary() }
+        }
         guard !settings.devices.isEmpty else { return }
         if role == .mac { startSharing() } else { syncNow() }
     }
@@ -152,8 +157,8 @@ final class SyncModel {
         guard role == .mac else { return }
         endInvitation()
         let key = SyncKey.random()
-        guard let code = PairingCode.typedCode(random: (0..<PairingCode.typedLength).map { _ in UInt8.random(in: .min ... .max) }),
-              case .typed(let plain) = PairingCode.parse(code) else { return }
+        let code = PairingCode.randomTypedCode()
+        guard case .typed(let plain) = PairingCode.parse(code) else { return }
         settings.save(settingsFile) // the id in the code has to survive a restart
         invitations = [key, SyncKey(typed: plain)]
         pairingPayload = PairingCode.payload(macID: settings.deviceID, key: key.secret)
@@ -198,14 +203,22 @@ final class SyncModel {
         sendLists()
     }
 
-    /// The library changed: a rescan, a correction, a drive plugged in.
-    func libraryChanged() { if role == .mac { sendLists() } }
+    private func libraryChanged() {
+        // A scan changes the shelf many times in a row; the phone needs only the end of it.
+        settling?.cancel()
+        settling = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(self?.patience ?? 1))
+            if !Task.isCancelled { self?.sendLists() }
+        }
+    }
+    @ObservationIgnored private var settling: Task<Void, Never>?
 
     /// The free allowance, counting shows already chosen but not copied yet.
+    /// Pairing itself never unlocks anything: each device asks its own App Store account.
     private func isFree(_ id: String, besides chosen: Set<String>) -> Bool {
-        guard let unlock else { return true }
-        guard unlock.canPlay(showID: id) else { return false }
-        return unlock.isUnlocked || unlock.freeShowIDs.union(chosen).union([id]).count <= UnlockStore.freeShows
+        guard let unlock, !unlock.isUnlocked else { return true }
+        func isCounted(_ id: String) -> Bool { !unlock.freeShowIDs.isDisjoint(with: (unlock.knownIDs?(id) ?? []).union([id])) }
+        return isCounted(id) || unlock.freeShowIDs.count + chosen.union([id]).filter { !isCounted($0) }.count <= UnlockStore.freeShows
     }
 
     private func restartListening() {
@@ -387,8 +400,11 @@ final class SyncModel {
             state = .failed("Pair with your Mac first: open the app there and scan the code it shows.")
             return
         }
-        if work != nil, line != nil { return } // connected already, and lists arrive by themselves
-        startPhone(nil)
+        guard work != nil, let line else { return startPhone(nil) }
+        // Connected already. Asking makes the Mac send its list again, for shows that failed or have since been unlocked.
+        failed = [:]
+        let inventory = inventory()
+        Task { try? await line.link.send(inventory) }
     }
 
     /// Deletes the copy on this phone. The Mac's files are not touched, and the Mac won't send it again by itself.
@@ -542,18 +558,21 @@ final class SyncModel {
         self.line = line
         defer { if self.line === line { self.line = nil } }
         try await link.send(inventory())
-        var failed: [String: String] = [:] // id to the stamp that failed; try again only when something changed
+        failed = [:]
         problems = [:]
         while true {
             state = .connected(name: mac)
             let list = try await line.nextList()
-            if try await carryOut(list, line, mac: mac, failed: &failed) { try await link.send(inventory()) }
+            if try await carryOut(list, line, mac: mac) { try await link.send(inventory()) }
         }
     }
     private static let differentVersions = "The two apps are different versions. Update both, then try again."
 
+    /// Id to the stamps of a show that failed. It is tried again when they change, or when the listener asks.
+    @ObservationIgnored private var failed: [String: String] = [:]
+
     /// Does what the list asks. True when there is something to report back.
-    private func carryOut(_ list: SyncList, _ line: SyncLine, mac: String, failed: inout [String: String]) async throws -> Bool {
+    private func carryOut(_ list: SyncList, _ line: SyncLine, mac: String) async throws -> Bool {
         settings.removedHere.subtract(list.acknowledged)
         save()
         let shows = await Self.offMain { [folder] in folder.shows() }

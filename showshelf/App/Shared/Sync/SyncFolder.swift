@@ -38,11 +38,13 @@ struct SyncFolder: Sendable {
 
     // MARK: What is here
 
-    func shows() -> [CopiedShow] {
-        let names = (try? files.contentsOfDirectory(atPath: copies.path)) ?? []
+    func shows() -> [CopiedShow] { Self.records(in: copies) }
+
+    static func records(in copies: URL) -> [CopiedShow] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: copies.path)) ?? []
         return names.sorted().compactMap { name in
             let folder = copies.appending(path: name, directoryHint: .isDirectory)
-            guard let data = try? Data(contentsOf: folder.appending(path: Self.recordName)),
+            guard let data = try? Data(contentsOf: folder.appending(path: recordName)),
                   let show = try? JSONDecoder().decode(CopiedShow.self, from: data), SyncNames.key(for: show.id) == name else { return nil }
             return show
         }

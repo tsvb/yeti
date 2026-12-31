@@ -27,14 +27,16 @@ final class MemorySecrets: SyncSecrets, @unchecked Sendable {
     let folder: TempFolder
     var shows: [String: SyncSource] = [:]
     private(set) var copies: [CopiedShow] = []
-    private(set) var calls = 0
+    private var tell: (@MainActor @Sendable () -> Void)?
     init() throws { folder = try TempFolder() }
 
     func syncSource(showID: String) throws -> SyncSource {
         guard let show = shows[showID] else { throw SyncProblem.show("Not here.") }
         return show
     }
-    func copiesChanged(in folder: URL, shows: [CopiedShow]) async { copies = shows; calls += 1 }
+    func copiesChanged(in folder: URL, shows: [CopiedShow]) async { copies = shows }
+    func whenShowsChange(_ tell: @escaping @MainActor @Sendable () -> Void) { self.tell = tell }
+    func changed() { tell?() }
 
     /// Files named to need care: a deep folder, a repeated name, an accent, an empty file.
     func add(_ id: String, tracks: Int = 3, bytes: Int = 700_000) throws {
@@ -115,7 +117,7 @@ final class Meddler: SyncTransport, @unchecked Sendable {
     let macLibrary: FakeLibrary, phoneLibrary: FakeLibrary
     let macFolder: TempFolder, phoneFolder: TempFolder
     let macSecrets = MemorySecrets(), phoneSecrets = MemorySecrets()
-    let macUnlock = UnlockStore(), phoneUnlock = UnlockStore()
+    let macUnlock: UnlockStore, phoneUnlock: UnlockStore
     let transport: Meddler
     var mac: SyncModel, phone: SyncModel
 
@@ -123,12 +125,13 @@ final class Meddler: SyncTransport, @unchecked Sendable {
         self.transport = Meddler(transport)
         macLibrary = try FakeLibrary(); phoneLibrary = try FakeLibrary()
         macFolder = try TempFolder(); phoneFolder = try TempFolder()
+        macUnlock = .locked(macFolder.url); phoneUnlock = .locked(phoneFolder.url)
         mac = SyncModel(role: .mac, base: macFolder.url, secrets: macSecrets, transport: self.transport)
         phone = SyncModel(role: .phone, base: phoneFolder.url, secrets: phoneSecrets, transport: self.transport)
         start()
     }
     private func start() {
-        phone.patience = 0.05
+        phone.patience = 0.05; mac.patience = 0.05
         mac.connect(library: macLibrary, unlock: macUnlock)
         phone.connect(library: phoneLibrary, unlock: phoneUnlock)
     }
@@ -157,6 +160,14 @@ final class Meddler: SyncTransport, @unchecked Sendable {
             #expect(try Data(contentsOf: root.appending(path: track.file)) == originals[original.file])
         }
         #expect(try Data(contentsOf: root.appending(path: try #require(copy.show.textFile))).isEmpty)
+    }
+}
+
+extension UnlockStore {
+    /// Nothing bought, no store to ask, its records in a folder of its own.
+    static func locked(_ folder: URL) -> UnlockStore {
+        UnlockStore(service: PurchaseService(price: { nil }, standing: { .unknown }, buy: { .cancelled }, sync: {}, changes: { AsyncStream { $0.finish() } }),
+                    directory: folder.appending(path: "store"))
     }
 }
 

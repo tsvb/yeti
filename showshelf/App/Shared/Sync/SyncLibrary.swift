@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import ShowKit
 
 /// One show as the Mac hands it over: the answer as shown on the shelf, and where its files are.
@@ -23,7 +24,7 @@ struct CopiedShow: Codable, Hashable, Sendable {
     /// The Mac's answer, with the listener's corrections in it. More faithful than sorting the copy again, since the
     /// folders around the show stayed behind.
     var show: SortedShow
-    /// The corrections by themselves, for keeping them editable.
+    /// The corrections by themselves. Already in `show`; kept for "yes, this is right".
     var edit: ShowEdit?
     /// Local paths, relative to the folder of copies.
     var files: [SyncFile]
@@ -36,6 +37,8 @@ struct CopiedShow: Codable, Hashable, Sendable {
     func syncSource(showID: String) throws -> SyncSource
     /// iPhone. The copies in `folder` changed: `shows` is everything there now. `folder` is app-owned.
     func copiesChanged(in folder: URL, shows: [CopiedShow]) async
+    /// Mac. Calls back after any change to the shelf: a correction, a scan, a drive that came or went.
+    func whenShowsChange(_ tell: @escaping @MainActor @Sendable () -> Void)
 }
 
 /// The shipping library, through its published API.
@@ -61,11 +64,39 @@ extension LibraryStore: SyncLibrary {
     }
 
     func copiesChanged(in folder: URL, shows copies: [CopiedShow]) async {
-        // Other folders can be app-owned too (the sample shows), so ask for this one. Adding it again reads it again.
-        let isKnown = folders.contains { $0.isAppOwned && $0.name == folder.lastPathComponent }
-        if isKnown || !copies.isEmpty { try? await addFolder(folder, isAppOwned: true) }
-        for copy in copies {
-            if let edit = copy.edit, self.edit(for: copy.id) == nil { apply(edit, to: copy.id) }
+        await load()
+        if copies.isEmpty {
+            // An emptied folder looks like an unplugged drive to a scan, which would keep the shows on the shelf.
+            for known in folders where known.isAppOwned && folderURL(known.id)?.standardizedFileURL.path == folder.standardizedFileURL.path { removeFolder(known.id) }
+            return
+        }
+        // Adding it again just reads it again.
+        try? await addFolder(folder, isAppOwned: true)
+        for copy in copies where copy.edit?.isConfirmed == true && edit(for: copy.id) == nil { apply(ShowEdit(isConfirmed: true), to: copy.id) }
+    }
+
+    func whenShowsChange(_ tell: @escaping @MainActor @Sendable () -> Void) {
+        withObservationTracking { _ = shows } onChange: { [weak self] in
+            // Fires just before the change, once. By the time this runs, the change is in.
+            Task { @MainActor in
+                tell()
+                self?.whenShowsChange(tell)
+            }
+        }
+    }
+}
+
+extension FolderShelf {
+    /// In the folder of copies, the Mac's answer stands: it was sorted with folders around it that stayed behind, and
+    /// it holds the listener's corrections. Corrections made on this device still go on top.
+    mutating func useCopiedAnswers(in root: URL) {
+        for copy in SyncFolder.records(in: root) {
+            let home = SyncNames.key(for: copy.id) + "/"
+            let inside = result.shows.filter { $0.tracks.allSatisfy { $0.file.hasPrefix(home) } }.map(\.id)
+            result.shows.removeAll { inside.contains($0.id) }
+            result.loose.removeAll { $0.hasPrefix(home) }
+            result.shows.append(copy.show)
+            addedAt[copy.id] = copy.copiedAt
         }
     }
 }
