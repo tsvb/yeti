@@ -63,6 +63,7 @@ public enum Sorter {
         }
         Draft.shared(drafts)
         for d in drafts { Trust.settle(&d.show, d.signals) }
+        Draft.consult(ListLines(files), drafts)
         return (drafts, loose)
     }
 
@@ -298,6 +299,7 @@ final class Draft {
             return
         }
         guard var t = all.first else { return }
+        let isList = unit.hasList && ListLines.isList(file.string, folders: [])
         if let d = t.date, d.isComplete, !d.isRange, !here.isEmpty, here.isDisjoint(with: d.dates) { return }
         if mine(t) { texts.append(t); return }
         // Blocks of songs under one another, one per folder below
@@ -307,9 +309,11 @@ final class Draft {
         if blocks.count > 1, let k = pick {
             named = blocks[k]
             t.lists = [TrackList(tracks: blocks[k], numbered: true)] + [TrackList(tracks: blocks.flatMap { $0 }, numbered: false)]
+            if isList { t.date = nil; t.place = nil; t.bands = []; t.bandGuess = nil }
             texts.append(t); fromBlock = true
             return
         }
+        if isList { return }
         // "All of these were recorded at Caffe Lena, 47 Phila Street, Saratoga Springs, New York, on the house reel machine"
         if t.place == nil { t.place = Self.commonRoom(file.string) }
         // "(Eighth Step, Albany, Feb 28)" in the folder's own name: not where the others were.
@@ -812,8 +816,10 @@ final class Draft {
         }
         if places.allSatisfy({ $0.place.place.venue == nil || $0.place.strength < 3 }) {
             let mine = Set(dv.flatMap(\.dates))
+            // Two bands played that night, and the list has the other one.
+            func isOtherBand(_ f: NameFacts) -> Bool { (f.bands.first ?? f.bandGuess).map { b in band.value.map { !Facts.related($0, b) } ?? false } ?? false }
             for t in unit.lists + unit.texts.filter({ t in texts.contains { $0.path == t.path && !$0.index.isEmpty } }) {
-                if let f = ShowTextParser.shelfList(t.string, context).first(where: { !mine.isDisjoint(with: $0.date?.dates ?? []) }), let p = f.place { places.append(PlaceVote(place: p, weight: 2.5, label: "your list “\(t.stem)”")); break }
+                if let f = ShowTextParser.shelfList(t.string, context).first(where: { f in !mine.isDisjoint(with: f.date?.dates ?? []) && !isOtherBand(f) }), let p = f.place { places.append(PlaceVote(place: p, weight: 2.5, label: "your list “\(t.stem)”")); break }
             }
         }
         // Rooms the tables know, wherever they are written

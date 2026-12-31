@@ -35,6 +35,8 @@ final class Unit {
     var mayBePart = false
     /// Its neighbors in the folder are other bands' files, by their names.
     var isOneOfMany = false
+    /// `shared` holds a list of many shows: good for this one's block of songs, not for what stands on top.
+    var hasList = false
     init(folder: String) { self.folder = folder }
     var dirs: [String] {
         var out: [String] = []
@@ -324,6 +326,7 @@ enum Grouping {
         for (key, list) in texts where !own.contains(key) {
             guard let below = byFolder[key.hasSuffix("\u{1}") ? "" : key], below.count < 5000 else { continue }
             for t in list {
+                let t = t.isSidecar ? t : ListLines.withoutWanted(t.string, stem: t.stem).map(t.with) ?? t
                 let kids = below.map { u in splitPath(u.folder).dropFirst(splitPath(key).count).first ?? "" }
                 if case let list = t.catalog(Set(kids.map { foldKey($0) })), !list.isEmpty {
                     let mine = kids.map { Catalog.page(list, $0) }
@@ -352,13 +355,15 @@ enum Grouping {
                     if let d = t.nameDate, let e = DateScanner.scan(name).first(where: \.isComplete) ?? u.files.first?.name.date, !Set(d.dates).isDisjoint(with: e.dates) { u.texts.append(t); taken = true }
                 }
                 // The night at the top of the page is one neighbor's alone, or that neighbor's name begins with the page's.
-                if !taken, !t.isSidecar, t.bytes.count < 200_000 {
+                // A list of everybody's tapes is no page about its first one: ListLines.swift.
+                let isList = !taken && !t.isSidecar && t.bytes.count < 200_000 && ListLines.isList(t.string, folders: below.map(\.folder))
+                if !taken, !isList, !t.isSidecar, t.bytes.count < 200_000 {
                     let top = Set(ShowTextParser.topDate(t.string) ?? [])
                     let dated = top.isEmpty ? [] : below.filter { u in (DateScanner.scan(splitPath(u.folder).last ?? "").first(where: \.isComplete) ?? u.files.first?.name.date).map { !top.isDisjoint(with: $0.dates) } ?? false }
                     let named = k.utf8.count < 3 ? [] : below.filter { foldKey(splitPath($0.folder).last ?? "").hasPrefix(k + " ") }
                     if dated.count == 1 || dated.isEmpty && named.count == 1 { (dated.first ?? named[0]).texts.append(t); taken = true }
                 }
-                if !taken, below.count <= 40, !t.isSidecar, t.bytes.count < 200_000 { for u in below { u.shared.append(t) } }
+                if !taken, below.count <= 40, !t.isSidecar, t.bytes.count < 200_000 { for u in below { u.shared.append(t); u.hasList = u.hasList || isList } }
             }
         }
         return units

@@ -150,11 +150,16 @@ public enum Lookup {
         let isSpare = Set(hasAudioAbove || above.count > 3 ? [] : above.map(\.file.path))
         if !isSpare.isEmpty { texts += above }
         func rank(_ t: Found) -> Int { t.file.path == show.textFile ? 0 : ["md5", "ffp", "st5", "sfv"].contains(t.ext) ? 4 : isSpare.contains(t.file.path) ? 3 : sidecars.contains(t.ext) ? 2 : 1 }
-        return texts.sorted { (rank($0), $0.file.path) < (rank($1), $1.file.path) }.prefix(noteCount).map { t in
+        // A list of the whole collection stays on the device, but for the lines about this show.
+        let listed = ListLines(files).lines(for: Array(homes), show.date.value)
+        let shelf = Set(files.lazy.filter { $0.audio != nil }.map { Grouping.dirName($0.path).0 }).subtracting(homes).sorted()
+        func isList(_ t: Found) -> Bool { isSpare.contains(t.file.path) && t.file.path != show.textFile && ListLines.isList(TextFileDecoding.decode(t.file.text!, ext: t.ext), folders: shelf) }
+        let about = texts.filter { t in !isList(t) }, sent = Set(about.map(\.file.path))
+        return about.sorted { (rank($0), $0.file.path) < (rank($1), $1.file.path) }.prefix(noteCount - min(listed.count, 5)).map { t in
             // No need to read a megabyte to send its beginning.
             let (text, cut) = clipped(TextFileDecoding.decode(t.file.text!, ext: t.ext), noteLimit * 4)
             return Page(path: t.file.path, text: printable(withoutPlaces(text)), cut: cut)
-        }.filter { !trim($0.text).isEmpty }
+        }.filter { !trim($0.text).isEmpty } + listed.filter { !sent.contains($0.path) && isSendable($0.path) }.prefix(5).map { Page(path: $0.path, text: printable(withoutPlaces($0.text)), cut: true) }
     }
 
     private static func notes(_ pages: [Page], each: Int, all: Int) -> [LookupRequest.Note] {
