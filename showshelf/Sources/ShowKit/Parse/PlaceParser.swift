@@ -24,12 +24,17 @@ enum PlaceParser {
         if s.lowercased().hasPrefix("somewhere in "), let r = Gazetteer.region(String(s.dropFirst(13))) {
             var out = ParsedPlace(); out.place.region = r.code; return out
         }
+        // "Venue Fox Theatre": the colon got lost
+        for m in ["venue ", "location ", "place "] where s.lowercased().hasPrefix(m) {
+            let rest = trim(String(s.dropFirst(m.count)), ":-= "), room = splitOn(",", rest)[0]
+            if rest.utf8.first?.isUpper == true, Gazetteer.venue(room) != nil || words(room).count > 1 && Gazetteer.hasVenueWord(words(room)), Gazetteer.venue(splitOn(",", s)[0]) == nil { s = rest }
+        }
         if !s.utf8.contains(44), find(" - ", in: Bytes(s.utf8)) == nil, let p = station(s) { return p }
         // "Pier 48; City: Seattle, WA"
         if s.utf8.contains(58) {
             s = splitOn(";", s).flatMap { splitOn(",", $0) }.map { p in
                 let t = trim(p), at = splitOn(":", t)
-                return at.count == 2 && ["city", "town", "state", "country", "location", "place", "venue"].contains(foldKey(at[0])) ? trim(at[1]) : t
+                return at.count == 2 && ["venue", "city", "location"].contains(ShowTextParser.labelKind(at[0])) ? trim(at[1]) : t
             }.filter { !$0.isEmpty }.joined(separator: ", ")
         }
         var parts = pieces(s)
@@ -667,6 +672,8 @@ enum PlaceParser {
         parts.removeAll { p in p.text.split(separator: " ").count <= 3 && p.isWhere && Gazetteer.venue(p.text) == nil && !p.isCity }
         dropIfOthers(isAddress); dropIfOthers(isStage)
         dropIfOthers { isBroadcast($0.text) }
+        // The other name may be the station's own studio.
+        if !parts.contains(where: { !Set($0.keys).isDisjoint(with: ["studio", "studios", "session", "sessions"]) }) { dropIfOthers { isBroadcaster($0.text) } }
         dropIfOthers(isBeside)
         dropIfOthers { ["upstairs", "downstairs", "outside", "inside", "outdoors", "backstage"].contains($0.keys.joined(separator: " ")) }
         dropIfOthers(\.bracketed)
@@ -683,7 +690,7 @@ enum PlaceParser {
         // "stones, el mocambo": beside a room we know, a name that is no part of a building isn't where it was.
         if parts.contains(where: { Gazetteer.venue($0.text) != nil }) { dropIfOthers { Gazetteer.venue($0.text) == nil && !Gazetteer.hasVenueWord($0.keys) && !$0.keys.contains { $0.utf8.contains(where: \.isDigit) } } }
         var venue = trim(properName(parts.map(\.text).joined(separator: ", ")), ",-;.:")
-        venue = withoutNight(venue)
+        venue = withoutBroadcaster(once(withoutNight(venue)))
         // "Los Lobos en el Carnegie Hall": what follows is a room we know
         if Gazetteer.venue(venue) == nil {
             for m in [" live at ", " en el ", " en la ", " en ", " no ", " na ", " em ", " at ", " @ ", " im ", " in der ", " in ", " au ", " à la ", " à ", " nel ", " al "] {
@@ -771,7 +778,33 @@ enum PlaceParser {
         }
     }
 
+    /// "Fox Theatre Fox Theatre" → "Fox Theatre"
+    private static func once(_ s: String) -> String {
+        let w = s.split(separator: " ").map(String.init), n = w.count / 2
+        return w.count >= 4 && w.count % 2 == 0 && words(w[..<n].joined(separator: " ")) == words(w[n...].joined(separator: " ")) ? w[..<n].joined(separator: " ") : s
+    }
+
     // MARK: Radio
+
+    /// Who sent the show out. Their own studios and halls are still rooms.
+    private static let broadcasters: Set<String> = ["bbc", "vpro", "vara", "kro", "avro", "ncrv", "nps", "ndr", "wdr", "swr", "swr1", "swr2", "swr3", "swf", "swf3", "sdr", "sdr3", "br", "mdr", "rbb", "sfb", "rias", "zdf", "ard", "3sat", "orf", "drs", "srf", "rsi", "rai", "rtve", "tve", "rtbf", "vrt", "brt", "nrk", "yle", "rte", "cbc", "jjj", "arte", "rockpalast", "mtv", "vh1", "pbs", "hbo", "itv"]
+    private static let afterBroadcaster: Set<String> = ["radio", "tv", "fm", "one", "two", "three", "concert", "in", "live", "broadcast", "session", "sessions", "rockpalast", "simulcast", "webcast"]
+    private static func isBroadcaster(_ s: String) -> Bool {
+        let w = words(s)
+        guard let a = w.first, Gazetteer.venue(s) == nil else { return false }
+        if ["triple j", "radio bremen", "radio france", "france inter", "radio nova", "europe 1", "radio luxembourg", "deutschlandfunk", "westwood one", "king biscuit", "king biscuit flower hour"].contains(w.joined(separator: " ")) { return true }
+        return broadcasters.contains(a) && w.dropFirst().allSatisfy { afterBroadcaster.contains($0) || $0.utf8.allSatisfy(\.isDigit) }
+    }
+    /// "VPRO Paradiso", "BBC Radio 1 Hammersmith Odeon"
+    private static func withoutBroadcaster(_ s: String) -> String {
+        let w = s.split(separator: " ").map(String.init)
+        guard w.count > 1, Gazetteer.venue(s) == nil else { return s }
+        for n in stride(from: w.count - 1, to: 0, by: -1) where isBroadcaster(w[..<n].joined(separator: " ")) && w[0].utf8.allSatisfy({ $0.isUpper || $0.isDigit }) {
+            let rest = w[n...].joined(separator: " ")
+            return Gazetteer.venue(rest) != nil && !words(rest).contains(where: { ["studio", "studios", "funkhaus", "maida", "theatre", "theater", "festival", "sendesaal", "club"].contains($0) && n < 2 }) ? rest : s
+        }
+        return s
+    }
 
     static func isSession(_ s: String) -> Bool { let k = foldKey(s); return k.hasSuffix("session") || k.hasSuffix("sessions") }
 

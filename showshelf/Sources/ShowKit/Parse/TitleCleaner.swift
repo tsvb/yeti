@@ -104,10 +104,34 @@ enum TitleCleaner {
         }
         // "Me and My Uncle"" → balanced quotes only
         if b.count > 2, b[0] == 34, b.last == 34 { set(b[1..<(b.count - 1)]) }
-        out.title = string(b)
+        out.title = withApostrophes(string(b))
         for m in out.marks { if let f = footnotes[m], !notes.contains(f) { notes.append(f) } }
         out.note = notes.isEmpty ? nil : notes.joined(separator: "; ")
         return out
+    }
+
+    private static let shortened = ["dont": "don't", "didnt": "didn't", "doesnt": "doesn't", "isnt": "isn't", "wasnt": "wasn't", "couldnt": "couldn't", "wouldnt": "wouldn't", "shouldnt": "shouldn't", "havent": "haven't", "hasnt": "hasn't", "arent": "aren't", "aint": "ain't",
+        "youre": "you're", "youve": "you've", "youll": "you'll", "theyre": "they're", "theyve": "they've", "weve": "we've", "thats": "that's", "whats": "what's", "ive": "i've", "cant": "can't", "wont": "won't", "im": "i'm"]
+    private static let english: Set<String> = ["the", "a", "you", "it", "me", "my", "to", "of", "and", "your", "no", "on", "be", "get", "stop", "love", "with", "i", "that", "this", "for", "not", "going", "gonna", "let", "go", "find", "never", "so", "back", "alone", "down", "home"]
+    private static let halves: [String: Set<String>] = ["t": ["don", "can", "won", "isn", "ain", "didn", "doesn", "wasn", "couldn", "wouldn", "shouldn", "haven", "hasn", "aren"],
+        "m": ["i"], "re": ["you", "we", "they"], "ll": ["i", "you", "we", "they", "he", "she", "it"], "ve": ["i", "you", "we", "they"]]
+    /// "Dont Let Go", "Don t Let Go", "Nobody s Fault": a file name, or an old program, lost the apostrophe.
+    static func withApostrophes(_ s: String) -> String {
+        var w = s.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
+        var i = 1
+        while i < w.count {
+            let end = w[i], before = w[i - 1], b = before.utf8
+            if halves[end]?.contains(before.lowercased()) == true || end == "s" && b.count > 1 && b.allSatisfy(\.isLetter) && b.contains(where: \.isLower) && (i + 1 < w.count || b.count > 3) { w[i - 1] += "'" + end; w.remove(at: i) } else { i += 1 }
+        }
+        for i in w.indices {
+            let k = w[i].lowercased(), b = Bytes(w[i].utf8)
+            if let at = b.firstIndex(of: 45), at > 0, b.lastIndex(of: 45) == at, halves[string(b[(at + 1)...])]?.contains(string(b[..<at]).lowercased()) == true { w[i] = string(b[..<at]) + "'" + string(b[(at + 1)...]); continue }
+            guard let full = shortened[k], b.allSatisfy(\.isLetter) else { continue }
+            // "Im Wald", "Cant dels ocells"
+            if ["im", "cant", "wont"].contains(k), !w.contains(where: { $0.lowercased() != k && english.contains($0.lowercased()) }) { continue }
+            if b.allSatisfy(\.isUpper) { w[i] = full.uppercased() } else { w[i] = (b[0].isUpper ? full.prefix(1).uppercased() : String(full.prefix(1))) + full.dropFirst() }
+        }
+        return w.joined(separator: " ")
     }
 
     /// "5:32", "05:32.15", "1:02:03", "5'32\"", "5m32s"; returns seconds and where it ends.

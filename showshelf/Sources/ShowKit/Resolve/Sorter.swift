@@ -518,10 +518,16 @@ final class Draft {
             if let d = f.date, d.isComplete || !d.monthDay.isEmpty { return true }
             if f.kind != .unknown || f.saysLive || f.shnid != nil || f.showOfDay != nil { return true }
             if let p = f.place, p.knownVenue || p.strength >= 4 { return true }
-            // "71-03 Paris Olympia", "Leningrad - SKK - 1991": a month or a town beside a year is no record's title.
-            if let d = f.date?.readings.first?.date, d.month != nil && (f.place != nil || !f.unplaced.isEmpty) || f.place?.place.city != nil { return true }
+            // "Wilco May 1996", "71-03 Paris Olympia", "Leningrad - SKK - 1991": a month or a town beside a year is no record's title.
+            if let d = f.date?.readings.first?.date, d.month != nil || f.place?.place.city != nil { return true }
         }
         if tags.venue != nil { return true }
+        // "Wilco 1996", "Wilco Summer 96": no title anywhere, only who and roughly when
+        if let a = tags.album, let who = tags.artist {
+            let said = Set(words(a)).filter { !$0.utf8.allSatisfy(\.isDigit) }, left = said.subtracting(words(who)), year = DateScanner.scan(a).first(where: \.isYearOnly)?.readings[0].date.year ?? DateScanner.seasonYears(a)?.0
+            if let year, DateScanner.years.contains(year), a.utf8.last?.isDigit == true, !said.isEmpty, left.isSubset(of: ["spring", "summer", "fall", "autumn", "winter", "tour", "run"]) { return true }
+            if own?.date?.isYearOnly == true, !left.isEmpty, left.isSubset(of: ["tapes", "tape", "shows", "show", "bootlegs", "boots", "recordings", "concerts", "gigs"]) { return true }
+        }
         // A phone's own recordings are nobody's album.
         if signer || Self.isDevice(tags.artist, unit.folder), unit.files.count > 2 { return true }
         // "Концерт в Киеве", "Konzert Köln"
@@ -711,6 +717,12 @@ final class Draft {
             }
         }
         // "tags say lounge ax the night before. nope"
+        if votes.isEmpty, partial.isEmpty {
+            // "Wilco 1996 - Hey Marie" on every file; "Wilco - Summer 96"
+            let fronts = Set(unit.files.map(\.name.lead))
+            if fronts.count == 1, unit.files.count > 1, let h = DateScanner.scan(fronts.first!).first, !h.readings.isEmpty { add(h, 1, "file names") }
+            else if let last = comps.last, let (a, b) = DateScanner.seasonYears(last), a == b { partial.append((ShowDate(a), "folder name")) }
+        }
         if votes.contains(where: { $0.label != "tags" }), unit.texts.contains(where: { !$0.isSidecar && Asides.distrustsTags($0.string) }) { votes.removeAll { $0.label == "tags" }; return (votes, partial) }
         if let d = tags.date { let h = DateScanner.scan(d).first; if h?.isComplete == true { add(h, 1.5, "tags") } else { add(h, 1, "tags") } }
         return (votes, partial)

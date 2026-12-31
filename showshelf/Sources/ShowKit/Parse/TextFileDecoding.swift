@@ -251,16 +251,62 @@ enum TextFileDecoding {
         return String(decoding: out, as: UTF8.self)
     }
 
+    /// A plain page with a stray "<br>" or two keeps its own lines.
+    private static func isTyped(_ l: Bytes) -> Bool {
+        guard !["<html", "<body", "<p", "<tr", "<li", "<div"].contains(where: { find($0, in: l) != nil }) else { return false }
+        var breaks = 0, at = 0
+        while let i = find("<br", in: Bytes(l[at...])) { breaks += 1; at += i + 3 }
+        return breaks * 3 < l.count(where: { $0 == 10 })
+    }
+
     private static let entities: [String: String] = [
         "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": " ", "rsquo": "'", "lsquo": "'", "ldquo": "\"",
         "rdquo": "\"", "ndash": "-", "mdash": "-", "hellip": "...", "rarr": "->", "eacute": "é", "egrave": "è", "agrave": "à",
         "uuml": "ü", "ouml": "ö", "auml": "ä", "ntilde": "ñ", "oacute": "ó", "iacute": "í", "aacute": "á", "ccedil": "ç", "szlig": "ß",
         "aring": "å", "oslash": "ø", "ecirc": "ê", "ocirc": "ô", "uacute": "ú", "copy": "", "reg": ""]
 
+    private static let inlineTags: Set<String> = ["b", "i", "u", "s", "em", "strong", "br", "p", "font", "span", "a", "small", "big", "sup", "sub", "div", "li", "td", "tr", "center", "pre", "tt", "h1", "h2", "h3", "h4"]
+    /// "<b>Hey &amp; Now</b>", "Don%27t": a name copied out of a page or an address.
+    static func withoutMarkup(_ s: String) -> String {
+        guard s.utf8.contains(where: { $0 == 60 || $0 == 38 || $0 == 37 }) else { return s }
+        let b = Bytes(s.utf8)
+        var out = Bytes(), i = 0, changed = false
+        while i < b.count {
+            if b[i] == 60 {
+                var k = i + 1
+                if k < b.count, b[k] == 47 { k += 1 }
+                let start = k
+                while k < b.count, b[k].isWord { k += 1 }
+                if inlineTags.contains(string(b[start..<k].map(\.lower))), k < b.count, b[k] == 62 || b[k] == 47 || b[k] == 32, let e = b[k...].prefix(300).firstIndex(of: 62), b[k] != 32 || b[k..<e].contains(61) || trimmed(b[k..<e]) == [47] {
+                    out.append(32); i = e + 1; changed = true; continue
+                }
+            } else if b[i] == 38, let (text, end) = entity(b, i) { out.append(contentsOf: Bytes(text.utf8)); i = end; changed = true; continue }
+            else if b[i] == 37, i + 2 < b.count, let c = ["20": 32, "26": 38, "27": 39, "28": 40, "29": 41, "2C": 44, "2c": 44, "21": 33][string(b[(i + 1)...(i + 2)])] as UInt8?, i + 3 >= b.count || !b[i + 3].isDigit {
+                out.append(c); i += 3; changed = true; continue
+            }
+            out.append(b[i]); i += 1
+        }
+        return changed ? trim(string(out)) : s
+    }
+
+    /// "&amp;", "&#39;", "&#x27;" and where it ends
+    private static func entity(_ b: Bytes, _ i: Int) -> (String, Int)? {
+        var j = i + 1
+        while j < b.count, j - i < 10, b[j].isWord || b[j] == 35 { j += 1 }
+        guard j < b.count, b[j] == 59, j > i + 1 else { return nil }
+        let name = string(b[(i + 1)..<j])
+        if name.hasPrefix("#") {
+            let digits = String(name.dropFirst())
+            let v = digits.lowercased().hasPrefix("x") ? UInt32(digits.dropFirst(), radix: 16) : UInt32(digits)
+            return v.flatMap { Unicode.Scalar($0) }.map { (String($0), j + 1) }
+        }
+        return entities[name].map { ($0, j + 1) }
+    }
+
     private static func html(_ s: String) -> String {
         let b = Bytes(s.utf8)
         var out = Bytes(), i = 0, hidden: String? = nil, count: Int?
-        let hasBreaks = { let l = b.map(\.lower); return find("<pre", in: l) == nil && (find("<br", in: l) != nil || find("<p", in: l) != nil || find("<tr", in: l) != nil || find("<li", in: l) != nil) }()
+        let hasBreaks = { let l = b.map(\.lower); return find("<pre", in: l) == nil && !isTyped(l) && (find("<br", in: l) != nil || find("<p", in: l) != nil || find("<tr", in: l) != nil || find("<li", in: l) != nil) }()
         while i < b.count {
             let c = b[i]
             if c == 60, i + 1 < b.count, b[i + 1].isLetter || b[i + 1] == 47 || b[i + 1] == 33 {
@@ -292,18 +338,7 @@ enum TextFileDecoding {
             }
             if hidden != nil { i += 1; continue }
             if c == 38 {
-                var j = i + 1
-                while j < b.count, j - i < 10, b[j].isWord || b[j] == 35 { j += 1 }
-                if j < b.count, b[j] == 59 {
-                    let name = string(b[(i + 1)..<j])
-                    var text = entities[name]
-                    if name.hasPrefix("#") {
-                        let digits = String(name.dropFirst())
-                        let v = digits.lowercased().hasPrefix("x") ? UInt32(digits.dropFirst(), radix: 16) : UInt32(digits)
-                        if let v, let u = Unicode.Scalar(v) { text = String(u) }
-                    }
-                    if let text { out.append(contentsOf: Bytes(text.utf8)); i = j + 1; continue }
-                }
+                if let (text, end) = entity(b, i) { out.append(contentsOf: Bytes(text.utf8)); i = end; continue }
             }
             if hasBreaks, c == 10 || c == 13 { out.append(32) } else { out.append(c) }
             i += 1

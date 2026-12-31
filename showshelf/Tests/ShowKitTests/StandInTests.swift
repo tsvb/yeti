@@ -15,10 +15,34 @@ struct StandInTests {
         #expect(s.tracks.count == 5 && s.tracks[2].title.value == nil && s.tracks[0].title.value == "Willin'", "\(s.tracks.map(\.title.value))")
     }
 
-    @Test(arguments: ["Fat Man??", "some slow one", "new one", "Willin&#39;", "S\u{FFFD}ng"])
+    @Test(arguments: ["Fat Man??", "some slow one", "new one", "Wil&#lin;", "S\u{FFFD}ng"])
     func aGuessIsAskedAbout(_ word: String) throws {
         let s = try #require(show(list(word)))
         #expect(s.tracks[2].title.certainty <= .unsure && s.tracks[0].title.certainty > .unsure, "\(s.tracks.map(\.title))")
+    }
+
+    @Test(arguments: [("Can&#39;t Stop", "Can't Stop"), ("<b>Slow &amp; Low</b><br>", "Slow & Low"), ("[b]Slow Boat[/b]", "Slow Boat"), ("Dont Let Go", "Don't Let Go"), ("Don t Let Go", "Don't Let Go"), ("Nobody s Fault", "Nobody's Fault"), ("Im Wald", "Im Wald"), ("Cant dels Ocells", "Cant dels Ocells"), ("I <3 You", "I <3 You"), ("100% Pure", "100% Pure")])
+    func markupIsNoPartOfAName(_ word: String, _ name: String) throws {
+        let s = try #require(show(list(word)))
+        #expect(s.tracks[2].title.value == name && s.tracks[0].title.value == "Willin'")
+    }
+
+    @Test(arguments: [("Venue Fox Theatre, Boulder, CO", "Fox Theatre"), ("Место: Олимпийский, Москва", "Олимпийский"), ("Fox Theatre Fox Theatre, Boulder, CO", "Fox Theatre"), ("WDR Rockpalast, Grugahalle, Essen, Germany", "Grugahalle"),
+                      ("VPRO Paradiso, Amsterdam", "Paradiso"), ("Triple J, Metro Theatre, Sydney", "Metro Theatre"), ("Rockpalast, WDR Studio L, Köln", "Rockpalast, WDR Studio L"), ("BBC Paris Theatre, London", "BBC Paris Theatre")])
+    func onlyTheRoomIsTheVenue(_ line: String, _ room: String) throws {
+        let s = try #require(show("Little Feat\n\(line)\n1973-07-19\n\n1. Willin'\n2. Two Trains\n3. Juliette\n4. Tripe Face Boogie\n5. Dixie Chicken\n"))
+        #expect(s.place.value?.venue == room)
+    }
+
+    @Test(arguments: [("Wilco 1996", "Wilco 1996", 1996, nil), ("Wilco May 1996", "Wilco May 1996", 1996, 5), ("Wilco - Summer 96", "Summer 96", 1996, nil), ("Wilco 1996", "Tapes", 1996, nil),
+                      ("Wilco/1984", "1984", 0, nil), ("Wilco (1995)", "Wilco (1995)", 0, nil), ("Wilco (1995)", "Wilco", 0, nil)] as [(String, String, Int, Int?)])
+    func aYearOrAMonthIsEnoughForAShow(_ folder: String, _ album: String, _ year: Int, _ month: Int?) {
+        let files = ["Hey Marie", "Slow Boat", "Tin Roof"].enumerated().map { n, t -> InputFile in
+            var a = AudioInfo(); a.sampleRate = 44100; a.frames = Int64(200 + n * 40) * 44100; a.tags.title = t; a.tags.artist = "Wilco"; a.tags.album = album
+            return InputFile(path: "Music/\(folder)/0\(n + 1).flac", size: Int64(n + 1), audio: a)
+        }
+        let s = Sorter.sort(files).shows
+        #expect(s.map { $0.date.value?.year } == (year == 0 ? [] : [year]) && s.allSatisfy { $0.date.value?.month == month && $0.band.value == "Wilco" })
     }
 
     @Test(arguments: ["Who Are You?", "Track 29", "Cover Me Up", "Mystery Train", "Something to Do", "Empty Sky", "Take Me", "Jam", "Unknown Legend", "46 Days", "1999"])

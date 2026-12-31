@@ -187,7 +187,7 @@ func words(_ s: String) -> [String] { foldKey(s).split(separator: " ").map(Strin
 
 /// Straight quotes, plain dashes, one space at a time, "→" as "->". Keeps letters and case.
 func tidy(_ raw: String) -> String {
-    let s = TextFileDecoding.repairAlphabet(Repair.letters(raw))
+    let s = TextFileDecoding.repairAlphabet(Repair.letters(TextFileDecoding.withoutMarkup(raw)))
     var out = Bytes(); out.reserveCapacity(s.utf8.count)
     var gap = false
     for u in s.unicodeScalars {
