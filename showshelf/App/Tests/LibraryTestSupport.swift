@@ -21,6 +21,15 @@ final class TestFolder: @unchecked Sendable {
 
     func remove(_ path: String) throws { try FileManager.default.removeItem(at: root.appendingPathComponent(path)) }
 
+    /// A real, playable file: 16-bit stereo at 44.1 kHz, with sound that differs by `seed`.
+    func writeWAV(_ path: String, frames: Int = 4410, seed: Int = 1) throws {
+        func little(_ n: Int, _ width: Int) -> [UInt8] { (0..<width).map { UInt8(n >> ($0 * 8) & 0xFF) } }
+        let samples = (0..<frames * 2).flatMap { little(($0 &* 37 &* seed) & 0x3FFF, 2) }
+        var bytes = Array("RIFF".utf8) + little(36 + samples.count, 4) + Array("WAVEfmt ".utf8) + little(16, 4)
+        bytes += little(1, 2) + little(2, 2) + little(44100, 4) + little(176_400, 4) + little(4, 2) + little(16, 2)
+        try Data(bytes + Array("data".utf8) + little(samples.count, 4) + samples).write(to: write(path))
+    }
+
     /// "1977-05-08 Barton" with songs "a", "b"…
     func addShow(_ folder: String, songs: [String]) throws {
         for (index, song) in songs.enumerated() { try write("\(folder)/\(index + 1).flac", "\(folder)|\(song)") }

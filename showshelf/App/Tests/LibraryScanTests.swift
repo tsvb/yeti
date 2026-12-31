@@ -20,6 +20,8 @@ import Testing
         try folder.write("Band A/info.txt", "Band A\n5/8/77")
         try folder.write("Band A/.DS_Store", "x")
         try folder.write("Band A/cover.jpg", "not a picture")
+        try folder.writeWAV("Lamplighters 1977-05-08/01 Opener.wav", seed: 1)
+        try folder.writeWAV("Lamplighters 1977-05-08/02 Closer.wav", seed: 2)
         let past = Date(timeIntervalSince1970: 1_000_000_000)
         for path in try FileManager.default.subpathsOfDirectory(atPath: folder.root.path) {
             try FileManager.default.setAttributes([.modificationDate: past], ofItemAtPath: folder.root.appendingPathComponent(path).path)
@@ -36,11 +38,21 @@ import Testing
         let other = TestFolder.self
         let second = LibraryStore(directory: folder.base.appendingPathComponent("Other"), bookmarks: other.plainBookmarks, scanner: .fake())
         try await second.addFolder(folder.root)
-        #expect(second.shows.count == 1)
+        #expect(second.shows.count == 2)
         second.apply(ShowEdit(band: "Someone", titles: [1: "New"], order: [2, 1]), to: second.shows[0].id)
         _ = second.artworkData(for: second.shows[0].id)
         second.removeFolder(second.folders[0].id)
         #expect(try snapshot(folder.root) == before)
+    }
+
+    @Test func theRealReaderAndEngineAccountForEveryAudioFile() async throws {
+        let folder = try TestFolder()
+        try folder.writeWAV("Lamplighters 1977-05-08/01 Opener.wav", seed: 1)
+        try folder.writeWAV("Lamplighters 1977-05-08/02 Closer.wav", seed: 2)
+        let store = folder.store(FolderScanner())
+        try await store.addFolder(folder.root)
+        #expect(store.loose.count + store.shows.flatMap(\.show.tracks).count == 2)
+        #expect(store.scan == .idle && store.reports[store.folders[0].id] == ScanReport())
     }
 
     @Test func walkSkipsHiddenFilesLinksAndSystemFolders() throws {
