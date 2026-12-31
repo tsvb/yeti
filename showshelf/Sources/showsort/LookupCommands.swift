@@ -44,6 +44,7 @@ extension CLI {
         struct Rule { var name: String, disagreement: Lookup.Disagreement, after = ScoreReport(), nowWrong = 0, nowAsked = 0 }
         var rules = [Rule(name: every ? "A: ask" : "AFTER", disagreement: .ask)]
         if every { rules.append(Rule(name: "B: replace", disagreement: .replaceWeaker)) }
+        let tally = LookupTally()
         var before = ScoreReport(), wanted = 0, merged = 0, unanswered = 0, unreadable = 0
         for (i, c) in corpus.cases.enumerated() {
             let files = c.files.map(\.input), old = Sorter.sort(files)
@@ -59,6 +60,7 @@ extension CLI {
             }
             let was = Scoring.score(old, files: files, answers: c.answer)
             before += was
+            if every { tally.read(old, was, Dictionary(pairs.map { ($0.0, ($0.1, $0.2)) }, uniquingKeysWith: { a, _ in a }), files, c, detail: detail, out: out) }
             for r in rules.indices {
                 var new = old
                 for (k, reply, request) in pairs { new.shows[k] = Lookup.merge(reply, into: new.shows[k], request: request, disagreement: rules[r].disagreement) }
@@ -95,6 +97,7 @@ extension CLI {
         }
         row("Was right, now wrong", ["-"] + rules.map { "\($0.nowWrong)" })
         row("Was right, now asked", ["-"] + rules.map { "\($0.nowAsked)" })
+        tally.tell(out)
         return 0
     }
 }

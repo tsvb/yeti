@@ -76,9 +76,17 @@ extension Lookup {
     // MARK: Facts
 
     private static func mergeBand(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival?, _ s: inout SortedShow) {
-        guard let f, let name = clean(f.value, 120) else { return }
+        guard !isDisputed(.band, s) else { return }
+        guard let f, let name = clean(f.value, 120) else {
+            if f?.value == nil, isDoubted(s.band) { s.band.certainty = .unsure; doubt(.band, s.band.value ?? "", &s) }
+            return
+        }
         if s.band.certainty > .unsure, let old = s.band.value, !Facts.related(old, name) {
-            guard f.basis == .stated, sent.holds(f.quote), rival?.beats(s.band, f.quote) == true else { return dispute(.band, old, name, &s) }
+            if isReworded(old, name, f.quote) { return }
+            guard f.basis == .stated, sent.holds(f.quote), rival?.beats(s.band, f.quote) == true else {
+                s.band.certainty = .unsure
+                return dispute(.band, old, name, &s)
+            }
             s.band = .unknown
         }
         guard f.basis == .stated, sent.holds(f.quote) else { return suggest(.band, name, "Is this band “\(name)”?", s.band.certainty, &s) }
@@ -90,29 +98,49 @@ extension Lookup {
     }
 
     private static func mergeDate(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival?, _ s: inout SortedShow) {
-        guard let f, let d = f.value.flatMap(day) else { return }
+        guard !isDisputed(.date, s) else { return }
+        guard let f, let d = f.value.flatMap(day) else {
+            if f?.value == nil, isDoubted(s.date) { s.date.certainty = .unsure; doubt(.date, s.date.value?.text ?? "", &s) }
+            return
+        }
         let old = s.date.value
         if s.date.certainty > .unsure, let old, !covers(old, d), !covers(d, old) {
-            guard f.basis == .stated, d.isComplete, sent.holds(f.quote, date: d), rival?.beats(s.date, f.quote, with: d) == true else { return dispute(.date, old.text, d.text, &s) }
+            guard f.basis == .stated, d.isComplete, sent.holds(f.quote, date: d), rival?.beats(s.date, f.quote, with: d) == true else {
+                s.date.certainty = .unsure
+                return dispute(.date, old.text, d.text, &s)
+            }
             s.date = .unknown
         }
         guard f.basis == .stated, sent.holds(f.quote, date: d) else { return suggest(.date, d.text, "Is \(Facts.spoken(d)) right?", s.date.certainty, &s) }
         // "Some time in 1977" doesn't answer which day it was.
         guard d.isComplete else {
             if s.date.certainty == .unsure, old.map({ !$0.isComplete && covers($0, d) }) ?? true { s.date = Finding(d, .unsure, evidence: evidence(s.date, keep: old == d)) }
+            if old == d { return }
             return suggest(.date, d.text, "Which day was this show? All we can tell is \(d.text).", s.date.certainty, &s)
         }
         if s.date.certainty == .unsure || old?.isComplete == false { s.date = Finding(d, .likely, evidence: evidence(s.date, keep: old.map { covers($0, d) } ?? false)) }
         s.questions.removeAll { $0.topic == .date }
     }
 
+    static func place(_ f: LookupReply.Location?) -> Place? {
+        guard let f else { return nil }
+        let p = Place(venue: clean(f.venue, 160), city: clean(f.city, 80), region: clean(f.region, 80), country: clean(f.country, 80))
+        return p.venue == nil && p.city == nil ? nil : p
+    }
+
     private static func mergePlace(_ f: LookupReply.Location?, _ sent: SentText, _ rival: Rival?, _ s: inout SortedShow) {
-        guard let f else { return }
-        var p = Place(venue: clean(f.venue, 160), city: clean(f.city, 80), region: clean(f.region, 80), country: clean(f.country, 80))
-        guard p.venue != nil || p.city != nil else { return }
+        guard !isDisputed(.venue, s) else { return }
+        guard let f, var p = place(f) else {
+            if f?.venue == nil, f?.city == nil, isDoubted(s.place) { s.place.certainty = .unsure; doubt(.venue, s.place.value.map(written) ?? "", &s) }
+            return
+        }
         if p.venue != nil, differ(s.place.value ?? Place(), p), f.basis == .stated, sent.holds(f.quote), rival?.beats(s.place, f.quote) == true { s.place = .unknown }
         let old = s.place.value ?? Place(), isSame = !differ(old, p), isOpen = s.place.certainty == .unsure
-        if !isOpen, !isSame { return dispute(.venue, written(old), written(p), &s) }
+        if !isOpen, !isSame {
+            if let x = old.venue, let y = p.venue, !differ(Place(city: old.city, region: old.region), Place(city: p.city, region: p.region)), isReworded(x, y, f.quote) { return }
+            s.place.certainty = .unsure
+            return dispute(.venue, written(old), written(p), &s)
+        }
         // What was already read about the town belongs to the same room.
         if isSame, old.city != nil || p.city == nil { p.city = p.city ?? old.city; p.region = p.region ?? old.region; p.country = p.country ?? old.country }
         let isChecked = f.basis == .stated && sent.holds(f.quote)
@@ -128,29 +156,79 @@ extension Lookup {
 
     // MARK: Songs
 
-    private static func mergeSongs(_ songs: [LookupReply.Song]?, _ sent: SentText, _ rival: Rival?, _ request: LookupRequest, _ s: inout SortedShow) {
-        guard let songs, isEveryFile(songs.map(\.file), request) else { return }
-        var new = [(title: String, isChecked: Bool, quote: String?)?](repeating: nil, count: s.tracks.count)
+    typealias SaidTitle = (title: String, basis: LookupReply.Basis?, quote: String?)
+    /// One title for each track, or nil when a file is missing, named twice or not named.
+    static func titles(_ songs: [LookupReply.Song]?, _ request: LookupRequest, _ s: SortedShow) -> [SaidTitle]? {
+        guard let songs, isEveryFile(songs.map(\.file), request) else { return nil }
+        var out = [SaidTitle?](repeating: nil, count: s.tracks.count)
         for song in songs {
             // One file with several songs: their names joined, for one track or for just as many.
             let on = s.tracks.indices.filter { s.tracks[$0].file == request.files[song.file - 1].path }
             let names = (song.title.map { $0.utf8.count > 8000 ? [] : splitOn(" > ", $0) } ?? []).compactMap { clean($0, 200) }.filter { !TitleCleaner.isGeneric($0) }
-            guard !names.isEmpty, on.count == 1 || on.count == names.count else { return }
-            let isChecked = song.basis == .stated && sent.holds(song.quote)
-            for (k, i) in on.enumerated() { new[i] = (on.count == 1 ? names.joined(separator: " > ") : names[k], isChecked, song.quote) }
+            guard !names.isEmpty, on.count == 1 || on.count == names.count else { return nil }
+            for (k, i) in on.enumerated() { out[i] = (on.count == 1 ? names.joined(separator: " > ") : names[k], song.basis, song.quote) }
         }
-        let said = new.compactMap(\.self)
-        guard said.count == s.tracks.count else { return }
+        let all = out.compactMap(\.self)
+        return all.count == out.count ? all : nil
+    }
+
+    private struct Said { var title: String, isChecked: Bool, quote: String? }
+
+    /// Tags alone named every song, and the reader, who saw the same tags, wouldn't.
+    private static func isDoubted(_ t: [SortedTrack]) -> Bool { !t.isEmpty && t.allSatisfy { isDoubted($0.title) } }
+    private static func isDoubted<V>(_ f: Finding<V>) -> Bool { f.certainty == .likely && !f.evidence.isEmpty && f.evidence.allSatisfy { $0 == "tags" || $0 == "comment tag" } }
+
+    /// `quote` is the line both read. A name the tables know for this band stays as it is.
+    private static func isSlip(_ old: String, _ new: String, _ quote: String?, band: String?) -> Bool {
+        let a = foldKey(old), b = foldKey(new)
+        guard let quote, a != b, Facts.editDistance(foldKey(quote), a, limit: 2) <= 2, a.utf8.filter(\.isDigit) == b.utf8.filter(\.isDigit) else { return false }
+        if let band, NameLookup.isKnown(song: old, band: band) { return false }
+        // The oldest mp3 tags end after 30 letters.
+        if (28...30).contains(old.utf8.count), b.hasPrefix(a) { return true }
+        let n = min(a.utf8.count, b.utf8.count), limit = n >= 8 ? 2 : n >= 5 ? 1 : 0
+        return limit > 0 && Facts.editDistance(a, b, limit: limit) <= limit
+    }
+
+    /// The reply quotes the app's own words and only writes them another way: in another alphabet, or initials spelled out.
+    private static func isReworded(_ old: String, _ new: String, _ quote: String?) -> Bool {
+        guard let quote, SentText.text(quote, holds: old), !SentText.text(quote, holds: new) else { return false }
+        func isForeign(_ s: String) -> Bool { s.unicodeScalars.contains { $0.value >= 0x370 && $0.properties.isAlphabetic } }
+        if isForeign(old) != isForeign(new) { return true }
+        let short = foldKey(old).split(separator: " ").joined(), w = words(new)
+        guard (2...6).contains(short.utf8.count), w.count > 1 else { return false }
+        func initials(_ w: [String]) -> String { String(w.compactMap(\.first)) }
+        return short == initials(w) || short == initials(w.filter { !["the", "of", "and", "a", "an", "in", "on", "for", "to"].contains($0) })
+    }
+
+    static func played(_ order: [Int], _ request: LookupRequest, _ s: SortedShow) -> [SortedTrack] {
+        let now = s.tracks.sorted { $0.number < $1.number }
+        return order.flatMap { n in now.filter { $0.file == request.files[n - 1].path } }
+    }
+
+    private static func mergeSongs(_ songs: [LookupReply.Song]?, _ sent: SentText, _ rival: Rival?, _ request: LookupRequest, _ s: inout SortedShow) {
+        guard !s.questions.contains(where: { $0.topic == .songs && $0.text.contains(disagree) }) else { return }
+        if songs == nil, isDoubted(s.tracks) {
+            for i in s.tracks.indices { s.tracks[i].title.certainty = .unsure }
+            return doubt(.songs, list(s.tracks.compactMap(\.title.value)), &s)
+        }
+        guard let said = titles(songs, request, s)?.map({ Said(title: $0.title, isChecked: $0.basis == .stated && sent.holds($0.quote), quote: $0.quote) }) else { return }
         // One wrong title often means a list that has slipped, so then none of it is used.
-        func clash(_ t: SortedTrack, _ n: String) -> Bool { t.title.certainty > .unsure && t.title.value.map { Songs.similar(foldKey($0), foldKey(n)) < 0.7 } ?? false }
-        if let rival, zip(s.tracks, said).allSatisfy({ t, n in !clash(t, n.title) || n.isChecked && rival.beats(t.title, n.quote) }) {
-            for i in s.tracks.indices where clash(s.tracks[i], said[i].title) { s.tracks[i].title = .unknown }
+        // One misread letter, or a name cut short by its tag: the same line read better.
+        let slips = Set(s.tracks.indices.filter { i in s.tracks[i].title.certainty == .likely && said[i].isChecked && isSlip(s.tracks[i].title.value ?? "", said[i].title, said[i].quote, band: s.band.value) })
+        func clash(_ t: SortedTrack, _ n: Said) -> Bool {
+            guard t.title.certainty > .unsure, let old = t.title.value, Songs.similar(foldKey(old), foldKey(n.title)) < 0.7 else { return false }
+            return !isSlip(old, n.title, n.isChecked && t.title.certainty == .likely ? n.quote : nil, band: s.band.value) && !isReworded(old, n.title, n.quote)
         }
-        let clashes = zip(s.tracks, said).filter { clash($0, $1.title) }
+        if let rival, zip(s.tracks, said).allSatisfy({ t, n in !clash(t, n) || n.isChecked && rival.beats(t.title, n.quote) }) {
+            for i in s.tracks.indices where clash(s.tracks[i], said[i]) { s.tracks[i].title = .unknown }
+        }
+        let clashes = zip(s.tracks, said).filter { clash($0, $1) }
         if let (track, n) = clashes.first, let old = track.title.value {
+            for i in s.tracks.indices where clash(s.tracks[i], said[i]) { s.tracks[i].title.certainty = .unsure }
             let more = clashes.count == 1 ? "" : " It read \(clashes.count) songs differently."
-            return ask(Question(.songs, "Is this song “\(old)” or “\(n.title)”? The online lookup and the files disagree.\(more)", choices: [old, n.title]), &s)
+            return ask(Question(.songs, "Is this song “\(old)” or “\(n.title)”? \(disagree)\(more)", choices: [old, n.title]), &s)
         }
+        for i in slips { s.tracks[i].title = Finding(said[i].title, .likely, evidence: s.tracks[i].title.evidence.filter { $0 != label } + [label]) }
         for i in s.tracks.indices where said[i].isChecked && s.tracks[i].title.certainty == .unsure {
             s.tracks[i].title = Finding(said[i].title, .likely, evidence: evidence(s.tracks[i].title, keep: s.tracks[i].title.value == said[i].title))
         }
@@ -160,17 +238,18 @@ extension Lookup {
 
     /// Nothing is quoted for the order, so it is only ever a suggestion.
     private static func mergeOrder(_ order: [Int]?, _ request: LookupRequest, _ s: inout SortedShow) {
-        guard let order, isEveryFile(order, request) else { return }
-        let now = s.tracks.sorted { $0.number < $1.number }, new = order.flatMap { n in now.filter { $0.file == request.files[n - 1].path } }
+        guard let order, isEveryFile(order, request), !isDisputed(.order, s) else { return }
+        let now = s.tracks.sorted { $0.number < $1.number }, new = played(order, request, s)
         func names(_ t: [SortedTrack]) -> String { list(t.map { $0.title.value ?? Grouping.dirName($0.file).1 }) }
         if s.order == .unsure { suggest(.order, names(new), "Are the songs in the right order?", .unsure, &s) }
         else if new.map(\.number) != now.map(\.number) {
-            ask(Question(.order, "In which order were these played? The online lookup and the files disagree.", choices: [names(now), names(new)]), &s)
+            s.order = .unsure
+            ask(Question(.order, "In which order were these played? \(disagree)", choices: [names(now), names(new)]), &s)
         }
     }
 
-    private static func isEveryFile(_ n: [Int], _ request: LookupRequest) -> Bool { n.count == request.files.count && Set(n) == Set(request.files.indices.map { $0 + 1 }) }
-    private static func list(_ s: [String]) -> String { s.joined(separator: " / ") }
+    static func isEveryFile(_ n: [Int], _ request: LookupRequest) -> Bool { n.count == request.files.count && Set(n) == Set(request.files.indices.map { $0 + 1 }) }
+    static func list(_ s: [String]) -> String { s.joined(separator: " / ") }
 
     // MARK: Questions
 
@@ -181,9 +260,18 @@ extension Lookup {
     }
 
     private static func dispute(_ topic: Question.Topic, _ old: String, _ new: String, _ s: inout SortedShow) {
-        if let i = s.questions.firstIndex(where: { $0.topic == topic }) { s.questions[i].choices = [old, new] + s.questions[i].choices.filter { $0 != old && $0 != new }; return }
         func say(_ t: String) -> String { topic == .date ? day(t).map(Facts.spoken) ?? t : "“\(t)”" }
-        ask(Question(topic, "Is this \(say(old)) or \(say(new))? The online lookup and the files disagree.", choices: [old, new]), &s)
+        let more = s.questions.first { $0.topic == topic }?.choices.filter { $0 != old && $0 != new } ?? []
+        let q = Question(topic, "Is this \(say(old)) or \(say(new))? \(disagree)", choices: [old, new] + more)
+        if let i = s.questions.firstIndex(where: { $0.topic == topic }) { s.questions[i] = q } else { s.questions.append(q) }
+    }
+
+    /// A disputed fact keeps its value but no longer counts as known, and only the customer settles it: not the same reply merged again.
+    private static let disagree = "The online lookup and the files disagree."
+    private static func isDisputed(_ topic: Question.Topic, _ s: SortedShow) -> Bool { s.questions.contains { $0.topic == topic && $0.text.contains(disagree) } }
+
+    private static func doubt(_ topic: Question.Topic, _ value: String, _ s: inout SortedShow) {
+        suggest(topic, value, "Is this right? Only the tags say so, and the online lookup found nothing to support them.", .unsure, &s)
     }
 
     private static func ask(_ q: Question, _ s: inout SortedShow) { if !s.questions.contains(q) { s.questions.append(q) } }
@@ -216,7 +304,7 @@ extension Lookup {
     /// Everything `d` says, `other` says too.
     static func covers(_ d: ShowDate, _ other: ShowDate) -> Bool { d.year == other.year && (d.month == nil || d.month == other.month) && (d.day == nil || d.day == other.day) }
 
-    private static func differ(_ a: Place, _ b: Place) -> Bool {
+    static func differ(_ a: Place, _ b: Place) -> Bool {
         if let x = a.venue, let y = b.venue, !PlaceResolver.sameVenue(x, y) { return true }
         if let x = a.city, let y = b.city, !PlaceResolver.sameCity(x, y) { return true }
         if let x = a.region.flatMap(Gazetteer.region), let y = b.region.flatMap(Gazetteer.region), x.code != y.code { return true }
@@ -224,7 +312,7 @@ extension Lookup {
     }
 
     /// "Barton Hall, Ithaca, NY", the way the choices of a venue question are read.
-    private static func written(_ p: Place) -> String { [p.venue, p.city, p.city == nil ? nil : p.region ?? p.country].compactMap(\.self).joined(separator: ", ") }
+    static func written(_ p: Place) -> String { [p.venue, p.city, p.city == nil ? nil : p.region ?? p.country].compactMap(\.self).joined(separator: ", ") }
 }
 
 /// Whether a quote is better evidence than what a likely fact rests on. A note about this show counts most, then the folders'
@@ -317,6 +405,11 @@ struct SentText {
     private static func readable(_ quote: String?) -> (Bytes, Bytes)? {
         guard let quote, quote.utf8.count <= 2000, quote.unicodeScalars.contains(where: isLetterOrDigit) else { return nil }
         return fold(quote)
+    }
+
+    static func text(_ quote: String, holds value: String) -> Bool {
+        guard let q = readable(quote), let v = readable(value) else { return false }
+        return find(string(v.1), in: q.1) != nil
     }
 
     func holds(_ quote: String?) -> Bool {
