@@ -113,7 +113,7 @@ enum NameTables {
 }
 
 /// The same folding for scripts/names.py as for the reader.
-package enum Lookup {
+package enum NameLookup {
     /// "pairs": what stands before the tab stays as it is.
     package static func key(_ s: String, _ kind: String) -> String {
         if kind == "pairs", let t = s.utf8.firstIndex(of: 9) { return String(s[...t]) + foldKey(String(s[s.index(after: t)...])) }

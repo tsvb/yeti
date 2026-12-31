@@ -1,0 +1,297 @@
+import Foundation
+import Testing
+@testable import ShowKit
+@testable import showsort
+
+private let folder = "Box 3/mk91-11-02"
+private let info = "Marlow Kites\r\nFennimore Hall, Dunmore\r\n2 Nov 1991\r\n\r\n1. Copper Wire\r\n2. Slow Ferry\r\n3. Tin Roof Waltz\r\nMaster 15/11/91, copy 03-04-92\r\n"
+
+private func song(_ path: String, title: String? = nil, _ set: (inout RawTags) -> Void = { _ in }) -> InputFile {
+    var a = AudioInfo()
+    a.frames = 300 * 44_100 + 30_000; a.sampleRate = 44_100; a.audioHash = "hash-of-the-audio"
+    a.tags.title = title; a.tags.artist = "Marlow Kites"; set(&a.tags)
+    return InputFile(path: path, size: 987_654_321, audio: a)
+}
+private func note(_ path: String, _ text: String) -> InputFile { InputFile(path: path, size: 10, text: Array(text.utf8)) }
+private func files() -> [InputFile] { (1...3).map { song("\(folder)/t0\($0).flac", title: "Track \($0)") } + [note("\(folder)/info.txt", info)] }
+
+private func show(band: Finding<String> = .unknown, date: Finding<ShowDate> = .unknown, place: Finding<Place> = .unknown,
+                  titles: [Finding<String>] = [.unknown, .unknown, .unknown], order: Certainty = .sure, questions: [Question] = []) -> SortedShow {
+    SortedShow(id: "abc", band: band, date: date, place: place,
+               tracks: titles.enumerated().map { SortedTrack(number: $0 + 1, title: $1, file: "\(folder)/t0\($0 + 1).flac") },
+               order: order, folders: [folder], textFile: "\(folder)/info.txt", questions: questions)
+}
+private func merged(_ r: LookupReply, _ s: SortedShow, sourceLocation: SourceLocation = #_sourceLocation) throws -> SortedShow {
+    let request = try #require(Lookup.request(for: s, in: files()), sourceLocation: sourceLocation)
+    let once = Lookup.merge(r, into: s, request: request)
+    #expect(Lookup.merge(r, into: once, request: request) == once, "merging twice", sourceLocation: sourceLocation)
+    return once
+}
+private func json(_ r: LookupRequest) throws -> String { String(decoding: try JSONEncoder().encode(r), as: UTF8.self).replacingOccurrences(of: "\\/", with: "/") }
+
+struct LookupRequestTests {
+    @Test func aSortedShowIsNotSent() {
+        let sure = Finding("X", .sure)
+        let s = show(band: sure, date: Finding(ShowDate(1991, 11, 2), .likely), place: Finding(Place(venue: "Hall"), .sure), titles: [sure, sure, sure])
+        #expect(s.isSorted && Lookup.request(for: s, in: files()) == nil)
+    }
+
+    @Test func sendsNamesLengthsTagsAndNotes() throws {
+        let s = show(order: .unsure, questions: [Question(.duplicate, "?")])
+        let r = try #require(Lookup.request(for: s, in: files() + [song("Box 3/mk91-11-01/t01.flac"), song("Box 4/other/t01.flac")]))
+        #expect(r.folders == [folder] && r.nearby == ["Box 3/mk91-11-01"])
+        #expect(r.files.map(\.n) == [1, 2, 3] && r.files[0].path == "\(folder)/t01.flac" && r.files[0].seconds == 301)
+        #expect(r.sharedTags == ["artist": "Marlow Kites"] && r.files[1].tags == ["title": "Track 2"])
+        #expect(r.notes.map(\.path) == ["\(folder)/info.txt"] && r.notes[0].text.contains("Dunmore\n2 Nov 1991") && !r.notes[0].cut)
+        #expect(r.asking == [.band, .date, .venue, .songs, .order, .duplicate])
+    }
+
+    @Test func aCorrectedValueIsNotInIt() throws {
+        let s = show(band: Finding("My Own Correction", .sure), place: Finding(Place(venue: "Secret Barn"), .sure), titles: [Finding("Typed By Me", .sure), .unknown, .unknown],
+                     questions: [Question(.date, "Asked Text", choices: ["A Choice"])])
+        let text = try json(#require(Lookup.request(for: s, in: files())))
+        for word in ["My Own Correction", "Secret Barn", "Typed By Me", "Asked Text", "A Choice"] { #expect(!text.contains(word)) }
+    }
+
+    @Test func nothingOfTheComputerIsInIt() throws {
+        var all = files()
+        all[0].audio!.tags.comment = "from C:\\Users\\Janine\\Music\\mk\\t01.wav"
+        all[0].audio!.tags.other = ["ENCODER": "Secret Encoder", "ITUNESACCOUNT": "janine@example.com", "SOURCE": "FM"]
+        all[0].audio!.tags.album = "Janine's iPhone"
+        all[0].audio!.tags.cueSheet = "FILE secret.wav"
+        all += [note("\(folder)/rip.log", "Used drive: PLEXTOR"), note("\(folder)/list.m3u", "/Volumes/Janine/Shows/t01.flac\n\"file:///home/janine/t02.flac\"\nhttp://example.com/home/page 10/12")]
+        let r = try #require(Lookup.request(for: show(), in: all)), text = try json(r)
+        for word in ["Janine", "janine", "Volumes", "C:", "Secret", "secret", "PLEXTOR", "hash-of", "987654321", "iPhone"] { #expect(!text.contains(word), "\(word)") }
+        #expect(r.files[0].tags?["comment"] == "from t01.wav" && r.files[0].tags?["source"] == "FM")
+        #expect(r.notes.last?.text == "t01.flac\n\"t02.flac\"\nhttp://example.com/home/page 10/12")
+    }
+
+    @Test func anAbsolutePathIsNeverSent() {
+        for bad in ["/Users/ann/Music", "~/Music", "a/../../b"] {
+            var s = show()
+            for i in s.tracks.indices { s.tracks[i].file = "\(bad)/t0\(i).flac" }
+            #expect(Lookup.request(for: s, in: s.tracks.map { song($0.file) }) == nil)
+        }
+        let r = Lookup.request(for: show(), in: files() + [note("/Users/ann/x.txt", "x")])
+        #expect(r?.notes.count == 1)
+    }
+
+    @Test func notesAreCutOnALineEndAndTheWholeFits() throws {
+        let line = "Copper Wire é\n", long = String(repeating: line, count: 4000)
+        let r = try #require(Lookup.request(for: show(), in: files() + (1...4).map { note("\(folder)/n\($0).txt", long) }))
+        #expect(r.notes[1].cut && r.notes[1].text.hasSuffix("Wire é") && r.notes.allSatisfy { $0.text.utf8.count <= 24 << 10 })
+        #expect(r.notes.reduce(0) { $0 + $1.text.utf8.count } <= 60 << 10)
+        let endless = try #require(Lookup.request(for: show(), in: files() + [note("\(folder)/n.txt", String(repeating: "é", count: 20_000) + "a")]))
+        #expect(endless.notes[1].cut && endless.notes[1].text.allSatisfy { $0 == "é" })
+        // Quotes double in JSON.
+        let wide = String(repeating: "\"\t\"/", count: 6000)
+        var many = show(), all: [InputFile] = (1...4).map { note("\(folder)/n\($0).txt", wide) }
+        many.tracks = (1...400).map { SortedTrack(number: $0, title: .unknown, file: "\(folder)/\($0).flac") }
+        all += many.tracks.map { song($0.file, title: wide) }
+        let big = try #require(Lookup.request(for: many, in: all)), bytes = try JSONEncoder().encode(big).count
+        #expect(bytes <= Lookup.size(big) && Lookup.size(big) <= 200_000 && big.files.count == 400)
+        many.tracks.append(SortedTrack(number: 401, title: .unknown, file: "\(folder)/401.flac"))
+        #expect(Lookup.request(for: many, in: all + [song("\(folder)/401.flac")]) == nil)
+    }
+
+    @Test func atMostTwelveNeighborsAndTheNearest() throws {
+        let r = try #require(Lookup.request(for: show(), in: files() + (1...30).map { song("Box 3/mk91-10-\($0 < 10 ? "0" : "")\($0)/t.flac") }))
+        #expect(r.nearby.count == 12 && r.nearby.last == "Box 3/mk91-10-30")
+    }
+
+    @Test func aFlyerOneFolderUpComesAfterOurOwnNotes() throws {
+        let flyer = note("Box 3/a flyer.txt", "tonight"), rootNote = note("todo.txt", "call the bank")
+        func sent(_ more: [InputFile]) throws -> [String] { try #require(Lookup.request(for: show(), in: files() + more)).notes.map(\.text) }
+        #expect(try sent([flyer, rootNote]).dropFirst() == ["tonight"])
+        #expect(try sent([flyer, song("Box 3/loose.mp3")]).count == 1, "it is the loose songs' note")
+        #expect(try sent((1...4).map { note("Box 3/\($0).txt", "x") }).count == 1, "a folder of notes")
+        #expect(try sent([note("Box 3/all.md5", "x"), note("Box 3/mk91-11-01/info.txt", "x")]).count == 1)
+    }
+
+    /// In a pile of shows, another show's page isn't this one's.
+    @Test func aNeighborsNoteInTheSameFolderIsLeftOut() throws {
+        var s = show()
+        for i in s.tracks.indices { s.tracks[i].file = "Pile/kites\(i).mp3" }
+        s.textFile = "Pile/kites.txt"
+        let all = s.tracks.map { song($0.file) } + [song("Pile/other.mp3"), note("Pile/kites.txt", "ours"), note("Pile/other.txt", "theirs")]
+        #expect(Lookup.request(for: s, in: all)?.notes.map(\.text) == ["ours"])
+    }
+}
+
+struct LookupMergeTests {
+    typealias R = LookupReply
+    private let ask = Question(.band, "Which band is this?", choices: ["Old Guess"])
+
+    @Test func aCheckedStatementFillsAnOpenFactAsLikely() throws {
+        let s = try merged(R(band: .init("Marlow Kites", .stated, quote: "marlow  KITES"), date: .init("1991-11-02", .stated, quote: "2 Nov 1991"),
+                             place: .init(venue: "Fennimore Hall", city: "Dunmore", .stated, quote: "Fennimore Hall, Dunmore")),
+                           show(questions: [ask, Question(.date, "When?"), Question(.venue, "Where?"), Question(.songs, "What?")]))
+        #expect(s.band == Finding("Marlow Kites", .likely, evidence: ["online lookup"]))
+        #expect(s.date.value == ShowDate(1991, 11, 2) && s.date.certainty == .likely && s.date.evidence == ["online lookup"])
+        #expect(s.place.value?.city == "Dunmore" && s.place.certainty == .likely)
+        #expect(s.questions.map(\.topic) == [.songs], "an unanswered question stays")
+    }
+
+    @Test func aGuessOnlySuggests() throws {
+        let s = try merged(R(band: .init("Marlow Kites", .guess, quote: ""), date: .init("1991-11-02", nil, quote: nil), place: .init(venue: "Fennimore Hall", city: "Dunmore", .guess, quote: "")),
+                           show(questions: [ask]))
+        #expect(s.band.value == nil && s.date.value == nil && s.place.value == nil)
+        #expect(s.questions.first?.text == ask.text && s.questions.first?.choices == ["Marlow Kites", "Old Guess"])
+        #expect(s.questions.map(\.choices.first) == ["Marlow Kites", "1991-11-02", "Fennimore Hall, Dunmore"])
+    }
+
+    @Test(arguments: ["Marlowe Kites", "", " . ", "Fennimore Hall Marlow Kites", String(repeating: "Marlow Kites", count: 500)])
+    func aQuoteFromNowhereMakesAGuess(quote: String) throws {
+        let s = try merged(R(band: .init("Marlow Kites", .stated, quote: quote)), show())
+        #expect(s.band.value == nil && s.questions.first?.choices == ["Marlow Kites"])
+    }
+
+    @Test func aQuoteCanComeFromAnyNameTagOrNote() throws {
+        for q in ["mk91-11-02", "Track 2", "t03.flac", "Dunmore\n2 Nov", "info.txt"] { #expect(try merged(R(band: .init("X Band", .stated, quote: q)), show()).band.certainty == .likely, "\(q)") }
+    }
+
+    /// The last is out of a longer date; "03-04-92" can be read two ways.
+    @Test(arguments: [("1991-11-03", "2 Nov 1991"), ("1991-11-02", "Marlow Kites"), ("1991-11-02", "Nov 1991"), ("1992-03-04", "03-04-92"), ("1991-05-11", "5/11/91")])
+    func aDateItsQuoteDoesNotSupportIsAGuess(date: String, quote: String) throws {
+        let s = try merged(R(date: .init(date, .stated, quote: quote)), show())
+        #expect(s.date.value == nil && s.questions.first?.choices == [date])
+    }
+
+    @Test(arguments: [("1991-11-02", "mk91-11-02"), ("1991-11-02", "2 nov 1991"), ("1991-11-15", "15/11/91")])
+    func aDateItsQuoteSupportsIsUsed(date: String, quote: String) throws { #expect(try merged(R(date: .init(date, .stated, quote: quote)), show()).date.value?.text == date) }
+
+    @Test(arguments: ["1991-02-30", "1991-13-01", "91-11-02", "1991-??-02", "+991-11-02", "2 Nov 1991", "9999-11-02", "1991-11-02-03"])
+    func aDayThereIsNotIsIgnored(date: String) throws { #expect(try merged(R(date: .init(date, .stated, quote: "2 Nov 1991")), show()) == show()) }
+
+    @Test func aMonthIsNoAnswerToWhichDay() throws {
+        let s = try merged(R(date: .init("1991-11-??", .stated, quote: "Nov 1991")), show(questions: [Question(.date, "When?")]))
+        #expect(s.date.value == ShowDate(1991, 11) && s.date.certainty == .unsure && s.questions.count == 1)
+    }
+
+    @Test func aDisagreementAsksAndChangesNothing() throws {
+        let old = show(band: Finding("The Paper Lanterns", .sure), date: Finding(ShowDate(1990, 1, 1), .likely), place: Finding(Place(venue: "Harbor Tent", city: "Easton"), .likely))
+        for basis in [R.Basis.stated, .guess] {
+            let s = try merged(R(band: .init("Marlow Kites", basis, quote: "Marlow Kites"), date: .init("1991-11-02", basis, quote: "2 Nov 1991"),
+                                 place: .init(venue: "Fennimore Hall", city: "Dunmore", basis, quote: "Fennimore Hall")), old)
+            #expect(s.band == old.band && s.date == old.date && s.place == old.place)
+            #expect(s.questions.map(\.choices) == [["The Paper Lanterns", "Marlow Kites"], ["1990-01-01", "1991-11-02"], ["Harbor Tent, Easton", "Fennimore Hall, Dunmore"]])
+        }
+    }
+
+    @Test func anAgreementNeverRaisesOrLowersAFact() throws {
+        let old = show(band: Finding("Marlow Kites", .likely, evidence: ["tags"]), questions: [ask])
+        #expect(try merged(R(band: .init("The Marlow Kites", .stated, quote: "Marlow Kites")), old) == show(band: old.band))
+        #expect(try merged(R(band: .init("Marlow Kites", .guess, quote: "")), old).questions.count == 1)
+    }
+
+    @Test func aTownAloneDoesNotAnswerTheVenue() throws {
+        let s = try merged(R(place: .init(city: "Dunmore", .stated, quote: "Dunmore")), show(questions: [Question(.venue, "Where?")]))
+        #expect(s.place.value?.city == "Dunmore" && s.place.certainty == .unsure && s.questions.count == 1)
+    }
+
+    // MARK: Songs
+
+    private func songs(_ files: [Int] = [1, 2, 3], _ titles: [String?] = ["Copper Wire", "Slow Ferry", "Tin Roof Waltz"], quote: String? = nil) -> R {
+        R(songs: zip(files, titles).map { .init(file: $0, $1, .stated, quote: quote ?? $1) })
+    }
+
+    @Test func songsAreUsedWhenEveryFileIsNamedOnce() throws {
+        let s = try merged(songs([3, 1, 2], ["Tin Roof Waltz", "Copper Wire", "Slow Ferry"]), show(questions: [Question(.songs, "?")]))
+        #expect(s.tracks.map(\.title.value) == ["Copper Wire", "Slow Ferry", "Tin Roof Waltz"] && s.questions.isEmpty)
+        #expect(s.tracks.allSatisfy { $0.title.certainty == .likely && $0.title.evidence == ["online lookup"] })
+    }
+
+    @Test func otherwiseNoneAre() throws {
+        for r in [songs([1, 2]), songs([1, 2, 2]), songs([0, 1, 2]), songs([1, 2, 4]), songs([1, 2, .max]), songs([1, 2, 3], ["Copper Wire", nil, "Tin Roof Waltz"]),
+                  R(songs: [.init(file: 1, "Copper Wire", .stated, quote: "Copper Wire")]), R(songs: []), songs([1, 2, 3], ["Copper Wire", "Track 2", "Tin Roof Waltz"])] {
+            #expect(try merged(r, show()) == show())
+        }
+    }
+
+    @Test func guessedSongsAreSuggested() throws {
+        let s = try merged(songs(quote: "not there"), show(questions: [Question(.songs, "?")]))
+        #expect(s.tracks.allSatisfy { $0.title.value == nil } && s.questions[0].choices == ["Copper Wire / Slow Ferry / Tin Roof Waltz"])
+    }
+
+    @Test func aListThatDisagreesIsNotUsedAtAll() throws {
+        let old = show(titles: [.unknown, Finding("Copper Wire", .likely), .unknown])
+        let s = try merged(songs(), old)
+        #expect(s.tracks == old.tracks && s.questions.map(\.topic) == [.songs] && s.questions[0].choices == ["Copper Wire", "Slow Ferry"])
+    }
+
+    @Test func severalSongsInOneFile() throws {
+        #expect(try merged(songs([1, 2, 3], ["Copper Wire>Slow Ferry", "Copper Wire > Slow Ferry", "Tin Roof Waltz"], quote: "Copper Wire"), show()).tracks[1].title.value == "Copper Wire > Slow Ferry")
+        // The sorter may have split the file already.
+        var s = show()
+        s.tracks = [1, 1, 2, 3].enumerated().map { SortedTrack(number: $0 + 1, title: .unknown, file: "\(folder)/t0\($1).flac") }
+        let r = try merged(songs([1, 2, 3], ["Copper Wire > Slow Ferry", "Tin Roof Waltz", "Drums"], quote: "Copper Wire"), s)
+        #expect(r.tracks.map(\.title.value) == ["Copper Wire", "Slow Ferry", "Tin Roof Waltz", "Drums"])
+        #expect(try merged(songs([1, 2, 3], ["Copper Wire", "Tin Roof Waltz", "Drums"], quote: "Copper Wire"), s) == s, "the count doesn't fit")
+    }
+
+    @Test func theOrderIsOnlyEverSuggestedOrAsked() throws {
+        let open = try merged(R(order: [2, 1, 3]), show(order: .unsure))
+        #expect(open.order == .unsure && open.tracks == show().tracks && open.questions[0].choices == ["t02.flac / t01.flac / t03.flac"])
+        #expect(try merged(R(order: [1, 2, 3]), show()) == show())
+        #expect(try merged(R(order: [2, 1, 3]), show()).questions.map(\.topic) == [.order])
+        for bad in [[1, 2], [1, 1, 2], [0, 1, 2], [], [1, 2, 3, 3]] { #expect(try merged(R(order: bad), show(order: .unsure)) == show(order: .unsure)) }
+    }
+
+    // MARK: The whole reply
+
+    @Test func severalShowsStaysOpenWithAGroupingQuestion() throws {
+        let s = try merged(R(band: .init("Marlow Kites", .stated, quote: "Marlow Kites"), contains: .severalShows), show())
+        #expect(s.band.value == nil && s.questions.map(\.topic) == [.grouping] && !s.isSorted)
+        #expect(try merged(R(band: .init("Marlow Kites", .stated, quote: "Marlow Kites"), contains: .notAShow), show()) == show())
+    }
+
+    @Test func hostileTextIsNotShown() throws {
+        for bad in ["", "  \n", "\u{202E}\u{200B}", "...", String(repeating: "a", count: 121), String(repeating: "x", count: 5_000_000)] {
+            #expect(try merged(R(band: .init(bad, .stated, quote: "Marlow Kites")), show()) == show())
+        }
+        #expect(try merged(R(band: .init("Marlow\u{0}\u{202E}\nKites\u{7}", .stated, quote: "Marlow Kites")), show()).band.value == "Marlow Kites")
+    }
+
+    @Test func aReplyToOtherFilesIsIgnored() throws {
+        let request = try #require(Lookup.request(for: show(), in: files()))
+        var other = show(); other.tracks.removeLast()
+        #expect(Lookup.merge(R(band: .init("Marlow Kites", .stated, quote: "Marlow Kites")), into: other, request: request) == other)
+        var next = R(band: .init("Marlow Kites", .stated, quote: "Marlow Kites")); next.version = 2
+        #expect(Lookup.merge(next, into: show(), request: request) == show())
+    }
+
+    @Test func readsTheContractsReply() throws {
+        let text = #"{"version":1,"band":{"value":"Marlow Kites","basis":"certain","quote":"x"},"date":null,"place":{"venue":null,"city":"Dunmore","region":null,"country":null,"basis":"stated","quote":"Dunmore"},"songs":null,"order":null,"contains":"oneShow","allowance":{"left":480}}"#
+        let r = try JSONDecoder().decode(R.self, from: Data(text.utf8))
+        #expect(r.band?.basis == .guess && r.place?.city == "Dunmore" && r.allowance?.left == 480)
+    }
+}
+
+struct LookupCommandTests {
+    @Test func asksThenMerges() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lookup-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        func run(_ args: String...) -> (Int32, String) { var out = ""; let code = CLI.run(args) { out += $0 + "\n" }; return (code, out) }
+        let audio = #""audio":{"codec":"flac","frames":13230000,"sampleRate":44100,"tags":{"other":{},"hasPicture":false}}"#
+        let names = ["Copper Wire", "Slow Ferry", "Tin Roof Waltz"]
+        let list = (1...3).map { #"{"path":"zq91-11-02/t0\#($0) \#(names[$0 - 1]).flac","size":\#($0),\#(audio)}"# }.joined(separator: ",")
+        let corpus = dir.appendingPathComponent("tiny.json").path, box = dir.appendingPathComponent("box").path
+        try Data(#"{"cases":[{"name":"SECRET NAME","files":[\#(list)],"answer":{"shows":[{"folders":["zq91-11-02"],"band":"Marlow Kites","date":"1991-11-02","venue":null,"city":null,"songs":["Copper Wire","Slow Ferry","Tin Roof Waltz"]}]}}]}"#.utf8).write(to: URL(fileURLWithPath: corpus))
+
+        let (code, text) = run("lookup-ask", corpus, "--out", box)
+        #expect(code == 0 && text.contains("Requests written: 1") && !text.contains("SECRET"), "\(text)")
+        let name = try #require(try FileManager.default.contentsOfDirectory(atPath: box).first)
+        #expect(name.hasPrefix("tiny-001-") && name.hasSuffix(".json"))
+        let none = run("lookup-merge", corpus, "--replies", dir.path)
+        #expect(none.0 == 0 && none.1.contains("No reply: 1.") && none.1.contains("BEFORE") && none.1.contains("AFTER") && !none.1.contains("SECRET"), "\(none.1)")
+
+        let reply = LookupReply(band: .init("Wrong Band", .stated, quote: "zq91-11-02"))
+        try JSONEncoder().encode(reply).write(to: URL(fileURLWithPath: box).appendingPathComponent(name))
+        let after = run("lookup-merge", corpus, "--replies", box, "--detail")
+        #expect(after.0 == 0 && after.1.contains("Replies merged: 1.") && after.1.contains("wanted Marlow Kites, got Wrong Band"), "\(after.1)")
+        try Data("no".utf8).write(to: URL(fileURLWithPath: box).appendingPathComponent(name))
+        #expect(run("lookup-merge", corpus, "--replies", box).1.contains("couldn't be used: 1."))
+        #expect(run("lookup-ask", corpus).0 == 2)
+    }
+}
