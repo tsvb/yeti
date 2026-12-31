@@ -16,6 +16,8 @@ struct NameFacts: Sendable {
     var showOfDay: String?
     var saysLive = false
     var initials: String?
+    /// "Wilco & Son Volt": two bands we know, joined; `bandGuess` holds both.
+    var isBill = false
 }
 
 /// "CD1", "Disc Two", "Set II", "gd77-05-08d1": a folder that is only part of a show.
@@ -147,7 +149,10 @@ enum NameParser {
             let few = s.utf8.filter { $0 == 95 }.count <= 3 && find(" - ", in: Bytes(s.utf8)) == nil
             s = trim(splitOn("_", s).map { trim($0) }.filter { !$0.isEmpty }.joined(separator: few ? " - " : " "))
         }
-        s = dropBrackets(s, &f)
+        s = whoPlays(dropBrackets(s, &f))
+        // "The 1975", "blink-182": the number is no date.
+        var numbered: String?
+        if let (name, used) = numberName(s) { numbered = name; s = trim(string(s.utf8.dropFirst(used)), "-_,") }
         let b = Bytes(s.utf8)
         let hits = DateScanner.scan(b)
         let best = hits.filter(\.isComplete).first ?? hits.filter { ($0.readings.first?.date.month) != nil }.first ?? hits.first { !$0.monthDay.isEmpty } ?? hits.first
@@ -181,10 +186,49 @@ enum NameParser {
                     else if let sp = tail.firstIndex(of: 32), tail.first == 46 { etree(Bytes(tail[..<sp]), &f); tail = Bytes(tail[sp...]) }
                 }
             }
-            pieces = segments(dropDay(string(head), front: false)) + ["\u{1}"] + segments(dropDay(string(tail), front: true))
+            pieces = segments(dropDay(string(head), front: false, names: d.weekdayConflict)) + ["\u{1}"] + segments(dropDay(string(tail), front: true))
         } else { pieces = segments(s) }
+        if let numbered { pieces.insert(numbered, at: 0) }
         classify(pieces, context, settled, &f)
         return f
+    }
+
+    private static func numberName(_ s: String) -> (String, Int)? {
+        let b = Bytes(s.utf8)
+        // Up to three words can make such a name.
+        var end = 0, best: (String, Int)?
+        for _ in 0..<4 {
+            while end < b.count, b[end] == 32 { end += 1 }
+            while end < b.count, b[end] != 32 { end += 1 }
+            let k = foldKey(string(b[..<end]))
+            if let n = Gazetteer.numberNames[k] { best = (n, end) }
+            if end == b.count { break }
+        }
+        return best
+    }
+
+    /// "Marlow Pines plays the music of Pink Floyd": the first is on stage, the second is not.
+    static func whoPlays(_ s: String) -> String {
+        guard Gazetteer.band(s) == nil else { return s }
+        let b = Bytes(s.utf8), l = b.map(\.lower)
+        for m in [" performed by ", " as played by "] { if let i = find(m, in: l), b.count - i - m.utf8.count > 2 { return string(b[(i + m.utf8.count)...]) } }
+        for m in [" plays the ", " play the ", " playing the ", " performs ", " performing ", " perform ", " plays ", " play ", " playing ", " covers ", " covering ", " does ", " a tribute to ", " tribute to ", " - tribute to ", " the music of ", " presents "] {
+            guard let i = find(m, in: l), i > 2 else { continue }
+            // "Zappa Plays Zappa" is a name.
+            if let (_, n) = Gazetteer.bandPrefix(words(s)), n > words(string(b[..<i])).count { return s }
+            let head = trim(string(b[..<i]), " -:,("), rest = trim(string(b[(i + m.utf8.count)...]))
+            let w = words(rest)
+            // Ordinary words need a band, or its music, behind them.
+            let plain = [" plays ", " play ", " playing ", " covers ", " does ", " perform ", " plays the ", " play the ", " playing the ", " presents ", " performs ", " performing ", " covering "].contains(m)
+            if plain, Gazetteer.bandPrefix(w) == nil, !w.prefix(3).contains(where: { ["music", "songs", "album", "tribute"].contains($0) }) { continue }
+            guard !head.isEmpty, DateScanner.scan(head).isEmpty || head.utf8.count > 12 else { continue }
+            // The night and the room come after the music: keep them.
+            var tail = Bytes(rest.utf8)
+            if let d = DateScanner.scan(tail).first { tail = Bytes(tail[d.range.lowerBound...]) }
+            else if let c = find(" - ", in: tail) { tail = Bytes(tail[c...]) } else { tail = [] }
+            return head + (tail.isEmpty ? "" : " " + string(tail))
+        }
+        return s
     }
 
     /// Hyphens become separators except inside numbers.
@@ -236,12 +280,14 @@ enum NameParser {
     }
 
     /// Takes the weekday and words like "night" away from beside a date.
-    private static func dropDay(_ s: String, front: Bool) -> String {
+    private static func dropDay(_ s: String, front: Bool, names: Bool = false) -> String {
         var w = s.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
         while let e = front ? w.first : w.last {
             let k = foldKey(e)
             let hour = k.utf8.contains(where: \.isDigit) && (k.hasSuffix("pm") || k.hasSuffix("am") || e.contains(":") && !(front && w.count > 1 && foldKey(w[1]) == "club"))
             guard DateScanner.isDayName(k) || ["night", "nite", "evening", "afternoon", "on"].contains(k) || hour || (k.isEmpty && w.count > 1) else { break }
+            // "Black Friday 2004-05-06", and that was a Thursday: a name.
+            if names, w.count > 1, DateScanner.isDayName(k), Gazetteer.band(w.dropLast().joined(separator: " ")) == nil { break }
             if front { w.removeFirst() } else { w.removeLast() }
         }
         return w.joined(separator: " ")
@@ -361,9 +407,41 @@ enum NameParser {
         return trim(w.joined(separator: " "), " ,-:")
     }
 
+    /// "Side Doors, The", "Dylan, Bob": names filed under their last part. Unknown people stay as written.
+    static func unturned(_ s: String) -> String {
+        let p = splitOn(", ", s)
+        guard p.count == 2, !p[0].isEmpty, !p[1].isEmpty else { return s }
+        let turned = p[1] + " " + p[0]
+        if ["the", "los", "las", "les", "die"].contains(foldKey(p[1])) { return turned }
+        if let b = Gazetteer.band(turned), !b.isCommonWord { return b.name }
+        return p.allSatisfy { !$0.utf8.contains(where: { $0 == 32 || $0 == 46 || $0.isDigit }) && $0.utf8.first?.isUpper == true } && Gazetteer.region(p[1]) == nil && !Gazetteer.isCity(p[1]) && !Gazetteer.isCity(p[0]) ? turned : s
+    }
+
+    private static let instruments: Set<String> = ["guitar", "guitars", "bass", "drums", "drum", "percussion", "keys", "keyboard", "keyboards", "piano", "organ", "hammond", "b3", "vocals", "vocal", "vox", "voice", "sax", "saxophone", "saxophones", "trumpet", "trombone", "horns", "flute", "fiddle", "violin", "viola", "cello", "banjo", "mandolin", "dobro", "harmonica", "harp", "pedal", "steel", "slide", "synth", "synthesizer",
+        "turntables", "congas", "vibes", "vibraphone", "clarinet", "accordion", "washboard", "ukulele", "tuba", "gtr", "gtrs", "vcls", "perc", "voc", "dr", "bs", "kb", "g", "b", "d", "k", "v"]
+    private static let playing: Set<String> = ["lead", "rhythm", "acoustic", "electric", "upright", "double", "backing", "and", "tenor", "alto", "baritone", "soprano", "12", "string", "lap", "pedal", "background", "harmony", "other", "tenor"]
+    /// "Mike Gordon - bass, vocals", "John Medeski: keys", "Jon Fishman (drums)": one of the players.
+    static func isPlayer(_ s: String) -> Bool {
+        let b = Bytes(s.utf8)
+        for m in [" - ", ": ", " (", " -- ", " on ", ", ", "-"] {
+            guard let i = find(m, in: b), i > 1 else { continue }
+            let w = words(string(b[(i + m.utf8.count)...]))
+            if w.contains(where: { instruments.contains($0) }), w.allSatisfy({ instruments.contains($0) || playing.contains($0) }) { return true }
+        }
+        return false
+    }
+
+    /// "Grateful Dead cover band", "The Ultimate Led Zeppelin Experience": what an act does, under its name.
+    static func isAboutAct(_ s: String) -> Bool {
+        let w = words(s)
+        guard w.count > 2, w.count < 12, w.contains(where: { ["tribute", "cover", "covers", "experience", "music", "covering"].contains($0) }) else { return false }
+        return w.indices.contains { Gazetteer.bandPrefix(Array(w[$0...])).map { !$0.0.isCommonWord } ?? false }
+    }
+
     static func dropDoctor(_ s: String) -> String { let w = s.split(separator: " "); return w.count > 2 && (w[0] == "Dr." || w[0] == "Dr") ? w.dropFirst().joined(separator: " ") : s }
 
     private static let eventWords: Set<String> = ["new", "years", "year", "eve", "nye", "halloween", "christmas", "xmas", "birthday", "thanksgiving", "spring", "summer", "fall", "winter", "tour", "run", "show", "shows", "weekend", "opener", "finale", "bash", "reunion", "taping", "bootleg", "live", "set", "s", "late", "early", "night", "nite", "evening", "afternoon", "complete", "full", "entire"]
+    private static let namesTribute: Set<String> = ["tribute", "experience", "project", "revival", "legacy", "allstars", "celebration", "family"]
     private static let groupWords: Set<String> = ["tribute", "project", "experience", "revival", "family", "band", "brothers", "trio", "quartet", "quintet", "orchestra", "ensemble", "group", "all", "allstars", "and", "with", "feat", "friends", "sisters", "duo", "revue", "jr", "ii"]
 
     /// "Free Trade Hall", "Boston Garden", "High Sierra Music Festival": the room's name begins like a band's.
@@ -388,13 +466,16 @@ enum NameParser {
             if ends.count == 2, let b = Gazetteer.band(ends[1] + " " + ends[0]), !b.isCommonWord { f.bands = [b.name]; f.fromInitials = false; return true }
             let k = Gazetteer.bandKey(s)
             if let c = context[k] { f.bands = [c]; f.fromInitials = false; return true }
-            guard let b = Gazetteer.band(s) else { return false }
+            // "dead 5-8-77" could be the Dead of any year.
+            if foldKey(s) == "dead" { f.bands = ["Grateful Dead", "The Dead"]; f.fromInitials = false; return true }
+            guard let b = Gazetteer.band(s) ?? Gazetteer.band(unturned(s)) ?? Gazetteer.misspelled(s) else { return false }
             // "Live", "Cake", "Yes": a plain word in front of something else is only that word.
             f.bands = [b.name]; f.fromInitials = false
             return true
         }
         for p in pieces {
             if p == "\u{1}" { beforeDate = false; continue }
+            let p0 = p
             var seg = p
             let k0 = foldKey(seg)
             if let d = showOfDay(k0) {
@@ -425,6 +506,8 @@ enum NameParser {
                 if k.utf8.count == 3, k.utf8.first != 48, unknown.isEmpty, placeParts.isEmpty, f.bands.isEmpty, beforeDate, !settled { unknown.append((seg, true)) }
                 continue
             }
+            // "2004-05-06 Boston": behind the date it is the town, unless the town is given too.
+            if !beforeDate, dateFirst, Gazetteer.isCity(seg), context[Gazetteer.bandKey(seg)] == nil, !pieces.contains(where: { $0 != p && $0 != "\u{1}" && PlaceParser.parse($0).place.city != nil }) { placeParts.append(seg); continue }
             if f.bands.isEmpty, placeParts.isEmpty, takeBand(seg) { continue }
             // "… Live at the Fillmore"
             if let (left, right) = splitLive(seg) {
@@ -435,6 +518,16 @@ enum NameParser {
             // "Grateful Dead Barton Hall": a known name with the room right behind it
             if f.bands.isEmpty, placeParts.isEmpty, let (rest, name, common) = leadingBand(seg, context), !isRoomName(seg, rest) {
                 var rest = rest, name = name
+                // "The Beatles tribute band Yesterday's Gone": who it is comes last.
+                if let t = words(rest).first, t == "tribute" || t == "cover", let w = Optional(rest.split(separator: " ").map(String.init)), w.count > 2, ["band", "act", "group"].contains(foldKey(w[1])) { f.bandGuess = w[2...].joined(separator: " "); continue }
+                // "Love and Rockets" is one band, "Wilco & Son Volt" two.
+                let joined = splitOn(" ", seg).firstIndex { ["&", "+", "and", "And", "AND"].contains($0) }
+                if let joined, joined == seg.split(separator: " ").count - rest.split(separator: " ").count, let tail = Optional(splitOn(" ", seg)[(joined + 1)...].joined(separator: " ")) {
+                    if let o = Gazetteer.band(tail), !o.isCommonWord, !Facts.related(o.name, name) { f.bandGuess = seg; f.isBill = true; continue }
+                    if common, Gazetteer.band(name)?.isCommonWord == true, PlaceParser.parse(tail).strength == 0 { unknown.append((seg, true)); continue }
+                    // "Bob Weir & Rob Wasserman": a pair is not the one of them we know.
+                    if tail.utf8.first?.isUpper == true, PlaceParser.parse(tail).strength == 0 { f.bands = [seg]; f.fromInitials = false; continue }
+                }
                 // "Some Trio", "X & the Ys": the known name goes on
                 let more = rest.split(separator: " ").map(String.init), k = more.map(foldKey)
                 if k[0] == "and", k.count > 2, ["the", "his", "her"].contains(k[1]) || k.count > 3 && false, PlaceParser.parse(more[1...].joined(separator: " ")).strength == 0 {
@@ -447,6 +540,9 @@ enum NameParser {
                     if rest.isEmpty || rest.utf8.first == 34 || rest.utf8.first == 40 { f.bands = [name]; f.fromInitials = false; continue }
                 }
                 let p = PlaceParser.parse(rest), extra = words(rest)
+                // "Goose Creek Symphony", "Pink Floyd Experience": more name, not a room, when the room stands elsewhere or nothing asks for one.
+                if context[Gazetteer.bandKey(name)] == nil || !settled, p.strength == 0, !extra.isEmpty, !extra.contains(where: { eventWords.contains($0) || isTechnical($0) || $0.utf8.allSatisfy(\.isDigit) }), rest.utf8.contains(where: \.isUpper) || !seg.utf8.contains(where: \.isUpper), rest.utf8.first.map({ $0.isLetter }) ?? false,
+                   extra.contains(where: { namesTribute.contains($0) }) || common && (f.date == nil && pieces.count == 1 || pieces.contains { $0 != "\u{1}" && $0 != p0 && PlaceParser.parse($0).strength >= 2 }) { unknown.append((seg, true)); continue }
                 if extra.allSatisfy({ eventWords.contains($0) || DateScanner.isFullDayName($0) }) { f.bands = [name]; f.fromInitials = false; continue }
                 if common, p.strength < 3, extra.count <= 2, let b = Gazetteer.band(name), !b.isCommonWord, name.utf8.count >= 5, !extra.contains(where: { groupWords.contains($0) }), rest.utf8.first?.isDigit != true {
                     f.bands = [name]; f.fromInitials = false
@@ -481,6 +577,8 @@ enum NameParser {
                 unknown.append((name, true)); placeParts.append(room + String(decoding: seg.utf8[comma...], as: UTF8.self)); continue
             }
             let strength = PlaceParser.parse(seg).strength
+            // "Berlin 2004-05-06 The Fillmore, San Francisco": a town cannot be in another.
+            if strength > 0, !settled, beforeDate, f.bands.isEmpty, unknown.isEmpty, placeParts.isEmpty, Gazetteer.isCity(seg), pieces.contains(where: { q in q != p0 && q != "\u{1}" && PlaceParser.parse(q).place.city.map { foldKey($0) != foldKey(seg) } ?? false && PlaceParser.parse(q).place.venue != nil }) { unknown.append((seg, true)); continue }
             // "09-18-98 - Tractor Tavern - Seattle - Some Band"
             if strength == 0, dateFirst, !settled, f.bands.isEmpty, f.bandGuess == nil, unknown.isEmpty, placeParts.count > 1, pieces.last == p, !isEventTalk(seg), !isAboutCopy(words(seg)), !seg.utf8.contains(44) { unknown.append((seg, true)); continue }
             if strength > 0 || !placeParts.isEmpty { placeParts.append(seg); continue }

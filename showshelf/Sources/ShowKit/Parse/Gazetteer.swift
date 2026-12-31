@@ -9,7 +9,7 @@ enum Gazetteer {
         "band", "who", "gong", "journey", "zero", "camel", "taste", "faces", "queen", "television", "eagles", "stones", "police", "cure",
         "pulp", "wings", "outlaws", "styx", "tool", "utopia", "cream", "slip", "duo", "word", "national", "free", "trax", "lotus", "clash",
         "jam", "garcia", "reconstruction", "caravan", "blur", "muse", "particle", "genesis", "cracker", "guster", "dispatch", "lettuce",
-        "conspirator", "soulive", "love", "boston", "meters", "motet", "werks", "radiators", "television", "doors", "prince", "shakti"]
+        "conspirator", "soulive", "love", "boston", "meters", "motet", "werks", "radiators", "television", "doors", "prince", "shakti", "dead", "panic", "dylan", "mule", "biscuits", "springsteen"]
 
     private static let bands: (names: [String: Band], initials: [String: [String]]) = {
         var names: [String: Band] = [:], initials: [String: [String]] = [:]
@@ -25,6 +25,7 @@ enum Gazetteer {
             names[bandKey(name)] = Band(name: name, isCommonWord: commonWords.contains(bandKey(name)))
             for a in p[2].split(separator: ",") { initials[String(a), default: []].append(name) }
         }
+        for (k, n) in numberNames where names[bandKey(k)] == nil { names[bandKey(k)] = Band(name: n, isCommonWord: false) }
         return (names, initials)
     }()
 
@@ -36,6 +37,62 @@ enum Gazetteer {
 
     static func band(_ s: String) -> Band? { bands.names[bandKey(s)] }
     static func bands(initials: String) -> [String] { bands.initials[foldKey(initials)] ?? [] }
+
+    /// Bands whose names read like a year, a date or a count.
+    static let numberNames = ["the 1975": "The 1975", "1964 the tribute": "1964 The Tribute", "10000 maniacs": "10,000 Maniacs", "10 000 maniacs": "10,000 Maniacs", "10cc": "10cc", "3 doors down": "3 Doors Down", "38 special": ".38 Special",
+        "blink 182": "blink-182", "sum 41": "Sum 41", "matchbox 20": "Matchbox Twenty", "level 42": "Level 42", "ub40": "UB40", "maroon 5": "Maroon 5", "the b 52s": "The B-52s", "b 52s": "The B-52s", "7 walkers": "7 Walkers", "2 skinnee js": "2 Skinnee J's", "13th floor elevators": "13th Floor Elevators"]
+
+    /// Initials that mean one band wherever tapes are traded. Two letters could be anybody's.
+    static func isTelling(initials: String, traded: Bool = false) -> Bool { let k = foldKey(initials); return k.utf8.count > 2 || k == "gd" || traded && k == "ph" }
+
+    private static let relatives: [String: Set<String>] = {
+        var out: [String: Set<String>] = [:]
+        for row in relativeRows.split(separator: "\n") {
+            let p = row.split(separator: "|").map { bandKey(String($0)) }
+            out[p[0]] = Set(p.dropFirst())
+        }
+        return out
+    }()
+    static func isSideProject(_ a: String, of b: String) -> Bool { relatives[bandKey(b)]?.contains(bandKey(a)) ?? false }
+
+    private static let spellings: [(words: [Bytes], band: Band)] = bands.names.filter { $0.key.utf8.count >= 6 && !$0.value.isCommonWord }.sorted { $0.key < $1.key }
+        .map { ($0.key.split(separator: " ").map { Bytes($0.utf8) }, $0.value) }
+    /// The band somebody meant by "Greatful Dead" or "Alman Brothers Band"; nil when two could be meant.
+    static func misspelled(_ s: String) -> Band? {
+        let k = bandKey(s)
+        guard k.utf8.count >= 6, k.utf8.count < 60, bands.names[k] == nil else { return nil }
+        let w = k.split(separator: " ").map { Bytes($0.utf8) }
+        var hit: Band?
+        for (n, b) in spellings where n.count == w.count {
+            var off = 0
+            // One odd letter is a slip when the rest of a long name is right.
+            let right = zip(w, n).reduce(0) { $0 + ($1.0 == $1.1 ? $1.0.count : 0) }
+            for (x, y) in zip(w, n) where x != y {
+                off += 1
+                let (s, l) = x.count < y.count ? (x, y) : (y, x)
+                let plural = n.count > 1 && l.count == s.count + 1 && l.last == 115 && s.count >= 4 && l.starts(with: s)
+                if off > 2 || !(isSlip(x, y) || n.count > 1 && s.count == 3 && l.count == 4 && l.starts(with: s) && l[3] == l[2] || plural || right >= 12 && s.count >= 4 && Facts.editDistance(string(x), string(y), limit: 1) == 1) { off = 9; break }
+            }
+            if off > 0, off < 9 { if let h = hit, h.name != b.name { return nil }; hit = b }
+        }
+        return hit
+    }
+
+    /// Two spellings of one word: a letter doubled or not, two swapped, a wrong vowel, or one missing from a long word.
+    /// "Moose" is not a slip for "Goose".
+    static func isSlip(_ a: Bytes, _ b: Bytes) -> Bool {
+        let (s, l) = a.count <= b.count ? (a, b) : (b, a)
+        guard s.count >= 4, l.count - s.count <= 1, s[0] == l[0] else { return false }
+        func vowel(_ c: UInt8) -> Bool { [97, 101, 105, 111, 117, 121].contains(c) }
+        guard let i = s.indices.first(where: { s[$0] != l[$0] }) ?? (l.count > s.count ? s.count : nil) else { return true }
+        if l.count > s.count {
+            guard s[i...].elementsEqual(l[(i + 1)...]) else { return false }
+            return l[i] == l[i - 1] || vowel(l[i]) && l.count >= 6 && i < s.count || l.count >= 8 && i < s.count
+        }
+        let rest = s.indices.filter { s[$0] != l[$0] }
+        if rest.count == 2, rest[1] == i + 1, s[i] == l[i + 1], s[i + 1] == l[i] { return s.count >= 5 }
+        return s.count >= 6 && rest.count <= (s.count >= 8 ? 2 : 1) && rest.allSatisfy { vowel(s[$0]) && vowel(l[$0]) || [s[$0], l[$0]].sorted() == [109, 110] }
+    }
 
     /// Longest band name at the front of `words`, with how many words it used.
     static func bandPrefix(_ w: [String]) -> (Band, Int)? {

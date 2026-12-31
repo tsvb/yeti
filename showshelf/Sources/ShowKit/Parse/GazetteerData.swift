@@ -17,7 +17,7 @@ Dead & Company|Dead and Co,Dead & Co|dac,deadco,deadandco,dc
 The Dead||
 The Other Ones||too,toos
 Furthur|Further|furthur,further
-Phil Lesh & Friends|Phil Lesh and Friends,Phil & Friends|paf,plf,phil,plq
+Phil Lesh & Friends|Phil Lesh and Friends,Phil & Friends,Phil & Phriends,Phil Lesh & Phriends|paf,plf,phil,plq
 RatDog|Bob Weir & RatDog,Ratdog,Bob Weir and Ratdog|rd,ratdog,rdog
 Bob Weir|Bobby Weir|bw
 Bobby Weir & Wolf Bros|Bob Weir & Wolf Bros,Wolf Bros|wolfbros,bwwb
@@ -41,11 +41,11 @@ Oysterhead||oh,oysterhead
 Ghosts of the Forest||gotf
 Surrender to the Air||
 Bustle in Your Hedgerow||
-Widespread Panic|WSP|wsp,wp
+Widespread Panic|WSP,Panic|wsp,wp
 JoJo Hermann|John Hermann|
 Brute.||brute
 Allman Brothers Band|The Allman Brothers Band,Allman Brothers,The Allman Brothers,ABB|abb,allmans
-Gov't Mule|Government Mule,Govt Mule,Gov't. Mule|gm,mule,govtmule,gmule
+Gov't Mule|Mule,Government Mule,Govt Mule,Gov't. Mule|gm,mule,govtmule,gmule
 Warren Haynes|Warren Haynes Band|wh,whb
 Derek Trucks Band|The Derek Trucks Band|dtb
 Tedeschi Trucks Band|TTB|ttb
@@ -56,7 +56,7 @@ moe.|moe|moe
 al.dente||
 String Cheese Incident|The String Cheese Incident,SCI|sci
 Umphrey's McGee|Umphreys|um,umphreys,uphreys
-Disco Biscuits|The Disco Biscuits,tDB|db,tdb,biscuits
+Disco Biscuits|The Disco Biscuits,tDB,Biscuits|db,tdb,biscuits
 Sound Tribe Sector 9|STS9,Sound Tribe Sector Nine|sts9,sts
 Lotus||lotus
 Goose||goose
@@ -153,12 +153,12 @@ Graham Nash||
 Neil Young||ny,neil
 Neil Young & Crazy Horse|Neil Young and Crazy Horse|nych
 Neil Young & Promise of the Real||
-Bob Dylan|Bob Dylan and His Band|bd,dylan
+Bob Dylan|Bob Dylan and His Band,Dylan|bd,dylan
 Bob Dylan & The Band|Bob Dylan and The Band|
 The Band||tb,band
 Levon Helm Band||lhb
 Bruce Springsteen & the E Street Band|Bruce Springsteen and the E Street Band,Bruce Springsteen & The E-Street Band|bsesb
-Bruce Springsteen||bs,boss,springsteen
+Bruce Springsteen|Springsteen|bs,boss,springsteen
 Southside Johnny & the Asbury Jukes||
 Tom Petty & the Heartbreakers|Tom Petty and the Heartbreakers|tpath,tp
 Eagles|The Eagles|
@@ -565,6 +565,29 @@ David Grisman||
 Alison Krauss||
 Nick Cave||
 Ryan Montbleau||
+Panic! at the Disco|Panic at the Disco|
+At the Drive-In||
+"""
+
+/// main band|bands its members lead or led
+let relativeRows = """
+Grateful Dead|Jerry Garcia Band|Jerry Garcia|Jerry Garcia & Merl Saunders|Jerry Garcia & David Grisman|Jerry Garcia Acoustic Band|Jerry Garcia & John Kahn|Legion of Mary|Old & In the Way|Reconstruction|Dead & Company|The Dead|The Other Ones|Furthur|Phil Lesh & Friends|Phil Lesh|RatDog|Bob Weir|Bobby Weir & Wolf Bros|Kingfish|Bobby and the Midnites|Mickey Hart Band|Mickey Hart|Billy & the Kids|7 Walkers|New Riders of the Purple Sage|Robert Hunter|Dark Star Orchestra|Joe Russo's Almost Dead
+Phish|Trey Anastasio Band|Trey Anastasio|Trey Anastasio Trio|Mike Gordon|Page McConnell|Vida Blue|Pork Tornado|Oysterhead|Ghosts of the Forest|Surrender to the Air
+Widespread Panic|JoJo Hermann|Brute.
+Allman Brothers Band|Gov't Mule|Warren Haynes|Derek Trucks Band|Tedeschi Trucks Band|Gregg Allman|Dickey Betts|Hour Glass
+Dave Matthews Band|Dave Matthews|Dave Matthews & Tim Reynolds|Dave Matthews & Friends|Tim Reynolds
+moe.|al.dente
+Goose|Vasudo|Orebolo
+Jerry Garcia Band|Legion of Mary|Reconstruction|Jerry Garcia & Merl Saunders
+Primus|Les Claypool|Oysterhead
+Wilco|Jeff Tweedy|Uncle Tupelo
+The Beatles|John Lennon|Paul McCartney|George Harrison|Wings
+Led Zeppelin|Page & Plant|Robert Plant
+Pink Floyd|David Gilmour|Roger Waters|Syd Barrett
+Frank Zappa|Dweezil Zappa
+Ween|Gene Ween
+The Black Crowes|Chris Robinson Brotherhood
+Genesis|Peter Gabriel
 """
 
 /// room|city|region|country|other names — only rooms whose name points at one town.

@@ -538,6 +538,9 @@ enum ShowTextParser {
                 let r = l.bytes[k.utf8.count...]
                 if r.starts(with: [32, 45, 32]) || r.starts(with: [32, 61]) { return (labels[k]!, string(trimmed(r, "-="))) }
             }
+            for k in ["taper", "tapers", "source", "lineage", "transfer", "taped by", "recorded by"] where l.key.hasPrefix(k + " ") {
+                if l.bytes[k.utf8.count...].starts(with: [32, 45, 32]) { return ("skip", string(trimmed(l.bytes[k.utf8.count...], "-"))) }
+            }
             return nil
         }
         let k = foldKey(string(l.bytes[..<c]))
@@ -671,6 +674,11 @@ enum ShowTextParser {
             if l.blank { blankRun += 1; if blankRun > 0, skipping { skipping = false }; continue }
             let inHeader = n < first
             defer { blankRun = 0 }
+            if inHeader, NameParser.isPlayer(l.text) { pending = nil; continue }
+            // "Fleetwood Mac tribute" under the name of the band that does it
+            if inHeader, !out.loose.isEmpty || out.bandGuess != nil || !out.bands.isEmpty, NameParser.isAboutAct(l.text) { continue }
+            // "311" on top of the page
+            if inHeader, unlabelled == 0, l.key.utf8.allSatisfy(\.isDigit), let b = Gazetteer.band(l.text) { out.bands = [b.name]; unlabelled += 1; continue }
             if let kind = pending {
                 pending = nil
                 apply(kind, l.text)
@@ -766,6 +774,11 @@ enum ShowTextParser {
             }
         }
 
+        // "Berlin", then a hall in San Francisco: the first town is who.
+        if out.bands.isEmpty, out.bandGuess == nil, out.loose.isEmpty, placeLines.count > 1, Gazetteer.isCity(placeLines[0]) {
+            let rest = PlaceParser.parse(placeLines.dropFirst().joined(separator: ", "))
+            if rest.place.venue != nil, let c = rest.place.city, foldKey(Gazetteer.cityName(c)) != foldKey(Gazetteer.cityName(placeLines[0])) { out.bandGuess = placeLines.removeFirst() }
+        }
         // "Café Tacvba" sounds like a room, but the room comes next.
         if out.bands.isEmpty, out.bandGuess == nil, out.loose.isEmpty, placeLines.count > 1 {
             let a = PlaceParser.parse(placeLines[0]), b = PlaceParser.parse(placeLines[1])

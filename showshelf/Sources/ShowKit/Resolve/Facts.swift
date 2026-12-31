@@ -30,110 +30,12 @@ struct TagSummary {
 }
 
 struct DateVote { var dates: [ShowDate]; var styles: [DateStyle]; var weight: Double; var label: String; var isAmbiguous: Bool { dates.count > 1 } }
-struct BandVote { var name: String; var weight: Double; var label: String; var isGuess = false; var initials: String? }
 struct PlaceVote { var place: ParsedPlace; var weight: Double; var label: String }
 
 /// Which way a pile of numeric dates is written, learned from the ones that can only be read one way.
 struct DateHabit { var monthFirst = 0, dayFirst = 0, yearFirst = 0 }
 
 enum Facts {
-    // MARK: Band
-
-    static func related(_ a: String, _ b: String) -> Bool {
-        let x = Gazetteer.bandKey(a), y = Gazetteer.bandKey(b)
-        if x == y || x.isEmpty || y.isEmpty { return x == y }
-        let (s, l) = x.utf8.count < y.utf8.count ? (x, y) : (y, x)
-        // "Bob Dylan" / "Bob Dylan and His Band"; "Phish" / "Phish (USA)"; "Stańko Quartet" / "Tomasz Stańko Quartet"
-        if l.hasPrefix(s + " ") { return true }
-        if s.utf8.contains(32) || s.utf8.count >= 9 || (s.utf8.count >= 4 && Gazetteer.band(s) == nil), l.hasSuffix(" " + s) { return true }
-        // "deathcab" / "Death Cab for Cutie"
-        if s.utf8.count >= 6, l.split(separator: " ").joined().hasPrefix(s.split(separator: " ").joined()) { return true }
-        if s.utf8.count >= 6, editDistance(s, l, limit: 2) <= (s.utf8.count >= 10 ? 2 : 1) { return true }
-        return s.split(separator: " ").joined() == l.split(separator: " ").joined()
-    }
-
-    static func band(_ votes: [BandVote], initials: [String]) -> (Finding<String>, [Question]) {
-        // "D'Gary + Orchestra Baobab" on the folder and one of them on the files: a bill, and whose set this is.
-        let votes = votes.filter { !($0.isGuess && Gazetteer.band($0.name) == nil && NameParser.isKindOfNight($0.name)) }.map { v -> BandVote in
-            guard find(" + ", in: Bytes(v.name.utf8)) != nil, let o = votes.first(where: { !$0.name.utf8.contains(43) && $0.initials == nil && $0.weight >= 1.5 && related($0.name, v.name) }) else { return v }
-            var w = v; w.name = o.name; return w
-        }
-        var piles: [(name: String, weight: Double, labels: [String], solid: Bool)] = []
-        // "MM" next to "Midnight Mercury" is the same band written short, not a rival. A name spelled out beats what initials might mean.
-        let full = votes.filter { $0.initials == nil && !isShort($0.name) }
-        for v in votes.map({ v -> BandVote in
-            let short = v.initials ?? (isShort(v.name) ? v.name : nil)
-            guard let short else { return v }
-            var w = v
-            // "mp 850612" and nothing else: initials, and nobody to say whose.
-            if full.isEmpty, v.initials == nil, short.utf8.count <= 4, !short.utf8.contains(where: \.isUpper) { w.weight = min(w.weight, 1.2) }
-            if let f = full.first(where: { NameParser.initialsMatch(short, Gazetteer.bandKey($0.name)) }) { w.name = f.name; w.weight = min(v.weight, 1.8); w.isGuess = false }
-            else if !full.isEmpty, v.initials != nil { w.weight = 0.8 }
-            return w
-        }).map({ v -> BandVote in
-            // Words nobody knows as a band give way to a name everybody does.
-            var v = v; v.name = NameParser.whoOnly(NameParser.dropDoctor(v.name))
-            // Another script is the same name written at home.
-            if !v.name.utf8.contains(where: { $0.isUpper || $0.isLower }), votes.contains(where: { $0.weight >= 1.5 && $0.name.utf8.contains(where: { $0.isUpper || $0.isLower }) }) { v.weight *= 0.3; return v }
-            guard v.isGuess, Gazetteer.band(v.name) == nil, votes.contains(where: { !$0.isGuess && $0.initials == nil && $0.weight >= 2.5 && Gazetteer.band($0.name) != nil }) else { return v }
-            v.weight *= 0.6; return v
-        }).sorted(by: { $0.weight > $1.weight }) {
-            if let i = piles.firstIndex(where: { related($0.name, v.name) }) {
-                piles[i].weight += v.weight
-                piles[i].name = fuller(piles[i].name, v.name)
-                if !piles[i].labels.contains(v.label) { piles[i].labels.append(v.label) }
-                piles[i].solid = piles[i].solid || !v.isGuess
-            } else { piles.append((v.name, v.weight, [v.label], !v.isGuess)) }
-        }
-        // Shared initials ("bs") join whichever full name something else supports.
-        if !initials.isEmpty {
-            if let i = piles.firstIndex(where: { p in initials.contains { related($0, p.name) } }) { piles[i].weight += 2; piles[i].labels.append("file names") }
-            else if piles.isEmpty { return (.unknown, [Question(.band, "Which band is this? The file names only give initials.", choices: initials)]) }
-        }
-        piles.sort { $0.weight > $1.weight }
-        guard let top = piles.first else { return (.unknown, [Question(.band, "Which band is this?")]) }
-        let rival = piles.count > 1 ? piles[1] : nil
-        if let r = rival, r.weight >= top.weight * 0.75, r.weight >= 2 {
-            return (Finding(top.name, .unsure, evidence: top.labels), [Question(.band, "Is this \(top.name) or \(r.name)? The \(top.labels[0]) and the \(r.labels[0]) disagree.", choices: [top.name, r.name])])
-        }
-        if top.weight < 1.5, let r = rival, r.weight >= 1 { return (Finding(top.name, .unsure, evidence: top.labels), [Question(.band, "Is this \(top.name) or \(r.name)?", choices: [top.name, r.name])]) }
-        if top.weight < 1.5 { return (Finding(top.name, .unsure, evidence: top.labels), [Question(.band, "Is this band “\(top.name)”?", choices: [top.name])]) }
-        return (Finding(top.name, rival == nil && (top.weight >= 5 || (top.solid && top.weight >= 3)) ? .sure : .likely, evidence: top.labels), [])
-    }
-
-    /// Of two ways to write one band, the complete one: "Nick Cave" and "Nick Cave & the Bad Seeds".
-    private static func fuller(_ a: String, _ b: String) -> String {
-        let x = Gazetteer.band(a), y = Gazetteer.band(b)
-        if x != nil, y == nil { let k = Gazetteer.bandKey(b), l = Gazetteer.bandKey(a); return k.hasPrefix(l + " and ") && !k.hasSuffix(" friends") ? b : a }
-        if y != nil, x == nil { let k = Gazetteer.bandKey(a), l = Gazetteer.bandKey(b); return k.hasPrefix(l + " and ") && !k.hasSuffix(" friends") ? a : b }
-        if x != nil, y != nil { return Gazetteer.bandKey(b).utf8.count > Gazetteer.bandKey(a).utf8.count ? b : a }
-        // "Sierra" was "Sierra Hull" before a town was seen in it.
-        let k = Gazetteer.bandKey(a), l = Gazetteer.bandKey(b)
-        for (short, long, name) in [(k, l, b), (l, k, a)] where long.hasPrefix(short + " ") {
-            let more = long.split(separator: " ").count - short.split(separator: " ").count
-            if more == 1, Gazetteer.isCity(String(long.split(separator: " ").last!)) { return name }
-        }
-        return Gazetteer.bandKey(b).hasSuffix(Gazetteer.bandKey(a)) || Gazetteer.bandKey(b).split(separator: " ").count > Gazetteer.bandKey(a).split(separator: " ").count + 1 && editDistance(Gazetteer.bandKey(a), Gazetteer.bandKey(b), limit: 2) > 2 && b.utf8.count < 40 ? b : a
-    }
-
-    private static func isShort(_ s: String) -> Bool { s.utf8.count <= 6 && !s.utf8.contains(32) && Gazetteer.band(s) == nil }
-
-    static func editDistance(_ a: String, _ b: String, limit: Int) -> Int {
-        let x = Bytes(a.utf8.prefix(80)), y = Bytes(b.utf8.prefix(80))
-        if abs(x.count - y.count) > limit { return limit + 1 }
-        var row = Array(0...y.count)
-        for i in 0..<x.count {
-            var diag = row[0]; row[0] = i + 1
-            var best = row[0]
-            for j in 0..<y.count {
-                let v = min(row[j + 1] + 1, row[j] + 1, diag + (x[i] == y[j] ? 0 : 1))
-                diag = row[j + 1]; row[j + 1] = v; best = min(best, v)
-            }
-            if best > limit { return limit + 1 }
-        }
-        return row[y.count]
-    }
-
     // MARK: Date
 
     static func date(_ votes: [DateVote], partial: [(ShowDate, String)], habit: DateHabit, place: Place?) -> (Finding<ShowDate>, [Question]) {

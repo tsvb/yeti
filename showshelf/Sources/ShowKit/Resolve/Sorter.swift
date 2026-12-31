@@ -2,12 +2,12 @@
 public enum Sorter {
     public static func sort(_ files: [InputFile]) -> SortResult {
         let units = Grouping.units(files)
-        let habits = learnHabits(units)
+        let habits = learnHabits(units), neighbors = Set(units.lazy.flatMap { BandResolver.spelledOut($0) })
         var drafts: [Draft] = [], loose: [String] = []
         for u in units {
             let d = Draft(u)
             for d in d.partition().map({ $0.map { Draft($0) } }) ?? [d] {
-                if d.isShow { d.decide(habits); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
+                if d.isShow { d.decide(habits, neighbors: neighbors); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
             }
         }
         return Duplicates.settle(drafts, loose: loose)
@@ -60,7 +60,7 @@ final class Draft {
         let comps = splitPath(u.folder)
         func learn(_ f: NameFacts) {
             for b in f.bands where f.bands.count == 1 { context[Gazetteer.bandKey(b)] = b }
-            if let g = f.bandGuess, f.bands.isEmpty, g.utf8.contains(32) || f.place?.place.city == nil || f.place?.place.venue != nil, Gazetteer.bandKey(g).utf8.count > 1 { let k = Gazetteer.bandKey(g); if context[k] == nil { context[k] = g; guesses.insert(k) } }
+            if let g = f.bandGuess, f.bands.isEmpty, !f.isBill, g.utf8.contains(32) || f.place?.place.city == nil || f.place?.place.venue != nil, Gazetteer.bandKey(g).utf8.count > 1 { let k = Gazetteer.bandKey(g); if context[k] == nil { context[k] = g; guesses.insert(k) } }
         }
         // The name on the shelf, or in front of every file, tells where the band's name ends in the folder's.
         if let last = comps.last {
@@ -224,7 +224,7 @@ final class Draft {
     }
 
     private static let shelfWords: Set<String> = ["music", "live", "show", "shows", "concert", "concerts", "bootleg", "bootlegs", "boots", "tape", "tapes", "trade", "trades", "drive", "disk", "backup", "backups", "sort", "sorted", "unsorted", "new", "old", "misc", "miscellaneous", "various", "collection", "archive", "archives", "audio", "video", "flac", "flacs", "shn", "mp3", "mp3s", "lossless", "recordings", "recording",
-        "download", "downloads", "desktop", "documents", "nas", "volumes", "media", "external", "usb", "hdd", "stuff", "favorites", "favourites", "faves", "jam", "jams", "jambands", "rock", "jazz", "folk", "bluegrass", "country", "blues", "festival", "festivals", "from", "my", "folder", "files", "incoming", "inbox", "seeds", "torrents", "share", "shared", "public", "users", "home", "library", "itunes", "artists", "bands", "etree", "sbd", "aud", "soundboards", "tour", "year", "years", "converted", "transfers", "masters", "disc", "discs", "cds", "dvd", "spring", "summer", "fall", "winter", "best", "complete", "dad", "mom", "listen", "listened", "done", "todo", "car", "phone", "phones", "untitled", "copy", "of", "for", "to", "the best", "other", "others", "unknown", "temp", "tmp", "data", "saved", "zip", "zips", "radio", "tv", "a", "z"]
+        "download", "downloads", "desktop", "documents", "nas", "volumes", "media", "external", "usb", "hdd", "stuff", "favorites", "favourites", "faves", "jam", "jams", "jambands", "rock", "jazz", "folk", "bluegrass", "country", "blues", "festival", "festivals", "from", "my", "folder", "files", "incoming", "inbox", "seeds", "torrents", "share", "shared", "public", "users", "home", "library", "itunes", "artists", "bands", "etree", "sbd", "aud", "soundboards", "tour", "year", "years", "converted", "transfers", "masters", "disc", "discs", "cds", "dvd", "spring", "summer", "fall", "winter", "best", "complete", "dad", "mom", "listen", "listened", "done", "todo", "car", "phone", "phones", "untitled", "copy", "of", "for", "to", "the best", "other", "others", "unknown", "temp", "tmp", "stash", "reggae", "acoustic", "covers", "cover", "taper", "tapers", "taping", "section", "funk", "soul", "metal", "punk", "indie", "electronic", "electronica", "ambient", "classical", "americana", "alternative", "prog", "psychedelic", "hiphop", "roots", "ska", "latin", "pop", "matrix", "genres", "genre", "assorted", "random", "keep", "keepers", "check", "retag", "untagged", "fix", "family", "related", "projects", "side", "data", "saved", "zip", "zips", "radio", "tv", "a", "z"]
 
     /// The nearest folder above that could be a band's name and nothing else.
     private static func shelfName(_ folder: String) -> String? {
@@ -233,6 +233,7 @@ final class Draft {
             let halves = splitOn(" - ", tidy(splitOn("_", c).joined(separator: " ")))
             let s = trim(halves.dropFirst().allSatisfy { NameParser.isEventTalk($0) || words($0).last == "run" || PlaceParser.parse($0).strength >= 2 } ? halves[0] : c, "-,."), w = words(s)
             // A year or a bare number is a shelf within the band's.
+            if w.count == 1, ["tour", "tours", "live", "shows", "flac", "flacs", "shn", "mp3", "sbd", "aud"].contains(w[0]) { continue }
             if w.isEmpty || w.allSatisfy({ $0.utf8.allSatisfy(\.isDigit) }) || NameParser.part(s)?.stem.isEmpty == true { continue }
             guard w.count <= 6, s.utf8.count >= 3, !w.contains(where: { shelfWords.contains($0) || $0.utf8.count > 3 && $0.utf8.allSatisfy(\.isDigit) }), !w[0].utf8.allSatisfy(\.isDigit), !s.hasSuffix("'s"), DateScanner.scan(s).isEmpty else { return nil }
             let p = PlaceParser.parse(s)
@@ -291,6 +292,21 @@ final class Draft {
 
     // MARK: Votes
 
+    private func bandEvidence(_ elsewhere: Bool, _ neighbors: Set<String>) -> BandEvidence {
+        var e = BandEvidence(folder: own, parents: parents, fileNames: lead, cue: cue, album: album, texts: texts, tags: tags)
+        e.cueNamesPerformer = unit.texts.contains { $0.ext == "cue" && $0.cue.performer != nil }
+        e.fileInitials = unit.files.first?.name.initials
+        e.isTraderNaming = unit.files.first.map { $0.ext == "shn" || $0.name.code?.disc != nil } ?? false || own?.shnid != nil
+        e.textLines = tags.artist == nil ? [] : unit.texts.filter { !$0.isSidecar }.prefix(3).flatMap { splitLines($0.string) }
+        e.bill = unit.bill?.band
+        // Several bands on one bill: each block of songs has its own heading.
+        let headings = Set(named.compactMap(\.heading))
+        if headings.count == 1, let h = headings.first, let t = texts.first, Set(t.lists.flatMap { $0.tracks.map { $0.heading ?? "" } }).count > 1 { e.heading = Self.bandHeading(h) }
+        e.shelf = Self.shelfName(unit.folder)
+        e.guesses = guesses; e.isElsewhere = elsewhere; e.neighbors = neighbors
+        return e
+    }
+
     private func dateVotes() -> ([DateVote], [(ShowDate, String)]) {
         var votes: [DateVote] = [], partial: [(ShowDate, String)] = []
         func add(_ h: DateHit?, _ w: Double, _ label: String) {
@@ -340,7 +356,7 @@ final class Draft {
         return (votes, partial)
     }
 
-    func decide(_ habits: [String: DateHabit]) {
+    func decide(_ habits: [String: DateHabit], neighbors: Set<String> = []) {
         var questions: [Question] = []
         // Leave out a text file that is plainly about another night.
         let fromNames = Set((unit.sliceDate ?? own?.date).flatMap { $0.isComplete ? $0.dates : nil } ?? unit.files.first?.name.date?.dates ?? [])
@@ -367,57 +383,11 @@ final class Draft {
         }
 
         // Band
-        var bandVotes: [BandVote] = [], shared: [String] = []
-        if let b = unit.bill { bandVotes.append(BandVote(name: b.band, weight: 9, label: "text file")) }
-        let headings = Set(named.compactMap(\.heading))
-        if headings.count == 1, let h = headings.first, let t = texts.first, Set(t.lists.flatMap { $0.tracks.map { $0.heading ?? "" } }).count > 1 {
-            // Several bands on one bill: each block of songs has its own heading.
-            if let name = Self.bandHeading(h) { bandVotes.append(BandVote(name: name, weight: 7, label: "text file")) }
-        }
-        var rivals: [String: String] = [:]
-        func vote(_ f: NameFacts?, _ w: Double, _ label: String) {
-            guard let f else { return }
-            if f.bands.count == 1, guesses.contains(Gazetteer.bandKey(f.bands[0])), Gazetteer.band(f.bands[0]) == nil { bandVotes.append(BandVote(name: f.bands[0], weight: w * 0.6, label: label, isGuess: true)) }
-            else if f.bands.count == 1 { bandVotes.append(BandVote(name: f.bands[0], weight: f.fromInitials ? min(w, 1.8) : w, label: label, initials: f.fromInitials ? f.initials : nil)) }
-            else if f.bands.count > 1 { shared = f.bands }
-            else if let g = f.bandGuess { bandVotes.append(BandVote(name: g, weight: w * 0.6, label: label, isGuess: true)) }
-        }
         // Songs from another night: the folder's own name is about the rest of it.
         let elsewhere = unit.section?.date.map { d in own?.date.map { $0.isComplete && !$0.dates.contains(d) } ?? false } ?? false
-        if !elsewhere { vote(own, 3, "folder name") }
-        if own?.bands.isEmpty != false, own?.bandGuess == nil { vote(lead, 2.5, "file names") }
-        else if let g = own?.bandGuess, let l = lead?.bandGuess, Gazetteer.bandKey(l).hasPrefix(Gazetteer.bandKey(g) + " ") { vote(lead, 1.5, "file names") }
-        vote(cue, cue?.bandGuess != nil && unit.texts.contains { $0.ext == "cue" && $0.cue.performer != nil } ? 3 : 2, "cue sheet")
-        if let i = unit.files.first?.name.initials, own?.initials == nil {
-            let known = Gazetteer.bands(initials: i)
-            if let b = Gazetteer.band(i) { bandVotes.append(BandVote(name: b.name, weight: b.isCommonWord ? 1.5 : 2.5, label: "file names")) }
-            else if known.count == 1 { bandVotes.append(BandVote(name: known[0], weight: 1.8, label: "file names", initials: i)) } else if known.count > 1 { shared = known }
-        }
-        for t in texts.prefix(2) where !t.isGeneral {
-            if t.bands.count == 1 { bandVotes.append(BandVote(name: t.bands[0], weight: 3, label: t.label)) }
-            else if let g = t.bandGuess {
-                // Only names in the folder can settle which of two is the band.
-                let mark = [own?.initials, unit.files.first?.name.initials].compactMap { $0 }.first
-                if let r = t.rival, mark.map({ !NameParser.initialsMatch($0, Gazetteer.bandKey(g)) }) ?? true {
-                    let swap = mark.map { NameParser.initialsMatch($0, Gazetteer.bandKey(r)) } ?? false
-                    bandVotes.append(BandVote(name: swap ? r : g, weight: swap ? 2.5 : 1.3, label: t.label, isGuess: true))
-                    if swap { rivals[t.path] = g } else { bandVotes.append(BandVote(name: r, weight: 1.2, label: t.label, isGuess: true)) }
-                } else { bandVotes.append(BandVote(name: g, weight: t.isShowInfo ? 2.5 : 1.2, label: t.label, isGuess: true)) }
-            }
-        }
-        if let a = tags.artist { bandVotes.append(BandVote(name: Gazetteer.band(a)?.name ?? a, weight: 3 * max(0.6, tags.artistShare), label: "tags")) }
-        else { vote(album, 1.5, "tags") }
-        if !bandVotes.contains(where: { !$0.isGuess && Gazetteer.band($0.name) != nil }) { for p in parents { if p.bands.count == 1 { vote(p, 2, "folder name"); break } } }
-        // "Fri 7-17/Some Band": a folder with nothing but a name, inside a day of a festival
-        if bandVotes.isEmpty, shared.isEmpty, own?.date == nil, let u = own?.unplaced, u.count == 1, parents.contains(where: { $0.date != nil }) { bandVotes.append(BandVote(name: u[0], weight: 2.5, label: "folder name", isGuess: true)) }
-        // "Iron Lark/2010/05-14 Turner Hall": a dated folder inside one with a name
-        if bandVotes.isEmpty, shared.isEmpty, own?.date?.isComplete == true || own?.date?.monthDay.isEmpty == false, let name = Self.shelfName(unit.folder) { bandVotes.append(BandVote(name: name, weight: 1.6, label: "folder name", isGuess: true)) }
-        // A festival or a hall standing where a band's name might
-        let rooms = ([own, album, cue, lead].compactMap { $0?.place } + texts.compactMap(\.place)).flatMap { [$0.place.venue, $0.place.city].compactMap { $0 } }
-        let plain = bandVotes.filter { v in !(v.isGuess && Gazetteer.band(v.name) == nil && (rooms.contains { Facts.related($0, v.name) && !(v.label != "text file" && Gazetteer.isCity(v.name) && bandVotes.count == 1) } || PlaceParser.parse(v.name).venueWord)) }
-        if plain.contains(where: { $0.weight >= 1.5 }) { bandVotes = plain }
-        var (band, bandQ) = Facts.band(bandVotes, initials: shared)
-        if let b = band.value, let known = Gazetteer.band(b) { band.value = known.name }
+        let who = BandResolver.resolve(bandEvidence(elsewhere, neighbors))
+        var band = who.band
+        let rivals = who.rivals, bandQ = who.questions
         questions += bandQ
 
         // Place
