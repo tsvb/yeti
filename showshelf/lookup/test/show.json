@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "folders": ["Box 3/mk91-11-02/d1", "Box 3/mk91-11-02/d2"],
+  "nearby": ["Box 3/mk91-11-01", "Box 3/mk91-11-04"],
+  "sharedTags": { "artist": "Marlow Kites", "album": "Unknown Album" },
+  "files": [
+    { "n": 1, "path": "Box 3/mk91-11-02/d1/t01.flac", "seconds": 312, "tags": { "title": "Track 1" } },
+    { "n": 2, "path": "Box 3/mk91-11-02/d1/t02.flac", "seconds": 3725.4, "tags": { "title": "Track 2" } },
+    { "n": 3, "path": "Box 3/mk91-11-02/d2/t01.flac", "seconds": 401 }
+  ],
+  "notes": [
+    { "path": "Box 3/mk91-11-02/info.txt",
+      "text": "Marlow Kites\r\nFennimore Hall, Dunmore\r\n2 Nov 1991\r\n\r\n1. Copper Wire\r\n2. Slow Ferry > Lamplighter\r\n3. Tin Roof Waltz\r\n\r\nTransfer: R. Tindle, March 2004", "cut": false }
+  ],
+  "asking": ["band", "venue"]
+}
