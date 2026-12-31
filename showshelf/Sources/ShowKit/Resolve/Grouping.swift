@@ -31,6 +31,8 @@ final class Unit {
     /// The label its files carry: "JD" in "JD1.wav"
     var family = ""
     var isFiller = false, isElsewhere = false
+    /// A folder whose name differs from its neighbor's only in a count, and nothing says whether both are one show.
+    var mayBePart = false
     /// Its neighbors in the folder are other bands' files, by their names.
     var isOneOfMany = false
     init(folder: String) { self.folder = folder }
@@ -170,6 +172,13 @@ enum Grouping {
             guard n.max()! >= list.count + 4 || n.min()! > 2, n.count == list.count, !top.utf8.contains(where: \.isDigit) else { continue }
             for (d, _) in list { homes[d] = Home(folder: d, key: d, format: "", part: nil) }
         }
+        // "… A" and "… B": the shared name is the show's, whichever folder it is read from.
+        var open: Set<String> = []
+        for (d, p) in DiscFolders.find(files, open: &open) where homes[d] == nil || homes[d]!.part == nil {
+            let up = dirName(d).0, isWhole = p.key.contains("/\u{1}")
+            homes[d] = isWhole ? Home(folder: up, key: up, format: "", part: PartName(stem: "", disc: p.n)) : Home(folder: d, key: p.key, format: "", part: PartName(stem: "", disc: p.n))
+        }
+        for (d, main) in DiscFolders.guests(files) { let h = home(main); homes[main] = h; homes[d] = h }
         for (key, list) in pages where list.count > 1 {
             guard list.values.contains(where: { a in list.values.contains { $0.isDisjoint(with: a) } }) else { continue }
             for f in files where f.audio != nil || f.text != nil { let d = dirName(f.path).0; if home(d).key == key, home(d).part != nil { homes[d] = Home(folder: d, key: d, format: "", part: nil) } }
@@ -266,6 +275,7 @@ enum Grouping {
                 continue
             }
             let u = Unit(folder: folder)
+            u.mayBePart = open.contains(members[0].dir)
             u.files = members
             u.texts = mine
             u.images = (images[homeKey] ?? []).sorted()
@@ -410,7 +420,7 @@ enum Grouping {
 
     private static func slice(_ u: Unit, _ files: [AudioFile]) -> Unit {
         let s = Unit(folder: u.folder)
-        s.files = files; s.texts = u.texts; s.images = u.images; s.showOfDay = u.showOfDay; s.isSlice = true; s.sliceDate = u.sliceDate; s.isFiller = u.isFiller; s.isNumbered = u.isNumbered; s.title = u.title; s.isElsewhere = u.isElsewhere; s.labels = u.labels; s.repeats = u.repeats.filter { r in files.contains { $0.dir == r.dir } }
+        s.files = files; s.texts = u.texts; s.images = u.images; s.showOfDay = u.showOfDay; s.isSlice = true; s.sliceDate = u.sliceDate; s.isFiller = u.isFiller; s.isNumbered = u.isNumbered; s.title = u.title; s.isElsewhere = u.isElsewhere; s.labels = u.labels; s.mayBePart = u.mayBePart; s.repeats = u.repeats.filter { r in files.contains { $0.dir == r.dir } }
         return s
     }
 

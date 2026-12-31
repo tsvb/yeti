@@ -53,6 +53,7 @@ public enum Sorter {
             let mixed = d.isMixed
             d.doubt(mixed ? d.texts : d.texts.filter(d.isStranger))
             if mixed, !d.show.questions.contains(where: { $0.topic == .grouping }) { d.show.questions.append(Question(.grouping, "The files are named in two ways, each counting from one. Is there more than one show here?")) }
+            else if d.unit.mayBePart, !d.show.questions.contains(where: { $0.topic == .grouping }) { d.show.questions.append(Question(.grouping, "The folder beside this one has the same name but for a number or letter. Are they parts of one show?")) }
         }
         Draft.shared(drafts)
         for d in drafts { Trust.settle(&d.show, d.signals) }
