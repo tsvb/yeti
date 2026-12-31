@@ -137,6 +137,14 @@ enum ShowTextParser {
     }
 
     private static let tapeWords: Set<String> = ["transferred", "transfer", "uploaded", "seeded", "mastered", "remastered", "edited", "released", "encoded", "updated", "created", "ripped", "aired", "broadcast", "rebroadcast", "remade", "patched", "conversion", "dat", "cdr", "eac", "flac", "shn", "cassette", "reel", "dub", "lineage", "added", "downloaded", "torrent", "tracker", "tracked", "converted", "torrent", "burned", "posted", "received", "traded", "copied", "dubbed", "cloned", "rev", "revised", "version", "repost", "reseed"]
+    private static let sourceWords: Set<String> = ["sbd", "aud", "fbd", "dat", "flac", "shn", "fm", "matrix", "soundboard", "audience", "cdr", "eac", "wav", "mics", "schoeps", "akg", "neumann", "dfc", "master", "mp3", "broadcast", "cassette", "zoom", "tascam", "sony", "dpa", "ortf"]
+    /// "SBD", "FM broadcast > cassette > CDR", "AKG 480 (ORTF) > V2 > D8" standing by itself: how it was taped, not a song.
+    private static func isSourceLine(_ l: Line) -> Bool {
+        let w = l.key.split(separator: " ").filter { $0.utf8.contains(where: \.isLetter) }
+        let known = w.filter { sourceWords.contains(String($0)) || tapeWords.contains(String($0)) || chatWords.contains(String($0)) && !softWords.contains(String($0)) }.count
+        if w.count == 1 { return known == 1 && (sourceWords.contains(String(w[0])) && w[0] != "zoom" && w[0] != "cassette" && w[0] != "master") }
+        return known > 0 && (known * 2 >= w.count && (known > 1 || l.bytes.contains(62)) || !isTitleCased(l, w))
+    }
     private static func isTapeTalk(_ l: Line) -> Bool {
         l.key.split(separator: " ").contains { tapeWords.contains(String($0)) } || (l.bytes.contains(62) && l.bytes.contains(where: \.isDigit) && find("->", in: l.bytes) == nil && find(" > ", in: l.bytes) != nil)
     }
@@ -413,7 +421,7 @@ enum ShowTextParser {
     /// "Total time 78:44", "total: 63 min", but not "Total Eclipse"
     private static func isTotal(_ k: String) -> Bool {
         let w = k.split(separator: " ")
-        return w.first == "total" && (w.count == 1 || k.utf8.contains(where: \.isDigit) && !k.utf8.contains(44) || ["time", "running", "length", "playing", "disc", "disk", "cd", "set", "show", "duration"].contains(w[1]))
+        return w.first == "total" && (w.count == 1 || w[1].utf8.allSatisfy(\.isDigit) || ["time", "running", "length", "playing", "disc", "disk", "cd", "set", "show", "duration"].contains(w[1]))
     }
 
     private static func oneMark(_ b: Bytes) -> (Mark, Int, Bool)? {
@@ -596,7 +604,7 @@ enum ShowTextParser {
                 }
             }
             if let c = TrackCode.parse(l.bytes[...]), c.track <= 1 || c.track == 101 || c.explicit || runsOn(lines, n, c), c.end < l.bytes.count, c.firm || isSongLike(l),
-               !DateScanner.scan(l.bytes).contains(where: { $0.range.lowerBound == 0 && ($0.isComplete || !c.firm) }), looksLikeListStart(lines, n) { return n }
+               !isNameWithTime(l.bytes, c.end), !DateScanner.scan(l.bytes).contains(where: { $0.range.lowerBound == 0 && ($0.isComplete || !c.firm) }), looksLikeListStart(lines, n) { return n }
         }
         return lines.count
     }
@@ -616,7 +624,9 @@ enum ShowTextParser {
     /// "Encore Nights" with half a set still to come is a song.
     private static func isEncoreTitle(_ lines: [Line], _ n: Int, _ stems: Set<String>) -> Bool {
         let l = lines[n]
-        guard l.key.hasPrefix("encore "), !l.bytes.contains(58), find("- ", in: l.bytes) == nil, !l.bytes.contains(44), l.key.split(separator: " ").count <= 4 else { return false }
+        guard l.key.hasPrefix("encore ") else { return false }
+        let t = Bytes(TitleCleaner.clean(l.text, footnotes: [:]).title.utf8)
+        guard !t.contains(58), find("- ", in: t) == nil, !t.contains(44), t.split(separator: 32).count <= 4, t.split(separator: 32).count > 1 else { return false }
         // Another set, or the real encore, comes later.
         if lines[(n + 1)...].contains(where: { m in guard !m.blank, let (k, rest) = marks(m), rest.isEmpty || m.bytes.contains(58) else { return false }; return k.contains { if case .set = $0 { true } else { false } } }) { return true }
         return lines[(n + 1)...].prefix(3).filter { !$0.blank && marks($0) == nil && isSongLike($0) && !isChat($0) }.count >= 2
@@ -829,7 +839,7 @@ enum ShowTextParser {
         guard spoken <= 13 || (l.bytes.contains(44) || l.bytes.contains(62)) && splitSongs(l.text).count * 6 >= spoken else { return false }
         if w.contains(where: { ["thanks", "enjoy", "please", "recorded", "transfer"].contains($0) }), !isTitleCased(l, w) { return false }
         if w.contains(where: { ["http", "https", "www", "transferred", "lineage", "taper", "taped", "khz", "seeded", "uploaded", "md5", "shntool", "mastered", "remastered", "fileset", "mics", "microphones"].contains($0) }) { return false }
-        if isTotal(l.key) || w.first == "source" || (w.first == "running" && w.contains("time")) || w.first == "notes" && (w.count == 1 || l.bytes.contains(58)) { return false }
+        if isTotal(l.key) || w.first == "source" && (w.count < 3 || l.bytes.contains(58) && find(": ", in: l.bytes) != nil || isTapeTalk(l) || !["of", "in", "for", "and", "to"].contains(w[1])) || (w.first == "running" && w.contains("time")) || w.first == "notes" && (w.count == 1 || l.bytes.contains(58)) { return false }
         if l.bytes.last == 46, spoken > 5 { return false }
         if DateScanner.scan(l.bytes).contains(where: \.isComplete) { return false }
         let lowers = l.text.split(separator: " ").filter { $0.utf8.first?.isLower ?? false }.count
@@ -976,12 +986,15 @@ enum ShowTextParser {
             if !active { continue }
             if isFootnoteLine(l, keys, split) { if gap { active = false }; continue }
             if inline {
+                // "SBD > DAT > CDR" under the set is no part of it.
+                if gap, isTapeTalk(l) || isChat(l) && !isTitleCased(l, l.key.split(separator: " ")) { inline = false; active = false; continue }
                 // The name of the next band or the next night's place
                 if gap, !l.bytes.contains(44), !l.bytes.contains(62), lines[(at + 1)...].first(where: { !$0.blank }).flatMap({ numberedTrack($0, stems) }) != nil { inline = false; continue }
                 // A wrapped line of a comma-separated set
                 if split.last != nil, l.bytes.contains(44) || l.bytes.contains(62) || true, isSongLike(l) || l.bytes.contains(44) { addSplit(l.text) } else { inline = false; active = false }
                 continue
             }
+            if gap, !split.isEmpty, isSourceLine(l) { active = false; continue }
             guard isSongLike(l), !(gap && !sawMark && !split.isEmpty && split.count >= 5) else { if gap || !split.isEmpty { active = false }; continue }
             if gap, !split.isEmpty, l.key.split(separator: " ").count > 7 { active = false; continue }
             var text = l.text
@@ -1001,6 +1014,9 @@ enum ShowTextParser {
                 }
             }
         }
+        // "t01" twice names a place in the list, not a file.
+        let named = numbered.compactMap(\.fileName)
+        if Set(named).count < named.count, named.allSatisfy({ $0.utf8.count < 6 }) { for i in numbered.indices { numbered[i].fileName = nil } }
         out.hasBothShows = days.count > 1
         // Numbers that start over without a disc or set to explain it: each run may be the list.
         let restarts = numbered.indices.filter { $0 > 0 && numbered[$0].number == 1 && numbered[$0].disc == numbered[$0 - 1].disc && numbered[$0].set == numbered[$0 - 1].set }
@@ -1095,6 +1111,12 @@ enum ShowTextParser {
         return c == 40 && l.bytes.last == 41
     }
 
+    /// "Track 29  3:01": nothing but a length behind the number.
+    private static func isNameWithTime(_ b: Bytes, _ end: Int) -> Bool {
+        let figure = trimmed(b[end...], " ([-*^").prefix { $0 != 32 }
+        return b[0].isLetter && figure.contains(58) && figure.first?.isDigit == true
+    }
+
     /// Set-list line with its own position: title, position, and the file name if one was written.
     private static func numberedTrack(_ l: Line, _ stems: Set<String> = []) -> (String, TrackCode, String?)? {
         var b = l.bytes
@@ -1124,11 +1146,16 @@ enum ShowTextParser {
             return (string(trimmed(b[word...], "-=:")), c, string(b[..<word]))
         }
         guard let c = TrackCode.parse(b[...]), c.end < b.count else { return nil }
-        if !c.explicit, let d = DateScanner.scan(b, ranges: false).first, d.range.lowerBound == 0, d.isComplete { return nil }
+        let timed = b.lastIndex(of: 58).flatMap { k in b[..<k].lastIndex { !$0.isDigit } }
+        if !c.explicit, let d = DateScanner.scan(Bytes(b[..<(timed ?? b.count)]), ranges: false).first, d.range.lowerBound == 0, d.isComplete { return nil }
         let rest = Bytes(b[c.end...])
         guard rest.contains(where: \.isWord) else { return nil }
+        // "Track 29  3:01" is a song by that name, or tells nothing.
+        if isNameWithTime(b, c.end) { return nil }
         let w = foldKey(string(rest)).split(separator: " ")
-        if let u = w.first, ["bit", "khz", "hz", "kbps", "tracks", "discs", "cds", "cdrs", "minutes", "mins", "min", "th", "gb", "mb", "db", "songs", "channel", "ch", "hours", "sets", "disc", "cd"].contains(u) && !(c.firm && w.count > 1 && rest.first(where: \.isWord)?.isUpper == true) || (!c.firm && foldKey(string(rest.prefix { $0 != 40 })).split(separator: " ").count > 10) { return nil }
+        // "02 Disc Jockey Blues"
+        let named = w.count > 1 && rest.first(where: \.isWord)?.isUpper == true && !w[1].utf8.allSatisfy(\.isDigit) && w[1] != "set"
+        if let u = w.first, !(named && ["disc", "cd", "hours", "songs", "tracks"].contains(u) && (b[0] == 48 || c.firm || u == "disc" || u == "cd")), ["bit", "khz", "hz", "kbps", "tracks", "discs", "cds", "cdrs", "minutes", "mins", "min", "th", "gb", "mb", "db", "songs", "channel", "ch", "hours", "sets", "disc", "cd"].contains(u) && !(c.firm && w.count > 1 && rest.first(where: \.isWord)?.isUpper == true) || (!c.firm && foldKey(string(rest.prefix { $0 != 40 })).split(separator: " ").count > 10) { return nil }
         return (string(rest), c, nil)
     }
 

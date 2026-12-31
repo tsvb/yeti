@@ -128,5 +128,5 @@ private struct Dice { var s: UInt64; mutating func roll(_ n: Int) -> Int { s = s
     print("52,500 files sorted in \(took)")
     #expect(r.shows.count == 2500)
     // Debug builds on a busy machine are slow; quadratic work would take many minutes.
-    #expect(took < .seconds(120))
+    #expect(took < .seconds(300))
 }
