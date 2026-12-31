@@ -20,6 +20,8 @@ struct BandEvidence {
     var guesses: Set<String> = []
     /// The songs are from another night than the folder's name.
     var isElsewhere = false
+    /// Full names that folders beside this one, called the same, carry in their tags.
+    var siblings: Set<String> = []
     /// Bands the rest of the collection spells out.
     var neighbors: Set<String> = []
 }
@@ -52,7 +54,10 @@ enum BandResolver {
         if let b = e.bill { votes.append(BandVote(name: b, weight: 9, label: "text file")) }
         if let h = e.heading { votes.append(BandVote(name: h, weight: 7, label: "text file")) }
         let own = e.isElsewhere ? nil : e.folder
-        vote(own, 3, "folder name")
+        // "Marlow Pines 2004-05-06 The Fillmore, San Francisco, CA": everything in its place, so the first words are who.
+        let guessed = own.map { f in f.bandGuess != nil || f.bands.count == 1 && e.guesses.contains(Gazetteer.bandKey(f.bands[0])) } ?? false
+        let clean = guessed && own?.date?.isComplete == true && own?.isBill == false && (own?.place.map { $0.place.venue != nil && $0.place.city != nil && $0.strength >= 4 } ?? false)
+        vote(own, clean ? 4 : 3, "folder name")
         if e.folder?.bands.isEmpty != false, e.folder?.bandGuess == nil { vote(e.fileNames, 2.5, "file names") }
         else if let g = e.folder?.bandGuess, let l = e.fileNames?.bandGuess, Gazetteer.bandKey(l).hasPrefix(Gazetteer.bandKey(g) + " ") { vote(e.fileNames, 1.5, "file names") }
         vote(e.cue, e.cue?.bandGuess != nil && e.cueNamesPerformer ? 3 : 2, "cue sheet")
@@ -79,12 +84,18 @@ enum BandResolver {
         // "Fri 7-17/Some Band": a folder with nothing but a name, inside a day of a festival
         if votes.isEmpty, shared.isEmpty, e.folder?.date == nil, let u = e.folder?.unplaced, u.count == 1, e.parents.contains(where: { $0.date != nil }) { votes.append(BandVote(name: u[0], weight: 2.5, label: "folder name", isGuess: true)) }
         // "Iron Lark/2010/05-14 Turner Hall": a dated folder inside one with a name
-        if votes.isEmpty, shared.isEmpty, e.folder?.date?.isComplete == true || e.folder?.date?.monthDay.isEmpty == false, let s = e.shelf { votes.append(BandVote(name: s, weight: 1.6, label: "folder name", isGuess: true)) }
+        if votes.isEmpty, shared.isEmpty, e.folder?.date?.isComplete == true || e.folder?.date?.monthDay.isEmpty == false, let s = e.shelf { votes.append(BandVote(name: s, weight: looksLikeName(s) ? 1.6 : 1.3, label: "folder name", isGuess: true)) }
         // A festival or a hall standing where a band's name might
         let rooms = ([e.folder, e.album, e.cue, e.fileNames].compactMap { $0?.place } + e.texts.compactMap(\.place)).flatMap { [$0.place.venue, $0.place.city].compactMap { $0 } }
         let plain = votes.filter { v in !(v.isGuess && Gazetteer.band(v.name) == nil && (rooms.contains { Facts.related($0, v.name) && !(v.label != "text file" && Gazetteer.isCity(v.name) && votes.count == 1) } || PlaceParser.parse(v.name).venueWord)) }
         if plain.contains(where: { $0.weight >= 1.5 }) { votes = plain }
         votes = sided(votes)
+        // "Hal 1997-04-02" next to "Hal 1997-04-03", tagged "Hal Brandt & The Lamps"
+        if e.siblings.count == 1, let full = e.siblings.first, votes.allSatisfy({ $0.label == "folder name" || $0.label == "file names" }) {
+            let key = Gazetteer.bandKey(full)
+            let fits = votes.allSatisfy { v in let k = Gazetteer.bandKey(v.name); return Facts.related(v.name, full) || (" " + key + " ").contains(" " + k + " ") || NameParser.initialsMatch(v.initials ?? v.name, key) }
+            if fits { return Answer(band: Finding(Gazetteer.band(full)?.name ?? full, .likely, evidence: ["tags in the folders beside it"]), questions: [], rivals: rivals) }
+        }
 
         // Initials alone, but the same collection spells one of their bands out.
         if votes.allSatisfy({ $0.initials != nil }) {
@@ -94,6 +105,14 @@ enum BandResolver {
         var (band, questions) = weigh(votes, initials: shared)
         if let b = band.value, let known = Gazetteer.band(b) { band.value = known.name }
         return Answer(band: band, questions: questions, rivals: rivals)
+    }
+
+    /// What a folder calls the band, with the folder above: "Hal" of "tapes/Hal 1997-04-02 Ghent"; nil without a date behind it.
+    static func shelfMark(_ folder: String) -> String? {
+        let c = splitPath(folder)
+        guard let last = c.last, let d = DateScanner.scan(last).first(where: \.isComplete), d.range.lowerBound > 0 else { return nil }
+        let k = foldKey(string(last.utf8.prefix(d.range.lowerBound)))
+        return k.isEmpty ? nil : c.dropLast().joined(separator: "/") + "/" + k
     }
 
     /// Bands one folder names in full, in its own name or the one above, for reading initials next door.
@@ -106,11 +125,22 @@ enum BandResolver {
         return names.compactMap { n in Gazetteer.band(n).flatMap { foldKey(n).utf8.count > 4 ? Gazetteer.bandKey($0.name) : nil } }
     }
 
+    /// "Gravel Choir" over a pile of dated folders is a band's shelf. "Vines", "Box 12" and "West Coast" are anybody's guess.
+    private static func looksLikeName(_ s: String) -> Bool {
+        let w = words(s)
+        return w.count > 1 && !s.utf8.contains(where: \.isDigit) && !w.contains { filing.contains($0) || $0.utf8.count == 1 } && s.utf8.contains(where: \.isUpper) && Gazetteer.region(s) == nil && Gazetteer.country(s) == nil
+    }
+    private static let filing: Set<String> = ["box", "boxes", "bin", "bins", "crate", "crates", "binder", "shelf", "pile", "batch", "cdrs", "sbds", "auds", "vines", "vine", "bps", "coast", "west", "east", "north", "south", "wishlist", "holding", "unlabeled", "unlabelled", "unnamed", "unidentified", "trader", "traders", "torrented", "friend", "friends", "uncle", "aunt", "cousin", "brother", "local", "regional", "session", "sessions", "bootlegged"]
+
     /// The artist tag, unless it holds the taper, a web site or a list of the players.
     private static func tagVote(_ e: BandEvidence) -> BandVote? {
         guard var a = e.tags.artist else { return nil }
+        for m in ["artist: ", "band: "] where string(a.utf8.prefix(m.utf8.count).map(\.lower)) == m { a = string(a.utf8.dropFirst(m.utf8.count)) }
+        if !a.utf8.contains(32) { a = splitOn("_", a).joined(separator: " ") }
         let k = foldKey(a)
-        if notArtists.contains(k) || isWebsite(a) { return nil }
+        if notArtists.contains(k) || k.hasPrefix("unknown artist") || k.hasPrefix("various ") || isWebsite(a) || Gazetteer.band(a) == nil && TitleCleaner.isGeneric(a) { return nil }
+        // "Some Band, The Fillmore"
+        if Gazetteer.band(a) == nil, let c = splitOn(", ", a).first, c != a, case let r = string(a.utf8.dropFirst(c.utf8.count + 2)), Gazetteer.isRoom(r) || PlaceParser.parse(r).knownVenue { a = c }
         if Gazetteer.band(a) == nil, e.texts.contains(where: { t in t.source.taper.map { w in let w = foldKey(w); return w == k || w.hasPrefix(k + " ") } ?? false }) { return nil }
         // "Some Band 2004-05-06", "Some Band live at The Fillmore"
         if Gazetteer.band(a) == nil, !DateScanner.scan(a).filter(\.isComplete).isEmpty || k.utf8.count > 12 && words(a).dropFirst().contains("live") {
@@ -169,6 +199,8 @@ enum BandResolver {
         let full = votes.filter { $0.initials == nil && !isShort($0.name) }
         for v in votes.map({ v -> BandVote in
             let short = v.initials ?? (isShort(v.name) ? v.name : nil)
+            // "gd…" on the folder and "Phish" in the tags, and nobody else to ask
+            if let i = v.initials, Gazetteer.isTelling(initials: i), full.count == 1, full[0].label == "tags", !NameParser.initialsMatch(i, Gazetteer.bandKey(full[0].name)), !Facts.related(full[0].name, v.name), !Gazetteer.isSideProject(full[0].name, of: v.name) { var w = v; w.weight = 2.3; return w }
             guard let short else { return v }
             var w = v
             // "mp 850612" and nothing else: initials, and nobody to say whose.
@@ -184,7 +216,7 @@ enum BandResolver {
             guard v.isGuess, Gazetteer.band(v.name) == nil, votes.contains(where: { !$0.isGuess && $0.initials == nil && $0.weight >= 2.5 && Gazetteer.band($0.name) != nil }) else { return v }
             v.weight *= 0.6; return v
         }).sorted(by: { $0.weight > $1.weight }) {
-            if let i = piles.firstIndex(where: { Facts.related($0.name, v.name) }) {
+            if let i = piles.firstIndex(where: { Facts.related($0.name, v.name) || shortened($0.name, v.name) || shortened(v.name, $0.name) }) {
                 piles[i].weight += v.weight
                 piles[i].name = fuller(piles[i].name, v.name)
                 if !piles[i].labels.contains(v.label) { piles[i].labels.append(v.label) }
@@ -214,6 +246,15 @@ enum BandResolver {
         guard let i = w.firstIndex(where: { ["&", "+", "and", "And", "AND"].contains($0) }), i > 0, i + 1 < w.count, i == 1 ? w[0].utf8.count > 3 : true,
               !["the", "his", "her", "their", "friends", "los"].contains(foldKey(String(w[i + 1]))) else { return nil }
         return w[..<i].joined(separator: " ")
+    }
+
+    /// "Weir & Wasserman" for "Bob Weir & Rob Wasserman"
+    private static func shortened(_ a: String, _ b: String) -> Bool {
+        let x = words(a), y = words(b)
+        guard x.contains("and"), x.count >= 3, y.count > x.count else { return false }
+        var i = 0
+        for w in y where i < x.count && w == x[i] { i += 1 }
+        return i == x.count
     }
 
     /// "Dr. Dana Wexford" where the others say "Dana Wexford"; "Dr. Nightshade" alone keeps the title.

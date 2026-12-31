@@ -3,11 +3,13 @@ public enum Sorter {
     public static func sort(_ files: [InputFile]) -> SortResult {
         let units = Grouping.units(files)
         let habits = learnHabits(units), neighbors = Set(units.lazy.flatMap { BandResolver.spelledOut($0) })
+        var beside: [String: Set<String>] = [:]
+        for u in units { if let a = TagSummary(u.files).artist, let m = BandResolver.shelfMark(u.folder) { beside[m, default: []].insert(a) } }
         var drafts: [Draft] = [], loose: [String] = []
         for u in units {
             let d = Draft(u)
             for d in d.partition().map({ $0.map { Draft($0) } }) ?? [d] {
-                if d.isShow { d.decide(habits, neighbors: neighbors); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
+                if d.isShow { d.decide(habits, neighbors: neighbors, siblings: BandResolver.shelfMark(d.unit.folder).flatMap { beside[$0] } ?? []); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
             }
         }
         return Duplicates.settle(drafts, loose: loose)
@@ -230,6 +232,13 @@ final class Draft {
     private static func shelfName(_ folder: String) -> String? {
         for c in splitPath(folder).dropLast().reversed().prefix(3) {
             // "Some Band - New Year Run"
+            var c = c
+            // "Harbor Lights Spring Tour 2013"
+            var bits = c.split(separator: " ").map(String.init)
+            if bits.count > 2, words(c).contains("tour") {
+                while bits.count > 1, let l = bits.last.map(foldKey), l == "tour" || ["spring", "summer", "fall", "autumn", "winter", "european", "europe", "us", "farewell", "reunion"].contains(l) || l.utf8.count == 4 && l.utf8.allSatisfy(\.isDigit) { bits.removeLast() }
+                c = bits.joined(separator: " ")
+            }
             let halves = splitOn(" - ", tidy(splitOn("_", c).joined(separator: " ")))
             let s = trim(halves.dropFirst().allSatisfy { NameParser.isEventTalk($0) || words($0).last == "run" || PlaceParser.parse($0).strength >= 2 } ? halves[0] : c, "-,."), w = words(s)
             // A year or a bare number is a shelf within the band's.
@@ -292,7 +301,7 @@ final class Draft {
 
     // MARK: Votes
 
-    private func bandEvidence(_ elsewhere: Bool, _ neighbors: Set<String>) -> BandEvidence {
+    private func bandEvidence(_ elsewhere: Bool, _ neighbors: Set<String>, _ siblings: Set<String>) -> BandEvidence {
         var e = BandEvidence(folder: own, parents: parents, fileNames: lead, cue: cue, album: album, texts: texts, tags: tags)
         e.cueNamesPerformer = unit.texts.contains { $0.ext == "cue" && $0.cue.performer != nil }
         e.fileInitials = unit.files.first?.name.initials
@@ -303,7 +312,7 @@ final class Draft {
         let headings = Set(named.compactMap(\.heading))
         if headings.count == 1, let h = headings.first, let t = texts.first, Set(t.lists.flatMap { $0.tracks.map { $0.heading ?? "" } }).count > 1 { e.heading = Self.bandHeading(h) }
         e.shelf = Self.shelfName(unit.folder)
-        e.guesses = guesses; e.isElsewhere = elsewhere; e.neighbors = neighbors
+        e.guesses = guesses; e.isElsewhere = elsewhere; e.neighbors = neighbors; e.siblings = siblings
         return e
     }
 
@@ -356,7 +365,7 @@ final class Draft {
         return (votes, partial)
     }
 
-    func decide(_ habits: [String: DateHabit], neighbors: Set<String> = []) {
+    func decide(_ habits: [String: DateHabit], neighbors: Set<String> = [], siblings: Set<String> = []) {
         var questions: [Question] = []
         // Leave out a text file that is plainly about another night.
         let fromNames = Set((unit.sliceDate ?? own?.date).flatMap { $0.isComplete ? $0.dates : nil } ?? unit.files.first?.name.date?.dates ?? [])
@@ -385,7 +394,7 @@ final class Draft {
         // Band
         // Songs from another night: the folder's own name is about the rest of it.
         let elsewhere = unit.section?.date.map { d in own?.date.map { $0.isComplete && !$0.dates.contains(d) } ?? false } ?? false
-        let who = BandResolver.resolve(bandEvidence(elsewhere, neighbors))
+        let who = BandResolver.resolve(bandEvidence(elsewhere, neighbors, siblings))
         var band = who.band
         let rivals = who.rivals, bandQ = who.questions
         questions += bandQ

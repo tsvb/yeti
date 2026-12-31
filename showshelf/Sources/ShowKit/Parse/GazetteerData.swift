@@ -44,7 +44,7 @@ Bustle in Your Hedgerow||
 Widespread Panic|WSP,Panic|wsp,wp
 JoJo Hermann|John Hermann|
 Brute.||brute
-Allman Brothers Band|The Allman Brothers Band,Allman Brothers,The Allman Brothers,ABB|abb,allmans
+Allman Brothers Band|The Allman Brothers Band,Allman Brothers,The Allman Brothers,ABB,Allmans|abb,allmans
 Gov't Mule|Mule,Government Mule,Govt Mule,Gov't. Mule|gm,mule,govtmule,gmule
 Warren Haynes|Warren Haynes Band|wh,whb
 Derek Trucks Band|The Derek Trucks Band|dtb
@@ -128,7 +128,7 @@ Little Feat||lf,littlefeat
 The Subdudes|Subdudes|
 Hot Tuna||ht,hottuna
 Jorma Kaukonen||jk
-Jefferson Airplane||ja,airplane
+Jefferson Airplane|Airplane|ja,airplane
 Jefferson Starship||js
 Quicksilver Messenger Service|Quicksilver|qms
 Big Brother & the Holding Company|Big Brother and the Holding Company|bbhc
@@ -136,7 +136,7 @@ Janis Joplin||jj
 Moby Grape||
 Country Joe & the Fish||
 Santana||santana
-Creedence Clearwater Revival|CCR|ccr
+Creedence Clearwater Revival|CCR,Creedence|ccr
 John Fogerty||
 The Doors||doors
 Love||
@@ -183,14 +183,14 @@ Derek & the Dominos|Derek and the Dominos|
 Blind Faith||
 Traffic||
 Steve Winwood||
-Led Zeppelin|Led Zep,Zeppelin|lz,zep,ledzep
+Led Zeppelin|Led Zep,Zeppelin,Zep|lz,zep,ledzep
 Page & Plant|Jimmy Page & Robert Plant|
 Robert Plant||
 Jeff Beck|Jeff Beck Group|jb
 The Yardbirds|Yardbirds|
 Jimi Hendrix|The Jimi Hendrix Experience,Jimi Hendrix Experience,Hendrix|jh,jhe,hendrix
 Band of Gypsys||
-Pink Floyd||pf,floyd
+Pink Floyd|Floyd|pf,floyd
 David Gilmour||
 Roger Waters||rw
 Syd Barrett||
@@ -199,7 +199,7 @@ Yes||yes
 Genesis||genesis
 Peter Gabriel||pg
 Emerson, Lake & Palmer|ELP,Emerson Lake & Palmer,Emerson Lake and Palmer|elp
-Jethro Tull||jt,tull
+Jethro Tull|Tull|jt,tull
 Gentle Giant||
 Van der Graaf Generator||vdgg
 Camel||
@@ -212,7 +212,7 @@ Tangerine Dream||
 Kraftwerk||
 Deep Purple||dp
 Rainbow||
-Black Sabbath||
+Black Sabbath|Sabbath|
 Ozzy Osbourne||
 Uriah Heep||
 Free||
@@ -292,7 +292,7 @@ My Morning Jacket|MMJ|mmj
 The Black Keys|Black Keys|
 The White Stripes|White Stripes|
 Jack White||
-The Black Crowes|Black Crowes|bc,tbc,crowes
+The Black Crowes|Black Crowes,Crowes|bc,tbc,crowes
 Chris Robinson Brotherhood|CRB|crb
 North Mississippi Allstars|NMA|nma
 Robert Randolph & the Family Band||rrfb
@@ -313,8 +313,8 @@ Nine Inch Nails|NIN|nin
 Metallica||
 Megadeth||
 Slayer||
-Iron Maiden||
-Judas Priest||
+Iron Maiden|Maiden|
+Judas Priest|Priest|
 Guns N' Roses|Guns N Roses,Guns and Roses|gnr
 Aerosmith||
 Van Halen||vh
@@ -327,7 +327,7 @@ Boston||
 Kansas||
 Styx||
 ZZ Top||zz
-Lynyrd Skynyrd||
+Lynyrd Skynyrd|Skynyrd|
 Marshall Tucker Band|The Marshall Tucker Band|mtb
 Charlie Daniels Band||cdb
 Outlaws|The Outlaws|

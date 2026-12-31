@@ -531,7 +531,7 @@ enum ShowTextParser {
         "location": "location", "show": "any", "title": "any", "album": "any", "event": "any", "performance": "any"]
     private static let notShowLabels: Set<String> = ["transfer", "transferred", "transferred by", "transfer date", "lineage", "source", "sources", "source info", "taper", "taped by", "recorded by", "recording", "recording info", "notes", "note",
         "conversion", "equipment", "gear", "mics", "microphones", "processing", "editing", "mastering", "mastered by", "seeded by", "uploaded", "uploaded by", "upload date", "generation", "comments", "released", "release date", "encoded",
-        "file info", "info", "lineup", "line up", "personnel", "extraction", "tracked by", "tracking", "remaster", "patched", "mix", "mixed by", "taper location", "mic location", "location of mics", "thanks", "artwork", "md5", "shntool", "quality", "sound quality", "rating", "genre", "format", "length", "total time", "total", "duration", "tour", "website", "www", "url", "etree", "torrent", "produced by", "engineer"]
+        "file info", "info", "lineup", "line up", "personnel", "players", "musicians", "the band", "members", "band members", "the musicians", "the players", "performers", "featuring", "who s who", "whos who", "cast", "extraction", "tracked by", "tracking", "remaster", "patched", "mix", "mixed by", "taper location", "mic location", "location of mics", "thanks", "artwork", "md5", "shntool", "quality", "sound quality", "rating", "genre", "format", "length", "total time", "total", "duration", "tour", "website", "www", "url", "etree", "torrent", "produced by", "engineer"]
 
     private static func label(_ l: Line) -> (String, String)? {
         // "artist ..... Some Band"
@@ -708,7 +708,17 @@ enum ShowTextParser {
             var gearless = l.bytes.contains(62) ? NameParser.withoutGear(l.text) : l.text
             // "Bijou Theatre, Knoxville, TN - taped by A. Person"
             for m in ["taped by ", "recorded by ", "taper: ", "source: ", "recording by "] { if let i = find(m, in: Bytes(gearless.utf8).map(\.lower)), i > 12 { gearless = trim(string(Bytes(gearless.utf8)[..<i]), " -|,/(;") } }
+            // "Bill Graham Presents" says who sold the tickets.
+            if unlabelled < 3, l.key.hasSuffix(" presents") || l.key.hasSuffix(" present") { continue }
             var f = NameParser.parse(gearless, context: context)
+            // "Marlow Pines (Chicago, IL)" on top: who, and where they are from unless nothing below says otherwise.
+            if unlabelled == 0, f.date == nil, l.bytes.last == 41 || l.bytes.last == 93, let o = l.bytes.lastIndex(where: { $0 == 40 || $0 == 91 }), o > 2 {
+                var home = string(l.bytes[(o + 1)..<(l.bytes.count - 1)])
+                if home.hasPrefix("from ") { home = String(home.dropFirst(5)) }
+                let p = PlaceParser.parse(home), who = trim(string(l.bytes[..<o]))
+                func roomBelow() -> Bool { lines[(n + 1)...].prefix(4).contains { !$0.blank && NameParser.parse($0.text).place.map { $0.place.venue != nil && $0.place.city != nil } ?? false } }
+                if p.place.venue == nil, p.place.city != nil, p.place.region != nil && home.utf8.contains(44) || roomBelow(), PlaceParser.parse(who).strength == 0 { f = NameParser.parse(who, context: context); if f.bands.isEmpty, f.bandGuess == nil { f.bandGuess = who; f.unplaced = [] }; weak.append(home) }
+            }
             // "North Plains, OR": a town, though the folder's name made it look like a band
             if f.bands.count == 1, Gazetteer.band(f.bands[0]) == nil, l.bytes.contains(44) {
                 let p = PlaceParser.parse(l.text)
@@ -760,7 +770,7 @@ enum ShowTextParser {
             let f = NameParser.parse(value, context: context)
             switch kind {
             case "band":
-                guard !labelled.contains("band") else { return }
+                guard !labelled.contains("band"), !foldKey(value).hasPrefix("various"), !foldKey(value).hasPrefix("unknown") else { return }
                 labelled.insert("band")
                 let value = NameParser.afterCorrection(value)
                 if let b = Gazetteer.band(value) { out.bands = [b.name]; out.bandGuess = nil }

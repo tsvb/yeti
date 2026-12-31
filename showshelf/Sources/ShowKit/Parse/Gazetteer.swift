@@ -9,7 +9,7 @@ enum Gazetteer {
         "band", "who", "gong", "journey", "zero", "camel", "taste", "faces", "queen", "television", "eagles", "stones", "police", "cure",
         "pulp", "wings", "outlaws", "styx", "tool", "utopia", "cream", "slip", "duo", "word", "national", "free", "trax", "lotus", "clash",
         "jam", "garcia", "reconstruction", "caravan", "blur", "muse", "particle", "genesis", "cracker", "guster", "dispatch", "lettuce",
-        "conspirator", "soulive", "love", "boston", "meters", "motet", "werks", "radiators", "television", "doors", "prince", "shakti", "dead", "panic", "dylan", "mule", "biscuits", "springsteen"]
+        "conspirator", "soulive", "love", "boston", "meters", "motet", "werks", "radiators", "television", "doors", "prince", "shakti", "dead", "panic", "dylan", "mule", "biscuits", "springsteen", "floyd", "sabbath", "maiden", "priest", "tull", "airplane", "creedence"]
 
     private static let bands: (names: [String: Band], initials: [String: [String]]) = {
         var names: [String: Band] = [:], initials: [String: [String]] = [:]
@@ -41,6 +41,12 @@ enum Gazetteer {
     /// Bands whose names read like a year, a date or a count.
     static let numberNames = ["the 1975": "The 1975", "1964 the tribute": "1964 The Tribute", "10000 maniacs": "10,000 Maniacs", "10 000 maniacs": "10,000 Maniacs", "10cc": "10cc", "3 doors down": "3 Doors Down", "38 special": ".38 Special",
         "blink 182": "blink-182", "sum 41": "Sum 41", "matchbox 20": "Matchbox Twenty", "level 42": "Level 42", "ub40": "UB40", "maroon 5": "Maroon 5", "the b 52s": "The B-52s", "b 52s": "The B-52s", "7 walkers": "7 Walkers", "2 skinnee js": "2 Skinnee J's", "13th floor elevators": "13th Floor Elevators"]
+
+    /// "SCI" for the String Cheese Incident: a name on the list that is only its letters. "Stones" is a word of the name.
+    static func isLetters(_ s: String, for name: String) -> Bool {
+        let k = foldKey(s)
+        return k.utf8.count <= 5 && bands(initials: k).contains(name) && !foldKey(name).split(separator: " ").contains { $0.hasPrefix(k) }
+    }
 
     /// Initials that mean one band wherever tapes are traded. Two letters could be anybody's.
     static func isTelling(initials: String, traded: Bool = false) -> Bool { let k = foldKey(initials); return k.utf8.count > 2 || k == "gd" || traded && k == "ph" }
@@ -128,6 +134,12 @@ enum Gazetteer {
         let w = foldKey(s).split(separator: " ").map { $0 == "theater" ? "theatre" : $0 == "amphitheater" ? "amphitheatre" : $0 == "centre" ? "center" : $0 }
         return (w.first == "the" && w.count > 1 ? w.dropFirst() : w[...]).joined(separator: " ")
     }
+    private static let roomKeys: Set<String> = Set(venueRows.split(separator: "\n").flatMap { r -> [String] in
+        let p = r.split(separator: "|", omittingEmptySubsequences: false)
+        return p.count == 5 ? ([p[0]] + p[4].split(separator: ",")).map { venueKey(String($0)) } : []
+    })
+    /// A room on the list, even one of several by that name.
+    static func isRoom(_ s: String) -> Bool { roomKeys.contains(venueKey(s)) }
     static func venue(_ s: String) -> Venue? { venues[venueKey(s)] }
     /// "Orpheum Theatre Boston" is how the list tells the Orpheums apart, not what the room is called.
     static func withoutTown(_ p: Place) -> String? {
