@@ -447,6 +447,8 @@ enum NameParser {
         while let last = w.last {
             let k = foldKey(last)
             let parts = k.split(separator: " ").map(String.init)
+            // "Pier 48", "Studio 44"
+            if w.count == 2 || w.count == 3 && foldKey(w[0]) == "the", ["pier", "studio", "club", "room", "route", "bar", "cafe"].contains(foldKey(w[w.count - 2])), k.utf8.allSatisfy(\.isDigit) { break }
             guard k.isEmpty || (isTechnical(k) && !(k == "board" || k == "radio" || k == "bbc" || k == "stream" || k == "complete" || k == "official" || k == "silver" || k == "seed")) || (parts.count > 1 && parts.allSatisfy(isTechnical)) else { break }
             for p in parts { if let s = sourceKind(p), f.kind == .unknown { f.kind = s } }
             w.removeLast()
@@ -667,7 +669,13 @@ enum NameParser {
                 }
             }
             // "Bill Evans Trio Village Vanguard": a room or town we know at the end of a name we don't
-            if !settled, f.bands.isEmpty, placeParts.isEmpty, unknown.isEmpty, let (name, room) = peelPlace(seg, towns: f.date != nil && pieces.filter { $0 != "\u{1}" }.count == 1) { unknown.append((name, true)); placeParts.append(room); continue }
+            if !settled, f.bands.isEmpty, placeParts.isEmpty, unknown.isEmpty, let (name, room) = peelPlace(seg, towns: f.date != nil && pieces.filter { $0 != "\u{1}" }.count == 1) {
+                // "calexico pete ruskin's tucson": a band we know, a room we don't and its town
+                if let (more, who, common) = leadingBand(name, context), !common || who.utf8.count > 6 && Gazetteer.band(who)?.isCommonWord != true, let m = words(more).first, words(more).count > 1, !["and", "with", "w", "feat", "plus", "band", "trio", "quartet", "orchestra", "tribute", "experience", "at", "in", "live"].contains(m), !words(more).contains(where: { groupWords.contains($0) || isTechnical($0) || ensembleWords.contains($0) }), PlaceParser.parse(room).place.venue == nil, !PlaceParser.isTalk(more), !isEventTalk(more) {
+                    f.bands = [who]; f.fromInitials = false; placeParts += [more, room]; continue
+                }
+                unknown.append((name, true)); placeParts.append(room); continue
+            }
             if !settled, f.date != nil, seg.utf8.contains(44), f.bands.isEmpty, unknown.isEmpty, placeParts.isEmpty, beforeDate || !hasDateMark || dateFirst {
                 // "john hartford, solo w/ plywood. mccabe's guitar shop santa monica ca"
                 let bits = splitOn(", ", seg).flatMap { p -> [String] in
@@ -679,7 +687,9 @@ enum NameParser {
                 let rest = PlaceParser.parse(bits.dropFirst().joined(separator: ", "))
                 if bits.count > 1, PlaceParser.parse(bits[0]).strength == 0, bits.dropFirst().contains(where: { PlaceParser.parse($0).strength > 0 }), !dateFirst || rest.place.venue != nil {
                     if !takeBand(bits[0]) { unknown.append((bits[0], true)) }
-                    placeParts += bits.dropFirst().drop { PlaceParser.parse($0).strength == 0 }
+                    // With a band we know in front, the unknown name before the town is the room.
+                    let named = !f.bands.isEmpty && bits.count == 3 && PlaceParser.parse(bits[2]).place.city != nil && !PlaceParser.isTalk(bits[1]) && !isEventTalk(bits[1])
+                    placeParts += bits.dropFirst().drop { !named && PlaceParser.parse($0).strength == 0 }
                     continue
                 }
             }

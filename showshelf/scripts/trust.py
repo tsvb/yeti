@@ -10,9 +10,9 @@ before anyone had read the set. For a new set, FIRST run `showsort signals <set>
 import collections, pathlib, re, subprocess, sys
 
 # Strongest signal first: a combination too rare to judge takes after the shorter one it begins with.
-ORDER = {"band": ["odd", "nights", "known", "guess"], "venue": ["odd", "town", "known", "nights"],
+ORDER = {"band": ["odd", "nights", "known", "guess"], "venue": ["odd", "town", "filled", "agree", "known"],
          "date": ["clash", "nights", "prior", "known", "alone"], "songs": ["odd", "prior", "alike", "count"]}
-FLOOR = {"band": .75, "venue": .8, "date": .9, "songs": .8}
+FLOOR = {"band": .75, "venue": .85, "date": .9, "songs": .8}
 PULL = 3
 
 

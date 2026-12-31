@@ -184,7 +184,7 @@ enum Trust {
     // MARK: What a value looks like
 
     private static let talk: Set<String> = ["from", "live", "show", "shows", "night", "nights", "set", "tape", "tapes", "disc", "disk", "cd", "this", "is", "was", "filler", "tour", "run", "recorded", "recording", "source", "folder", "list", "unknown", "not", "my", "our", "his", "last", "first", "songs", "tracks", "weekend", "at", "are", "it", "i", "festival", "fest", "concert", "bootleg", "music", "stuff", "misc"]
-    private static let roomTalk: Set<String> = ["from", "live", "show", "tape", "disc", "this", "is", "was", "filler", "recorded", "folder", "unknown", "not", "my", "last", "first", "it", "i", "with", "same", "set"]
+    private static let roomTalk: Set<String> = ["from", "live", "show", "tape", "disc", "this", "is", "was", "filler", "recorded", "folder", "unknown", "not", "my", "last", "first", "it", "with", "same", "set"]
     private static let joiners: Set<String> = ["the", "at", "and", "in", "of", "live", "with", "on", "to", "disc", "disk", "cd", "set", "from", "show", "early", "late", "vol", "part", "usa", "uk", "tour", "side"]
 
     /// The page itself says that something here isn't as it looks: "NOT the felt forum!!", "wrong text file", "folder is mislabeled".
@@ -193,7 +193,7 @@ enum Trust {
         return [" wrong ", " mislabeled ", " mislabelled ", " mislabel ", " mixed up ", " not the ", " is really ", " its really ", " actually ", " no it wasn t ", " supposed to be ", " instead of ", " is not ", " isn t "].contains { k.contains($0) }
     }
 
-    private static let sentence: Set<String> = ["i", "you", "your", "my", "we", "it", "is", "was", "are", "isn", "don", "not", "this", "that", "yes", "no", "today", "mailed", "track", "tracks", "songs", "written", "tape", "disc", "discs", "keeps", "known", "unknown", "date", "sat", "sun", "fri", "hs", "hrs", "uhr", "aud", "sbd", "sdb", "kbps", "min", "wknd", "weekend", "quartet", "trio", "quintet", "orchestra", "concert is", "xx"]
+    private static let sentence: Set<String> = ["you", "your", "my", "we", "it", "is", "was", "are", "isn", "don", "not", "this", "that", "yes", "no", "today", "mailed", "track", "tracks", "songs", "written", "tape", "disc", "discs", "keeps", "known", "unknown", "date", "sat", "sun", "fri", "hs", "hrs", "uhr", "sbd", "sdb", "kbps", "min", "wknd", "weekend", "quartet", "trio", "quintet", "orchestra", "concert is", "xx"]
     /// What no venue is called: a sentence, a clock time, a year stuck in front, or the band's own name beside the room's
     static func hardRoom(_ s: String, _ band: String?) -> Bool {
         if Gazetteer.venue(s) != nil { return false }
@@ -201,7 +201,11 @@ enum Trust {
         if isMarked(s) || isGarbled(s) || !sentence.isDisjoint(with: w) || s.contains("!") || splitOn(",", s).count > 2 { return true }
         // "97 Calvin Theatre", "1982-xx-xx Wilson Center"; "924 Gilman Street" is an address.
         let street: Set<String> = ["st", "street", "ave", "avenue", "rd", "road", "blvd", "broadway", "w", "e", "n", "s", "west", "east", "north", "south", "club", "main"]
-        if w.contains(where: { $0.utf8.allSatisfy(\.isDigit) }), street.isDisjoint(with: w) { return true }
+        // "I came in late", but the I-Beam and Kan-i Hoken Hall
+        if s.split(separator: " ").contains("I") || w.dropLast().contains("aud") { return true }
+        // "Studio 105", "Westfalenhalle 3", "Local 506": a number that ends the name belongs to it, unless it can be a year.
+        let n = w.filter { $0.utf8.allSatisfy(\.isDigit) }, mine = endsInOwnNumber(w)
+        if !n.isEmpty, !mine, street.isDisjoint(with: w) { return true }
         if let b = band.map(words), !b.isEmpty, w.count > b.count, zip(w, b).allSatisfy({ $0 == $1 }) { return true }
         // A known band stands in front of a room.
         for n in 2...4 where w.count > n { if Gazetteer.band(w.prefix(n).joined(separator: " ")) != nil { return true } }
@@ -219,10 +223,14 @@ enum Trust {
         if w.count > 1, Gazetteer.isCity(w[w.count - 1]), town.map({ foldKey($0).hasSuffix(w[w.count - 1]) || !Gazetteer.isCity($0) }) ?? true { return true }
         return w.count { !["and", "the", "his", "her", "of"].contains($0) } > 5 || isMarked(s) || s.utf8.contains { $0.isDigit || $0 == 44 || $0 == 40 || $0 == 42 || $0 == 43 } || !talk.isDisjoint(with: w) || w.count == 1 && s.utf8.count < 4 && !isRepeated
     }
+    private static func endsInOwnNumber(_ w: [String]) -> Bool {
+        guard w.count > 1, let z = w.last, z.utf8.count < 4, z.utf8.allSatisfy(\.isDigit), !(z.utf8.count == 2 && z > "64") else { return false }
+        return !w.dropLast().contains { $0.utf8.contains(where: \.isDigit) }
+    }
     static func oddRoom(_ s: String) -> Bool {
         if Gazetteer.venue(s) != nil { return false }
         let w = words(s)
-        return w.count > 5 || isMarked(s) || isGarbled(s) || s.utf8.contains { $0 == 44 || $0 == 40 } || w.contains { $0.utf8.contains(where: \.isDigit) } || !roomTalk.isDisjoint(with: w)
+        return w.count > 5 || isMarked(s) || isGarbled(s) || s.utf8.contains { $0 == 44 || $0 == 40 } || w.contains { $0.utf8.contains(where: \.isDigit) } && !endsInOwnNumber(w) || s.split(separator: " ").contains("I") || !roomTalk.isDisjoint(with: w)
     }
     /// Most of them begin with the same word or with the count: a label nobody read ("slayer - …", "Pista 1: …", "One: …").
     static func alike(_ titles: [String]) -> Bool {

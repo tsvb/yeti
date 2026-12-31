@@ -33,7 +33,18 @@ enum PlaceResolver {
             question = Question(.venue, "Was this at \(name)? The notes aren't sure.", choices: [name])
         }
 
-        let towns = cityPiles(votes, venue: out.venue)
+        var towns = cityPiles(votes, venue: out.venue)
+        // "Beat Kitchen Chicago", "NYC Palladium": with no town anywhere else, the one written against the room
+        if towns.isEmpty, question == nil || !(top(piles)?.solid ?? false), let v = out.venue, let (room, town) = townBeside(v), !votes.contains(where: { $0.place.place.region != nil }) {
+            var p = ParsedPlace(); p.place = Place(venue: room, city: town); p.knownCity = true
+            PlaceParser.fill(&p)
+            out.venue = p.place.venue; towns = [(Place(city: Gazetteer.cityAsShown(town), region: p.place.region, country: p.place.country ?? Gazetteer.foreignCountry(town)), 1)]
+        }
+        // "SP" in São Paulo, "NYC Palladium" in New York: the town's short name is no part of the room
+        if let c = towns.first?.place.city, let v = out.venue, Gazetteer.venue(v) == nil {
+            if v.utf8.count < 5, sameCity(Gazetteer.cityName(v), c) || v.utf8.count == 2 && Gazetteer.isBrazilState(v) { out.venue = nil; question = nil }
+            else if let (room, town) = townBeside(v), v.hasPrefix(town), sameCity(Gazetteer.cityName(town), c) { out.venue = room }
+        }
         if let c = towns.first {
             out.city = c.place.city; out.region = c.place.region; out.country = c.place.country
             if let known = out.venue.flatMap({ Gazetteer.venue($0)?.place }), let k = known.city {
@@ -74,6 +85,24 @@ enum PlaceResolver {
         return (Finding(out, certainty, evidence: labels), question.map { [$0] } ?? [])
     }
 
+    private static func top(_ p: [Pile]) -> Pile? { p.first }
+
+    /// A known town at either end of a room's name, unless that name is known whole or the town belongs in it ("Chicago Theatre").
+    static func townBeside(_ v: String, anyTown: Bool = false) -> (room: String, town: String)? {
+        guard Gazetteer.venue(v) == nil, !v.utf8.contains(44) else { return nil }
+        let w = v.split(separator: " ").map(String.init)
+        func isTown(_ t: String) -> Bool { Gazetteer.isCity(t) && (anyTown && t.utf8.count > 3 || Gazetteer.isShortCity(t) || Gazetteer.foreignCountry(t) != nil || Gazetteer.lendsItsName(t)) && (t.utf8.first?.isLower == true) == (w[0].utf8.first?.isLower == true) }
+        for n in [3, 2, 1] where w.count > n && w.count - n < 6 {
+            let tail = w.suffix(n).joined(separator: " "), before = foldKey(w[w.count - n - 1])
+            if isTown(tail), !["of", "at", "the", "de", "di", "du", "von", "new", "little", "west", "east", "north", "south"].contains(before) { return (w.dropLast(n).joined(separator: " "), tail) }
+        }
+        for n in [2, 1] where w.count > n {
+            let head = w.prefix(n).joined(separator: " ")
+            if Gazetteer.isShortCity(head) { return (w.dropFirst(n).joined(separator: " "), head) }
+        }
+        return nil
+    }
+
     // MARK: Rooms
 
     /// One vote with the band's name, its own town and other votes' towns taken out of the room.
@@ -98,7 +127,7 @@ enum PlaceResolver {
             var led = false
             if let c = (1...max(n, 1)).first(where: { w.count > $0 && foldKey(w[..<$0].joined(separator: " ")).split(separator: " ").joined() == one }) { w.removeFirst(c); led = true }
             else if w.count > 1, w[0].utf8.count <= 5, w[0].utf8.allSatisfy(\.isLower), w[1].utf8.first?.isUpper == true, NameParser.initialsMatch(w[0], Gazetteer.bandKey(b)) { w.removeFirst() }
-            while w.count > 1, ["on", "at", "live", "from"].contains(foldKey(w[0])) || led && ["en", "el", "la", "ao", "vivo", "em", "no", "na", "im", "in", "au", "a", "dal", "i", "directo", "concierto", "concert"].contains(foldKey(w[0])) { w.removeFirst() }
+            while w.count > 1, ["on", "at", "live", "from"].contains(foldKey(w[0])) && (led || w[0].utf8.first?.isLower == true) || led && ["en", "el", "la", "ao", "vivo", "em", "no", "na", "im", "in", "au", "a", "dal", "i", "directo", "concierto", "concert"].contains(foldKey(w[0])) { w.removeFirst() }
             name = w.joined(separator: " ")
         }
         let towns = all.compactMap(\.place.place.city)
@@ -107,6 +136,8 @@ enum PlaceResolver {
             let w = name.split(separator: " ").map(String.init), n = t.split(separator: " ").count
             guard w.count > n, sameCity(w.suffix(n).joined(separator: " "), t), !["of", "at", "the"].contains(foldKey(w[w.count - n - 1])) else { continue }
             let rest = trim(w.dropLast(n).joined(separator: " "), ",-")
+            // A "Festival" by itself is no name.
+            if words(rest).allSatisfy({ ["festival", "festiwal", "fest", "concert", "koncert", "show", "live", "the", "w", "in", "at", "club", "hall", "theatre", "theater", "arena", "stadium"].contains($0) }) { continue }
             let short = Gazetteer.venue(name).flatMap { Gazetteer.withoutTown($0.place) }
             if Gazetteer.venue(name) == nil || Gazetteer.venue(rest) != nil || short.map({ foldKey($0) == foldKey(rest) }) == true { name = rest; if v.place.place.city == nil { v.place.place.city = t } }
             break

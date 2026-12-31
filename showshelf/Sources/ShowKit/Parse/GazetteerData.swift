@@ -1138,6 +1138,13 @@ Genesis|Peter Gabriel
 
 /// room|city|region|country|other names — only rooms whose name points at one town.
 let venueRows = """
+The Tivoli|Brisbane||Australia|
+Beat Kitchen|Chicago|IL|USA|
+Heineken Music Hall|Amsterdam||Netherlands|~HMH
+Big Cypress Seminole Reservation||FL|USA|~Big Cypress
+Liquid Room Tokyo|Tokyo||Japan|恵比寿リキッドルーム,リキッドルーム,Ebisu Liquid Room,Shinjuku Liquid Room
+MASS MoCA|North Adams|MA|USA|Massachusetts Museum of Contemporary Art
+Snow Ridge Ski Area|Turin|NY|USA|~Snow Ridge
 Barton Hall|Ithaca|NY|USA|Barton Hall Cornell University,Cornell University
 Madison Square Garden|New York|NY|USA|MSG
 Fillmore East|New York|NY|USA|
@@ -1188,13 +1195,13 @@ Ogden Theatre|Denver|CO|USA|Ogden Theater
 Bluebird Theater|Denver|CO|USA|Bluebird Theatre
 Cervantes' Masterpiece Ballroom|Denver|CO|USA|Cervantes Masterpiece Ballroom
 Mishawaka Amphitheatre|Bellvue|CO|USA|Mishawaka Amphitheater
-Dick's Sporting Goods Park|Commerce City|CO|USA|Dicks Sporting Goods Park
+Dick's Sporting Goods Park|Commerce City|CO|USA|~Dick's,Dicks Sporting Goods Park
 Fiddler's Green Amphitheatre|Greenwood Village|CO|USA|
 Telluride Town Park|Telluride|CO|USA|
-Capitol Theatre Port Chester|Port Chester|NY|USA|The Cap Port Chester,Cap Theatre Port Chester
+Capitol Theatre Port Chester|Port Chester|NY|USA|~The Cap,The Cap Port Chester,Cap Theatre Port Chester
 Capitol Theatre Passaic|Passaic|NJ|USA|
-Beacon Theatre|New York|NY|USA|Beacon Theater
-Radio City Music Hall|New York|NY|USA|
+Beacon Theatre|New York|NY|USA|~The Beacon,Beacon Theater
+Radio City Music Hall|New York|NY|USA|~Radio City
 Carnegie Hall|New York|NY|USA|
 Lincoln Center|New York|NY|USA|
 Avery Fisher Hall|New York|NY|USA|
@@ -1229,7 +1236,7 @@ Brendan Byrne Arena|East Rutherford|NJ|USA|Meadowlands Arena,Continental Airline
 Roosevelt Stadium|Jersey City|NJ|USA|
 Stone Pony|Asbury Park|NJ|USA|The Stone Pony
 PNC Bank Arts Center|Holmdel|NJ|USA|Garden State Arts Center
-The Spectrum|Philadelphia|PA|USA|Spectrum,Philadelphia Spectrum,Wachovia Spectrum,CoreStates Spectrum
+The Spectrum|Philadelphia|PA|USA|Philly Spectrum,Spectrum,Philadelphia Spectrum,Wachovia Spectrum,CoreStates Spectrum
 Tower Theater Upper Darby|Upper Darby|PA|USA|Tower Theatre Upper Darby
 Electric Factory|Philadelphia|PA|USA|
 Mann Center for the Performing Arts|Philadelphia|PA|USA|Mann Music Center,Mann Center
@@ -1258,13 +1265,13 @@ The Meadows Music Theatre|Hartford|CT|USA|Meadows Music Theater,Meadows Music Ce
 New Haven Coliseum|New Haven|CT|USA|New Haven Veterans Memorial Coliseum
 Toad's Place|New Haven|CT|USA|Toads Place
 Providence Civic Center|Providence|RI|USA|
-Lupo's Heartbreak Hotel|Providence|RI|USA|Lupos Heartbreak Hotel
+Lupo's Heartbreak Hotel|Providence|RI|USA|~Lupo's,~Lupos,Lupos Heartbreak Hotel
 Cumberland County Civic Center|Portland|ME|USA|
 State Theatre Portland|Portland|ME|USA|
 Higher Ground|South Burlington|VT|USA|
 The Flynn Theatre|Burlington|VT|USA|Flynn Theatre,Flynn Theater
 Nectar's|Burlington|VT|USA|Nectars
-Merriweather Post Pavilion|Columbia|MD|USA|Merriweather Post,MPP
+Merriweather Post Pavilion|Columbia|MD|USA|~Merriweather,Merriweather Post,MPP
 Capital Centre|Landover|MD|USA|Capital Center Landover,US Air Arena
 Baltimore Civic Center|Baltimore|MD|USA|
 Ram's Head Live|Baltimore|MD|USA|Rams Head Live
@@ -1392,7 +1399,7 @@ Metropolis Montreal|Montreal|QC|Canada|
 Royal Albert Hall|London||England|
 Wembley Arena|London||England|Empire Pool,Empire Pool Wembley,Wembley Empire Pool
 Wembley Stadium|London||England|
-Hammersmith Odeon|London||England|Hammersmith Apollo,Labatt's Apollo
+Hammersmith Odeon|London||England|~Hammy O,Hammersmith Apollo,Labatt's Apollo
 Rainbow Theatre|London||England|Rainbow Theater,The Rainbow,Finsbury Park Astoria
 Lyceum Theatre|London||England|Lyceum Ballroom,The Lyceum
 Shepherd's Bush Empire|London||England|Shepherds Bush Empire
@@ -1589,7 +1596,7 @@ Great Southeast Music Hall|Atlanta|GA|USA|
 Macon City Auditorium|Macon|GA|USA|
 Suwannee Music Park|Live Oak|FL|USA|Spirit of the Suwannee Music Park,Spirit of the Suwannee
 Lakeland Civic Center|Lakeland|FL|USA|
-Hollywood Sportatorium|Hollywood|FL|USA|
+Hollywood Sportatorium|Hollywood|FL|USA|Sportatorium
 Bayfront Center|St. Petersburg|FL|USA|
 Jannus Landing|St. Petersburg|FL|USA|
 Skipper's Smokehouse|Tampa|FL|USA|Skippers Smokehouse
@@ -1735,7 +1742,7 @@ Donington Park|Castle Donington||England|
 Bingley Hall|Stafford||England|
 Birmingham Odeon|Birmingham||England|
 Birmingham Town Hall|Birmingham||England|
-Leeds University Refectory|Leeds||England|University Refectory Leeds
+Leeds University Refectory|Leeds||England|Leeds Refectory,University Refectory Leeds
 Sheffield City Hall|Sheffield||England|
 Manchester Apollo|Manchester||England|
 The Haçienda|Manchester||England|Hacienda
@@ -1894,7 +1901,7 @@ Vancouver Folk Festival|Vancouver|BC|Canada|Jericho Beach Park
 Montreal Jazz Festival|Montreal|QC|Canada|Montreal International Jazz Festival,Festival International de Jazz de Montréal
 Chicago Blues Festival|Chicago|IL|USA|
 Pitchfork Music Festival|Chicago|IL|USA|Union Park
-Lollapalooza|Chicago|IL|USA|Grant Park
+Lollapalooza||||
 Big Ears Festival|Knoxville|TN|USA|Big Ears
 Hardly Strictly Bluegrass|San Francisco|CA|USA|Hardly Strictly Bluegrass Festival
 Pickathon|Happy Valley|OR|USA|Pendarvis Farm
@@ -2071,6 +2078,7 @@ Country Club Reseda|Reseda|CA|USA|
 Spaceland|Los Angeles|CA|USA|
 The Smell|Los Angeles|CA|USA|
 Jabberjaw|Los Angeles|CA|USA|
+On Broadway|San Francisco|CA|USA|On Broadway Theater
 924 Gilman|Berkeley|CA|USA|924 Gilman Street,Gilman Street,Gilman St
 Mabuhay Gardens|San Francisco|CA|USA|The Mabuhay
 Both/And|San Francisco|CA|USA|Both And Club
@@ -2103,6 +2111,29 @@ Aberdeen,Akron,Albany,Albuquerque,Alexandria,Allentown,Ames,Amherst,Amsterdam,An
 
 /// Country: towns there that share a name with no well-known American one.
 let foreignRows = """
+Germany: Paderborn,Schwerin,Weimar,Rüsselsheim,Ruesselsheim,Breitenbach,Balve
+France: Dunkerque,La Courneuve,Marciac,Montbéliard,Orléans,Roubaix,Saint-Nazaire,Tourcoing,Châteauvallon,Saint-Ouen,Bobigny
+Italy: Lecce,Umbertide,Imola,Pordenone
+Poland: Opole,Rzeszów,Jarocin,Białystok,Częstochowa,Zielona Góra,Olsztyn,Kielce,Gliwice,Bielsko-Biała
+Sweden: Karlskrona
+Norway: Skien
+Denmark: Herning
+Finland: Joensuu,Kerava
+Netherlands: Middelburg,Biddinghuizen
+Belgium: Louvain-la-Neuve,Roeselare,Wetteren
+Spain: Valladolid,A Coruña,La Coruña,Terrassa,Sabadell,Girona,Hospitalet
+England: Blackpool,Carlisle,Dunstable,Luton,Maidstone,Rhyl,Salford,St Albans,Tunbridge Wells,Worthing,Hebden Bridge
+Scotland: Kirkcaldy
+Ireland: Castlebar
+Czech Republic: Olomouc,Liberec,České Budějovice
+Argentina: Rosario,Mendoza,Tucumán,Neuquén,Bahía Blanca
+Brazil: Manaus,Olinda,Petrópolis
+Mexico: Toluca,Querétaro
+Uruguay: Punta del Este
+Peru: Cusco
+Japan: Matsumoto,Naha
+Russia: Новосибирск,Novosibirsk,Свердловск,Sverdlovsk
+Canada: Longueuil,North Bay,Rimouski,Whitehorse,Drummondville,Jonquière,Salmon Arm
 England: Reading,Bracknell,Bradford,Canterbury,Cheltenham,Chelmsford,Colchester,Doncaster,Donington,Castle Donington,Exeter,Folkestone,Gateshead,Gillingham,Hastings,Hatfield,Hemel Hempstead,Huddersfield,Kidderminster,Kingston upon Hull,Knebworth,Leamington Spa,Loughborough,Margate,Middlesbrough,Newcastle-under-Lyme,Newcastle-upon-Tyne,Oldham,Penzance,Peterborough,Pilton,Redcar,Salisbury,Scarborough,Shrewsbury,Slough,Southend,Southend-on-Sea,St. Albans,Stevenage,Stockport,Sunderland,Swindon,Taunton,Torquay,Uxbridge,Wakefield,Walsall,Warrington,Watford,Weymouth,Wigan,Woking,Hammersmith,Brixton
 Scotland: Stirling,Kilmarnock,Paisley,Motherwell
 Wales: Aberystwyth,Llangollen
@@ -2261,10 +2292,24 @@ let moreCityRows = """
 Pomona,Falls Church,Bowling Green,Santa Clara,Santa Ana,San Mateo,San Marcos,San Bernardino,Petaluma,Marin City,Novato,Fairfax,Sausalito,Ojai,Paso Robles,Redding,Ukiah,Laytonville,Grass Valley,Nevada City,Quincy,Bolinas,Cotati,Healdsburg,Bend,Medford,Hood River,Bellingham,Everett,Redmond,Yakima,Walla Walla,Pullman,Coeur d'Alene,Sandpoint,Idaho Falls,Whitefish,Billings,Helena,Butte,Jackson Hole,Laramie,Cheyenne,Casper,Pueblo,Greeley,Loveland,Longmont,Nederland,Dillon,Frisco,Snowmass,Snowmass Village,Glenwood Springs,Keystone,Buena Vista,Salida,Pagosa Springs,Gunnison,Oklahoma City,Stillwater,Norman,Lawton,Denton,Fort Worth,Ft Worth,Ft Collins,Ft Lauderdale,Galveston,Corpus Christi,McAllen,Amarillo,Abilene,Beaumont,College Station,New Braunfels,Kerrville,Luckenbach,Bossier City,Houma,Lake Charles,Hattiesburg,Starkville,Gulfport,Pelham,Montgomery,Dothan,Auburn,Live Oak,Panama City,Fort Myers,Sarasota,Clearwater,Daytona Beach,Boca Raton,Coconut Grove,Key West,Pompano Beach,Jupiter,Decatur,Marietta,Alpharetta,Duluth,Statesboro,Valdosta,Spartanburg,Hilton Head,Clemson,Mount Pleasant,Winston-Salem,Black Mountain,Wilkesboro,Cullowhee,Rocky Mount,Floyd,Blacksburg,Harrisonburg,Fredericksburg,Lynchburg,Bristol,Johnson City,Murfreesboro,Manchester,Pikeville,Lexington,Covington,Huntington,Charles Town,Thornville,Oxford,Athens,Oberlin,Nelsonville,Mansfield,Sandusky,Kalamazoo,East Lansing,Marquette,Traverse City,Battle Creek,Royal Oak,Pontiac,Ferndale,Fort Wayne,Valparaiso,Gary,Terre Haute,DeKalb,Carbondale,Rockford,Joliet,Elgin,Evanston,Highland Park,Tinley Park,Davenport,Rock Island,Moline,Dubuque,Cedar Falls,Sioux City,La Crosse,LaCrosse,Eau Claire,Stevens Point,Oshkosh,Appleton,East Troy,Menomonie,Rochester,St Cloud,Mankato,Moorhead,Grand Forks,Bismarck,Rapid City,Sioux Falls,St Charles,Lake Ozark,Branson,Fayetteville,Hot Springs,Eureka Springs,Salina,Winfield,Potsdam,Oswego,Oneonta,Oneida,Geneseo,Brockport,Cortland,Hempstead,Stony Brook,Port Jefferson,Patchogue,Westbury,Bay Shore,Montauk,Woodbury,Cooperstown,Saugerties,Katonah,Tarrytown,Peekskill,Kingston,Rhinebeck,Morristown,Montclair,Sayreville,Asbury Park,Wildwood,Atlantic City,Teaneck,Hackensack,Lakewood,Millville,Bryn Mawr,Ardmore,West Chester,Harrisburg,Lancaster,Bloomsburg,Lewisburg,Altoona,Johnstown,Stroudsburg,Camp Hill,Newark,Frederick,Annapolis,College Park,Silver Spring,Rockville,Bethesda,Danbury,Bridgeport,Norwalk,Westport,Fairfield,New London,Storrs,Middletown,Waterbury,Willimantic,Pawtucket,Westerly,Charlestown,Waltham,Framingham,Hyannis,Truro,Falmouth,Great Barrington,North Adams,Fitchburg,Southbridge,Newburyport,Durham,Keene,Laconia,Gilford,Plymouth,Hanover,Montpelier,Rutland,Killington,Brattleboro,Castleton,Middlebury,Stowe,Waitsfield,Lewiston,Augusta,Brunswick,Waterville,Limestone,Maui,Hilo,Kahului,Lahaina,Fairbanks,Hoboken,Gothenburg NE
 """
 
-/// Local and older names for towns: English name, then the others.
+/// Short and old-fashioned ways to write a town: the English name, then the others.
 let cityAliasRows = """
-Rio de Janeiro,Rio|Buenos Aires,Bs As,BsAs,Bs. As.|Mexico City,México DF,Mexico DF,México D.F.,Mexico D.F.,Ciudad de México,CDMX|New York,Nueva York,Nova York,Nova Iorque|London,Londres,Londra,Londen|Philadelphia,Filadelfia|Minneapolis,Mpls|Washington,Wash DC,Wash D.C.|Moscow,Moskau,Moscú,Moscou|Copenhagen,Kopenhagen,Köpenhamn,Copenhague|Vienna,Viena,Wenen|Milan,Mailand,Milán|Prague,Prag,Praag|Warsaw,Warschau,Varsovia|Brussels,Brüssel,Bruselas|Berlin,Berlín,Berlino,Berlijn|Paris,París,Parigi,Parijs|Cologne,Keulen,Colonia|Munich,Monaco di Baviera|Venice,Venedig|Florence,Florenz|Naples,Neapel|Lisbon,Lissabon,Lisbonne|Athens,Athen,Atenas|Tokyo,Tokio|Stockholm,Estocolmo,Stoccolma|Strasbourg,Straßburg|Liège,Lüttich,Luik|Antwerp,Anvers,Amberes|Ghent,Gand|New Orleans,Nueva Orleans|
-Milan,Milano|Rome,Roma|Turin,Torino|Florence,Firenze|Genoa,Genova|Naples,Napoli|Venice,Venezia|Munich,München,Muenchen|Cologne,Köln,Koeln|Nuremberg,Nürnberg,Nuernberg|Düsseldorf,Duesseldorf|Vienna,Wien|Geneva,Genève,Genf|Zurich,Zürich,Zuerich|Gothenburg,Göteborg|Malmö,Malmoe|Copenhagen,København,Kobenhavn|Brussels,Bruxelles,Brussel|Antwerp,Antwerpen|Ghent,Gent|The Hague,Den Haag,'s-Gravenhage|Warsaw,Warszawa|Prague,Praha|Lisbon,Lisboa|Seville,Sevilla|Moscow,Moskva,Москва|Taipei,台北|Kaohsiung,高雄|Kobe,神戸|Krakow,Kraków|Wroclaw,Wrocław|Aarhus,Århus|Lucerne,Luzern|Hanover,Hannover|Athens,Αθήνα|New York,NYC,New York City,N.Y.C.|Tokyo,東京|Osaka,大阪|Nagoya,名古屋|Yokohama,横浜|Kyoto,京都|Sapporo,札幌|Fukuoka,福岡|Hiroshima,広島|Sendai,仙台|Montreal,Montréal|San Francisco,SF,S.F.|Los Angeles,L.A.|Philadelphia,Philly|Fort Collins,Ft. Collins|Fort Worth,Ft. Worth|Fort Lauderdale,Ft. Lauderdale|Washington,Washington DC
+Rio de Janeiro,Rio|Buenos Aires,Bs As,BsAs,Bs. As.|Mexico City,México DF,Mexico DF,México D.F.,Mexico D.F.,CDMX|Minneapolis,Mpls|Washington,Wash DC,Wash D.C.,Washington DC|New York,NYC,New York City,N.Y.C.|San Francisco,SF,S.F.|Los Angeles,L.A.|Philadelphia,Philly|Fort Collins,Ft. Collins|Fort Worth,Ft. Worth|Fort Lauderdale,Ft. Lauderdale
+"""
+
+/// One town in several languages: the English name, then the others. The scorer uses this list too, so only true translations belong here, and no name may stand for two towns.
+let townLanguageRows = """
+Milan,Milano,Mailand,Milán|Rome,Roma|Turin,Torino|Florence,Firenze,Florenz|Genoa,Genova|Naples,Napoli,Neapel|Venice,Venezia,Venedig|Padua,Padova|Mantua,Mantova|Leghorn,Livorno
+Munich,München,Muenchen,Monaco di Baviera|Cologne,Köln,Koeln,Keulen|Nuremberg,Nürnberg,Nuernberg|Düsseldorf,Duesseldorf|Hanover,Hannover|Mainz,Mayence|Aachen,Aix-la-Chapelle|Regensburg,Ratisbon|Berlin,Berlín,Berlino,Berlijn
+Vienna,Wien,Viena,Wenen|Geneva,Genève,Genf|Zurich,Zürich,Zuerich|Lucerne,Luzern|Basel,Basle,Bâle|Bern,Berne|Fribourg,Freiburg im Üechtland
+Brussels,Bruxelles,Brussel,Brüssel,Bruselas|Antwerp,Antwerpen,Anvers,Amberes|Ghent,Gent,Gand|Bruges,Brugge|Liège,Lüttich,Luik|Leuven,Louvain|Ostend,Oostende|Mechelen,Malines|Kortrijk,Courtrai|The Hague,Den Haag,'s-Gravenhage,La Haye|Den Bosch,'s-Hertogenbosch
+Copenhagen,København,Kobenhavn,Kopenhagen,Köpenhamn,Copenhague|Gothenburg,Göteborg,Goteborg|Malmö,Malmoe|Stockholm,Estocolmo,Stoccolma|Aarhus,Århus|Aalborg,Ålborg|Elsinore,Helsingør|Helsinki,Helsingfors|Turku,Åbo|Tampere,Tammerfors
+Warsaw,Warszawa,Warschau,Varsovia|Krakow,Kraków,Cracow,Krakau|Wroclaw,Wrocław,Breslau|Gdansk,Gdańsk,Danzig|Lodz,Łódź|Poznan,Poznań|Prague,Praha,Prag,Praag|Plzen,Plzeň,Pilsen|Brno,Brünn
+Moscow,Moskva,Москва,Moskau,Moscú,Moscou|Leningrad,Ленинград|Saint Petersburg,Санкт-Петербург|Novosibirsk,Новосибирск|Sverdlovsk,Свердловск|Kiev,Kyiv,Киев,Київ|Lviv,Львов,Львів,Lvov|Belgrade,Beograd,Београд|Bucharest,București,Bucuresti|Sofia,София
+Athens,Αθήνα,Athina,Athen,Atenas|Thessaloniki,Θεσσαλονίκη,Salonica|Lisbon,Lisboa,Lissabon,Lisbonne|Porto,Oporto|Seville,Sevilla|Saragossa,Zaragoza|San Sebastián,Donostia|A Coruña,La Coruña|Girona,Gerona
+Paris,París,Parigi,Parijs|Strasbourg,Straßburg,Strassburg|Dunkirk,Dunkerque|Lyon,Lione|Marseille,Marseilles
+London,Londres,Londra,Londen|New York,Nueva York,Nova York,Nova Iorque|Philadelphia,Filadelfia|New Orleans,Nueva Orleans|Mexico City,Ciudad de México|Montreal,Montréal|Jerusalem,ירושלים|Tel Aviv,תל אביב|Istanbul,İstanbul
+Tokyo,東京,Tokio|Osaka,大阪|Kobe,神戸|Nagoya,名古屋|Yokohama,横浜|Kyoto,京都|Sapporo,札幌|Fukuoka,福岡|Hiroshima,広島|Sendai,仙台|Taipei,台北|Kaohsiung,高雄
 """
 
 /// Towns whose name on a hall says where it is: "Spokane Coliseum".
@@ -2274,7 +2319,7 @@ Chicago,Boston,Seattle,Denver,Detroit,Cleveland,Pittsburgh,Philadelphia,Baltimor
 
 /// Parts of a big town. They say nothing about the room, and the town is what counts.
 let neighborhoodRows = """
-公館,西門町,信義,Bethnal Green,Shoreditch,Dalston,Stoke Newington,Whitechapel,Shepherds Bush,Kentish Town,Finsbury Park,Deptford,Peckham,Friedrichshain,Prenzlauer Berg,Neukölln,Pigalle,Montmartre,Greenwich Village,East Village,West Village,Lower East Side,Upper West Side,Upper East Side,SoHo,Tribeca,Harlem,Midtown,Chelsea,Hell's Kitchen,Bushwick,Greenpoint,Red Hook,Haight-Ashbury,Haight,Mission District,North Beach,Tenderloin,South of Market,SoMa,Capitol Hill,Wicker Park,Lincoln Park,Lakeview,Wrigleyville,Logan Square,Camden Town,Kentish Town,Islington,Shoreditch,Hammersmith,Kreuzberg,Neukölln,Friedrichshain,Prenzlauer Berg,St. Pauli,Allston,Jamaica Plain,Northern Liberties,Fishtown,South Philly,Deep Ellum,French Quarter,Little Five Points,Silver Lake,Echo Park,Queen Street West,Gastown,Downtown,Shibuya,Shinjuku,渋谷,新宿
+公館,西門町,信義,Lapa,Pinheiros,Vila Madalena,Ipanema,Palermo Viejo,San Telmo,Gracia,Trastevere,Ottensen,Schwabing,Bethnal Green,Shoreditch,Dalston,Stoke Newington,Whitechapel,Shepherds Bush,Kentish Town,Finsbury Park,Deptford,Peckham,Friedrichshain,Prenzlauer Berg,Neukölln,Pigalle,Montmartre,Greenwich Village,East Village,West Village,Lower East Side,Upper West Side,Upper East Side,SoHo,Tribeca,Harlem,Midtown,Chelsea,Hell's Kitchen,Bushwick,Greenpoint,Red Hook,Haight-Ashbury,Haight,Mission District,North Beach,Tenderloin,South of Market,SoMa,Capitol Hill,Wicker Park,Lincoln Park,Lakeview,Wrigleyville,Logan Square,Camden Town,Kentish Town,Islington,Shoreditch,Hammersmith,Kreuzberg,Neukölln,Friedrichshain,Prenzlauer Berg,St. Pauli,Allston,Jamaica Plain,Northern Liberties,Fishtown,South Philly,Deep Ellum,French Quarter,Little Five Points,Silver Lake,Echo Park,Queen Street West,Gastown,Downtown,Shibuya,Shinjuku,渋谷,新宿
 """
 
 /// Still more towns that turn up on tapes.

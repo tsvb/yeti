@@ -595,13 +595,57 @@ enum ShowTextParser {
         // The players' names in a row come after the songs themselves.
         if first < lines.count, first > 6, !lines[first].blank, lines[first].bytes.contains(44), marks(lines[first]) == nil, numberedTrack(lines[first], stems) == nil, known.files < 3, let b = bareList(Array(lines[..<first]), known.files, stems) { bare = b }
         if let bare { first = bare.lowerBound }
-        header(lines, first, context, &out)
+        header(wrapped(lines, first), first, context, &out)
         let keys = footnotes(lines, from: min(first, lines.count))
         lists(lines, from: headerEnd(lines, first), keys, stems, bare, &out)
         if known.files >= 4, !out.lists.contains(where: { $0.tracks.count == known.files || $0.numbered && $0.tracks.count * 2 > known.files }), let l = fitted(lines, known.files, keys) { out.lists.append(l) }
+        footer(lines, first, context, stems, &out)
         sourceInfo(lines, &out)
         remarks(lines, &out)
         return out
+    }
+
+    /// "… live at the Vic Theatre," with the town on the next line
+    private static func wrapped(_ lines: [Line], _ first: Int) -> [Line] {
+        var l = lines
+        for n in l.indices.prefix(8) where n + 1 < first && !l[n].blank && !l[n + 1].blank && l[n].bytes.last == 44 && l[n].bytes.count < 90 && l[n + 1].bytes.count < 90 && (find(" at ", in: l[n].bytes) != nil || find(" @ ", in: l[n].bytes) != nil) && PlaceParser.parse(l[n + 1].text).place.city != nil {
+            l[n] = line(l[n].text + " " + l[n + 1].text); l[n + 1] = line("")
+        }
+        return l
+    }
+
+    /// "Recorded at the Vic Theatre, Chicago, IL, November 24, 1999" below the songs, when nothing above them says where
+    private static func footer(_ lines: [Line], _ first: Int, _ context: [String: String], _ stems: Set<String>, _ out: inout ShowText) {
+        guard first < lines.count, out.place?.place.venue == nil || out.place?.place.city == nil && out.place?.knownVenue != true, !out.lists.isEmpty || out.date != nil else { return }
+        var a = lines.count, seen = 0, blank: Int?
+        while a > first, seen < 10 {
+            let l = lines[a - 1]
+            if l.blank { blank = a } else {
+                if numberedTrack(l, stems) != nil || marks(l) != nil { break }
+                seen += 1
+            }
+            a -= 1
+        }
+        // Without numbers the songs end at the gap.
+        guard let from = blank, from < lines.count else { return }
+        let foot = lines[from...].filter { l in !l.blank && l.bytes.count < 140 }
+        var found: ParsedPlace?, when: DateHit?
+        for (n, l) in foot.enumerated() where n < 8 {
+            let low = l.bytes.map(\.lower)
+            // Another night, another tape
+            if ["next", "previous", "another", "also ", "earlier", "later", "same tour", "see ", "filler", "mail", "trade", "patch"].contains(where: { find($0, in: low) != nil }) { continue }
+            let f = NameParser.parse(l.text, context: context)
+            if when == nil, let h = f.date, h.isComplete { when = h }
+            guard found == nil, let p = f.place, p.place.venue != nil, p.knownCity, p.place.region != nil || p.place.country != nil || p.knownVenue, !isTapeTalk(l) || p.place.region != nil || p.place.country != nil else { continue }
+            found = p
+        }
+        guard let found else { return }
+        if let w = when, let d = out.date, d.isComplete, Set(d.dates).isDisjoint(with: w.dates) { return }
+        if let c = out.place?.place.city, !(out.place?.cityFilled ?? false), let mine = found.place.city, !PlaceResolver.sameCity(c, mine) { return }
+        out.place = found
+        // The foot of the page had been read as songs.
+        if out.lists.count > 1, let z = out.lists.last, !z.numbered, let v = found.place.venue, z.tracks.contains(where: { find(foldKey(v), in: Bytes(foldKey($0.title).utf8)) != nil }) { out.lists.removeLast() }
+        if out.date?.isComplete != true, let when { out.date = when }
     }
 
     /// "d41d8…  *name.flac", "name.flac:d41d8…", "[shntool] …": (hash or nil, file name).
@@ -795,7 +839,7 @@ enum ShowTextParser {
 
     private static func label(_ l: Line) -> (String, String)? {
         // "artist ..... Some Band"
-        if let i = find(" ..", in: l.bytes), i > 2, i < 24, let e = l.bytes[(i + 1)...].firstIndex(where: { $0 != 46 && $0 != 58 && $0 != 32 }), e - i >= 4 {
+        if let i = find("..", in: l.bytes), i > 2, i < 24, let e = l.bytes[(i + 1)...].firstIndex(where: { $0 != 46 && $0 != 58 && $0 != 32 }) {
             let k = foldKey(string(l.bytes[..<i])), v = string(l.bytes[e...])
             if let kind = labels[k] ?? (k == "rec date" ? "date" : nil) { return (kind, v) }
             if notShowLabels.contains(k) || ["aired", "tracks", "size", "songs", "encoder", "bitrate", "ripper", "store date"].contains(k) { return ("skip", v) }
@@ -1029,9 +1073,15 @@ enum ShowTextParser {
             // "wednesday (the band, not the day)": no need to wonder.
             if unlabelled == 0, out.bands.isEmpty, let who = NameParser.sworn(l.text) { out.bands = [Gazetteer.band(who)?.name ?? context[Gazetteer.bandKey(who)] ?? who]; unlabelled += 1; takeDate(DateScanner.scan(l.bytes.drop { $0 != 41 }.map { $0 }).first, strong: false); continue }
             // "Cold Beer on a Hot Night": what the bootleg is called
-            if l.bytes.first == 34, l.bytes.last == 34 || l.bytes.last == 44, l.key.split(separator: " ").count > 1, find(" with ", in: l.bytes) == nil, unlabelled > 0 || lines[(n + 1)...].prefix(4).contains(where: { !DateScanner.scan($0.bytes).isEmpty }) { continue }
+            if l.bytes.first == 34, l.bytes.last == 34 || l.bytes.last == 44, Gazetteer.venue(trim(l.text, "\",")) == nil, !Gazetteer.hasVenueWord([l.key.split(separator: " ").last.map(String.init) ?? ""]), l.key.split(separator: " ").count > 1, find(" with ", in: l.bytes) == nil, unlabelled > 0 || lines[(n + 1)...].prefix(4).contains(where: { !DateScanner.scan($0.bytes).isEmpty }) { continue }
             // "Thad Jones / Mel Lewis Orchestra"
             if unlabelled == 0, out.bands.isEmpty, l.bytes.count < 70, case let two = splitOn("/", l.text), two.count == 2, let e = words(two[1]).last, ["orchestra", "quartet", "quintet", "sextet", "trio", "group", "band", "duo"].contains(e), DateScanner.scan(l.bytes).isEmpty, two.allSatisfy({ words($0).count > 1 && PlaceParser.parse($0).strength == 0 }) { out.bands = [Gazetteer.band(l.text)?.name ?? l.text]; unlabelled += 1; continue }
+            // "Mark", signing off
+            if inHeader, unlabelled > 0, blankRun > 0, !l.bytes.contains(32), !lines[(n + 1)...].contains(where: { !$0.blank }), Gazetteer.venue(l.text) == nil, !Gazetteer.isCity(l.text), DateScanner.scan(l.bytes).isEmpty, lines[..<n].contains(where: { !$0.blank && ($0.bytes.last == 44 || isSentence($0)) }) { continue }
+            // "Hey Dave,"
+            if inHeader, l.bytes.last == 44 || l.bytes.last == 33 || l.key.split(separator: " ").count < 3, l.key.split(separator: " ").count < 5, let h = l.key.split(separator: " ").first, ["hey", "hi", "hello", "dear"].contains(h), Gazetteer.band(l.text) == nil { continue }
+            // "1420 Main Street" under the room's name
+            if inHeader, unlabelled > 1 || !out.loose.isEmpty, l.bytes[0].isDigit, !l.bytes.contains(44), case let w = l.key.split(separator: " "), w.count > 2, w.count < 6, ["street", "st", "avenue", "ave", "road", "rd", "blvd", "boulevard", "drive", "lane", "highway", "hwy"].contains(w[w.count - 1]), DateScanner.scan(l.bytes).isEmpty, Gazetteer.venue(l.text) == nil { continue }
             // "LRB = Lonesome River Band" heads one band's songs, not the page.
             if inHeader, unlabelled > 0, find(" = ", in: l.bytes) != nil, DateScanner.scan(l.bytes).isEmpty { continue }
             // "Dev: ok here's what we played sat"
@@ -1042,6 +1092,8 @@ enum ShowTextParser {
             for m in ["taped by ", "recorded by ", "taper: ", "source: ", "recording by "] { if let i = find(m, in: Bytes(gearless.utf8).map(\.lower)), i > 12 { gearless = trim(string(Bytes(gearless.utf8)[..<i]), " -|,/(;") } }
             // "Bill Graham Presents" says who sold the tickets.
             if unlabelled < 3, l.key.hasSuffix(" presents") || l.key.hasSuffix(" present") { continue }
+            // "Low; The Copper Lantern; Asheville; 2/22/02"
+            if gearless.utf8.filter({ $0 == 59 }).count > 1 { gearless = splitOn(";", gearless).map { trim($0) }.joined(separator: ", ") }
             var f = NameParser.parse(gearless, context: context)
             // "Bill Monroe's Bean Blossom Festival, Bean Blossom, Indiana" under a name: the folder was called after the place.
             if f.bands.count == 1, !f.fromInitials, Gazetteer.band(f.bands[0]) == nil, unlabelled > 0, !out.loose.isEmpty || out.bandGuess != nil || !out.bands.isEmpty, Gazetteer.bandKey(gearless) != Gazetteer.bandKey(f.bands[0]), l.bytes.contains(44), !out.bands.contains(f.bands[0]) {
@@ -1176,6 +1228,10 @@ enum ShowTextParser {
         if out.bands.isEmpty, out.bandGuess == nil, !out.loose.isEmpty {
             out.bandGuess = out.loose.removeFirst()
             if labelVenue.isEmpty, out.loose.count == 1, let p = placeLines.first.map(PlaceParser.parse), placeLines.count == 1, p.place.city != nil, p.place.venue == nil { out.rival = out.loose[0] }
+        }
+        // "2/22/02 - The Copper Lantern - Asheville, NC" above a band we know: the other name is the room.
+        if labelVenue.isEmpty, let b = out.bands.first, out.bands.count == 1, Gazetteer.band(b)?.isCommonWord == false, let g = out.bandGuess, Gazetteer.band(g) == nil, !Facts.related(g, b), placeLines.count < 3, let p = join(placeLines), p.knownCity, p.place.venue.map({ foldKey($0) == foldKey(b) }) ?? true {
+            placeLines = [([g, p.place.city, p.place.region, p.place.country] as [String?]).compactMap { $0 }.joined(separator: ", ")]; out.bandGuess = nil
         }
         if !labelVenue.isEmpty || !labelCity.isEmpty {
             var all = labelVenue

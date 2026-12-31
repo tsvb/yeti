@@ -1422,14 +1422,14 @@ messy-2.json	reggae-3	2	grouping	right	-	ok
 messy-2.json	reggae-3	2	duplicate	right	-	ok	
 messy-2.json	folk-reels-1	0	band	right	wanted	ok	prior=1 agree=1 known=n against=0 odd=n guess=y left=0 nights=2
 messy-2.json	folk-reels-1	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=2 loose=n alone=n line=f clash=- said=n
-messy-2.json	folk-reels-1	0	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=y town=k left=0 nights=2 said=n filled=n
+messy-2.json	folk-reels-1	0	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=0 nights=2 said=n filled=n
 messy-2.json	folk-reels-1	0	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=2 alike=n few=n cut=n said=n twin=n
 messy-2.json	folk-reels-1	0	order	right	wanted	ok	prior=2
 messy-2.json	folk-reels-1	0	grouping	right	-	ok	
 messy-2.json	folk-reels-1	0	duplicate	right	-	ok	
 messy-2.json	folk-reels-1	1	band	right	wanted	ok	prior=1 agree=1 known=n against=0 odd=n guess=y left=0 nights=2
 messy-2.json	folk-reels-1	1	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=2 loose=n alone=n line=f clash=- said=n
-messy-2.json	folk-reels-1	1	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=y town=k left=0 nights=2 said=n filled=n
+messy-2.json	folk-reels-1	1	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=0 nights=2 said=n filled=n
 messy-2.json	folk-reels-1	1	songs	right	wanted	ok	prior=2 agree=0 source=text count== odd=0 long=n whole=y nights=2 alike=n few=n cut=n said=n twin=n
 messy-2.json	folk-reels-1	1	order	right	wanted	ok	prior=2
 messy-2.json	folk-reels-1	1	grouping	right	-	ok	
@@ -2813,7 +2813,7 @@ messy-4.json	dennis-cd64	1	grouping	right	-	ok
 messy-4.json	dennis-cd64	1	duplicate	right	-	ok	
 messy-4.json	dennis-cd64	2	band	right	wanted	ok	prior=1 agree=1 known=n against=0 odd=y guess=n left=0 nights=0
 messy-4.json	dennis-cd64	2	date	right	wanted	ok	prior=1 agree=1 known=n against=0 nights=0 loose=n alone=n line=- clash=- said=n
-messy-4.json	dennis-cd64	2	venue	wrong	wanted	open	prior=0 agree=1 known=w against=0 odd=x town=n left=0 nights=0 said=n filled=y
+messy-4.json	dennis-cd64	2	venue	wrong	wanted	open	prior=0 agree=1 known=w against=0 odd=n town=n left=0 nights=0 said=n filled=y
 messy-4.json	dennis-cd64	2	songs	right	wanted	ok	prior=1 agree=0 source=names count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n twin=n
 messy-4.json	dennis-cd64	2	order	right	wanted	ok	prior=2
 messy-4.json	dennis-cd64	2	grouping	right	-	ok	
@@ -3247,7 +3247,7 @@ messy-4.json	wendell-stubs	0	grouping	right	-	ok
 messy-4.json	wendell-stubs	0	duplicate	right	-	ok	
 messy-4.json	wendell-stubs	1	band	wrong	wanted	open	prior=0 agree=1 known=n against=1 odd=y guess=y left=1 nights=0
 messy-4.json	wendell-stubs	1	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
-messy-4.json	wendell-stubs	1	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=x town=k left=1 nights=0 said=n filled=n
+messy-4.json	wendell-stubs	1	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=y town=k left=1 nights=0 said=n filled=n
 messy-4.json	wendell-stubs	1	songs	right	wanted	ok	prior=1 agree=0 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n twin=n
 messy-4.json	wendell-stubs	1	order	right	wanted	ok	prior=2
 messy-4.json	wendell-stubs	1	grouping	right	-	ok	
@@ -3367,7 +3367,7 @@ messy-4.json	dima-kassety	3	duplicate	right	-	ok
 messy-4.json	dima-kassety	4	lost	askedForHelp			
 messy-5.json	ron	0	band	right	wanted	ok	prior=2 agree=0 known=y against=0 odd=n guess=n left=0 nights=0
 messy-5.json	ron	0	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
-messy-5.json	ron	0	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=x town=k left=0 nights=0 said=n filled=n
+messy-5.json	ron	0	venue	right	wanted	ok	prior=2 agree=1 known=w against=0 odd=n town=k left=0 nights=0 said=n filled=n
 messy-5.json	ron	0	songs	right	wanted	open	
 messy-5.json	ron	0	order	right	wanted	ok	prior=2
 messy-5.json	ron	0	grouping	right	-	ok	
@@ -4655,7 +4655,7 @@ messy-6.json	osaka-live-shelf	2	grouping	right	-	ok
 messy-6.json	osaka-live-shelf	2	duplicate	right	-	ok	
 messy-6.json	osaka-live-shelf	3	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=0 nights=0
 messy-6.json	osaka-live-shelf	3	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
-messy-6.json	osaka-live-shelf	3	venue	right	wanted	ok	prior=2 agree=2 known=w against=1 odd=x town=k left=0 nights=0 said=n filled=n
+messy-6.json	osaka-live-shelf	3	venue	right	wanted	ok	prior=2 agree=2 known=w against=1 odd=n town=k left=0 nights=0 said=n filled=n
 messy-6.json	osaka-live-shelf	3	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n twin=n
 messy-6.json	osaka-live-shelf	3	order	right	wanted	ok	prior=2
 messy-6.json	osaka-live-shelf	3	grouping	right	-	ok	
@@ -4837,7 +4837,7 @@ messy-6.json	metal-tapes-essen	3	grouping	right	-	ok
 messy-6.json	metal-tapes-essen	3	duplicate	right	-	ok	
 messy-6.json	metal-tapes-essen	4	band	right	wanted	ok	prior=2 agree=2 known=y against=0 odd=n guess=n left=1 nights=1
 messy-6.json	metal-tapes-essen	4	date	right	wanted	ok	prior=2 agree=2 known=y against=0 nights=1 loose=n alone=n line=f clash=- said=n
-messy-6.json	metal-tapes-essen	4	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=x town=k left=1 nights=1 said=n filled=n
+messy-6.json	metal-tapes-essen	4	venue	right	wanted	ok	prior=2 agree=2 known=w against=0 odd=n town=k left=1 nights=1 said=n filled=n
 messy-6.json	metal-tapes-essen	4	songs	right	wanted	ok	prior=2 agree=2 source=text count== odd=0 long=n whole=y nights=1 alike=n few=n cut=n said=n twin=n
 messy-6.json	metal-tapes-essen	4	order	right	wanted	ok	prior=2
 messy-6.json	metal-tapes-essen	4	grouping	right	-	ok	
@@ -5096,7 +5096,7 @@ messy-6.json	sessions-and-airchecks	4	grouping	right	-	ok
 messy-6.json	sessions-and-airchecks	4	duplicate	right	-	ok	
 messy-6.json	itunes-had-its-way	0	band	right	wanted	ok	prior=2 agree=2 known=n against=0 odd=n guess=n left=0 nights=0
 messy-6.json	itunes-had-its-way	0	date	right	wanted	ok	prior=2 agree=1 known=y against=0 nights=0 loose=n alone=n line=f clash=- said=n
-messy-6.json	itunes-had-its-way	0	venue	wrong	-	bad	prior=0 agree=2 known=n against=0 odd=x town=k left=0 nights=0 said=n filled=n
+messy-6.json	itunes-had-its-way	0	venue	wrong	-	bad	prior=0 agree=2 known=n against=0 odd=n town=k left=0 nights=0 said=n filled=n
 messy-6.json	itunes-had-its-way	0	songs	right	wanted	ok	prior=1 agree=0 source=tags count=- odd=0 long=n whole=y nights=0 alike=n few=n cut=n said=n twin=n
 messy-6.json	itunes-had-its-way	0	order	right	wanted	ok	prior=2
 messy-6.json	itunes-had-its-way	0	grouping	right	-	ok	

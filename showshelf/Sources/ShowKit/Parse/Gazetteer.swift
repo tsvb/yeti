@@ -127,8 +127,11 @@ enum Gazetteer {
     }
 
     struct Venue: Sendable { var place: Place }
-    private static let venues: [String: Venue] = {
-        var out: [String: Venue] = [:], clash: Set<String> = []
+    private static var venues: [String: Venue] { rooms.byName }
+    /// "Radio City" is Radio City Music Hall: names (marked ~ in the list) that fans use and nobody prints on a ticket
+    static func fullName(_ s: String) -> String? { let k = venueKey(s); return rooms.byName[k] == nil ? nil : rooms.nicknames[k] }
+    private static let rooms: (byName: [String: Venue], nicknames: [String: String]) = {
+        var out: [String: Venue] = [:], nicknames: [String: String] = [:], clash: Set<String> = []
         func text(_ s: Substring) -> String? { s.isEmpty ? nil : String(s) }
         for row in venueRows.split(separator: "\n") {
             let p = row.split(separator: "|", omittingEmptySubsequences: false)
@@ -136,12 +139,13 @@ enum Gazetteer {
             let v = Venue(place: Place(venue: String(p[0]), city: text(p[1]), region: text(p[2]), country: text(p[3])))
             for n in [p[0]] + p[4].split(separator: ",") {
                 let k = venueKey(String(n))
+                if n.utf8.first == 126 { nicknames[k] = String(p[0]) }
                 if let old = out[k], old.place.city != v.place.city { clash.insert(k) }
                 out[k] = v
             }
         }
         for k in clash { out[k] = nil }
-        return out
+        return (out, nicknames)
     }()
 
     static func venueKey(_ s: String) -> String {
@@ -267,7 +271,7 @@ enum Gazetteer {
         for (k, _) in cityNames { out.insert(k) }
         for row in venueRows.split(separator: "\n") {
             let p = row.split(separator: "|", omittingEmptySubsequences: false)
-            if p.count == 5 { out.insert(foldKey(String(p[1]))) }
+            if p.count == 5, !p[1].isEmpty { out.insert(foldKey(String(p[1]))) }
         }
         return out
     }()
@@ -286,9 +290,11 @@ enum Gazetteer {
 
     private static let cityNames: [String: String] = {
         var out: [String: String] = [:]
-        for row in cityAliasRows.split(whereSeparator: { $0 == "|" || $0 == "\n" }) {
-            let p = row.split(separator: ",")
-            for n in p { out[foldKey(String(n))] = String(p[0]) }
+        for rows in [cityAliasRows, townLanguageRows] {
+            for row in rows.split(whereSeparator: { $0 == "|" || $0 == "\n" }) {
+                let p = row.split(separator: ",")
+                for n in p { out[foldKey(String(n))] = String(p[0]) }
+            }
         }
         return out
     }()
@@ -296,7 +302,7 @@ enum Gazetteer {
     static func cityName(_ s: String) -> String { cityNames[foldKey(s)] ?? s }
 
     /// Nicknames and initials nobody would use for anything but the town.
-    private static let shortCities = ["nyc": "New York", "n y c": "New York", "sf": "San Francisco", "s f": "San Francisco", "slc": "Salt Lake City", "philly": "Philadelphia", "la": "Los Angeles", "l a": "Los Angeles", "nola": "New Orleans", "kc": "Kansas City", "mpls": "Minneapolis", "minneap": "Minneapolis", "wash dc": "Washington", "rio": "Rio de Janeiro", "bs as": "Buenos Aires", "bsas": "Buenos Aires", "mexico df": "Mexico City", "mexico d f": "Mexico City", "ciudad de mexico": "Mexico City", "cdmx": "Mexico City",
+    private static let shortCities = ["nyc": "New York", "n y c": "New York", "sf": "San Francisco", "s f": "San Francisco", "slc": "Salt Lake City", "mtl": "Montréal", "atl": "Atlanta", "philly": "Philadelphia", "la": "Los Angeles", "l a": "Los Angeles", "nola": "New Orleans", "kc": "Kansas City", "mpls": "Minneapolis", "minneap": "Minneapolis", "wash dc": "Washington", "rio": "Rio de Janeiro", "bs as": "Buenos Aires", "bsas": "Buenos Aires", "mexico df": "Mexico City", "mexico d f": "Mexico City", "ciudad de mexico": "Mexico City", "cdmx": "Mexico City",
         // A visitor's name for a town: neither the town's own nor the English one
         "nueva york": "New York", "nova york": "New York", "nova iorque": "New York", "londres": "London", "londra": "London", "londen": "London", "filadelfia": "Philadelphia", "nueva orleans": "New Orleans", "kopenhagen": "Copenhagen", "kopenhamn": "Copenhagen", "tokio": "Tokyo", "moskau": "Moscow", "keulen": "Cologne", "mailand": "Milan", "parigi": "Paris", "parijs": "Paris", "berlijn": "Berlin", "berlino": "Berlin", "wenen": "Vienna",
         "washington dc": "Washington", "washington d c": "Washington", "new york city": "New York", "manhattan": "New York", "ft collins": "Fort Collins", "ft worth": "Fort Worth", "ft lauderdale": "Fort Lauderdale", "ft wayne": "Fort Wayne",

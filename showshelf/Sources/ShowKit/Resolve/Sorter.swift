@@ -704,6 +704,16 @@ final class Draft {
             while let l = w.last, ["bootleg", "boot", "tape", "live", "show", "gig", "master", "recording"].contains(foldKey(l)) { w.removeLast() }
             if !w.isEmpty { var p = own!.place!; p.place.venue = w.joined(separator: " "); p.place.city = c; places.append(PlaceVote(place: p, weight: 2, label: "folder name")) }
         }
+        // "big thief - shacklewell arms - 24 may 2017": who, where, when. A third name of its own, with nothing else to say where, is worth asking about.
+        if !elsewhere, let own, own.place == nil, own.date != nil, own.bandGuess != nil || !own.bands.isEmpty, own.unplaced.count == 1, !places.contains(where: { $0.place.place.venue != nil }), !PlaceParser.isTalk(own.unplaced[0]), !NameParser.isEventTalk(own.unplaced[0]), words(own.unplaced[0]).count < 6 {
+            var p = ParsedPlace(); p.place.venue = own.unplaced[0]
+            places.append(PlaceVote(place: p, weight: 1, label: "folder name"))
+        }
+        // "The New Deal/Paradise 3_12_11": in the band's own folder, what stands before the date
+        else if !elsewhere, let own, own.place == nil, own.date?.isComplete == true, own.bands.isEmpty, own.unplaced.isEmpty, let g = own.bandGuess, let b = band.value, foldKey(b) == foldKey(splitPath(unit.folder).dropLast().last ?? ""), !Facts.related(g, b), Gazetteer.band(g) == nil, !places.contains(where: { $0.place.place.venue != nil }), !PlaceParser.isTalk(g), !NameParser.isEventTalk(g), words(g).count < 5 {
+            var p = PlaceParser.parse(g); if p.place.venue == nil { p = ParsedPlace(); p.place.venue = g }
+            places.append(PlaceVote(place: p, weight: 1, label: "folder name"))
+        }
         // A name in the folder that nothing marks as a room: "Guitars Kissing (Manchester)"
         if !elsewhere, let p = own?.place { places.append(PlaceVote(place: p, weight: p.place.venue != nil && !p.knownVenue && !p.venueWord && p.strength <= 2 ? 2 : 3, label: "folder name")) }
         if tags.venue != nil || tags.location != nil {
@@ -725,7 +735,7 @@ final class Draft {
         }
         // "1994-10-07 Rusty Hinge - Bozeman, MT" where the files name another band: the stranger is the room.
         func stranger(_ f: NameFacts?, _ weight: Double, _ label: String, placed: Bool) {
-            guard let f, let g = f.bandGuess ?? f.bands.first ?? (label == "tags" && f.unplaced.count == 1 && !PlaceParser.isTalk(f.unplaced[0]) ? f.unplaced[0] : nil), f.bands.count < 2, !f.isBill, Gazetteer.band(g) == nil, band.certainty > .unsure, let b = band.value, !Facts.related(g, b), var p = f.place, p.place.venue == nil, p.place.city != nil else { return }
+            guard let f, let g = f.bandGuess ?? f.bands.first ?? (label == "tags" && f.unplaced.count == 1 && !PlaceParser.isTalk(f.unplaced[0]) ? f.unplaced[0] : nil), f.bands.count < 2, !f.isBill, Gazetteer.band(g) == nil, band.certainty > .unsure || placed && band.value.map({ foldKey($0) == foldKey(splitPath(unit.folder).dropLast().last ?? "") }) ?? false, let b = band.value, !Facts.related(g, b), var p = f.place, p.place.venue == nil, p.place.city != nil else { return }
             p.place.venue = g; p.venueWord = Gazetteer.hasVenueWord(words(g)); p.placed = placed
             PlaceParser.fill(&p)
             places.append(PlaceVote(place: p, weight: weight, label: label))
@@ -733,11 +743,31 @@ final class Draft {
         if !elsewhere { stranger(own, 2, "folder name", placed: splitPath(unit.folder).last?.utf8.first?.isDigit ?? false) }
         // The artist has a tag of their own, so "Ember - Tulsa, OK" in the album is a room.
         if tags.artist != nil, !tags.albumIsCut { stranger(album, 2, "tags", placed: album?.place?.place.region != nil || album?.place?.place.country != nil) }
+        // "Pete Ruskin's Tucson 5/9/03" in the album, the artist in a tag of their own
+        if tags.artist != nil, !tags.albumIsCut, let a = album, a.place == nil, a.date?.isComplete == true, a.unplaced.count == 1, Gazetteer.band(a.unplaced[0]) == nil, !PlaceParser.isTalk(a.unplaced[0]), !NameParser.isEventTalk(a.unplaced[0]), let (room, town) = PlaceResolver.townBeside(a.unplaced[0], anyTown: true) {
+            var p = ParsedPlace(); p.place = Place(venue: room, city: Gazetteer.cityAsShown(town)); p.knownCity = true; p.venueWord = Gazetteer.hasVenueWord(words(room)); p.placed = true
+            PlaceParser.fill(&p); places.append(PlaceVote(place: p, weight: 2, label: "tags"))
+        }
+        // "2003-05-09 Tucson/Pete Ruskin's": the night and its town, then the room
+        if own?.date == nil, own?.place == nil, let f = splitPath(unit.folder).last, let up = splitPath(unit.folder).dropLast().last, let night = DateScanner.scan(up).first(where: \.isComplete), night.dates.count == 1, words(f).count < 6, Gazetteer.band(f) == nil, Gazetteer.bandKey(f) != band.value.map(Gazetteer.bandKey), !PlaceParser.isTalk(f), !NameParser.isEventTalk(f), !NameParser.isAboutCopy(words(f)), DateScanner.scan(f).isEmpty, NameParser.part(f) == nil {
+            let p = PlaceParser.parse(up)
+            if p.place.venue == nil, let c = p.place.city, p.knownCity, !places.contains(where: { $0.place.place.venue != nil }) {
+                var q = p; q.place.venue = f; q.place.city = c; q.placed = true; PlaceParser.fill(&q); places.append(PlaceVote(place: q, weight: 2, label: "folder name"))
+            }
+        }
         do { for p in parents { if own?.date?.isComplete != true && (p.date?.isComplete == true || p.date?.monthDay.isEmpty == false) || own?.place == nil && p.date.map({ h in h.isComplete && own?.date.map { !Set($0.dates).isDisjoint(with: h.dates) } ?? false }) ?? false, let q = p.place { places.append(PlaceVote(place: q, weight: 2, label: "folder name")); break } } }
         // "9-30 Club/Son Volt 10-17-95": a shelf kept by room
         if !places.contains(where: { $0.place.place.venue != nil }), let f = splitPath(unit.folder).dropLast().last {
             let p = PlaceParser.parse(f)
-            if p.knownVenue || p.venueWord && p.place.venue != nil && !DateScanner.scan(f).contains(where: \.isComplete) && !NameParser.isAboutCopy(words(f)) { places.append(PlaceVote(place: p, weight: p.knownVenue ? 2 : 1, label: "folder name")) }
+            // "Tucson/Pete Ruskin's/Calexico 2003-05-09"
+            let above = splitPath(unit.folder).dropLast(2).last
+            if p.place.city == nil, let t = above, Gazetteer.isCity(t), Gazetteer.band(f) == nil, !DateScanner.scan(f).contains(where: { !$0.readings.isEmpty }), !PlaceParser.isTalk(f), !NameParser.isEventTalk(f), !NameParser.isAboutCopy(words(f)) {
+                var q = PlaceParser.parse(f + ", " + t)
+                if q.place.venue == nil { q.place = Place(venue: f, city: Gazetteer.cityAsShown(t)); PlaceParser.fill(&q) }
+                if band.value.map({ foldKey($0) != foldKey(f) }) ?? true { places.append(PlaceVote(place: q, weight: 2, label: "folder name")) }
+            }
+            else if own?.place == nil, p.place.venue != nil, p.knownCity, !DateScanner.scan(f).contains(where: \.isComplete), f.utf8.contains(44), let z = splitOn(",", f).last.map({ trim($0) }), Gazetteer.isCity(z) || Gazetteer.region(z) != nil { places.append(PlaceVote(place: p, weight: 2, label: "folder name")) }
+            else if p.knownVenue || p.venueWord && p.place.venue != nil && !DateScanner.scan(f).contains(where: \.isComplete) && !NameParser.isAboutCopy(words(f)) { places.append(PlaceVote(place: p, weight: p.knownVenue ? 2 : 1, label: "folder name")) }
         }
         // Date
         var (dv, partial) = dateVotes()

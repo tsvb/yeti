@@ -3,6 +3,22 @@ import Testing
 
 /// What people write => room | town | state or province | country. "-" is an honest unknown; a missing country isn't checked.
 private let written = """
+Venue: Hollow Oak Ballroom; City: Duluth, MN => Hollow Oak Ballroom | Duluth | MN
+Copper Lantern, Asheville, NC Sept => Copper Lantern | Asheville | NC
+Hollow Oak Ballroom, Duluth, MN 14 => Hollow Oak Ballroom | Duluth | MN
+Rialto Theatre, Tucson A => Rialto Theatre | Tucson | AZ
+friends, Hollow Oak Ballroom, Duluth MN => Hollow Oak Ballroom | Duluth | MN
+Hollow Oak Ballroom, Row 12, Duluth MN => Hollow Oak Ballroom | Duluth | MN
+Hollow Oak Ballroom, spring run, Duluth MN => Hollow Oak Ballroom | Duluth | MN
+upstairs at the Copper Lantern, Asheville NC => The Copper Lantern | Asheville | NC
+What a night! Tipitina's, New Orleans => Tipitina's | New Orleans | LA
+Taped on a borrowed deck. First Avenue, Minneapolis => First Avenue | Minneapolis | MN
+Hartford, Connecticut Copper Lantern => Copper Lantern | Hartford | CT
+Gent, Belgium Vooruit => Vooruit | Gent | - | Belgium
+it's from the Hollow Oak Ballroom in Duluth MN => Hollow Oak Ballroom | Duluth | MN
+The Vic Theatre night 2 => The Vic Theatre | Chicago | IL
+Barrowland, Glasgow, day 2 => Barrowland | Glasgow | - | Scotland
+Hollow Oak Ballroom, Friday the => Hollow Oak Ballroom | - | -
 Civic Auditorium, Grand Rapids, MI => Civic Auditorium | Grand Rapids | MI
 Grand Rapids, MI - Civic Auditorium => Civic Auditorium | Grand Rapids | MI
 Zellerbach Hall - Berkeley, CA => Zellerbach Hall | Berkeley | CA
@@ -236,6 +252,21 @@ Mt. Tam Theater, Mill Valley, Calif. => Mt. Tam Theater | Mill Valley | CA
 
 /// Lines that hold no place at all.
 private let nowhere = """
+No Date
+Venue not known
+No Hall and No Town
+Title Not Known
+Morning
+апрель
+Lado A
+SDB A- 38m
+Program Log
+My Music
+private house concert
+NY night 2
+dzień 2
+Friday the 13th
+Mother's Day 88
 21.30 hs
 20 Uhr
 12:41 one track
