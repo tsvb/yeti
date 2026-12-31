@@ -75,7 +75,14 @@ private struct Folder: ~Copyable {
             let files = c.files.map(\.input)
             func own(_ a: AnswerShow) -> [String] {
                 if let f = a.files { return f }
-                return files.filter { f in f.audio != nil && a.folders.contains(f.path.split(separator: "/").dropLast().joined(separator: "/")) }.map(\.path)
+                // A folder means what it holds, disc folders included, unless another answer names those.
+                let named = Set(c.answer.shows.flatMap(\.folders))
+                return files.filter { f in
+                    guard f.audio != nil else { return false }
+                    var folder = f.path.split(separator: "/").dropLast()
+                    while !folder.isEmpty, !named.contains(folder.joined(separator: "/")) { folder.removeLast() }
+                    return a.folders.contains(folder.joined(separator: "/"))
+                }.map(\.path)
             }
             var shows: [SortedShow] = []
             for (i, a) in c.answer.shows.enumerated() where a.duplicateOf == nil {
@@ -83,7 +90,7 @@ private struct Folder: ~Copyable {
                 let place = Place(venue: a.venue, city: a.city, region: a.region)
                 var s = SortedShow(id: "\(i)", band: Finding(a.band, .sure), date: Finding((a.date ?? a.partialDate).flatMap(Names.date), .sure), showOfDay: a.day,
                                    place: Finding(place, a.venue == nil && a.city == nil ? .unsure : .sure),
-                                   tracks: songs.enumerated().map { n, t in SortedTrack(number: n + 1, title: Finding(t, .sure), file: mine[songs.count > mine.count ? n * mine.count / songs.count : n]) },
+                                   tracks: songs.enumerated().map { n, t in SortedTrack(number: n + 1, title: Finding(t, .sure), file: a.songFiles?[n] ?? mine[songs.count > mine.count ? n * mine.count / songs.count : n]) },
                                    order: .sure, folders: a.folders)
                 if songs.count > mine.count, let starts = a.starts { for n in songs.indices { s.tracks[n].startSeconds = starts[n] } }
                 let copies = c.answer.shows.filter { d in d.duplicateOf.map { a.folders.contains($0) } ?? false }
@@ -93,7 +100,9 @@ private struct Folder: ~Copyable {
             }
             let r = Scoring.score(SortResult(shows: shows), files: files, answers: c.answer)
             #expect(r.sheetFaults.isEmpty, "\(c.name): \(r.sheetFaults)")
-            #expect(r.count(.right) + r.count(.rightlyUnknown) == r.total && r.byAlternative == 0, "\(c.name): \(r.shows.flatMap(\.problems))")
+            // The first answer must do by itself, except where the sheet leaves a fact blank and lists what else is fair.
+            let blanks = c.answer.shows.count { ($0.region == nil && !($0.regionAlso ?? []).isEmpty) || ($0.city == nil && !($0.cityAlso ?? []).isEmpty) || ($0.venue == nil && !($0.venueAlso ?? []).isEmpty) }
+            #expect(r.count(.right) + r.count(.rightlyUnknown) == r.total && r.byAlternative <= blanks, "\(c.name): \(r.shows.flatMap(\.problems))")
             for i in shows.indices { shows[i].band = Finding("Somebody Else", .sure) }
             let bad = Scoring.score(SortResult(shows: shows), files: files, answers: c.answer)
             #expect(bad.count(.confidentlyWrong) == bad.total, "\(c.name)")

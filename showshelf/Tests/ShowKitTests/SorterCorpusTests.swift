@@ -4,7 +4,7 @@ import Testing
 @testable import showsort
 
 /// Every made-up show, sorted and marked. The floors only ever go up.
-private let floors: [(name: String, right: Double, wrong: Double)] = [("dev-", 0.87, 0.075), ("sorter-", 0.77, 0.01)]
+private let floors: [(name: String, right: Double, wrong: Double)] = [("dev-", 0.87, 0.075), ("messy-", 0.54, 0.24), ("sorter-", 0.77, 0.01)]
 
 private func corpora(_ prefix: String) throws -> [Corpus.Case] {
     let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Corpus")
@@ -43,7 +43,7 @@ private func corpora(_ prefix: String) throws -> [Corpus.Case] {
 
 /// Every audio file ends up in a show, among the loose ones or in a copy, once.
 @Test func noFileIsLostOrShownTwice() throws {
-    for c in try corpora("sorter-") + corpora("dev-") {
+    for c in try corpora("sorter-") + corpora("dev-") + corpora("messy-") {
         let files = c.files.map(\.input), r = Sorter.sort(files)
         let audio = Set(files.filter { $0.audio != nil }.map(\.path))
         var seen: [String: Int] = [:]
@@ -71,7 +71,7 @@ private struct Dice { var s: UInt64; mutating func roll(_ n: Int) -> Int { s = s
 /// Cut, swapped, repeated and scrambled bytes in names, tags and text files: any answer will do, a crash won't.
 @Test(arguments: 1...6) func damagedInputNeverTraps(seed: UInt64) throws {
     var d = Dice(s: seed &* 7919)
-    let cases = try corpora("dev-")
+    let cases = try corpora("dev-") + corpora("messy-")
     let odd: [[UInt8]] = [[0], [0xFF, 0xFE], [0xC3], [0x28], [0x29], [0x3E, 0x3E], [0x2D], [0x3A], [0x2F], [0x20, 0x20], [0x39, 0x39, 0x39, 0x39, 0x39, 0x39, 0x39, 0x39, 0x39, 0x39, 0x39, 0x39, 0x39, 0x39, 0x39, 0x39, 0x39, 0x39, 0x39, 0x39, 0x39], [0xE2, 0x80], [0x0A], [0x3C, 0x6C, 0x69], [0x7B, 0x5C, 0x72, 0x74, 0x66], [0x5B]]
     func hurt(_ b: [UInt8]) -> [UInt8] {
         var b = b
