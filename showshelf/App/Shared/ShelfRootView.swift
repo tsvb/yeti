@@ -11,6 +11,9 @@ struct ShelfRootView: View {
     /// The sheet on screen. It follows the model one step later, so it never opens or closes in the same update as a page,
     /// the queue or the search field. macOS 27 can crash when they all move at once.
     @State private var sheet: ShelfModel.Sheet?
+    /// The sheet whose content really appeared.
+    @State private var shown: ShelfModel.Sheet?
+    @State private var lastRequest = Date.distantPast
 
     var body: some View {
         @Bindable var app = app
@@ -36,7 +39,27 @@ struct ShelfRootView: View {
             case .failure(let error): app.problem = error.localizedDescription
             }
         }
-        .onChange(of: app.sheet, initial: true) { Task { sheet = app.sheet } }
+        .onChange(of: app.sheetRequests, initial: true) {
+            // A quick second tap is not a new request; the sheet is still on its way.
+            let isLate = lastRequest.timeIntervalSinceNow < -1.5
+            lastRequest = .now
+            Task {
+                // Asked for before, but it never appeared: take it back first, or asking again would change nothing.
+                if isLate, let wanted = app.sheet, wanted == sheet, shown != wanted {
+                    sheet = nil
+                    try? await Task.sleep(for: .milliseconds(100))
+                }
+                sheet = app.sheet
+            }
+        }
+        #if DEBUG
+        .background {
+            if app.demo != nil {
+                Text(verbatim: "presses \(app.playerPresses), wanted \(String(describing: app.sheet)), set \(String(describing: sheet)), shown \(String(describing: shown))")
+                    .font(.system(size: 1)).opacity(0.02).accessibilityIdentifier("sheet-state")
+            }
+        }
+        #endif
         .sheet(item: Binding { sheet } set: { next in
             if next == nil, app.sheet == sheet { app.sheet = nil }
             sheet = next
@@ -53,6 +76,8 @@ struct ShelfRootView: View {
                     #endif
                 }
             }
+            .onAppear { shown = sheet }
+            .onDisappear { if shown == sheet { shown = nil } }
         }
         .alert("Something Went Wrong", isPresented: Binding { app.problem != nil } set: { if !$0 { app.problem = nil } }) {
             Button("OK") {}

@@ -71,6 +71,7 @@ jobs:
           - { name: "iPhone screens", scheme: ShowShelfUITests-iOS, platform: iphone }
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+      SCHEME: ${{ matrix.scheme }}
     defaults: { run: { working-directory: showshelf/App } }
     steps:
       - uses: actions/checkout@v4
@@ -93,31 +94,62 @@ jobs:
           }
           EOF
           swift "$RUNNER_TEMP/screen.swift" || true  # smaller pictures are better than none
-      - name: Walk through the app in demo mode
+      - name: Set up the tools below
         run: |
-          set -o pipefail
+          cat > "$RUNNER_TEMP/tools.sh" <<'EOF'
           walk() { # name, destination, extra arguments
             local name=$1 dest=$2; shift 2
-            xcodebuild test -project ShowShelf.xcodeproj -scheme ${{ matrix.scheme }} -destination "$dest" "$@" \
+            xcodebuild test -project ShowShelf.xcodeproj -scheme "$SCHEME" -destination "$dest" "$@" \
               -derivedDataPath build -resultBundlePath "$name.xcresult" CODE_SIGN_IDENTITY=- \
-              | tee "$name.log" | grep -E 'error|warning:|passed|failed|\*\*' || { tail -60 "$name.log"; return 1; }
+              | tee "$name.log" | grep -E 'error|warning:|passed|failed|TOUCH|SHEET STATE|\*\*' || { tail -60 "$name.log"; return 1; }
           }
-          boot() { # name pattern: the newest matching simulator, booted
+          boot() { # name pattern: the newest matching simulator, alone and booted
             local id
+            xcrun simctl shutdown all
             id=$(xcrun simctl list devices available -j | jq -r --arg want "$1" '[.devices | to_entries | sort_by(.key) | reverse[] | select(.key | contains("iOS")) | .value[] | select(.name | test($want))][0].udid // empty')
             [ -n "$id" ] || { xcrun simctl list devices available >&2; return 1; }
             xcrun simctl boot "$id" >&2 && xcrun simctl bootstatus "$id" -b >/dev/null
-            echo "id=$id"
+            echo "$id" > "$RUNNER_TEMP/device"
           }
-          if [ '${{ matrix.platform }}' = mac ]; then walk mac 'platform=macOS'; exit; fi
-          failed=0
-          walk iphone "$(boot '^iPhone [0-9]+ Pro$')" || failed=1
-          xcrun simctl shutdown all
-          store=-only-testing:ShowShelfUITests-iOS/ScreenTests/testPicturesForTheStore
-          walk iphone-large "$(boot '^iPhone [0-9]+ Pro Max$')" $store || failed=1
-          xcrun simctl shutdown all
-          walk ipad "$(boot '^iPad Pro 13-inch')" $store -only-testing:ShowShelfUITests-iOS/PathTests || failed=1
-          exit $failed
+          # The first sound on a new simulator sometimes finds its audio service not answering, and the system then stops the app
+          # (AURemoteIO::Initialize, RPC timeout). Plays once and says what happened. The tests that follow get no second try.
+          wake() {
+            local id pid
+            id=$(cat "$RUNNER_TEMP/device")
+            [ -d build/Build/Products/Debug-iphonesimulator/ShowShelf.app ] || xcodebuild build-for-testing -project ShowShelf.xcodeproj -scheme "$SCHEME" \
+              -destination "id=$id" -derivedDataPath build CODE_SIGN_IDENTITY=- > wake-build.log || { grep error: wake-build.log; return 0; }
+            xcrun simctl install "$id" build/Build/Products/Debug-iphonesimulator/ShowShelf.app
+            pid=$(xcrun simctl launch "$id" com.timvbs.showshelf -demo YES -screen nowplaying | sed 's/.*: //')
+            sleep 45
+            if kill -0 "$pid" 2>/dev/null; then echo "WAKE: the first sound played, the app is still running"; else echo "WAKE: THE APP STOPPED at its first sound"; sleep 5; fi
+            find ~/Library/Logs/DiagnosticReports -name 'ShowShelf*.ips' | while read -r f; do
+              tail -n +2 "$f" | jq -r '"WAKE CRASH: \(.exception.type) \(.termination.indicator)", (.threads[.faultingThread].frames[:24][] | "WAKE CRASH:   \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")")'
+              mkdir -p wake-crashes; mv "$f" wake-crashes/
+            done
+            xcrun simctl terminate "$id" com.timvbs.showshelf 2>/dev/null; return 0
+          }
+          EOF
+      - name: Walk through the Mac app
+        if: matrix.platform == 'mac'
+        run: set -o pipefail; source "$RUNNER_TEMP/tools.sh"; walk mac 'platform=macOS'
+      - name: "iPhone: first sound on the new simulator (a report, not a test)"
+        if: ${{ !cancelled() && matrix.platform == 'iphone' }}
+        run: source "$RUNNER_TEMP/tools.sh"; boot '^iPhone [0-9]+ Pro$' && wake
+      - name: "iPhone: walk through the app"
+        if: ${{ !cancelled() && matrix.platform == 'iphone' }}
+        run: set -o pipefail; source "$RUNNER_TEMP/tools.sh"; walk iphone "id=$(cat "$RUNNER_TEMP/device")"
+      - name: "Large iPhone: first sound on the new simulator (a report, not a test)"
+        if: ${{ !cancelled() && matrix.platform == 'iphone' }}
+        run: source "$RUNNER_TEMP/tools.sh"; boot '^iPhone [0-9]+ Pro Max$' && wake
+      - name: "Large iPhone: walk through the app"
+        if: ${{ !cancelled() && matrix.platform == 'iphone' }}
+        run: set -o pipefail; source "$RUNNER_TEMP/tools.sh"; walk iphone-large "id=$(cat "$RUNNER_TEMP/device")" -only-testing:ShowShelfUITests-iOS/ScreenTests/testPicturesForTheStore
+      - name: "iPad: first sound on the new simulator (a report, not a test)"
+        if: ${{ !cancelled() && matrix.platform == 'iphone' }}
+        run: source "$RUNNER_TEMP/tools.sh"; boot '^iPad Pro 13-inch' && wake
+      - name: "iPad: walk through the app"
+        if: ${{ !cancelled() && matrix.platform == 'iphone' }}
+        run: set -o pipefail; source "$RUNNER_TEMP/tools.sh"; walk ipad "id=$(cat "$RUNNER_TEMP/device")" -only-testing:ShowShelfUITests-iOS/ScreenTests/testPicturesForTheStore -only-testing:ShowShelfUITests-iOS/PathTests
       - name: Collect the pictures
         if: always()
         run: |
@@ -232,6 +264,42 @@ jobs:
               if grep -qE 'precondition failure|crash' run.log; then result=CRASHED; grep -E 'precondition|PAGE: swap|✔ Test swap' run.log | grep -B2 precondition || true
               elif grep -q '✔ Test run with .* passed' run.log; then result=passed
               else result=unclear; tail -5 run.log; fi
+              echo "COUNT: $side $turn $result" | tee -a "$RUNNER_TEMP/count"
+            done
+          done
+          cut -d' ' -f2,4 "$RUNNER_TEMP/count" | sort | uniq -c | sed 's/^/TOTAL: /'
+
+  # Temporary: how often one tap on the iPad's mini player does nothing, before and after a change.
+  tap-count:
+    if: contains(github.event.head_commit.message, '[count taps]')
+    name: Count lost iPad taps
+    runs-on: macos-26
+    timeout-minutes: 170
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: after }
+      - uses: actions/checkout@v4
+        with: { path: before, ref: 211164d3b8ab8cf8f727fc0db1a655b8cfeb901f }
+      - run: brew install xcodegen
+      - name: Count
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key) | reverse[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPad Pro 13-inch"))][0].udid')
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b >/dev/null
+          for side in before after; do
+            cd "$GITHUB_WORKSPACE/$side/showshelf/App" && xcodegen generate >/dev/null
+            xcodebuild build-for-testing -project ShowShelf.xcodeproj -scheme ShowShelfUITests-iOS -destination "id=$id" -derivedDataPath build \
+              CODE_SIGN_IDENTITY=- > build.log 2>&1 || { grep error: build.log; exit 1; }
+          done
+          for turn in $(seq 12); do
+            for side in before after; do
+              cd "$GITHUB_WORKSPACE/$side/showshelf/App"
+              xcodebuild test-without-building -project ShowShelf.xcodeproj -scheme ShowShelfUITests-iOS -destination "id=$id" -derivedDataPath build \
+                -only-testing:ShowShelfUITests-iOS/PathTests/testOpenAShowAndPlayIt > run.log 2>&1 || true
+              if grep -q 'testOpenAShowAndPlayIt.* passed' run.log; then result=passed
+              elif grep -q 'toggle-queue never appeared' run.log; then result=LOST; grep -E "TOUCH|SHEET STATE|sheet-state" run.log | cut -c1-300 || true
+              else result=other; grep -E 'error:' run.log | cut -c1-300 | head -3 || true; fi
               echo "COUNT: $side $turn $result" | tee -a "$RUNNER_TEMP/count"
             done
           done

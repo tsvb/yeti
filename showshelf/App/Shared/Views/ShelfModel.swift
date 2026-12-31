@@ -25,7 +25,14 @@ final class ShelfModel {
     let sync: SyncModel
 
     private(set) var isReady = false
-    var sheet: Sheet?
+    var sheet: Sheet? { didSet { sheetRequests += 1 } }
+    /// Counts every request, also one for the sheet already asked for. Asking again is how a listener gets a sheet that
+    /// failed to open, so it must not go unnoticed.
+    private(set) var sheetRequests = 0
+    #if DEBUG
+    /// How often the mini player was pressed, so a test can tell a lost touch from a sheet that did not open.
+    var playerPresses = 0
+    #endif
     /// Plain words for an alert.
     var problem: String?
     var isChoosingFolder = false

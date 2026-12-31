@@ -60,7 +60,12 @@ struct MiniPlayer: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Button { app.sheet = .nowPlaying } label: {
+            Button {
+                #if DEBUG
+                app.playerPresses += 1
+                #endif
+                app.sheet = .nowPlaying
+            } label: {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(app.player.current?.title ?? " ").font(.subheadline.weight(.semibold))
                     Text(app.player.current.map { "\($0.band) · \($0.showLine)" } ?? " ").font(.caption).foregroundStyle(.secondary)

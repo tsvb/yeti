@@ -20,6 +20,7 @@ final class PathTests: XCTestCase {
         picture.name = "iphone-player-opened-\(Int(demo.app.frame.width))"
         picture.lifetime = .keepAlways
         add(picture)
+        if !demo.element("toggle-queue").exists { print("SHEET STATE: \(demo.element("sheet-state").label)") }
         demo.press("toggle-queue")
         demo.expect("queue")
         demo.press("close-player")
