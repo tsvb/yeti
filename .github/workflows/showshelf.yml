@@ -6,10 +6,6 @@ on:
   workflow_dispatch:
 
 # One run at a time, plus the newest one waiting: Mac runners are scarce.
-concurrency:
-  group: showshelf-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   engine:
     name: Engine (Linux)
@@ -23,6 +19,8 @@ jobs:
       - run: swift test
 
   mac:
+    # One at a time per kind; a newer commit takes the waiting place, never a running one's.
+    concurrency: { group: "showshelf-${{ github.ref }}-${{ matrix.scheme }}", cancel-in-progress: false }
     name: ${{ matrix.name }}
     runs-on: macos-26
     strategy:
@@ -58,6 +56,8 @@ jobs:
           path: showshelf/App/build.log
 
   screens:
+    # One at a time per kind; a newer commit takes the waiting place, never a running one's.
+    concurrency: { group: "showshelf-${{ github.ref }}-${{ matrix.scheme }}", cancel-in-progress: false }
     needs: mac
     if: ${{ !cancelled() }}  # a failed unit test elsewhere must not hide the screens
     name: ${{ matrix.name }}
@@ -107,6 +107,8 @@ jobs:
 
   # The release toolchain. Its runners are scarce, so it confirms what the jobs above already passed.
   release-toolchain:
+    # One at a time per kind; a newer commit takes the waiting place, never a running one's.
+    concurrency: { group: "showshelf-${{ github.ref }}-27-${{ matrix.scheme }}", cancel-in-progress: false }
     needs: mac
     name: Xcode 27 (${{ matrix.scheme }})
     runs-on: xcode-27
