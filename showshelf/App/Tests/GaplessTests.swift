@@ -94,8 +94,13 @@ import Testing
             var l: [Float] = [], r: [Float] = []
             try reader.seek(to: 20_011)
             _ = try reader.read(10_000, into: &l, &r)
-            measure("\(name): after a seek the samples differ from a straight read by at most \(Compare.worst(l[...], whole[20_011...]))")
-            #expect(l.count == 10_000 && Compare.worst(l[...], whole[20_011...]) < 0.001)
+            // Lossless must match exactly. AAC doesn't, however long the decoder's run-up: it may fill in noise at random,
+            // so two readings of one place differ a little. The one after a seek must be just as close to the original.
+            let truth = signal[0][(40_001 + 20_011)...], after = Compare.worst(l[...], truth), straight = Compare.worst(whole[20_011..<30_011], truth)
+            measure("\(name): error against the original \(after) after a seek, \(straight) in a straight read; the two differ by \(Compare.worst(l[...], whole[20_011...]))")
+            #expect(l.count == 10_000)
+            #expect(after <= straight * 1.1)
+            #expect(Compare.lag(l, Array(truth), at: 4_000) == 0)
         }
     }
 
