@@ -100,7 +100,7 @@ extension Lookup {
             return
         }
         func isTown(_ a: Place, _ b: Place) -> Bool { !differ(Place(city: a.city, region: a.region), Place(city: b.city, region: b.region)) }
-        let isReworded = old.venue.flatMap { x in p.venue.map { isTown(old, p) && isReworded(x, $0, f.quote) } } ?? false
+        let isReworded = old.venue.flatMap { x in p.venue.map { isTown(old, p) && Self.isReworded(x, $0, f.quote) } } ?? false
         let isSame = isReworded || !differ(old, p), isChecked = f.basis == .stated && sent.holds(f.quote)
         // Rooms move and share names: a town the sorter only supposed isn't inherited, unless the text names it.
         let isTownKnown = p.city != nil || s.place.certainty == .sure || old.city.map(sent.holds) ?? true
