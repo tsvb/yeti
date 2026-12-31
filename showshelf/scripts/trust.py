@@ -49,6 +49,7 @@ def fit(rows):
 
 def stated(r, rate):
     sig, t = r["sig"], r["topic"]
+    if sig.get("stray") == "y": return False  # Strangers.swift
     if t == "band":  # a rule, see Trust.hasEarnedBand; signals taken before it lack three of its own
         if "reads" not in sig: return r["now"] in ("ok", "bad")
         return not held(t, sig) and (sig["known"] == "y" or sig["odd"] == "n" and (sig["reads"] != "n" or (sig["agree"] == "2" or sig["slot"] == "y" or sig.get("listed") == "y" or sig.get("listed") == "p" and sig["guess"] == "n") and sig["opens"] != "x"))

@@ -166,6 +166,8 @@ enum Trust {
         func has(_ t: Question.Topic, _ n: String) -> String { signals[t]?.first { $0.name == n }?.value ?? "" }
         func verdict(_ t: Question.Topic) -> Bool? {
             guard let s = signals[t], !s.isEmpty, !isHeld(t, s) else { return nil }
+            // Only a page that may be another show's says so: Strangers.swift. scripts/trust.py follows it too.
+            if s.contains(where: { $0.name == "stray" }) { return false }
             if t == .band { return hasEarnedBand(s) }
             if t == .venue, hasEarnedRoom(s) { return true }
             return rate(t, s) >= floors[t] ?? 100
@@ -179,29 +181,30 @@ enum Trust {
             if show.questions[i].choices.isEmpty, let guess { show.questions[i].choices = [guess] }
         }
         if let b = show.band.value {
-            let why = has(.band, "odd") == "y" ? "“\(b)” may hold more than the band's name. Is that who played?"
+            let why = has(.band, "stray") == "y" ? "The notes here may belong to another show. Is “\(b)” who played?" : has(.band, "odd") == "y" ? "“\(b)” may hold more than the band's name. Is that who played?"
                 : has(.band, "known") == "n" ? "“\(b)” isn't a band this app knows. Is that who played?" : "Is “\(b)” who played? Little here says so."
             var f = show.band; apply(.band, &f, b, why); show.band = f
         }
         if let d = show.date.value, d.isComplete {
             let day = Facts.spoken(d)
-            let why = has(.date, "nights") != "0" ? "Other nights are named here too. Is \(day) this one?"
+            let why = has(.date, "stray") == "y" ? "The notes here may belong to another show. Is \(day) right?" : has(.date, "nights") != "0" ? "Other nights are named here too. Is \(day) this one?"
                 : has(.date, "loose") == "y" ? "The folder's name holds a number that doesn't fit \(day). Is that the right date?" : "Is \(day) right? Only one thing here says so."
             var f = show.date; apply(.date, &f, d.text, why); show.date = f
         }
         if let v = show.place.value?.venue {
             let noTown = show.place.value?.city == nil
-            let why = noTown ? "Which town is \(v) in? Without one, the venue can stand alone." : has(.venue, "odd") == "y" ? "“\(v)” may hold more than the venue's name. Was the show there?"
+            let why = has(.venue, "stray") == "y" ? "The notes here may belong to another show. Was this one at “\(v)”?" : noTown ? "Which town is \(v) in? Without one, the venue can stand alone." : has(.venue, "odd") == "y" ? "“\(v)” may hold more than the venue's name. Was the show there?"
                 : has(.venue, "nights") != "0" ? "Other nights are named here too. Was this one at “\(v)”?" : "Is “\(v)” where this show was? Little here says so."
             var f = show.place; apply(.venue, &f, v, why); show.place = f
         }
         if verdict(.songs) == false {
             let stuck = has(.songs, "alike") == "y"
             // The titles that look wrong are the ones to check; when none does, or all share a fault, all of them.
-            let odd = stuck ? [] : show.tracks.indices.filter { show.tracks[$0].title.value.map(oddTitle) ?? false }
+            let odd = stuck || has(.songs, "stray") == "y" ? [] : show.tracks.indices.filter { show.tracks[$0].title.value.map(oddTitle) ?? false }
             for i in odd.isEmpty ? Array(show.tracks.indices) : odd { show.tracks[i].title.certainty = .unsure }
             let sample = (odd.first.map { show.tracks[$0] } ?? show.tracks.first { $0.title.value != nil })?.title.value ?? ""
             show.questions.append(Question(.songs, stuck ? "Something extra may be stuck to the song names, as in “\(sample)”. Are they right?"
+                : has(.songs, "stray") == "y" ? "The song list here may belong to another show. Are these songs right?"
                 : odd.count == 1 ? "Is “\(sample)” the right name for that song?" : !odd.isEmpty ? "Some song names look odd, as in “\(sample)”. Are they right?"
                 : has(.songs, "count") == "x" ? "The song list and the files don't match in number. Are these songs named right?" : "Are these songs named right? Only one thing here names them."))
         }

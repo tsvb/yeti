@@ -49,6 +49,12 @@ public enum Sorter {
             let twin = g.contains { j in j != i && drafts[j].show.date.value != drafts[i].show.date.value || j != i && drafts[j].show.showOfDay != drafts[i].show.showOfDay }
             if twin { drafts[i].signals[.songs]!.append(("twin", "y")) }
         } }
+        for d in drafts { 
+            let mixed = d.isMixed
+            d.doubt(mixed ? d.texts : d.texts.filter(d.isStranger))
+            if mixed, !d.show.questions.contains(where: { $0.topic == .grouping }) { d.show.questions.append(Question(.grouping, "The files are named in two ways, each counting from one. Is there more than one show here?")) }
+        }
+        Draft.shared(drafts)
         for d in drafts { Trust.settle(&d.show, d.signals) }
         return (drafts, loose)
     }
@@ -102,7 +108,7 @@ final class Draft {
     var hashes: [String?] = []
     var signals: [Question.Topic: Trust.Signals] = [:]
     /// This folder's songs are one block of a text that covers its neighbors too.
-    private var fromBlock = false
+    fileprivate(set) var fromBlock = false
     private var repeated: [DuplicateCopy] = []
     /// Names taken for the band only because of where they stand in a folder's name.
     private var guesses: Set<String> = []
@@ -442,9 +448,10 @@ final class Draft {
     }
 
     /// The files carry songs of their own and the text's are others altogether.
-    private func clashes(_ t: ShowText) -> Bool {
+    func clashes(_ t: ShowText) -> Bool {
         let own = zip(Songs.tagTitles(unit.files), unit.files).map { $0 ?? $1.name.title }.compactMap { $0.map { foldKey($0.title) } }
-        guard own.count * 10 >= unit.files.count * 7, own.count > 2, !t.lists.isEmpty else { return false }
+        // "New Recording 41", "New Recording 42" name nothing.
+        guard own.count * 10 >= unit.files.count * 7, own.count > 2, !t.lists.isEmpty, !Trust.alike(own) else { return false }
         return !t.lists.contains { l in
             let keys = l.tracks.map { foldKey($0.title) }
             return own.filter { o in keys.contains { Songs.similar($0, o) >= 0.7 } }.count * 5 > own.count
