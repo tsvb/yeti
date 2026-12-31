@@ -97,6 +97,12 @@ enum Facts {
         if x != nil, y == nil { let k = Gazetteer.bandKey(b), l = Gazetteer.bandKey(a); return k.hasPrefix(l + " and ") && !k.hasSuffix(" friends") ? b : a }
         if y != nil, x == nil { let k = Gazetteer.bandKey(a), l = Gazetteer.bandKey(b); return k.hasPrefix(l + " and ") && !k.hasSuffix(" friends") ? a : b }
         if x != nil, y != nil { return Gazetteer.bandKey(b).utf8.count > Gazetteer.bandKey(a).utf8.count ? b : a }
+        // "Sierra" was "Sierra Hull" before a town was seen in it.
+        let k = Gazetteer.bandKey(a), l = Gazetteer.bandKey(b)
+        for (short, long, name) in [(k, l, b), (l, k, a)] where long.hasPrefix(short + " ") {
+            let more = long.split(separator: " ").count - short.split(separator: " ").count
+            if more == 1, Gazetteer.isCity(String(long.split(separator: " ").last!)) { return name }
+        }
         return Gazetteer.bandKey(b).hasSuffix(Gazetteer.bandKey(a)) || Gazetteer.bandKey(b).split(separator: " ").count > Gazetteer.bandKey(a).split(separator: " ").count + 1 && editDistance(Gazetteer.bandKey(a), Gazetteer.bandKey(b), limit: 2) > 2 && b.utf8.count < 40 ? b : a
     }
 

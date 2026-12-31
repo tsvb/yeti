@@ -257,6 +257,12 @@ enum ShowTextParser {
             let rest = Array(lines[a...]), next = firstListLine(rest, stems)
             if a > first, next < rest.count, rest[next...].filter({ numberedTrack($0, stems) != nil || isSongLike($0) }).count >= 3 { return parse(rest, path: path, context: context, stems: stems, known) }
         }
+        // Songs stand between the header and "Set 2:", and nobody wrote "Set 1:" over them.
+        if first < lines.count, first > 3, let (m, _) = marks(lines[first]), m.contains(where: { switch $0 { case .set(.set(let n)): n > 1; case .set(.encore): true; case .disc(let n): n > 1; default: false } }) {
+            var z = first; while z > 0, lines[z - 1].blank { z -= 1 }
+            var a = z; while a > 0, !lines[a - 1].blank { a -= 1 }
+            if a > 0, z - a >= 2, lines[a..<z].allSatisfy({ isSongLike($0) && !isChat($0) && label($0) == nil }), lines[a..<z].filter({ numberedTrack($0, stems) != nil }).count * 3 <= z - a, !lines[a..<z].contains(where: { DateScanner.scan($0.bytes).contains(where: \.isComplete) || PlaceParser.parse($0.text).place.region != nil }) { first = a }
+        }
         let bare = first >= lines.count ? bareList(lines, stems.count) : nil
         if let bare { first = bare.lowerBound }
         header(lines, first, context, &out)
@@ -459,12 +465,12 @@ enum ShowTextParser {
     /// "You Enjoy Myself", "Please Please Me": a word of thanks may also stand in a title.
     private static func isTitleCased(_ l: Line, _ w: [Substring]) -> Bool {
         guard let f = w.first, w.count > 1, l.bytes.last != 33, l.bytes.last != 46, f != "enjoy", f != "thanks", f != "total", f != "source", f != "recorded", f != "taped", f != "transfer",
-              !(f == "please" && ["enjoy", "do", "trade", "support", "dont", "keep", "note", "seed", "share", "email", "visit"].contains(w[1])), !l.bytes.contains(58), !l.bytes.contains(64) else { return false }
+              !(f == "please" && ["enjoy", "do", "trade", "support", "note", "seed", "share", "email", "visit"].contains(w[1])), !l.bytes.contains(58), !l.bytes.contains(64) else { return false }
         if splitSongs(l.text).count >= 3 { return true }
         let small: Set<Substring> = ["the", "a", "an", "of", "and", "in", "on", "to", "for", "at", "is", "it", "by", "from", "with"]
         return w.count <= 6 && !l.text.split(separator: " ").contains { ($0.utf8.first?.isLower ?? false) && !small.contains($0) }
     }
-    private static let softWords: Set<String> = ["enjoy", "please", "thanks", "trade", "sell", "sold", "generation", "zoom", "reel", "minutes", "total", "transfer", "recorded", "disc", "audience", "com"]
+    private static let softWords: Set<String> = ["source", "enjoy", "please", "thanks", "trade", "sell", "sold", "generation", "zoom", "reel", "minutes", "total", "transfer", "recorded", "disc", "audience", "com"]
 
     private static func isChat(_ l: Line) -> Bool {
         let w = l.key.split(separator: " ")
@@ -484,7 +490,7 @@ enum ShowTextParser {
             if find(" / ", in: l.bytes) != nil || find(" > ", in: l.bytes) != nil, !isTapeTalk(l), splitSongs(l.text).count >= 5, averageWords(l.text) < 5, !DateScanner.scan(l.bytes).contains(where: \.isComplete), PlaceParser.parse(l.text).place.region == nil { return n }
             // Four or more cells side by side under a heading are songs.
             if n > 0, l.text.utf8.filter({ $0 == 124 }).count >= 3, splitOn(" | ", l.text).count >= 4, !DateScanner.scan(l.bytes).contains(where: \.isComplete), PlaceParser.parse(l.text).place.region == nil { return n }
-            if let (m, _) = marks(l) {
+            if let (m, _) = marks(l), !isEncoreTitle(lines, n, stems) {
                 for one in m {
                     switch one {
                     case .set, .disc, .list, .filler: return n
@@ -510,6 +516,13 @@ enum ShowTextParser {
         return hits == 1 && !lines[(n + 2)...].contains { !$0.blank }
     }
 
+    /// "Encore Nights" with half a set still to come is a song.
+    private static func isEncoreTitle(_ lines: [Line], _ n: Int, _ stems: Set<String>) -> Bool {
+        let l = lines[n]
+        guard l.key.hasPrefix("encore "), !l.bytes.contains(58), find("- ", in: l.bytes) == nil, !l.bytes.contains(44), l.key.split(separator: " ").count <= 4 else { return false }
+        return lines[(n + 1)...].prefix(3).filter { !$0.blank && marks($0) == nil && isSongLike($0) && !isChat($0) }.count >= 2
+    }
+
     private static func looksLikeListStart(_ lines: [Line], _ n: Int) -> Bool {
         guard let a = TrackCode.parse(lines[n].bytes[...]) else { return false }
         for l in lines[(n + 1)...].prefix(4) where !l.blank {
@@ -526,7 +539,7 @@ enum ShowTextParser {
             if ok, start == nil { start = n }
             if !ok, let s = start {
                 var a = s
-                for k in s..<n where !DateScanner.scan(lines[k].bytes).isEmpty || (k - s < 4 && PlaceParser.parse(lines[k].text).strength >= 4) { a = k + 1 }
+                for k in s..<n where DateScanner.scan(lines[k].bytes).contains(where: { $0.isComplete || k - s < 4 && k - s < n - k }) || (k - s < 4 && PlaceParser.parse(lines[k].text).strength >= 4) { a = k + 1 }
                 // The first line of all names the band, unless every line is needed for a file.
                 if n - s == files, files >= 4, !lines[s..<n].contains(where: { !DateScanner.scan($0.bytes).isEmpty }) { a = s }
                 else if a == s, s > 0 || n - s > 5, !lines[..<s].contains(where: { !$0.blank }) { a = s + 1 }
@@ -569,13 +582,22 @@ enum ShowTextParser {
             if out.date != nil, !placeLines.isEmpty, blankRun > 0, unlabelled >= 3 { continue }
             let gearless = l.bytes.contains(62) ? NameParser.withoutGear(l.text) : l.text
             var f = NameParser.parse(gearless, context: context)
+            // "North Plains, OR": a town, though the folder's name made it look like a band
+            if f.bands.count == 1, Gazetteer.band(f.bands[0]) == nil, l.bytes.contains(44) {
+                let p = PlaceParser.parse(l.text)
+                if p.place.region != nil, let c = p.place.city, foldKey(c) == foldKey(f.bands[0]) { f.bands = []; f.place = p }
+            }
+            // "Room 237" on top of the page sounds like a room, but that line is where the band goes.
+            if unlabelled == 0, f.date == nil, f.bands.isEmpty, f.bandGuess == nil, let p = f.place, p.strength <= 2, !p.knownVenue, !p.knownCity, p.place.region == nil, !l.bytes.contains(44), let w = words(l.text).last, !Gazetteer.hasVenueWord([w]), w != "festival", !f.saysLive {
+                out.loose.append(l.text); unlabelled += 1; continue
+            }
             let plain = f.date?.isComplete != true && f.bands.isEmpty
             // All in small letters, but a room, a town and a state: that's no chatter.
             let placed = (f.place?.strength ?? 0) >= 4 && l.bytes.count <= 110 && !l.key.split(separator: " ").contains { chatWords.contains(String($0)) }
             if plain, !placed && isChat(l) || isTapeTalk(l) { continue }
             if f.date?.isComplete == true, isTapeTalk(gearless == l.text ? l : Line(text: gearless, bytes: Bytes(gearless.utf8), key: foldKey(gearless), blank: false)), !["taped ", "recorded "].contains(where: { l.key.hasPrefix($0) }) { continue }
             // A name before this line's town and date is the room when the band already stood above.
-            if f.date != nil, f.bands.isEmpty, let g = f.bandGuess, let p = f.place, p.place.venue == nil || !p.knownVenue, !out.bands.isEmpty || out.bandGuess != nil || !out.loose.isEmpty {
+            if f.bands.isEmpty, let g = f.bandGuess, let p = f.place, p.place.venue == nil || !p.knownVenue, !out.bands.isEmpty || out.bandGuess != nil || !out.loose.isEmpty {
                 f.bandGuess = nil
                 var q = PlaceParser.parse([g, p.place.venue, p.place.city, p.place.region, p.place.country].compactMap { $0 }.joined(separator: ", "))
                 if q.place.venue == nil { q.place.venue = g }
@@ -785,7 +807,7 @@ enum ShowTextParser {
                     continue
                 }
             }
-            if let (ms, rest) = marks(l) {
+            if let (ms, rest) = marks(l), !isEncoreTitle(lines, at, stems) {
                 var isSet = false, stop = false
                 for m in ms {
                     switch m {
@@ -983,8 +1005,8 @@ enum ShowTextParser {
             if c == 40 || c == 91 { depth += 1 } else if c == 41 || c == 93 { depth = max(0, depth - 1) }
             if depth == 0, commas, c == 44 || c == 59 {
                 // "10,000" and "Crosby, Stills" can't be told apart; numbers can.
-                let next = string(b[(i + 1)..<min(b.count, i + 7)].map(\.lower))
-                let sameTitle = c == 44 && (i + 1 < b.count && b[i + 1].isDigit && i > 0 && b[i - 1].isDigit || next.hasPrefix(" pt. ") || next.hasPrefix(" pt ") || next.hasPrefix(" part ") || next.hasPrefix(" vol. "))
+                let next = string(b[(i + 1)..<min(b.count, i + 9)].map(\.lower))
+                let sameTitle = c == 44 && (i + 1 < b.count && b[i + 1].isDigit && i > 0 && b[i - 1].isDigit || next.hasPrefix(" pt. ") || next.hasPrefix(" pt ") || next.hasPrefix(" part ") && !next.hasPrefix(" part o") || next.hasPrefix(" vol. "))
                 if !sameTitle { flush(); i += 1; continue }
             }
             if depth == 0, segues, c == 62 || (c == 45 && i + 1 < b.count && b[i + 1] == 62) {

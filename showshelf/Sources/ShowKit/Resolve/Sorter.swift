@@ -56,7 +56,7 @@ final class Draft {
         let comps = splitPath(u.folder)
         func learn(_ f: NameFacts) {
             for b in f.bands where f.bands.count == 1 { context[Gazetteer.bandKey(b)] = b }
-            if let g = f.bandGuess, f.bands.isEmpty, Gazetteer.bandKey(g).utf8.count > 1 { let k = Gazetteer.bandKey(g); if context[k] == nil { context[k] = g; guesses.insert(k) } }
+            if let g = f.bandGuess, f.bands.isEmpty, g.utf8.contains(32) || f.place?.place.city == nil || f.place?.place.venue != nil, Gazetteer.bandKey(g).utf8.count > 1 { let k = Gazetteer.bandKey(g); if context[k] == nil { context[k] = g; guesses.insert(k) } }
         }
         let parts = comps.reversed().prefix(5).map { NameParser.part($0).flatMap { $0.stem.isEmpty ? nil : $0.stem } ?? $0 }
         // A folder above that is nothing but the band's name settles who played.
@@ -222,7 +222,7 @@ final class Draft {
             let s = trim(halves.dropFirst().allSatisfy { NameParser.isEventTalk($0) || words($0).last == "run" || PlaceParser.parse($0).strength >= 2 } ? halves[0] : c, "-,."), w = words(s)
             // A year or a bare number is a shelf within the band's.
             if w.isEmpty || w.allSatisfy({ $0.utf8.allSatisfy(\.isDigit) }) || NameParser.part(s)?.stem.isEmpty == true { continue }
-            guard w.count <= 6, s.utf8.count >= 3, !w.contains(where: { shelfWords.contains($0) || $0.utf8.contains(where: \.isDigit) }), !s.hasSuffix("'s"), DateScanner.scan(s).isEmpty else { return nil }
+            guard w.count <= 6, s.utf8.count >= 3, !w.contains(where: { shelfWords.contains($0) || $0.utf8.count > 3 && $0.utf8.allSatisfy(\.isDigit) }), !w[0].utf8.allSatisfy(\.isDigit), !s.hasSuffix("'s"), DateScanner.scan(s).isEmpty else { return nil }
             let p = PlaceParser.parse(s)
             return p.knownVenue || p.knownCity || p.venueWord || p.strength >= 2 ? nil : s
         }
@@ -359,6 +359,7 @@ final class Draft {
         let elsewhere = unit.section?.date.map { d in own?.date.map { $0.isComplete && !$0.dates.contains(d) } ?? false } ?? false
         if !elsewhere { vote(own, 3, "folder name") }
         if own?.bands.isEmpty != false, own?.bandGuess == nil { vote(lead, 2.5, "file names") }
+        else if let g = own?.bandGuess, let l = lead?.bandGuess, Gazetteer.bandKey(l).hasPrefix(Gazetteer.bandKey(g) + " ") { vote(lead, 1.5, "file names") }
         vote(cue, cue?.bandGuess != nil && unit.texts.contains { $0.ext == "cue" && $0.cue.performer != nil } ? 3 : 2, "cue sheet")
         if let i = unit.files.first?.name.initials, own?.initials == nil {
             let known = Gazetteer.bands(initials: i)
@@ -385,8 +386,8 @@ final class Draft {
         // "Iron Lark/2010/05-14 Turner Hall": a dated folder inside one with a name
         if bandVotes.isEmpty, shared.isEmpty, own?.date?.isComplete == true || own?.date?.monthDay.isEmpty == false, let name = Self.shelfName(unit.folder) { bandVotes.append(BandVote(name: name, weight: 1.6, label: "folder name", isGuess: true)) }
         // A festival or a hall standing where a band's name might
-        let rooms = ([own, album, cue, lead].compactMap { $0?.place } + texts.compactMap(\.place)).compactMap(\.place.venue)
-        let plain = bandVotes.filter { v in !(v.isGuess && Gazetteer.band(v.name) == nil && (rooms.contains { Facts.related($0, v.name) } || PlaceParser.parse(v.name).venueWord)) }
+        let rooms = ([own, album, cue, lead].compactMap { $0?.place } + texts.compactMap(\.place)).flatMap { [$0.place.venue, $0.place.city].compactMap { $0 } }
+        let plain = bandVotes.filter { v in !(v.isGuess && Gazetteer.band(v.name) == nil && (rooms.contains { Facts.related($0, v.name) && !(v.label != "text file" && Gazetteer.isCity(v.name) && bandVotes.count == 1) } || PlaceParser.parse(v.name).venueWord)) }
         if plain.contains(where: { $0.weight >= 1.5 }) { bandVotes = plain }
         var (band, bandQ) = Facts.band(bandVotes, initials: shared)
         if let b = band.value, let known = Gazetteer.band(b) { band.value = known.name }
@@ -403,7 +404,8 @@ final class Draft {
             while let l = w.last, ["bootleg", "boot", "tape", "live", "show", "gig", "master", "recording"].contains(foldKey(l)) { w.removeLast() }
             if !w.isEmpty { var p = own!.place!; p.place.venue = w.joined(separator: " "); p.place.city = c; places.append(PlaceVote(place: p, weight: 2, label: "folder name")) }
         }
-        if !elsewhere, let p = own?.place { places.append(PlaceVote(place: p, weight: 3, label: "folder name")) }
+        // A name in the folder that nothing marks as a room: "Guitars Kissing (Manchester)"
+        if !elsewhere, let p = own?.place { places.append(PlaceVote(place: p, weight: p.place.venue != nil && !p.knownVenue && !p.venueWord && p.strength <= 2 ? 2 : 3, label: "folder name")) }
         if tags.venue != nil || tags.location != nil { places.append(PlaceVote(place: PlaceParser.parse([tags.venue, tags.location].compactMap { $0 }.joined(separator: ", ")), weight: 2.5, label: "tags")) }
         if let p = album?.place { places.append(PlaceVote(place: tags.albumIsCut ? PlaceParser.dropCutWord(p) : p, weight: 2, label: "tags")) }
         if let c = tags.comment, c.utf8.count < 60 {
@@ -425,6 +427,8 @@ final class Draft {
             }
         }
         var (place, placeQ) = Facts.place(places)
+        // Nobody to say who played, and the only name for the room comes from the words that should have told.
+        if band.value == nil, unit.bill == nil, place.evidence == ["folder name"], own?.place?.knownVenue != true, place.certainty > .unsure { place.certainty = .unsure }
         // Band or room: while that is open, both are.
         if band.certainty == .unsure, let v = place.value?.venue, bandQ.first?.choices.contains(v) == true { place.certainty = .unsure }
         let parent = splitPath(unit.folder).dropLast().joined(separator: "/")

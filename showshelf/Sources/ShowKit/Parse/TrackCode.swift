@@ -71,6 +71,8 @@ struct TrackCode: Hashable, Sendable {
                 t = tw.utf8.count == 1 ? tj : skipSeps(tj)
             } else if t == k { return nil }
             guard let (n, q) = number(t), n < 400 else { return nil }
+            // "Set 2: 46 Miles, Copper Lantern" is a set that starts with a number in a title.
+            if b[k] == 58, t > k + 1, b[t] != 48, q < e, b[q] == 32 { return nil }
             let (s, m) = subLetter(q)
             guard m >= e || !b[m].isLetter else { return nil }
             var c = TrackCode(track: n, sub: s, end: skipSeps(m, 6), explicit: true, firm: true)

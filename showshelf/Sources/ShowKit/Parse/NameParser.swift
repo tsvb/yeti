@@ -230,7 +230,7 @@ enum NameParser {
         var w = s.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
         while let e = front ? w.first : w.last {
             let k = foldKey(e)
-            let hour = k.utf8.contains(where: \.isDigit) && (k.hasSuffix("pm") || k.hasSuffix("am") || e.contains(":"))
+            let hour = k.utf8.contains(where: \.isDigit) && (k.hasSuffix("pm") || k.hasSuffix("am") || e.contains(":") && !(front && w.count > 1 && foldKey(w[1]) == "club"))
             guard DateScanner.isDayName(k) || ["night", "nite", "evening", "afternoon", "on"].contains(k) || hour || (k.isEmpty && w.count > 1) else { break }
             if front { w.removeFirst() } else { w.removeLast() }
         }
@@ -444,7 +444,7 @@ enum NameParser {
                 }
             }
             // "Bill Evans Trio Village Vanguard": a room or town we know at the end of a name we don't
-            if !settled, f.bands.isEmpty, placeParts.isEmpty, unknown.isEmpty, let (name, room) = peelPlace(seg) { unknown.append((name, true)); placeParts.append(room); continue }
+            if !settled, f.bands.isEmpty, placeParts.isEmpty, unknown.isEmpty, let (name, room) = peelPlace(seg, towns: f.date != nil && pieces.count <= 3) { unknown.append((name, true)); placeParts.append(room); continue }
             if !settled, f.date != nil, seg.utf8.contains(44), f.bands.isEmpty, unknown.isEmpty, placeParts.isEmpty, beforeDate || !hasDateMark || dateFirst {
                 // "john hartford, solo w/ plywood. mccabe's guitar shop santa monica ca"
                 let bits = splitOn(", ", seg).flatMap { p -> [String] in
@@ -460,11 +460,15 @@ enum NameParser {
                     continue
                 }
             }
+            // "1975-02-19 Harbor Lights Trio Horning's Hideout, North Plains, OR"
+            if !settled, dateFirst, f.bands.isEmpty, placeParts.isEmpty, unknown.isEmpty, let comma = seg.utf8.firstIndex(of: 44), let (name, room) = peelPlace(String(decoding: seg.utf8[..<comma], as: UTF8.self), towns: false) {
+                unknown.append((name, true)); placeParts.append(room + String(decoding: seg.utf8[comma...], as: UTF8.self)); continue
+            }
             let strength = PlaceParser.parse(seg).strength
             // "09-18-98 - Tractor Tavern - Seattle - Some Band"
             if strength == 0, dateFirst, !settled, f.bands.isEmpty, f.bandGuess == nil, unknown.isEmpty, placeParts.count > 1, pieces.last == p, !isEventTalk(seg), !isAboutCopy(words(seg)), !seg.utf8.contains(44) { unknown.append((seg, true)); continue }
             if strength > 0 || !placeParts.isEmpty { placeParts.append(seg); continue }
-            if isEventTalk(seg) { continue }
+            if isEventTalk(seg) || !seg.utf8.contains(32) && seg.utf8.filter(\.isDigit).count >= 4 || ["le", "am", "den", "il", "el", "on", "der", "vom", "the", "at", "in", "from", "by", "and"].contains(foldKey(seg)) { continue }
             unknown.append((seg, beforeDate))
         }
         // What stands before the date is the band; what stands after it is where they played.
@@ -509,10 +513,12 @@ enum NameParser {
         return w.allSatisfy { eventWords.contains($0) || $0 == "of" || $0 == "the" || $0.utf8.allSatisfy(\.isDigit) } || w.count > 1 && (l == "tour" || l == "residency") || w[0] == "night" && w.count > 1 && w[1].utf8.allSatisfy(\.isDigit)
     }
 
-    private static func peelPlace(_ s: String) -> (String, String)? {
+    private static func peelPlace(_ s: String, towns: Bool = true) -> (String, String)? {
         let w = s.split(separator: " ").map(String.init)
         guard w.count >= 2, w.count < 14, !s.utf8.contains(44) else { return nil }
         let first = foldKey(w[0])
+        // "New York" is not a band called New.
+        if Gazetteer.isCity(s) || Gazetteer.isCity(w.prefix(2).joined(separator: " ")) { return nil }
         for i in (["the", "le", "la", "el", "die", "der", "das", "de", "at", "live", "club"].contains(first) ? 2 : 1)..<max(2, w.count) where i < w.count {
             for e in stride(from: min(w.count, i + 6), to: i, by: -1) {
                 let bit = w[i..<e].joined(separator: " "), rest = w[e...].joined(separator: " ")
@@ -520,7 +526,7 @@ enum NameParser {
                 let room = Gazetteer.venue(bit) != nil && (e - i > 1 || e == w.count || Gazetteer.region(w[e]) != nil || Gazetteer.isCity(rest))
                 let town = Gazetteer.isCity(bit) && bit.utf8.count > 3 && w[i].utf8.first?.isLower == w[0].utf8.first?.isLower
                     && (e == w.count || Gazetteer.isRegionCode(w[e]) || Gazetteer.foreignCountry(bit) != nil || Gazetteer.hasVenueWord(words(rest)))
-                if room || town { return (trim(w[..<i].joined(separator: " "), ",-@"), town && e < w.count && !Gazetteer.isRegionCode(w[e]) ? rest + ", " + bit : w[i...].joined(separator: " ")) }
+                if room || town && (towns || e < w.count) { return (trim(w[..<i].joined(separator: " "), ",-@"), town && e < w.count && !Gazetteer.isRegionCode(w[e]) ? rest + ", " + bit : w[i...].joined(separator: " ")) }
             }
         }
         return nil
