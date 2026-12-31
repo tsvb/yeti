@@ -33,4 +33,19 @@ struct StandInTests {
         let s = try #require(show("Little Feat\n1973-07-19\n\(line)\n\n1. Willin'\n2. Two Trains\n3. Fat Man\n4. Tripe Face Boogie\n5. Dixie Chicken\n"))
         #expect(s.place.value?.venue == nil || s.place.certainty <= .unsure, "\(s.place)")
     }
+
+    @Test func aFirstNameIsNoBand() {
+        #expect(Trust.oddName("Danny") && Trust.oddName("Danny", isRepeated: false) && !Trust.oddName("Wilco"))
+    }
+
+    @Test(arguments: [("early show", "early"), ("the late show", "late"), ("an early show of what they became later on", nil), ("we got there too late show was over", nil), ("setlist is from the early show crowd", nil), ("matinee", "early")] as [(String, String?)])
+    func earlyInPassing(_ line: String, _ day: String?) { #expect(NameParser.showOfDay(line) == day) }
+
+    @Test func twoKnownActsAreABill() {
+        var all: [InputFile] = []
+        for n in 1...5 { var a = AudioInfo(); a.sampleRate = 44100; a.frames = Int64(200 + n * 17) * 44100; all.append(InputFile(path: "Box/x/0\(n).flac", size: 1, audio: a)) }
+        all.append(InputFile(path: "Box/x/info.txt", size: 9, text: Array("Gillian Welch & David Rawlings\nEbbets Field, Denver, CO\nJuly 19, 1973\n".utf8)))
+        let s = Sorter.sort(all).shows[0]
+        #expect(s.band.value == "Gillian Welch & David Rawlings" && s.band.certainty > .unsure)
+    }
 }

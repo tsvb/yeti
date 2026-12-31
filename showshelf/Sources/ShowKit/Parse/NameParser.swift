@@ -135,6 +135,8 @@ enum NameParser {
         }
         for (i, t) in w.enumerated() where t == "early" || t == "late" || t == "matinee" {
             let next = i + 1 < w.count ? w[i + 1] : ""
+            // "an early show of what they became", "too late show or no show", "a late set list change"
+            if i + 2 < w.count, ["of", "or", "list", "lists", "closer", "opener", "times", "crowd", "business"].contains(w[i + 2]) || i > 0 && ["an", "a", "very", "too", "how", "that"].contains(w[i - 1]) && w.count > 6 { continue }
             if next == "show" || next == "set" || next == "performance" || w.count == 1 { return t == "late" ? "late" : "early" }
             if t == "matinee", i == 0 || w[i - 1] != "a" { return "early" }
         }

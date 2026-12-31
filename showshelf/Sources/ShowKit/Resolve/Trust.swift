@@ -26,7 +26,7 @@ enum Trust {
 
     static func band(_ v: Finding<String>, _ s: Sources, against: Int, isGuess: Bool, leftover: Int, nights: Int, opening: String, town: String?) -> Signals {
         guard let name = v.value else { return [] }
-        return [("prior", "\(v.certainty.rawValue)"), ("agree", "\(min(2, s.naming(name)))"), ("known", Gazetteer.band(name).map { !$0.isCommonWord || opening == "b" || s.naming(name) > 1 } ?? isLeader(name) ? "y" : "n"), ("against", "\(min(1, against))"),
+        return [("prior", "\(v.certainty.rawValue)"), ("agree", "\(min(2, s.naming(name)))"), ("known", Gazetteer.band(name).map { !$0.isCommonWord || opening == "b" || s.naming(name) > 1 } ?? (isLeader(name) || isBill(name)) ? "y" : "n"), ("against", "\(min(1, against))"),
                 ("odd", oddName(name, town: town, isRepeated: s.naming(name) > 1) ? "y" : "n"), ("guess", isGuess ? "y" : "n"), ("left", "\(min(1, leftover))"), ("nights", "\(nights)"), ("opens", opening), ("listed", s.isTail(name) ? "n" : listed(band: name))]
     }
 
@@ -40,6 +40,14 @@ enum Trust {
         return [("prior", "\(v.certainty.rawValue)"), ("agree", "\(min(2, s.naming(splitOn(",", room)[0])))"), ("known", known ? "y" : word ? "w" : "n"), ("against", rival ? "1" : "0"),
                 ("odd", hardRoom(room, band) ? "x" : oddRoom(room) ? "y" : "n"), ("town", town), ("left", "\(min(1, leftover))"), ("nights", "\(nights)"),
                 ("said", warned ? "y" : "n"), ("filled", votes.contains { $0.place.place.city != nil && !$0.place.cityFilled } ? "n" : "y"), ("listed", listed(room, p))]
+    }
+
+    /// "Gillian Welch & David Rawlings": two acts we know, on one stage
+    private static func isBill(_ name: String) -> Bool {
+        let k = foldKey(name.contains("&") ? splitOn("&", name).joined(separator: " and ") : name), parts = splitOn(" and ", k)
+        return (2...3).contains(parts.count) && parts.allSatisfy { p in
+            p.contains(" ") && (Gazetteer.band(p).map { !$0.isCommonWord } ?? (NameTables.band(key: Gazetteer.bandKey(p)).map { !$0.isPlain } ?? false))
+        }
     }
 
     /// In the big tables: "y", or "p" for a name that is also everyday words. Apart from "known", which means the hand-written lists.
@@ -247,6 +255,8 @@ enum Trust {
     static func oddName(_ s: String, town: String? = nil, isRepeated: Bool = false) -> Bool {
         if Gazetteer.band(s) != nil { return false }
         let w = words(s)
+        // "Danny": a friend, or half a name. "Barbara" sang under hers, and two places say so.
+        if w.count == 1, givenNames.contains(w[0]), !isRepeated || NameTables.band(key: Gazetteer.bandKey(s)) == nil { return true }
         // "Voivod Mtl Spectrum": a name we know with a place or a remark still stuck to it
         if let (b, n) = Gazetteer.bandPrefix(foldKey(s).split(separator: " ").map(String.init)), n < w.count, !b.isCommonWord, !["and", "with", "featuring"].contains(w[n]), !NameParser.groupWords.contains(w[w.count - 1]) { return true }
         // Not "Legião Urbana" in Brasília: a show has one town.
