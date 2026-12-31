@@ -142,6 +142,44 @@ import Testing
         #expect(again.shows[0].isFavorite)
     }
 
+    @Test func damagedCorrectionsComeBackFromTheSpareCopy() async throws {
+        let folder = try TestFolder()
+        try folder.addShow("A", songs: ["One"])
+        let first = folder.store()
+        try await first.addFolder(folder.root)
+        first.apply(ShowEdit(band: "Mine"), to: first.shows[0].id)
+        await folder.store().load()
+        for name in ["listener", "folders"] { try Data("{\"ver".utf8).write(to: folder.records.appendingPathComponent(name + ".json")) }
+        // Twice: what came from the spare has to be a real file again.
+        for launch in 1...2 {
+            let store = folder.store()
+            await store.load()
+            #expect(store.folders.count == 1 && store.shows.map(\.show.band.value) == ["Mine"])
+            #expect((store.recordsProblem != nil) == (launch == 1))
+        }
+    }
+
+    /// What version 1 wrote has to load in every later version. Never edit this text to make the test pass.
+    @Test func correctionsSavedByVersionOneStillLoad() async throws {
+        let folder = try TestFolder()
+        try folder.addShow("A", songs: ["One", "Two"])
+        try FileManager.default.createDirectory(at: folder.records, withIntermediateDirectories: true)
+        let saved = """
+        {"version":1,"content":{"old-id":{"folderID":"6F0B2E1C-3A7D-4B52-9C1E-0D5A8E7F4B21","isFavorite":true,"isConfirmed":false,
+        "band":"Mine","date":{"year":1980,"month":1,"day":2},"place":{"venue":"Hall","city":"Town"},
+        "tracks":[{"hash":"A|One","path":"A/1.flac"},{"hash":"A|Two","path":"A/2.flac","start":0}],
+        "titles":[{"track":{"hash":"A|Two","path":"A/2.flac"},"text":"Second"}],
+        "order":[{"hash":"A|Two","path":"A/2.flac"},{"hash":"A|One","path":"A/1.flac"}]}}}
+        """
+        try Data(saved.utf8).write(to: folder.records.appendingPathComponent("listener.json"))
+        let store = folder.store()
+        try await store.addFolder(folder.root)
+        let item = try #require(store.shows.first)
+        #expect(store.recordsProblem == nil && item.isFavorite && item.show.band.value == "Mine")
+        #expect(item.show.date.value == ShowDate(1980, 1, 2) && item.show.place.value == Place(venue: "Hall", city: "Town"))
+        #expect(item.show.tracks.map(\.title.value) == ["Second", "One"])
+    }
+
     @Test func recordsFromANewerVersionAreKept() throws {
         let folder = try TestFolder()
         let files = LibraryFiles(directory: folder.records)

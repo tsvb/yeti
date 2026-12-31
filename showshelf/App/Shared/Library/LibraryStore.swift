@@ -70,8 +70,8 @@ final class LibraryStore {
     private func readRecords() async {
         let files = files
         let stored = await Self.offMain { () -> (folders: [LibraryFolder], listener: [String: ListenerEntry], shelves: [UUID: FolderShelf]) in
-            let folders = files.load([LibraryFolder].self, "folders") ?? []
-            let listener = files.load([String: ListenerEntry].self, "listener") ?? [:]
+            let folders = files.load([LibraryFolder].self, "folders", keepsSpare: true) ?? []
+            let listener = files.load([String: ListenerEntry].self, "listener", keepsSpare: true) ?? [:]
             var shelves: [UUID: FolderShelf] = [:]
             for folder in folders { shelves[folder.id] = files.load(FolderShelf.self, Self.shelfName(folder.id)) }
             return (folders, listener, shelves)
@@ -91,7 +91,9 @@ final class LibraryStore {
     private func noteProblems() {
         let names = files.problems
         guard !names.isEmpty else { return }
-        recordsProblem = names.contains("listener")
+        recordsProblem = files.usedSpare("listener")
+            ? "Your corrections were damaged, so the copy from the last launch was used. Check the newest ones."
+            : names.contains("listener")
             ? "Your corrections couldn’t be loaded. The file was kept, so they can still be recovered."
             : "Part of the library couldn’t be loaded and will be read again."
     }
@@ -156,6 +158,8 @@ final class LibraryStore {
             guard folder.isReachable else { throw LibraryError.cannotOpen(url.lastPathComponent) }
             return isAppOwned ? OpenFolder.appOwnedBookmark(url) : try bookmarks.make(url)
         }
+        // The app's own folder may have been missing until now, as after restoring a phone, and so not open.
+        if isAppOwned, let known = folders.first(where: { $0.isAppOwned && $0.bookmark == bookmark }) { return await scanFolders([known.id]) }
         let path = Self.comparablePath(url)
         for known in folders {
             guard let other = open[known.id].map({ Self.comparablePath($0.url) }) else { continue }
@@ -304,6 +308,8 @@ final class LibraryStore {
         for other in folders where other.id != id {
             guard let path = open[other.id].map({ Self.comparablePath($0.url) }), path.hasPrefix(parent + "/") else { continue }
             let inside = String(path.dropFirst(parent.count + 1))
+            // A hidden folder or a package chosen by itself is not read as part of its parent. Then both stay.
+            if let inner = shelves[other.id], shelves[id]?.covers(inner, at: inside) == false { continue }
             if let shelf = shelves[other.id] { shelves[id]?.adopt(shelf, from: inside, folderID: id) }
             for (showID, entry) in listener where entry.folderID == other.id { listener[showID] = entry.moved(under: inside, folderID: id) }
             folders.removeAll { $0.id == other.id }

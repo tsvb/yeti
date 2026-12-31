@@ -237,6 +237,55 @@ import Testing
         await #expect(throws: LibraryError.alreadyAdded("Inner")) { try await store.addFolder(inner) }
     }
 
+    @Test func aHiddenFolderChosenByItselfOutlivesItsParent() async throws {
+        let folder = try TestFolder()
+        try folder.addShow(".Vault/A", songs: ["One"])
+        try folder.addShow("B", songs: ["Two"])
+        let store = folder.store()
+        try await store.addFolder(folder.root.appendingPathComponent(".Vault"))
+        store.apply(ShowEdit(band: "Mine"), to: store.shows[0].id)
+        try await store.addFolder(folder.root)
+        #expect(store.folders.count == 2)
+        #expect(Set(store.shows.map(\.show.band.value)) == ["Mine", "B"])
+    }
+
+    @Test func theAppsOwnFolderIsNotListedTwiceAfterItWasMissing() async throws {
+        let folder = try TestFolder()
+        try folder.addShow("A", songs: ["One"])
+        try await folder.store().addFolder(folder.root, isAppOwned: true)
+        let away = folder.base.appendingPathComponent("Away")
+        try FileManager.default.moveItem(at: folder.root, to: away)
+        let store = folder.store()
+        await store.load()
+        #expect(store.shows.map(\.isAvailable) == [false])
+        try FileManager.default.moveItem(at: away, to: folder.root)
+        try await store.addFolder(folder.root, isAppOwned: true)
+        #expect(store.folders.count == 1 && store.shows.map(\.isAvailable) == [true])
+    }
+
+    @Test func anUpdateThatReadsMoreForgetsNothingItCannotReadToday() async throws {
+        let folder = try TestFolder()
+        try folder.addShow("A", songs: ["One", "Two"])
+        let reads = Counter()
+        let store = folder.store(.fake(reads: reads))
+        try await store.addFolder(folder.root)
+        // As if an older version had written it; meanwhile one file went to the cloud.
+        let record = folder.records.appendingPathComponent(LibraryStore.cacheName(store.folders[0].id) + ".json")
+        let old = try String(contentsOf: record, encoding: .utf8).replacingOccurrences(of: "\"reader\":\(ScanCache.currentReader)", with: "\"reader\":0")
+        #expect(old.contains("\"reader\":0"))
+        try Data(old.utf8).write(to: record)
+        try folder.remove("A/2.flac")
+        try folder.write("A/.2.flac.icloud", "x")
+        await store.rescan()
+        #expect(reads.value == 3)
+        #expect(store.shows.map { $0.show.tracks.map(\.title.value) } == [["One", "Two"]])
+        // Back again: now it is read by the new reader.
+        try folder.remove("A/.2.flac.icloud")
+        try folder.write("A/2.flac", "A|Two")
+        await store.rescan()
+        #expect(reads.value == 4)
+    }
+
     @Test func theSystemsOwnBookmarksWork() async throws {
         let folder = try TestFolder()
         try folder.addShow("A", songs: ["One"])

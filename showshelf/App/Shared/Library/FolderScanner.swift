@@ -3,7 +3,7 @@ import ShowKit
 
 /// What is remembered about each file, so an unchanged file is never opened twice.
 struct ScanCache: Codable, Sendable {
-    struct Entry: Codable, Sendable { var size: Int64; var modified: Int64; var audio: AudioInfo?; var text: Data? }
+    struct Entry: Codable, Sendable { var size: Int64; var modified: Int64; var audio: AudioInfo?; var text: Data?; var isFromOldReader: Bool? }
     /// Raise when `TagReader` starts returning something new for the same file; every file is then read again.
     static let currentReader = 1
     var reader = currentReader
@@ -48,10 +48,10 @@ struct FolderScanner: Sendable {
               progress: @escaping @MainActor @Sendable (Progress) -> Void) async throws -> FolderShelf {
         let cacheName = LibraryStore.cacheName(id)
         var cache = store.load(ScanCache.self, cacheName) ?? ScanCache()
-        if cache.reader != ScanCache.currentReader { cache = ScanCache() }
+        if cache.reader != ScanCache.currentReader { cache.markOld() }
         let listing = try FolderWalker.list(folder.url)
         // An unmounted share can leave an empty folder behind. Believing it would clear the shelf.
-        if listing.files.isEmpty, !cache.files.isEmpty { throw LibraryError.notConnected(folder.url.lastPathComponent) }
+        if listing.files.isEmpty, !cache.files.isEmpty || previous?.result.shows.isEmpty == false { throw LibraryError.notConnected(folder.url.lastPathComponent) }
 
         var inputs: [InputFile] = []
         var fresh = ScanCache()
@@ -77,7 +77,7 @@ struct FolderScanner: Sendable {
                 keep(file.path, known ?? .init(size: file.size, modified: file.modified))
                 continue
             }
-            let isSame = known.map { $0.size == file.size && $0.modified == file.modified } ?? false
+            let isSame = known.map { $0.isFromOldReader != true && $0.size == file.size && $0.modified == file.modified } ?? false
             if !isSame { isChanged = true }
             if isSame, let known, !(isAudio && known.audio == nil), !(isText && known.text == nil) {
                 keep(file.path, known)
@@ -181,6 +181,12 @@ struct FolderScanner: Sendable {
 }
 
 extension ScanCache {
+    /// Everything is due to be read again, but until then it is all we know about files that can't be read today.
+    mutating func markOld() {
+        reader = Self.currentReader
+        files = files.mapValues { entry in var entry = entry; entry.isFromOldReader = true; return entry }
+    }
+
     func merging(_ newer: ScanCache) -> ScanCache {
         var merged = self
         merged.files.merge(newer.files) { $1 }
@@ -205,6 +211,15 @@ extension FolderShelf {
             let former = Set((formerIDs[show.id] ?? []) + (old.formerIDs[match] ?? []) + [match]).subtracting([show.id])
             formerIDs[show.id] = former.isEmpty ? nil : former.sorted()
         }
+    }
+
+    /// Whether this scan reached the folder at `prefix`, whose own scan found `inner`.
+    func covers(_ inner: FolderShelf, at prefix: String) -> Bool {
+        guard !inner.result.shows.isEmpty || !inner.result.loose.isEmpty else { return true }
+        let inside = prefix + "/"
+        func isInside(_ path: String) -> Bool { path.hasPrefix(inside) }
+        return result.loose.contains(where: isInside) || hashes.keys.contains(where: isInside) || report.notDownloaded.contains(where: isInside)
+            || result.shows.contains { $0.tracks.contains { isInside($0.file) } || $0.duplicates.contains { $0.files.contains(where: isInside) } }
     }
 
     /// Takes over the history of a folder that lies inside this one.

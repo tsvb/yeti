@@ -102,4 +102,26 @@ final class PretendStore: @unchecked Sendable {
         await unlock.restore()
         #expect(unlock.isUnlocked && unlock.errorText != nil)
     }
+
+    @Test func restoreNeverLocksOutSomeoneWhoPaid() async {
+        let unlock = make()
+        await unlock.buy()
+        // Signed in to another Apple Account, or the check failed.
+        store.standing = .unknown
+        await unlock.restore()
+        #expect(unlock.isUnlocked && unlock.errorText == nil)
+        store.standing = .revoked
+        await unlock.restore()
+        #expect(!unlock.isUnlocked && unlock.errorText != nil)
+    }
+
+    @Test func thePriceCanBeAskedForAgain() async {
+        let unlock = make()
+        store.isOffline = true
+        await unlock.load()
+        #expect(unlock.price == nil && unlock.isPriceMissing)
+        store.isOffline = false
+        await unlock.loadPrice()
+        #expect(unlock.price == "$29.99" && !unlock.isPriceMissing)
+    }
 }

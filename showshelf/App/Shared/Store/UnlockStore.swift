@@ -14,6 +14,8 @@ final class UnlockStore {
     private(set) var isUnlocked = false
     /// From the App Store, already localized ("$29.99"). nil until loaded.
     private(set) var price: String?
+    /// The last request found no price: offline, or not for sale here. Offer to ask again with `loadPrice()`.
+    private(set) var isPriceMissing = false
     private(set) var isWorking = false
     private(set) var errorText: String?
     /// Waiting for a parent's or the bank's approval. The purchase finishes by itself.
@@ -57,10 +59,10 @@ final class UnlockStore {
         await loadPrice()
     }
 
-    private func loadPrice() async {
+    func loadPrice() async {
         guard price == nil else { return }
-        // Being offline is not an error worth showing; the price appears when it can.
         if let found = try? await service.price() { price = found }
+        isPriceMissing = price == nil
     }
 
     private func refresh() async { settle(await service.standing()) }
@@ -99,9 +101,8 @@ final class UnlockStore {
             if !Self.isCancel(error) { errorText = error.localizedDescription }
             return
         }
-        // The App Store has just been asked directly, so "nothing found" is now a real answer.
-        let standing = await service.standing()
-        settle(standing == .unknown ? .revoked : standing)
+        // "Nothing found" can be another Apple Account or a check that failed. Only a refund takes back a verified purchase.
+        settle(await service.standing())
         if !isUnlocked { errorText = "No purchase was found for this Apple Account." }
     }
 
