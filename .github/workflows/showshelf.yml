@@ -220,6 +220,8 @@ jobs:
           grep -q 'Test run with 2 tests' purchase.log  # both really ran
       - name: ${{ matrix.action }}
         if: ${{ !cancelled() }}
+        # Takes about 10 minutes. xcodebuild itself sometimes hangs before it starts the app; that must fail, not hold the runner.
+        timeout-minutes: 45
         run: |
           set -o pipefail
           xcodebuild ${{ matrix.action }} -project ShowShelf.xcodeproj -scheme ${{ matrix.scheme }} \
