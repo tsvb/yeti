@@ -168,11 +168,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && brew install xcodegen && xcodegen generate
+      # On macOS 27 Apple's practice store stays empty when these run in the middle of the whole suite, and answers in
+      # milliseconds when they have the app to themselves. So here they get a launch of their own; the everyday job on
+      # macOS 26 still runs them with all the others.
+      - name: Purchase tests, by themselves
+        if: matrix.action == 'test'
+        run: |
+          set -o pipefail
+          xcodebuild test -project ShowShelf.xcodeproj -scheme ${{ matrix.scheme }} -only-testing:ShowShelfTests/UnlockAppStoreTests \
+            -destination '${{ matrix.dest }}' -derivedDataPath build CODE_SIGN_IDENTITY=- \
+            | tee purchase.log | grep -E 'MEASURE:|error:|passed|failed|\*\*|✘|✔' || { tail -60 purchase.log; exit 1; }
+          grep -q 'Test run with 2 tests' purchase.log  # both really ran
       - name: ${{ matrix.action }}
+        if: ${{ !cancelled() }}
         run: |
           set -o pipefail
           xcodebuild ${{ matrix.action }} -project ShowShelf.xcodeproj -scheme ${{ matrix.scheme }} \
-            -destination '${{ matrix.dest }}' -derivedDataPath build CODE_SIGN_IDENTITY=- \
+            -destination '${{ matrix.dest }}' -derivedDataPath build CODE_SIGN_IDENTITY=- ${{ matrix.action == 'test' && '-skip-testing:ShowShelfTests/UnlockAppStoreTests' || '' }} \
             | tee build.log | grep -E 'MEASURE:|PAGE:|error|warning:|passed|failed|Test |\*\*|✘|✔' || { tail -60 build.log; exit 1; }
       - name: Say where the app crashed, if it did
         if: failure()
@@ -182,15 +194,3 @@ jobs:
             tail -n +2 "$f" | jq -r '"CRASH: \(.exception.type) \(.termination.indicator) \(.asi // {} | tostring)",
               (.threads[.faultingThread].frames[:24][] | "CRASH:   \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")")'
           done
-      - name: If the practice store stayed empty, try it another way (never changes the result above)
-        if: failure() && matrix.action == 'test'
-        run: |
-          ls -d /Applications/Xcode*.app
-          codesign -dv --entitlements - build/Build/Products/Debug/ShowShelf.app 2>&1 | head -40
-          for xcode in $(ls -d /Applications/Xcode*.app | grep -v '27.1.app'); do
-            echo "TRY: purchase tests with $xcode"
-            DEVELOPER_DIR=$xcode/Contents/Developer xcodebuild test -project ShowShelf.xcodeproj -scheme ShowShelf -destination 'platform=macOS' \
-              -derivedDataPath "build-$(basename "$xcode")" -only-testing:ShowShelfTests/UnlockAppStoreTests CODE_SIGN_IDENTITY=- 2>&1 \
-              | grep -E 'practice store|✘|Test run|error:' | head -20 || true
-          done
-          log show --last 12m --style compact --predicate 'process CONTAINS[c] "storekit" OR subsystem CONTAINS[c] "storekit"' 2>/dev/null | grep -iE 'error|fail|den|config|octane|invalid' | tail -40 || true
