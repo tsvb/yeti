@@ -44,7 +44,9 @@ import Testing
 
     /// Only that the live graph starts, moves and stops on real hardware, where there is any.
     @Test func livePlaybackMovesForward() async throws {
-        guard AVAudioEngine().outputNode.outputFormat(forBus: 0).sampleRate > 0 else {
+        // The node doesn't keep its engine alive.
+        let probe = AVAudioEngine(), hasOutput = withExtendedLifetime(probe) { probe.outputNode.outputFormat(forBus: 0).sampleRate > 0 }
+        guard hasOutput else {
             return measure("live playback: this machine has no sound output, not tried")
         }
         let engine = GaplessEngine(), log = OSAllocatedUnfairLock<[GaplessEngine.Event]>(initialState: [])

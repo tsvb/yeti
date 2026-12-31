@@ -43,6 +43,14 @@ jobs:
           xcodebuild ${{ matrix.action }} -project ShowShelf.xcodeproj -scheme ${{ matrix.scheme }} \
             -destination '${{ matrix.dest }}' -derivedDataPath build -resultBundlePath result.xcresult \
             CODE_SIGN_IDENTITY=- | tee build.log | grep -E 'MEASURE:|error|warning:|passed|failed|Test |\*\*|✘|✔' || { tail -60 build.log; exit 1; }
+      - name: Say where the app crashed, if it did
+        if: failure()
+        run: |
+          sleep 5
+          find ~/Library/Logs/DiagnosticReports -name 'ShowShelf*.ips' | head -4 | while read -r f; do
+            tail -n +2 "$f" | jq -r '"CRASH: \(.exception.type) \(.termination.indicator) \(.asi // {} | tostring)",
+              (.threads[.faultingThread].frames[:24][] | "CRASH:   \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")")'
+          done
       - if: always()
         uses: actions/upload-artifact@v4
         with:
