@@ -51,10 +51,31 @@ enum LookQuestions {
 
     static func apply(_ answer: LookQuestion.Answer, to edit: inout ShowEdit) {
         switch answer {
-        case .band(let name): edit.band = name
-        case .date(let date): edit.date = date
-        case .place(let place): edit.place = place
+        case .band(let name): edit.band = name; edit.unknown?.remove(.band)
+        case .date(let date): edit.date = date; edit.unknown?.remove(.date)
+        case .place(let place): edit.place = place; edit.unknown?.subtract([.place, .venue])
         }
+        if edit.unknown?.isEmpty == true { edit.unknown = nil }
+    }
+
+    /// What "I don’t know" means for a question, or nil for one about songs or files. A known city stays.
+    static func field(for topic: Question.Topic, in show: SortedShow) -> ShowEdit.Field? {
+        switch topic {
+        case .band: .band
+        case .date: .date
+        case .venue: ShelfText.city(show.place.value) == nil ? .place : .venue
+        case .songs, .order, .duplicate, .grouping: nil
+        }
+    }
+
+    static func applyUnknown(_ field: ShowEdit.Field, to edit: inout ShowEdit) {
+        switch field {
+        case .band: edit.band = nil
+        case .date: edit.date = nil
+        case .place: edit.place = nil
+        case .venue: edit.place?.venue = nil
+        }
+        edit.unknown = (edit.unknown ?? []).union([field])
     }
 
     private static func label(_ choice: String, _ answer: LookQuestion.Answer) -> String {

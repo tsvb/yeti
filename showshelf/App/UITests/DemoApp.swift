@@ -21,7 +21,11 @@ struct DemoApp {
         if !isThere {
             let states: [XCUIApplication.State: String] = [.notRunning: "not running (it crashed or quit)", .runningForeground: "in front", .runningBackground: "in the background"]
             print("NOT FOUND: \(id). The app is \(states[app.state] ?? "in an unknown state").")
-            if app.state != .notRunning { print(app.debugDescription) }
+            if app.state != .notRunning {
+                let state = element("sheet-state")
+                if state.exists { print("STATE: \(state.label)") }
+                print(app.debugDescription)
+            }
         }
         XCTAssertTrue(isThere, "\(id) never appeared. \(message)", file: file, line: line)
         return found

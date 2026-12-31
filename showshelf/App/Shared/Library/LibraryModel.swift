@@ -38,6 +38,10 @@ struct ShowEdit: Codable, Hashable, Sendable {
     var order: [Int]?
     /// "Yes, this is right": settles open questions without changing anything.
     var isConfirmed = false
+    /// What the listener says nobody knows. It empties the field and answers its question, whatever a later scan finds.
+    /// nil, never empty, when there is none; corrections saved before this existed don't have it.
+    var unknown: Set<Field>?
+    enum Field: String, Codable, Sendable { case band, date, place, venue }
 
     var isEmpty: Bool { self == ShowEdit() }
 }

@@ -21,8 +21,10 @@ Use the invented demo shows only. The first three matter most. Captions are opti
 | 2 | One show with its songs | Same | Band, date, venue, songs | `show` |
 | 3 | Needs a Look question | Same | It asks when it isn’t sure | `needslook` |
 | 4 | Playing, with Up Next open | Now Playing | No gap added between songs | `nowplaying` |
-| 5 | iPhone page, show list | Copied shows | Mac to iPhone, over your Wi-Fi | `pairing` (Mac) |
-| 6 | Edit a show | Edit a show | Fix anything yourself | `edit` |
+| 5 | Edit a show | Same | Fix anything yourself | `edit` |
+
+Optional sixth, for the Mac: the iPhone page (`pairing`), "Mac to iPhone, over your Wi-Fi". It is photographed on every run, but
+not in the store set, because it shows a pairing code.
 
 For App Review only, not the store page: the purchase screen (`unlock`), attached to the purchase.
 
@@ -30,14 +32,21 @@ For App Review only, not the store page: the purchase screen (`unlock`), attache
 - Show the app in use, not only a title or first screen
   ([guideline 2.3.3](https://developer.apple.com/app-store/review/guidelines/#accurate-metadata)).
 - No prices in screenshots (2.3.7). Keep the purchase screen out.
-- No real band, venue, person, artwork or service. **One demo show uses "Hobart College Field House"; Hobart is a real college.**
-  Leave that show out or rename the venue in `DemoShelf.swift`.
+- No real band, venue, person, artwork or service. Every name in `DemoShelf.swift` is invented. Look up any name you add.
 - Hide any live pairing code.
 
 ## Getting them
-The workflow already photographs most screens in demo mode (`screens-mac` and `screens-iphone` on each run). Still needed:
-- iPhone: the runner uses an iPhone Pro simulator, which should give 1206 × 2622. Check the files.
-- Mac: the test photographs the window at its own size. Apple needs an exact 16:10 size, so set the window to one or place the
-  picture on a plain background, then flatten it to remove transparency.
-- iPad and large iPhone: nothing is captured yet.
-- The final name must be in the build first; it appears in the window.
+`testPicturesForTheStore` takes all five shots on each device. The "Mac screens" and "iPhone screens" jobs keep them as JPEG, without
+transparency, in the `store` folder of the `screens-mac` and `screens-iphone` downloads on each workflow run.
+
+| Files | Pixels | Checked in the files |
+|---|---|---|
+| `store-mac-…` | 1440 × 900 | Yes. The black corners outside the window are filled in by `scripts/square-corners.swift` |
+| `store-iphone-1206-…` | 1206 × 2622 | Yes |
+| `store-iphone-1320-…` | 1320 × 2868 | Yes |
+| `store-ipad-2064-…` | 2064 × 2752 | Yes |
+
+Still to do before they are uploaded:
+- Put the final name in the build. It appears in the window and on some screens.
+- Look at every picture once at full size.
+- The iPhone Duo sizes, if the app is submitted with that SDK. Nothing is captured for it.

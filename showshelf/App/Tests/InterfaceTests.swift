@@ -1,3 +1,6 @@
+#if os(macOS)
+import AppKit
+#endif
 import Foundation
 import ShowKit
 import Testing
@@ -128,6 +131,62 @@ private func shelf(_ show: SortedShow) -> ShelfShow {
         #expect(edit.band == nil && edit.place == nil && edit.order == nil)
     }
 
+    @Test func emptyingAFieldSaysNobodyKnows() {
+        let start = EditDraft(show: show(), saved: nil)
+        var draft = start
+        draft.band = " "; draft.year = ""; draft.venue = ""
+        let edit = draft.edit(from: start, saved: nil)
+        #expect(edit == ShowEdit(unknown: [.band, .date, .venue]))
+        draft.city = ""; draft.region = ""
+        #expect(draft.edit(from: start, saved: nil).unknown == [.band, .date, .place])
+    }
+
+    @Test func nobodyKnowsCanBeSaidOfAnEmptyFieldAndTakenBack() {
+        let start = EditDraft(show: show(band: nil), saved: nil)
+        #expect(start.edit(from: start, saved: nil).unknown == nil)
+        var draft = start
+        draft.set(.band, unknown: true, original: start)
+        let saved = draft.edit(from: start, saved: nil)
+        #expect(saved == ShowEdit(unknown: [.band]))
+        let again = EditDraft(show: show(band: nil), saved: saved)
+        #expect(again.edit(from: again, saved: saved) == saved)
+        draft = again
+        draft.set(.band, unknown: false, original: again)
+        #expect(draft.edit(from: again, saved: saved).isEmpty)
+        draft.band = "Orchard Static"
+        #expect(draft.edit(from: again, saved: saved) == ShowEdit(band: "Orchard Static"))
+    }
+
+    @Test func turningItOffBringsBackWhatWasThere() {
+        let start = EditDraft(show: show(), saved: nil)
+        var draft = start
+        for field in [ShowEdit.Field.band, .date, .venue, .place] { draft.set(field, unknown: true, original: start) }
+        #expect(draft.edit(from: start, saved: nil).unknown == [.band, .date, .place])
+        for field in [ShowEdit.Field.band, .date, .venue, .place] { draft.set(field, unknown: false, original: start) }
+        #expect(draft == start)
+    }
+
+    @Test func anUnknownVenueReplacesOneTypedBefore() {
+        let saved = ShowEdit(place: Place(venue: "Alder Hall", city: "Fenwick", region: "OR"))
+        let start = EditDraft(show: saved.applied(to: show()), saved: saved)
+        var draft = start
+        draft.set(.venue, unknown: true, original: start)
+        #expect(draft.edit(from: start, saved: saved) == ShowEdit(place: Place(city: "Fenwick", region: "OR"), unknown: [.venue]))
+    }
+
+    @Test func iDontKnowSettlesAQuestionAndAnAnswerReplacesIt() {
+        let one = show(certainty: .unsure)
+        #expect(LookQuestions.field(for: .venue, in: one) == .venue)
+        #expect(LookQuestions.field(for: .venue, in: show(venue: nil)) == .place)
+        #expect(LookQuestions.field(for: .songs, in: one) == nil)
+        var edit = ShowEdit(band: "Old Answer")
+        LookQuestions.applyUnknown(.band, to: &edit)
+        #expect(edit == ShowEdit(unknown: [.band]))
+        #expect(!LookQuestions.all(for: edit.applied(to: one)).map(\.topic).contains(.band))
+        LookQuestions.apply(.band("Orchard Static"), to: &edit)
+        #expect(edit == ShowEdit(band: "Orchard Static"))
+    }
+
     @Test func titlesFollowTheSongAfterReordering() {
         var saved = ShowEdit()
         saved.order = [3, 1, 2]
@@ -149,3 +208,9 @@ private func shelf(_ show: SortedShow) -> ShelfShow {
         #expect(draft.isValid)
     }
 }
+
+#if os(macOS)
+@MainActor @Suite struct InterfaceSoundOutput {
+    @Test func theSoundSettingsExist() { #expect(NSWorkspace.shared.urlForApplication(toOpen: SoundOutput.settings) != nil) }
+}
+#endif

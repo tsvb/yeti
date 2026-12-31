@@ -48,6 +48,7 @@ struct ShelfCommands: Commands {
             Divider()
             Button("Volume Up") { player.volume = min(1, player.volume + 0.1) }.keyboardShortcut(.upArrow)
             Button("Volume Down") { player.volume = max(0, player.volume - 0.1) }.keyboardShortcut(.downArrow)
+            Button("AirPlay and Sound Output…") { SoundOutput.choose() }
             Divider()
             Toggle("Shuffle", isOn: Binding { player.isShuffled } set: { player.setShuffled($0) })
             Picker("Repeat", selection: Binding { player.repeatMode } set: { player.repeatMode = $0 }) {

@@ -34,6 +34,15 @@ final class ShelfModel {
     var playerPresses = 0
     /// The same for Up Next: one flip with the list closed again means the sheet was rebuilt.
     var queueFlips = 0
+    /// How often anything asked to open a show, so a lost touch differs from a page that did not open.
+    var showRequests = 0
+    var pages: String {
+        #if os(macOS)
+        "\(path)"
+        #else
+        "\(tab) \(tabPaths[tab] ?? [])"
+        #endif
+    }
     var playerOpenings = 0
     #endif
     /// Plain words for an alert.
@@ -401,6 +410,9 @@ final class ShelfModel {
     // MARK: Getting around
 
     func open(show id: String) {
+        #if DEBUG
+        showRequests += 1
+        #endif
         guard show(id) != nil else { return }
         #if os(macOS)
         if path.last != .show(id) { path.append(.show(id)) }

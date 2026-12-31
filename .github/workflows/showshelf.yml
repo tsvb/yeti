@@ -101,7 +101,7 @@ jobs:
             local name=$1 dest=$2; shift 2
             xcodebuild test -project ShowShelf.xcodeproj -scheme "$SCHEME" -destination "$dest" "$@" \
               -derivedDataPath build -resultBundlePath "$name.xcresult" CODE_SIGN_IDENTITY=- \
-              | tee "$name.log" | grep -E 'error|warning:|passed|failed|TOUCH|SIZE:|SHEET STATE|\*\*' || { tail -60 "$name.log"; return 1; }
+              | tee "$name.log" | grep -E 'error|warning:|passed|failed|TOUCH|SIZE:|STATE:|CALM:|\*\*' || { tail -60 "$name.log"; return 1; }
           }
           boot() { # name pattern: the newest matching simulator, alone and booted
             local id
@@ -128,6 +128,13 @@ jobs:
             done
             xcrun simctl terminate "$id" com.timvbs.showshelf 2>/dev/null; return 0
           }
+          # The first launches on a new simulator are slow enough to turn a tap into a long press (see CalmTests). A tap that
+          # does nothing after this is the app's fault, and fails.
+          calm() {
+            xcodebuild test -project ShowShelf.xcodeproj -scheme "$SCHEME" -destination "id=$(cat "$RUNNER_TEMP/device")" \
+              -only-testing:ShowShelfUITests-iOS/CalmTests -derivedDataPath build CODE_SIGN_IDENTITY=- > calm.log 2>&1 || echo "CALM: could not be measured"
+            grep 'CALM:' calm.log || tail -5 calm.log
+          }
           EOF
       - name: Walk through the Mac app
         if: matrix.platform == 'mac'
@@ -135,18 +142,27 @@ jobs:
       - name: "iPhone: first sound on the new simulator (a report, not a test)"
         if: ${{ !cancelled() && matrix.platform == 'iphone' }}
         run: source "$RUNNER_TEMP/tools.sh"; boot '^iPhone [0-9]+ Pro$' && wake
+      - name: "iPhone: wait until the new simulator is calm (not a test)"
+        if: ${{ !cancelled() && matrix.platform == 'iphone' }}
+        run: source "$RUNNER_TEMP/tools.sh"; calm
       - name: "iPhone: walk through the app"
         if: ${{ !cancelled() && matrix.platform == 'iphone' }}
-        run: set -o pipefail; source "$RUNNER_TEMP/tools.sh"; walk iphone "id=$(cat "$RUNNER_TEMP/device")"
+        run: set -o pipefail; source "$RUNNER_TEMP/tools.sh"; walk iphone "id=$(cat "$RUNNER_TEMP/device")" -skip-testing:ShowShelfUITests-iOS/CalmTests
       - name: "Large iPhone: first sound on the new simulator (a report, not a test)"
         if: ${{ !cancelled() && matrix.platform == 'iphone' }}
         run: source "$RUNNER_TEMP/tools.sh"; boot '^iPhone [0-9]+ Pro Max$' && wake
+      - name: "Large iPhone: wait until the new simulator is calm (not a test)"
+        if: ${{ !cancelled() && matrix.platform == 'iphone' }}
+        run: source "$RUNNER_TEMP/tools.sh"; calm
       - name: "Large iPhone: walk through the app"
         if: ${{ !cancelled() && matrix.platform == 'iphone' }}
         run: set -o pipefail; source "$RUNNER_TEMP/tools.sh"; walk iphone-large "id=$(cat "$RUNNER_TEMP/device")" -only-testing:ShowShelfUITests-iOS/ScreenTests/testPicturesForTheStore
       - name: "iPad: first sound on the new simulator (a report, not a test)"
         if: ${{ !cancelled() && matrix.platform == 'iphone' }}
         run: source "$RUNNER_TEMP/tools.sh"; boot '^iPad Pro 13-inch' && wake
+      - name: "iPad: wait until the new simulator is calm (not a test)"
+        if: ${{ !cancelled() && matrix.platform == 'iphone' }}
+        run: source "$RUNNER_TEMP/tools.sh"; calm
       - name: "iPad: walk through the app"
         if: ${{ !cancelled() && matrix.platform == 'iphone' }}
         run: set -o pipefail; source "$RUNNER_TEMP/tools.sh"; walk ipad "id=$(cat "$RUNNER_TEMP/device")" -only-testing:ShowShelfUITests-iOS/ScreenTests/testPicturesForTheStore -only-testing:ShowShelfUITests-iOS/PathTests
@@ -161,6 +177,9 @@ jobs:
               case "$name" in
                 mac-*|iphone-*) cp "$raw/$file" "screens/${name%%_*}.png" ;;
                 # JPEG, because the App Store refuses transparency.
+                store-mac-*)
+                  swift ../scripts/square-corners.swift "$raw/$file"
+                  sips -s format jpeg -s formatOptions best "$raw/$file" --out "store/${name%%_*}.jpg" >/dev/null ;;
                 store-*) sips -s format jpeg -s formatOptions best "$raw/$file" --out "store/${name%%_*}.jpg" >/dev/null ;;
               esac
             done

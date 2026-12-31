@@ -69,7 +69,9 @@ final class DemoShelf {
             #else
             app.tabPaths[.shows] = [.needsALook]
             #endif
-        case "edit": app.sheet = .edit(featured.id)
+        case "edit":
+            app.open(show: featured.id)
+            app.sheet = .edit(featured.id)
         case "unlock":
             freeShowIDs = Set(shows.prefix(UnlockStore.freeShows).map(\.id))
             app.sheet = .unlock
@@ -125,24 +127,7 @@ final class DemoShelf {
         edits[id] = edit
         shows[index].isEdited = true
         shows[index].isConfirmed = edit.isConfirmed
-        var show = shows[index].show
-        if let band = edit.band { show.questions.removeAll { $0.topic == .band }; show.band = Finding(band, .sure, evidence: ["You"]) }
-        if let date = edit.date { show.questions.removeAll { $0.topic == .date }; show.date = Finding(date, .sure, evidence: ["You"]) }
-        if let place = edit.place { show.questions.removeAll { $0.topic == .venue }; show.place = Finding(place, .sure, evidence: ["You"]) }
-        for (number, title) in edit.titles {
-            for track in show.tracks.indices where show.tracks[track].number == number {
-                show.tracks[track].title = Finding(title, .sure, evidence: ["You"])
-            }
-        }
-        if let order = edit.order {
-            let byNumber = Dictionary(show.tracks.map { ($0.number, $0) }, uniquingKeysWith: { first, _ in first })
-            show.tracks = order.compactMap { byNumber[$0] }.enumerated().map { place, track in
-                var track = track
-                track.number = place + 1
-                return track
-            }
-        }
-        shows[index].show = show
+        shows[index].show = edit.applied(to: shows[index].show)
     }
 
     static func queueItems(for item: ShelfShow) -> [QueueItem] {

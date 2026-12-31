@@ -57,7 +57,12 @@ struct NeedsALookPage: View {
                 ForEach(question?.choices ?? [], id: \.self) { choice in
                     Button { settle(item, with: choice.answer) } label: { wide(Text(choice.label)) }
                 }
-                Button { pass(item, question) } label: { wide(isUnknown(question, in: item.show) ? Text("I don’t know") : Text("It’s right as it is")) }.accessibilityIdentifier("right-as-is")
+                if !isUnknown(question, in: item.show) {
+                    Button { pass(item, question) } label: { wide(Text("It’s right as it is")) }.accessibilityIdentifier("right-as-is")
+                }
+                if let field = question.flatMap({ LookQuestions.field(for: $0.topic, in: item.show) }) {
+                    Button { settle(item, asUnknown: field) } label: { wide(Text("I don’t know")) }.accessibilityIdentifier("dont-know")
+                }
                 Button { app.sheet = .edit(item.id) } label: { wide(Text("Let me type it…")) }.accessibilityIdentifier("type-it")
             }
             .buttonStyle(.bordered)
@@ -116,6 +121,13 @@ struct NeedsALookPage: View {
     private func settle(_ item: ShelfShow, with answer: LookQuestion.Answer) {
         var edit = app.savedEdit(for: item.id) ?? ShowEdit()
         LookQuestions.apply(answer, to: &edit)
+        app.apply(edit, to: item.id)
+        finish(item.id)
+    }
+
+    private func settle(_ item: ShelfShow, asUnknown field: ShowEdit.Field) {
+        var edit = app.savedEdit(for: item.id) ?? ShowEdit()
+        LookQuestions.applyUnknown(field, to: &edit)
         app.apply(edit, to: item.id)
         finish(item.id)
     }

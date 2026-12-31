@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// The player along the bottom of the window.
@@ -32,6 +33,11 @@ struct TransportBar: View {
                 .accessibilityIdentifier("now-playing-text")
                 Scrubber(player: player).frame(minWidth: 140)
                 HStack(spacing: 8) {
+                    Button("AirPlay and Sound Output", systemImage: "airplay.audio") { SoundOutput.choose() }
+                        .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(.secondary)
+                        .help("AirPlay and Sound Output")
+                        .accessibilityHint("Opens Sound settings")
+                        .accessibilityIdentifier("sound-output")
                     ModeButtons(player: player).labelStyle(.iconOnly)
                     Slider(value: $player.volume, in: 0...1) { Text("Volume") } minimumValueLabel: {
                         Image(systemName: "speaker.fill").accessibilityHidden(true)
@@ -46,4 +52,11 @@ struct TransportBar: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("transport")
     }
+}
+
+/// The Mac's own list of speakers, AirPlay ones included. The player follows whatever is chosen there. AVKit's AirPlay button is
+/// no use here: on the Mac it only moves the sound of an AVPlayer, and the gapless player is not one.
+@MainActor enum SoundOutput {
+    static let settings = URL(string: "x-apple.systempreferences:com.apple.Sound-Settings.extension")!
+    static func choose() { NSWorkspace.shared.open(settings) }
 }

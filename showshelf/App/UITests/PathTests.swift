@@ -20,7 +20,7 @@ final class PathTests: XCTestCase {
         picture.name = "iphone-player-opened-\(Int(demo.app.frame.width))"
         picture.lifetime = .keepAlways
         add(picture)
-        if !demo.element("toggle-queue").exists { print("SHEET STATE: \(demo.element("sheet-state").label)") }
+        if !demo.element("toggle-queue").exists { print("STATE: \(demo.element("sheet-state").label)") }
         demo.press("toggle-queue")
         demo.expect("queue")
         demo.press("close-player")
@@ -50,6 +50,26 @@ final class PathTests: XCTestCase {
         check(["clear-queue", "toggle-queue"])
     }
     #endif
+
+    @MainActor func testSayingIDontKnow() {
+        continueAfterFailure = false
+        let demo = DemoApp(screen: "edit")
+        demo.expect("save-edit")
+        let toggle = demo.expect("unknown-band")
+        XCTAssertEqual(toggle.label, "I don’t know the band")
+        #if os(iOS)
+        // The element is the whole row, but only the switch at its end takes a touch.
+        toggle.switches.firstMatch.tap()
+        #else
+        demo.press("unknown-band")
+        #endif
+        XCTAssertFalse(demo.expect("edit-band").isEnabled, "There is nothing to type once the answer is that nobody knows")
+        demo.press("save-edit")
+        XCTAssertTrue(demo.element("save-edit").waitForNonExistence(timeout: 10))
+        // On the show's own page, behind the sheet.
+        let band = demo.app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Band unknown' OR value CONTAINS 'Band unknown'"))
+        XCTAssertTrue(band.firstMatch.waitForExistence(timeout: 10))
+    }
 
     @MainActor func testSettleAQuestion() {
         continueAfterFailure = false
@@ -91,6 +111,25 @@ final class PathTests: XCTestCase {
     }
     #endif
 }
+
+#if os(iOS)
+/// Not a check of the app. On a simulator that has only just started, the first launch took 23 to 33 seconds to settle and one
+/// touch took 8 seconds to deliver, which the system may take for a long press. This opens the app until a launch settles in
+/// under 6 seconds, at most 8 times, and says how it went. The tests after it get no second tries because of it.
+final class CalmTests: XCTestCase {
+    @MainActor func testWaitUntilTheSimulatorIsCalm() {
+        for turn in 1...8 {
+            let start = Date()
+            let demo = DemoApp()
+            let seconds = Date().timeIntervalSince(start)
+            demo.app.terminate()
+            print("CALM: launch \(turn) settled in \(String(format: "%.1f", seconds)) s")
+            if seconds < 6 { return }
+        }
+        print("CALM: STILL SLOW after 8 launches")
+    }
+}
+#endif
 
 /// The app as a new listener meets it: no demo, the real library, engine and player, on the bundled samples.
 final class SampleTests: XCTestCase {

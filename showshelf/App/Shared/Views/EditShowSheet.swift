@@ -91,36 +91,49 @@ struct EditShowSheet: View {
     private var details: some View {
         Form {
             Section("Band") {
-                TextField("Band", text: $draft.band, prompt: Text("Unknown"))
-                if !app.bands.isEmpty {
-                    Menu("Choose from Your Shelf") {
-                        ForEach(app.bands, id: \.name) { band in Button(band.name) { draft.band = band.name } }
+                Group {
+                    TextField("Band", text: $draft.band, prompt: Text("Unknown")).accessibilityIdentifier("edit-band")
+                    if !app.bands.isEmpty {
+                        Menu("Choose from Your Shelf") {
+                            ForEach(app.bands, id: \.name) { band in Button(band.name) { draft.band = band.name } }
+                        }
                     }
                 }
+                .disabled(draft.unknown.contains(.band))
+                Toggle("I don’t know the band", isOn: unknown(.band)).accessibilityIdentifier("unknown-band")
             }
             Section {
                 TextField("Year", text: $draft.year, prompt: Text("Unknown"))
                     #if os(iOS)
                     .keyboardType(.numberPad)
                     #endif
+                    .disabled(draft.unknown.contains(.date))
                 Picker("Month", selection: $draft.month) {
                     Text("Unknown").tag(Int?.none)
                     ForEach(1...12, id: \.self) { Text(Calendar.current.monthSymbols[$0 - 1]).tag(Optional($0)) }
                 }
+                .disabled(draft.unknown.contains(.date))
                 Picker("Day", selection: $draft.day) {
                     Text("Unknown").tag(Int?.none)
                     ForEach(1...EditDraft.days(in: draft.month, year: Int(draft.year)), id: \.self) { Text(verbatim: "\($0)").tag(Optional($0)) }
                 }
                 .disabled(draft.month == nil)
+                Toggle("I don’t know the date", isOn: unknown(.date)).accessibilityIdentifier("unknown-date")
             } header: { Text("Date") } footer: {
                 if draft.isValid { Text("Leave the month or day unknown if you aren’t sure.") } else { Text("Enter a four-digit year.").foregroundStyle(.red) }
             }
-            Section("Place") {
+            Section {
                 TextField("Venue", text: $draft.venue, prompt: Text("Unknown"))
-                TextField("City", text: $draft.city, prompt: Text("Unknown"))
-                TextField("State or region", text: $draft.region, prompt: Text("Unknown"))
-                TextField("Country", text: $draft.country, prompt: Text("Unknown"))
-            }
+                    .disabled(!draft.unknown.isDisjoint(with: [.venue, .place]))
+                Group {
+                    TextField("City", text: $draft.city, prompt: Text("Unknown"))
+                    TextField("State or region", text: $draft.region, prompt: Text("Unknown"))
+                    TextField("Country", text: $draft.country, prompt: Text("Unknown"))
+                    Toggle("I don’t know the venue", isOn: unknown(.venue)).accessibilityIdentifier("unknown-venue")
+                }
+                .disabled(draft.unknown.contains(.place))
+                Toggle("I don’t know the place at all", isOn: unknown(.place)).accessibilityIdentifier("unknown-place")
+            } header: { Text("Place") } footer: { Text("What you say you don’t know stays unknown, even if your folders are read again.") }
             if saved != nil {
                 Section {
                     Button("Undo All My Corrections…", role: .destructive) { isResetting = true }
@@ -137,6 +150,10 @@ struct EditShowSheet: View {
         .onChange(of: draft.month) { if draft.month == nil { draft.day = nil } }
         .onChange(of: draft.month) { clampDay() }
         .onChange(of: draft.year) { clampDay() }
+    }
+
+    private func unknown(_ field: ShowEdit.Field) -> Binding<Bool> {
+        Binding { draft.unknown.contains(field) } set: { draft.set(field, unknown: $0, original: original) }
     }
 
     private func clampDay() {

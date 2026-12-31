@@ -74,12 +74,13 @@ struct ListenerEntry: Codable, Hashable, Sendable {
     var titles: [Title] = []
     var order: [TrackKey]?
     var isConfirmed = false
+    var unknown: Set<ShowEdit.Field>?
 
-    var hasEdit: Bool { band != nil || date != nil || place != nil || !titles.isEmpty || order != nil || isConfirmed }
+    var hasEdit: Bool { unknown != nil || band != nil || date != nil || place != nil || !titles.isEmpty || order != nil || isConfirmed }
 
     /// The same corrections in terms of the show's current track numbers.
     func edit(for show: SortedShow, tracks now: [TrackKey]) -> ShowEdit {
-        var edit = ShowEdit(band: band, date: date, place: place, isConfirmed: isConfirmed)
+        var edit = ShowEdit(band: band, date: date, place: place, isConfirmed: isConfirmed, unknown: unknown)
         for (title, position) in zip(titles, TrackKey.positions(of: titles.map(\.track), in: now)) {
             if let position { edit.titles[show.tracks[position].number] = title.text }
         }
@@ -96,7 +97,7 @@ struct ListenerEntry: Codable, Hashable, Sendable {
         let missing = zip(titles, TrackKey.positions(of: titles.map(\.track), in: now)).filter { $0.1 == nil }.map(\.0)
         var position: [Int: Int] = [:]
         for (index, track) in show.tracks.enumerated() where position[track.number] == nil { position[track.number] = index }
-        band = edit.band; date = edit.date; place = edit.place; isConfirmed = edit.isConfirmed
+        band = edit.band; date = edit.date; place = edit.place; isConfirmed = edit.isConfirmed; unknown = edit.unknown
         titles = edit.titles.sorted { $0.key < $1.key }.compactMap { number, text in
             position[number].map { Title(track: now[$0], text: text) }
         } + missing
@@ -117,7 +118,7 @@ struct ListenerEntry: Codable, Hashable, Sendable {
     }
 
     mutating func clearEdit() {
-        band = nil; date = nil; place = nil; titles = []; order = nil; isConfirmed = false
+        band = nil; date = nil; place = nil; titles = []; order = nil; isConfirmed = false; unknown = nil
     }
 }
 
@@ -131,6 +132,16 @@ extension ShowEdit {
         if let band { show.band = Finding(band, .sure, evidence: [Self.evidence]); drop(.band) }
         if let date { show.date = Finding(date, .sure, evidence: [Self.evidence]); drop(.date) }
         if let place { show.place = Finding(place, .sure, evidence: [Self.evidence]); drop(.venue) }
+        if let unknown {
+            if unknown.contains(.band) { show.band = Self.nobodyKnows(); drop(.band) }
+            if unknown.contains(.date) { show.date = Self.nobodyKnows(); drop(.date) }
+            if !unknown.isDisjoint(with: [.place, .venue]) {
+                var rest = unknown.contains(.place) ? Place() : show.place.value ?? Place()
+                rest.venue = nil
+                show.place = rest == Place() ? Self.nobodyKnows() : Finding(rest, .sure, evidence: [Self.evidence])
+                drop(.venue)
+            }
+        }
         if !titles.isEmpty {
             for index in show.tracks.indices {
                 if let title = titles[show.tracks[index].number] {
@@ -151,12 +162,19 @@ extension ShowEdit {
             drop(.order)
         }
         if isConfirmed {
-            func sure<V>(_ finding: Finding<V>) -> Finding<V> { Finding(finding.value, .sure, evidence: finding.evidence) }
+            func sure<V>(_ finding: Finding<V>) -> Finding<V> { finding.certainty == .sure ? finding : Finding(finding.value, .sure, evidence: finding.evidence) }
             show.band = sure(show.band); show.date = sure(show.date); show.place = sure(show.place)
             for index in show.tracks.indices { show.tracks[index].title = sure(show.tracks[index].title) }
             show.order = .sure
             show.questions = []
         }
         return show
+    }
+
+    /// An empty finding counts as an open question. This one is a person's answer, so it is as sure as any other.
+    private static func nobodyKnows<V>() -> Finding<V> {
+        var finding = Finding<V>(nil, .unsure, evidence: [evidence])
+        finding.certainty = .sure
+        return finding
     }
 }
