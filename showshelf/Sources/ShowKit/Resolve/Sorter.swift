@@ -709,6 +709,7 @@ final class Draft {
             let t = c.tracks.compactMap { t in t.title.map { TitleCleaner.clean($0) } }
             if t.count == c.tracks.count, !t.contains(where: { TitleCleaner.isGeneric($0.title) }) { lists.append(TrackList(tracks: t.map { TextTrack(title: $0.title, segue: $0.segue, note: $0.note) }, numbered: true)) }
         }
+        lists += unit.texts.compactMap { Songs.playlist($0.playlist) }
         if unit.showOfDay == nil, own?.showOfDay == nil, !named.isEmpty { let d = Set(named.compactMap(\.showOfDay)); if d.count == 1, named.allSatisfy({ $0.showOfDay != nil }) { unit.showOfDay = d.first } }
         dropBandNames(band.value, place.value?.venue)
         let titles = zip(Songs.tagTitles(unit.files), unit.files).map { $0 ?? $1.name.title }

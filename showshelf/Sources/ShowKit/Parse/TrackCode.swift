@@ -186,8 +186,13 @@ enum FileNames {
                 s = string(t)
             }
             // "01-some_band-some_song-group"
+            // "[A] 1. Copper Kettle"
+            if s.utf8.count > 6, s.utf8.first == 91, case let b = Bytes(s.utf8), b[1].lower >= 97, b[1].lower <= 104, b[2] == 93, let d = b.dropFirst(3).first(where: { $0 != 32 }), d.isDigit { s = string([b[1]]) + string(Bytes(b[3...].drop { $0 == 32 })) }
             if hyphenated || !s.utf8.contains(32) && s.utf8.contains(95) && s.utf8.filter({ $0 == 45 }).count >= 2 { s = NameParser.partHyphens(s) }
             if !s.utf8.contains(32) || s.utf8.contains(95) { s = tidy(splitOn("_", s).joined(separator: " ")) }
+            // "ANYDAY~1"
+            if let t = s.utf8.lastIndex(of: 126), s.utf8.distance(from: t, to: s.utf8.endIndex) == 2, s.utf8.last!.isDigit { s = String(s[..<t]) }
+            if s.hasSuffix(")(1)") || s.hasSuffix(")(2)") { s = String(s.dropLast(3)); out[n].isCopyName = true }
             for tail in [" copy", " - Copy", " (1)", " (2)"] where s.hasSuffix(tail) && s.utf8.count > tail.utf8.count + 2 { s = String(s.dropLast(tail.count)); out[n].isCopyName = true }
             if let d = NameParser.showOfDay(foldKey(s)), names.count > 1 || true { out[n].showOfDay = d }
             let b = Bytes(s.utf8)
@@ -232,6 +237,25 @@ enum FileNames {
                 body[n] = cells[n].joined(separator: " - ")
             }
         }
+        clocked(&out, &body)
+        // "T01C01", "T02C03": a DVD's titles and chapters
+        if names.count >= 2 {
+            let p = body.map { s -> (Int, Int)? in
+                let b = Bytes(s.utf8).map(\.lower)
+                guard b.count == 6, b[0] == 116, b[3] == 99, let d = Int(string(b[1...2])), let t = Int(string(b[4...5])), d > 0, t > 0 else { return nil }
+                return (d, t)
+            }
+            if !p.contains(where: { $0 == nil }) { for n in out.indices { out[n].code = TrackCode(disc: p[n]!.0, track: p[n]!.1, explicit: true, firm: true); out[n].label = foldKey(body[n]); body[n] = "" } }
+        }
+        // "Temperance Reel in G (tk6)"
+        if names.count >= 3 {
+            let p = body.map { s -> (Int, Int)? in
+                let b = Bytes(s.utf8)
+                guard b.last == 41, let o = b.lastIndex(of: 40), o > 2, case let w = words(string(b[(o + 1)...])), let l = w.last, let v = Int(string(l.utf8.reversed().prefix { $0.isDigit }.reversed())), ["tk", "take", "trk", "track", "no"].contains(w.joined().filter { !$0.isNumber }) else { return nil }
+                return (v, o)
+            }
+            if !p.contains(where: { $0 == nil }), Set(p.map { $0!.0 }) == Set(1...names.count) { for n in out.indices { out[n].code = TrackCode(track: p[n]!.0, explicit: true, firm: true); body[n] = trim(string(Bytes(body[n].utf8)[..<p[n]!.1])) } }
+        }
         // "hl_1" … "hl_9", "hl_e1", "hl_e2"
         if names.count >= 3, let run = encored(body) { for n in out.indices { out[n].code = TrackCode(set: run[n].1 ? .encore(1) : nil, track: run[n].0, explicit: true, firm: true); out[n].label = foldKey(body[n]); body[n] = "" } }
         // "pf_1_08", "pf_e_09": the set between the band's letters and a number that runs through
@@ -244,6 +268,27 @@ enum FileNames {
         if names.count >= 3 {
             let g = body.map { s -> Int? in let b = Bytes(s.utf8); return b.count > 4 && b[0].isDigit && b[1].isDigit && b[2].isLower ? Int(string(b[..<2])) : nil }
             if Set(g.compactMap { $0 }) == Set(1...names.count) { for n in body.indices { let b = Bytes(body[n].utf8); body[n] = string(b[..<2]) + " " + string(b[2...]) } }
+            // "1ROCKSTE", "2THINK", "04CHAINO"
+            let caps = body.map { s -> Int? in let b = Bytes(s.utf8), d = b.prefix { $0.isDigit }.count; return (1...2).contains(d) && b.count > d + 2 && b.count <= 8 && !b.contains(where: \.isLower) && b[d].isLetter && b[d + 1].isLetter ? Int(string(b[..<d])) : nil }
+            if !caps.contains(nil), Set(caps.compactMap { $0 }) == Set(1...names.count) { for n in body.indices { let b = Bytes(body[n].utf8), d = b.prefix { $0.isDigit }.count; body[n] = string(b[..<d]) + " " + string(b[d...]) } }
+        }
+        // "010707t01 cole's law", "marlowpines 02 Slow Boat": the same letters or figures, the count, then the title
+        if names.count >= 3, case let k = body.dropFirst().reduce(Bytes(body[0].utf8)[...], { a, s in a.prefix(zip(a, s.utf8).prefix { $0 == $1 }.count) }).count, k >= 2 {
+            let cut = body.map { s -> (Int, Int)? in
+                let b = Bytes(s.utf8); var i = min(k, b.count)
+                while i > 0, b[i - 1].isDigit { i -= 1 }
+                guard i >= 2 else { return nil }
+                let d = b[i...].prefix { $0.isDigit }.count
+                guard (1...2).contains(d), i + d + 2 < b.count, !b[i + d].isWord, b[(i + d)...].contains(where: \.isLetter) else { return nil }
+                return (Int(string(b[i..<(i + d)]))!, i + d)
+            }
+            let lead = trimmed(Bytes(body[0].utf8.prefix(k))[...]).split(separator: 32).last.map { string($0.prefix { $0.isLetter }.map(\.lower)) } ?? ""
+            // Whole words in front may name the band or the room; "t" and "010707t" don't.
+            let words = Bytes(body[0].utf8.prefix(k)).reversed().drop { $0.isDigit }.reversed() as Bytes
+            let front = trim(string(words.reversed().prefix { $0.isLetter }.count > 3 ? words : Bytes(words[..<(words.lastIndex(of: 32) ?? 0)])), "-_. ")
+            if !cut.contains(where: { $0 == nil }), Set(cut.map { $0!.0 }) == Set(1...names.count), !["cd", "disc", "disk", "set", "side", "tape", "reel", "dvd", "part"].contains(lead) {
+                for n in out.indices { let b = Bytes(body[n].utf8); out[n].code = TrackCode(track: cut[n]!.0, explicit: true, firm: true); out[n].label = foldKey(string(b[..<cut[n]!.1])); body[n] = string(trimmed(b[cut[n]!.1...], "-._:)")); out[n].family += " " + front; out[n].lead += " - " + front }
+            }
         }
         // "wz01 - Johnny Strikes Up the Band": the band's letters stuck to the number
         if let run = labelled(body) {
@@ -264,7 +309,7 @@ enum FileNames {
         if names.count >= 3, !body.contains(where: { $0.utf8.contains(32) }), body.filter(humps).count * 10 >= names.count * 5 {
             for n in body.indices {
                 let b = Bytes(body[n].utf8); var s = Bytes()
-                for (i, c) in b.enumerated() { if i > 0, c.isUpper, b[i - 1].isLower { s.append(32) }; s.append(c) }
+                for (i, c) in b.enumerated() { if i > 0, c.isUpper, b[i - 1].isLower || b[i - 1].isUpper && i + 1 < b.count && b[i + 1].isLower { s.append(32) }; s.append(c) }
                 body[n] = string(s)
             }
         }
@@ -333,8 +378,9 @@ enum FileNames {
                 for n in pieces.indices where !pieces[n].isEmpty { pieces[n].removeLast() }
             } else { break }
         }
+        let own = Siblings.strip(pieces.map { $0.isEmpty ? nil : $0.joined(separator: " - ") })
         for n in pieces.indices {
-            var text = pieces[n].joined(separator: " - ")
+            var text = own[n] ?? ""
             if out[n].code == nil, pieces[n].count > 1, let c = TrackCode.parse(Bytes(pieces[n][0].utf8)[...]), c.end >= pieces[n][0].utf8.count {
                 out[n].code = c; text = pieces[n].dropFirst().joined(separator: " - ")
             }
@@ -359,6 +405,36 @@ enum FileNames {
         return out
     }
 
+    /// "204555 Magnolia", "211507": a phone writes down when it began, which is the order they were made in.
+    private static func clocked(_ out: inout [ParsedFileName], _ body: inout [String]) {
+        guard body.count >= 2 else { return }
+        var at: [Int] = []
+        for s in body {
+            let b = Bytes(s.utf8), d = b.prefix { $0.isDigit }
+            guard d.count == 6, b.count == 6 || !b[6].isWord, let v = Int(string(d)), v / 10000 < 24, v / 100 % 100 < 60, v % 100 < 60 else { return }
+            at.append(v / 10000 * 3600 + v / 100 % 100 * 60 + v % 100)
+        }
+        // An evening, not a row of dates or counters
+        guard at.max()! >= 43_200, at.max()! - at.min()! >= 60 * (body.count - 1) else { return }
+        var nights: [String: [Int]] = [:]
+        for n in body.indices { nights[out[n].date?.dates.first?.text ?? "", default: []].append(n) }
+        for (_, g) in nights {
+            let late = g.contains { at[$0] >= 64_800 }
+            func when(_ n: Int) -> Int { at[n] + (late && at[n] < 21_600 ? 86_400 : 0) }
+            for (k, n) in g.sorted(by: { when($0) < when($1) }).enumerated() {
+                out[n].code = TrackCode(track: k + 1, explicit: true, firm: true)
+                var rest = trim(string(Bytes(body[n].utf8)[6...]), "-_. ")
+                // "courtney barnett factory theatre (city looks pretty)": the first one says who and where.
+                if k == 0, g.count > 2, words(rest).count > 2 {
+                    let b = Bytes(rest.utf8)
+                    if b.last == 41, let o = b.lastIndex(of: 40), o > 5 { out[n].lead += " - " + trim(string(b[..<o])); rest = string(b[(o + 1)...].dropLast()) }
+                    else if PlaceParser.parse(rest).strength >= 3 || Gazetteer.band(rest) != nil || g.dropFirst().contains(where: { body[$0].utf8.count == 6 }) { out[n].lead += " - " + rest; rest = "" }
+                }
+                body[n] = rest
+            }
+        }
+    }
+
     /// Titles that differ only by the number behind them.
     static func onlyCounts(_ titles: [String?]) -> Bool {
         var front: String?, seen = Set<Int>()
@@ -379,7 +455,8 @@ enum FileNames {
             let b = Bytes(s.utf8), a = b.prefix { $0.isLetter }.map(\.lower)
             var j = a.count
             while j < b.count, b[j].isDigit { j += 1 }
-            guard (2...9).contains(a.count), front == nil || front! == a, (1...3).contains(j - a.count), j + 2 < b.count, !b[j].isWord, b[j...].contains(where: \.isLetter), let n = Int(string(b[a.count..<j])), seen.insert(n).inserted else { return nil }
+            // "goldrush1 - Cluck Old Hen" may be long; its dash says so.
+            guard (2...9).contains(a.count) || (10...16).contains(a.count) && b[j...].starts(with: [32, 45, 32]), front == nil || front! == a, (1...3).contains(j - a.count), j + 2 < b.count, !b[j].isWord || b[j].isUpper && j - a.count == 2 && b[0].isUpper, b[j...].contains(where: \.isLetter), let n = Int(string(b[a.count..<j])), seen.insert(n).inserted else { return nil }
             front = a; out.append((n, j))
         }
         return ["cd", "disc", "disk", "set", "side", "tape", "reel", "dvd", "part", "track", "trk"].contains(string(front!)) ? nil : out

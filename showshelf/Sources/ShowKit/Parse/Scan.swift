@@ -166,7 +166,7 @@ func tidy(_ raw: String) -> String {
 
 /// "CafÃ©" → "Café": UTF-8 that was once read as Windows-1252.
 func repairDoubleEncoding(_ s: String) -> String {
-    guard s.unicodeScalars.contains(where: { $0.value == 0xC3 || $0.value == 0xE2 || $0.value == 0xC2 }) else { return s }
+    guard s.unicodeScalars.contains(where: { $0.value >= 0xC2 && $0.value < 0xF5 }) else { return s }
     let u = Array(s.unicodeScalars)
     func byte(_ i: Int) -> UInt8? {
         let v = u[i].value

@@ -1,0 +1,4292 @@
+{
+"cases": [
+{
+"name": "shared-tail-0",
+"files": [
+{
+"path": "1982-08-26 Iron Lark - Tipitina's, New Orleans, LA/01 Slow Boat (Live Some Town October 96).mp3",
+"size": 26370000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12921300,
+"audioHash": "7f06573c51e0d81fd938e8e5a39c156f",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1982-08-26 Iron Lark - Tipitina's, New Orleans, LA/02 Blue Dog (Live Some Town October 96).mp3",
+"size": 35100000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17199000,
+"audioHash": "d6d7a7cad8e6b4063d71673d7be7012a",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1982-08-26 Iron Lark - Tipitina's, New Orleans, LA/03 Paper Lantern (Live Some Town October 96).mp3",
+"size": 20430000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 10010700,
+"audioHash": "73eeae69237e205364fa0dcc83fbbb27",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1982-08-26 Iron Lark - Tipitina's, New Orleans, LA/04 Gravel Road (Live Some Town October 96).mp3",
+"size": 29160000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14288400,
+"audioHash": "6377db885c5db5e5dea6526c88fc3cac",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1982-08-26 Iron Lark - Tipitina's, New Orleans, LA/05 Winter Coat (Live Some Town October 96).mp3",
+"size": 37890000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18566100,
+"audioHash": "51e3132fe997413e51ae5fdd26a83351",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1982-08-26 Iron Lark - Tipitina's, New Orleans, LA/06 The Old Country (Live Some Town October 96).mp3",
+"size": 23220000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11377800,
+"audioHash": "6b3b5f1d34708409004008e5dff961c1",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1982-08-26 Iron Lark - Tipitina's, New Orleans, LA/07 Magpie (Live Some Town October 96).mp3",
+"size": 31950000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15655500,
+"audioHash": "db20e1ac055a1544a06ced310f3dbaa1",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1982-08-26 Iron Lark - Tipitina's, New Orleans, LA"
+],
+"band": "Iron Lark",
+"date": "1982-08-26",
+"venue": "Tipitina's",
+"city": "New Orleans",
+"region": "LA",
+"songs": [
+"Slow Boat",
+"Blue Dog",
+"Paper Lantern",
+"Gravel Road",
+"Winter Coat",
+"The Old Country",
+"Magpie"
+],
+"songFiles": [
+"1982-08-26 Iron Lark - Tipitina's, New Orleans, LA/01 Slow Boat (Live Some Town October 96).mp3",
+"1982-08-26 Iron Lark - Tipitina's, New Orleans, LA/02 Blue Dog (Live Some Town October 96).mp3",
+"1982-08-26 Iron Lark - Tipitina's, New Orleans, LA/03 Paper Lantern (Live Some Town October 96).mp3",
+"1982-08-26 Iron Lark - Tipitina's, New Orleans, LA/04 Gravel Road (Live Some Town October 96).mp3",
+"1982-08-26 Iron Lark - Tipitina's, New Orleans, LA/05 Winter Coat (Live Some Town October 96).mp3",
+"1982-08-26 Iron Lark - Tipitina's, New Orleans, LA/06 The Old Country (Live Some Town October 96).mp3",
+"1982-08-26 Iron Lark - Tipitina's, New Orleans, LA/07 Magpie (Live Some Town October 96).mp3"
+]
+}
+]
+}
+},
+{
+"name": "shared-tail-1",
+"files": [
+{
+"path": "1983-09-27 The Tin Sparrows - Higher Ground, South Burlington, VT/01 Slow Boat (live at the old mill).mp3",
+"size": 29160000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14288400,
+"audioHash": "5904d595a0fca9981d3b02c403802bf7",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1983-09-27 The Tin Sparrows - Higher Ground, South Burlington, VT/02 Blue Dog (live at the old mill).mp3",
+"size": 37890000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18566100,
+"audioHash": "8a4eec2bb4c1220d42d9c6ae9cb3a327",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1983-09-27 The Tin Sparrows - Higher Ground, South Burlington, VT/03 Paper Lantern (live at the old mill).mp3",
+"size": 23220000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11377800,
+"audioHash": "0f85320ca2f90086d91153b3c27f2671",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1983-09-27 The Tin Sparrows - Higher Ground, South Burlington, VT/04 Gravel Road (live at the old mill).mp3",
+"size": 31950000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15655500,
+"audioHash": "901828ed6e5dcf5a1cd7bea400e7dc0d",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1983-09-27 The Tin Sparrows - Higher Ground, South Burlington, VT/05 Winter Coat (live at the old mill).mp3",
+"size": 17280000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8467200,
+"audioHash": "416a8f5c8505855138fb1e28d41ef6fd",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1983-09-27 The Tin Sparrows - Higher Ground, South Burlington, VT/06 The Old Country (live at the old mill).mp3",
+"size": 26010000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12744900,
+"audioHash": "8a5e3448fa1d403426da53e14fac18bb",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1983-09-27 The Tin Sparrows - Higher Ground, South Burlington, VT/07 Magpie (live at the old mill).mp3",
+"size": 34740000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17022600,
+"audioHash": "0fe70fcaac3f54e5fced01888ef54c29",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1983-09-27 The Tin Sparrows - Higher Ground, South Burlington, VT"
+],
+"band": "The Tin Sparrows",
+"date": "1983-09-27",
+"venue": "Higher Ground",
+"city": "South Burlington",
+"region": "VT",
+"songs": [
+"Slow Boat",
+"Blue Dog",
+"Paper Lantern",
+"Gravel Road",
+"Winter Coat",
+"The Old Country",
+"Magpie"
+],
+"songFiles": [
+"1983-09-27 The Tin Sparrows - Higher Ground, South Burlington, VT/01 Slow Boat (live at the old mill).mp3",
+"1983-09-27 The Tin Sparrows - Higher Ground, South Burlington, VT/02 Blue Dog (live at the old mill).mp3",
+"1983-09-27 The Tin Sparrows - Higher Ground, South Burlington, VT/03 Paper Lantern (live at the old mill).mp3",
+"1983-09-27 The Tin Sparrows - Higher Ground, South Burlington, VT/04 Gravel Road (live at the old mill).mp3",
+"1983-09-27 The Tin Sparrows - Higher Ground, South Burlington, VT/05 Winter Coat (live at the old mill).mp3",
+"1983-09-27 The Tin Sparrows - Higher Ground, South Burlington, VT/06 The Old Country (live at the old mill).mp3",
+"1983-09-27 The Tin Sparrows - Higher Ground, South Burlington, VT/07 Magpie (live at the old mill).mp3"
+]
+}
+]
+}
+},
+{
+"name": "shared-tail-2",
+"files": [
+{
+"path": "1984-10-13 Velvet Quarry - Turner Hall, Milwaukee, WI/01 Slow Boat [Live In Studio 1996].mp3",
+"size": 31950000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15655500,
+"audioHash": "321d43f2e97d368f7f770b11452cdf8a",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1984-10-13 Velvet Quarry - Turner Hall, Milwaukee, WI/02 Blue Dog [Live In Studio 1996].mp3",
+"size": 17280000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8467200,
+"audioHash": "045d75708707acf5c757c8851fe46a18",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1984-10-13 Velvet Quarry - Turner Hall, Milwaukee, WI/03 Paper Lantern [Live In Studio 1996].mp3",
+"size": 26010000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12744900,
+"audioHash": "1ebec59962aba5098428cfb554383bbc",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1984-10-13 Velvet Quarry - Turner Hall, Milwaukee, WI/04 Gravel Road [Live In Studio 1996].mp3",
+"size": 34740000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17022600,
+"audioHash": "0213e527f693086e06ca6adfb532a415",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1984-10-13 Velvet Quarry - Turner Hall, Milwaukee, WI/05 Winter Coat [Live In Studio 1996].mp3",
+"size": 20070000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9834300,
+"audioHash": "b47d1be407ef7465c6c982e56921ffba",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1984-10-13 Velvet Quarry - Turner Hall, Milwaukee, WI/06 The Old Country [Live In Studio 1996].mp3",
+"size": 28800000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14112000,
+"audioHash": "1f9035cefba9b46a2b6cf0e37e6e04f5",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1984-10-13 Velvet Quarry - Turner Hall, Milwaukee, WI/07 Magpie [Live In Studio 1996].mp3",
+"size": 37530000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18389700,
+"audioHash": "233e43a28994c9a30839959c70da62a0",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1984-10-13 Velvet Quarry - Turner Hall, Milwaukee, WI"
+],
+"band": "Velvet Quarry",
+"date": "1984-10-13",
+"venue": "Turner Hall",
+"city": "Milwaukee",
+"region": "WI",
+"songs": [
+"Slow Boat",
+"Blue Dog",
+"Paper Lantern",
+"Gravel Road",
+"Winter Coat",
+"The Old Country",
+"Magpie"
+],
+"songFiles": [
+"1984-10-13 Velvet Quarry - Turner Hall, Milwaukee, WI/01 Slow Boat [Live In Studio 1996].mp3",
+"1984-10-13 Velvet Quarry - Turner Hall, Milwaukee, WI/02 Blue Dog [Live In Studio 1996].mp3",
+"1984-10-13 Velvet Quarry - Turner Hall, Milwaukee, WI/03 Paper Lantern [Live In Studio 1996].mp3",
+"1984-10-13 Velvet Quarry - Turner Hall, Milwaukee, WI/04 Gravel Road [Live In Studio 1996].mp3",
+"1984-10-13 Velvet Quarry - Turner Hall, Milwaukee, WI/05 Winter Coat [Live In Studio 1996].mp3",
+"1984-10-13 Velvet Quarry - Turner Hall, Milwaukee, WI/06 The Old Country [Live In Studio 1996].mp3",
+"1984-10-13 Velvet Quarry - Turner Hall, Milwaukee, WI/07 Magpie [Live In Studio 1996].mp3"
+]
+}
+]
+}
+},
+{
+"name": "shared-tail-3",
+"files": [
+{
+"path": "1985-11-14 Harbor Lights - Fox Theatre, Boulder, CO/01 Slow Boat (Radio Session).mp3",
+"size": 34740000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17022600,
+"audioHash": "150061c80f6fc2205615118db18153e2",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1985-11-14 Harbor Lights - Fox Theatre, Boulder, CO/02 Blue Dog (Radio Session).mp3",
+"size": 20070000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9834300,
+"audioHash": "c1bc0572d41be27ff1973df0f936a306",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1985-11-14 Harbor Lights - Fox Theatre, Boulder, CO/03 Paper Lantern (Radio Session).mp3",
+"size": 28800000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14112000,
+"audioHash": "acd6f058503317a26bf0f9c20e5ddbc1",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1985-11-14 Harbor Lights - Fox Theatre, Boulder, CO/04 Gravel Road (Radio Session).mp3",
+"size": 37530000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18389700,
+"audioHash": "5e0821162e038e3ede55ff0b9bda5a6d",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1985-11-14 Harbor Lights - Fox Theatre, Boulder, CO/05 Winter Coat (Radio Session).mp3",
+"size": 22860000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11201400,
+"audioHash": "ba3af66673ad4f0373657cbe78a14b6f",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1985-11-14 Harbor Lights - Fox Theatre, Boulder, CO/06 The Old Country (Radio Session).mp3",
+"size": 31590000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15479100,
+"audioHash": "9a8a8ed1cba36c4842925d47286dfc4d",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1985-11-14 Harbor Lights - Fox Theatre, Boulder, CO/07 Magpie (Radio Session).mp3",
+"size": 16920000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8290800,
+"audioHash": "61015c535e13fed27623744f0a72a4d7",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1985-11-14 Harbor Lights - Fox Theatre, Boulder, CO"
+],
+"band": "Harbor Lights",
+"date": "1985-11-14",
+"venue": "Fox Theatre",
+"city": "Boulder",
+"region": "CO",
+"songs": [
+"Slow Boat",
+"Blue Dog",
+"Paper Lantern",
+"Gravel Road",
+"Winter Coat",
+"The Old Country",
+"Magpie"
+],
+"songFiles": [
+"1985-11-14 Harbor Lights - Fox Theatre, Boulder, CO/01 Slow Boat (Radio Session).mp3",
+"1985-11-14 Harbor Lights - Fox Theatre, Boulder, CO/02 Blue Dog (Radio Session).mp3",
+"1985-11-14 Harbor Lights - Fox Theatre, Boulder, CO/03 Paper Lantern (Radio Session).mp3",
+"1985-11-14 Harbor Lights - Fox Theatre, Boulder, CO/04 Gravel Road (Radio Session).mp3",
+"1985-11-14 Harbor Lights - Fox Theatre, Boulder, CO/05 Winter Coat (Radio Session).mp3",
+"1985-11-14 Harbor Lights - Fox Theatre, Boulder, CO/06 The Old Country (Radio Session).mp3",
+"1985-11-14 Harbor Lights - Fox Theatre, Boulder, CO/07 Magpie (Radio Session).mp3"
+]
+}
+]
+}
+},
+{
+"name": "shared-tail-tags",
+"files": [
+{
+"path": "1986-12-15 Paper Foxes - Orange Peel, Asheville, NC/01.mp3",
+"size": 37530000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18389700,
+"audioHash": "f0605d38c04399667603b832601165c0",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Slow Boat (Live Some Town October 96)"
+}
+}
+},
+{
+"path": "1986-12-15 Paper Foxes - Orange Peel, Asheville, NC/02.mp3",
+"size": 22860000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11201400,
+"audioHash": "3333ad4249d46b8a131859f6f8adf76f",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Blue Dog (Live Some Town October 96)"
+}
+}
+},
+{
+"path": "1986-12-15 Paper Foxes - Orange Peel, Asheville, NC/03.mp3",
+"size": 31590000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15479100,
+"audioHash": "5d60cbb20b7f81c2d9fb6da9b814bb1f",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Paper Lantern (Live Some Town October 96)"
+}
+}
+},
+{
+"path": "1986-12-15 Paper Foxes - Orange Peel, Asheville, NC/04.mp3",
+"size": 16920000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8290800,
+"audioHash": "84fd0157edc62c2b6407fe0b1a8ae6e9",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Gravel Road (Live Some Town October 96)"
+}
+}
+},
+{
+"path": "1986-12-15 Paper Foxes - Orange Peel, Asheville, NC/05.mp3",
+"size": 25650000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12568500,
+"audioHash": "85bcce1ffbd202bb38bc09a48dc961ed",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Winter Coat (Live Some Town October 96)"
+}
+}
+},
+{
+"path": "1986-12-15 Paper Foxes - Orange Peel, Asheville, NC/06.mp3",
+"size": 34380000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16846200,
+"audioHash": "cc97421c525a5ef1b280bb7af8ece280",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "The Old Country (Live Some Town October 96)"
+}
+}
+},
+{
+"path": "1986-12-15 Paper Foxes - Orange Peel, Asheville, NC/07.mp3",
+"size": 19710000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9657900,
+"audioHash": "04fb369f6bc1c972ef9923e23158c554",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Magpie (Live Some Town October 96)"
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1986-12-15 Paper Foxes - Orange Peel, Asheville, NC"
+],
+"band": "Paper Foxes",
+"date": "1986-12-15",
+"venue": "Orange Peel",
+"city": "Asheville",
+"region": "NC",
+"songs": [
+"Slow Boat",
+"Blue Dog",
+"Paper Lantern",
+"Gravel Road",
+"Winter Coat",
+"The Old Country",
+"Magpie"
+],
+"songFiles": [
+"1986-12-15 Paper Foxes - Orange Peel, Asheville, NC/01.mp3",
+"1986-12-15 Paper Foxes - Orange Peel, Asheville, NC/02.mp3",
+"1986-12-15 Paper Foxes - Orange Peel, Asheville, NC/03.mp3",
+"1986-12-15 Paper Foxes - Orange Peel, Asheville, NC/04.mp3",
+"1986-12-15 Paper Foxes - Orange Peel, Asheville, NC/05.mp3",
+"1986-12-15 Paper Foxes - Orange Peel, Asheville, NC/06.mp3",
+"1986-12-15 Paper Foxes - Orange Peel, Asheville, NC/07.mp3"
+]
+}
+]
+}
+},
+{
+"name": "shared-tail-playlist",
+"files": [
+{
+"path": "1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA/x-1.mp3",
+"size": 16920000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8290800,
+"audioHash": "941f93c1dc78d01de4186fa861c4665e",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA/x-2.mp3",
+"size": 25650000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12568500,
+"audioHash": "ce7a0a4f25aaa153b51473f2ca47d278",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA/x-3.mp3",
+"size": 34380000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16846200,
+"audioHash": "94af68103ae1b67f39c4012ef9a27f5b",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA/x-4.mp3",
+"size": 19710000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9657900,
+"audioHash": "7657a5a0e64959dc16dc636389ab5840",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA/x-5.mp3",
+"size": 28440000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13935600,
+"audioHash": "c354a04c40c31f0da52426130d763d2d",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA/x-6.mp3",
+"size": 37170000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18213300,
+"audioHash": "792e551eaec7691de875893a6196cfa8",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA/x-7.mp3",
+"size": 22500000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11025000,
+"audioHash": "1647aea1ca13a2f8c342da402996b43e",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA/a.m3u",
+"size": 508,
+"textString": "#EXTM3U\n#EXTINF:240,Some Band - Slow Boat (Live Some Town October 96)\nx-1.mp3\n#EXTINF:241,Some Band - Blue Dog (Live Some Town October 96)\nx-2.mp3\n#EXTINF:242,Some Band - Paper Lantern (Live Some Town October 96)\nx-3.mp3\n#EXTINF:243,Some Band - Gravel Road (Live Some Town October 96)\nx-4.mp3\n#EXTINF:244,Some Band - Winter Coat (Live Some Town October 96)\nx-5.mp3\n#EXTINF:245,Some Band - The Old Country (Live Some Town October 96)\nx-6.mp3\n#EXTINF:246,Some Band - Magpie (Live Some Town October 96)\nx-7.mp3\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA"
+],
+"band": "Marlow Pines",
+"date": "1987-01-16",
+"venue": "Tipitina's",
+"city": "New Orleans",
+"region": "LA",
+"songs": [
+"Slow Boat",
+"Blue Dog",
+"Paper Lantern",
+"Gravel Road",
+"Winter Coat",
+"The Old Country",
+"Magpie"
+],
+"songFiles": [
+"1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA/x-1.mp3",
+"1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA/x-2.mp3",
+"1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA/x-3.mp3",
+"1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA/x-4.mp3",
+"1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA/x-5.mp3",
+"1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA/x-6.mp3",
+"1987-01-16 Marlow Pines - Tipitina's, New Orleans, LA/x-7.mp3"
+]
+}
+]
+}
+},
+{
+"name": "lead-two-ways",
+"files": [
+{
+"path": "1988-02-17 Iron Lark - Higher Ground, South Burlington, VT/01 LARK - The Old Country.mp3",
+"size": 19710000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9657900,
+"audioHash": "a955051c7fc48c7b5701420738a006eb",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1988-02-17 Iron Lark - Higher Ground, South Burlington, VT/02 Lark__Magpie.mp3",
+"size": 28440000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13935600,
+"audioHash": "55eb40f3f673244568939f23e447535e",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1988-02-17 Iron Lark - Higher Ground, South Burlington, VT/03 Lark__Seven Bridges.mp3",
+"size": 37170000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18213300,
+"audioHash": "b4e941bc9946abf9aa53dc80a5e2cd31",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1988-02-17 Iron Lark - Higher Ground, South Burlington, VT/04 LARK - Lantern Jaw.mp3",
+"size": 22500000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11025000,
+"audioHash": "c5c23ebb11b8938088416cd4d29718d8",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1988-02-17 Iron Lark - Higher Ground, South Burlington, VT/05 Lark__Half a Mile.mp3",
+"size": 31230000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15302700,
+"audioHash": "53b7121dc1317e3d12e0824b2b29bf87",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1988-02-17 Iron Lark - Higher Ground, South Burlington, VT/06 Lark__Dust on the Dial.mp3",
+"size": 16560000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8114400,
+"audioHash": "c6fc9c04d564afd05fd347f015e95b59",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1988-02-17 Iron Lark - Higher Ground, South Burlington, VT"
+],
+"band": "Iron Lark",
+"date": "1988-02-17",
+"venue": "Higher Ground",
+"city": "South Burlington",
+"region": "VT",
+"songs": [
+"The Old Country",
+"Magpie",
+"Seven Bridges",
+"Lantern Jaw",
+"Half a Mile",
+"Dust on the Dial"
+],
+"songFiles": [
+"1988-02-17 Iron Lark - Higher Ground, South Burlington, VT/01 LARK - The Old Country.mp3",
+"1988-02-17 Iron Lark - Higher Ground, South Burlington, VT/02 Lark__Magpie.mp3",
+"1988-02-17 Iron Lark - Higher Ground, South Burlington, VT/03 Lark__Seven Bridges.mp3",
+"1988-02-17 Iron Lark - Higher Ground, South Burlington, VT/04 LARK - Lantern Jaw.mp3",
+"1988-02-17 Iron Lark - Higher Ground, South Burlington, VT/05 Lark__Half a Mile.mp3",
+"1988-02-17 Iron Lark - Higher Ground, South Burlington, VT/06 Lark__Dust on the Dial.mp3"
+]
+}
+]
+}
+},
+{
+"name": "lead-two-names",
+"files": [
+{
+"path": "1989-03-18 The Tin Sparrows - Turner Hall, Milwaukee, WI/01 IL - Dust on the Dial.mp3",
+"size": 22500000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11025000,
+"audioHash": "f77c89f3f5604829c21a776d9f46bdd7",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1989-03-18 The Tin Sparrows - Turner Hall, Milwaukee, WI/02 Iron Lark - Kitchen Radio.mp3",
+"size": 31230000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15302700,
+"audioHash": "7de1423c3ed9bdd29f74578b08b09f28",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1989-03-18 The Tin Sparrows - Turner Hall, Milwaukee, WI/03 IL - Bramble.mp3",
+"size": 16560000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8114400,
+"audioHash": "2ecf68c66126ce6f18d2c87cc2edf364",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1989-03-18 The Tin Sparrows - Turner Hall, Milwaukee, WI/04 Iron Lark - Northbound Train.mp3",
+"size": 25290000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12392100,
+"audioHash": "c7e16b184090f0cb9087ed09ed40fdc8",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1989-03-18 The Tin Sparrows - Turner Hall, Milwaukee, WI/05 IL - Little Harbor.mp3",
+"size": 34020000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16669800,
+"audioHash": "2578552c24e88dc663875cb55b33ab20",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1989-03-18 The Tin Sparrows - Turner Hall, Milwaukee, WI/06 Iron Lark - Cinder Hill.mp3",
+"size": 19350000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9481500,
+"audioHash": "9e1ab039a5c499c0151f08a9511faf6e",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1989-03-18 The Tin Sparrows - Turner Hall, Milwaukee, WI/07 IL - Ask the River.mp3",
+"size": 28080000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13759200,
+"audioHash": "bb1aecb5b7a78147871ffdfabee88692",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1989-03-18 The Tin Sparrows - Turner Hall, Milwaukee, WI"
+],
+"band": "The Tin Sparrows",
+"date": "1989-03-18",
+"venue": "Turner Hall",
+"city": "Milwaukee",
+"region": "WI",
+"songs": [
+"Dust on the Dial",
+"Kitchen Radio",
+"Bramble",
+"Northbound Train",
+"Little Harbor",
+"Cinder Hill",
+"Ask the River"
+],
+"songFiles": [
+"1989-03-18 The Tin Sparrows - Turner Hall, Milwaukee, WI/01 IL - Dust on the Dial.mp3",
+"1989-03-18 The Tin Sparrows - Turner Hall, Milwaukee, WI/02 Iron Lark - Kitchen Radio.mp3",
+"1989-03-18 The Tin Sparrows - Turner Hall, Milwaukee, WI/03 IL - Bramble.mp3",
+"1989-03-18 The Tin Sparrows - Turner Hall, Milwaukee, WI/04 Iron Lark - Northbound Train.mp3",
+"1989-03-18 The Tin Sparrows - Turner Hall, Milwaukee, WI/05 IL - Little Harbor.mp3",
+"1989-03-18 The Tin Sparrows - Turner Hall, Milwaukee, WI/06 Iron Lark - Cinder Hill.mp3",
+"1989-03-18 The Tin Sparrows - Turner Hall, Milwaukee, WI/07 IL - Ask the River.mp3"
+]
+}
+]
+}
+},
+{
+"name": "composers-names",
+"files": [
+{
+"path": "1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/01 Cinder Hill (Ellington).flac",
+"size": 25290000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12392100,
+"audioHash": "7820d0668181eeaa08043e5680ad36d9",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/02 Ask the River (Shorter).flac",
+"size": 34020000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16669800,
+"audioHash": "6beaf4f9557db5cfb256841619b7d254",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/03 Tall Grass (Ellington-Tizol).flac",
+"size": 19350000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9481500,
+"audioHash": "71ca8dd351aab1160a6555cde1fee00d",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/04 Broken Clock (Monk).flac",
+"size": 28080000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13759200,
+"audioHash": "d061ef90259059d8b64f4e3588237093",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/05 Moth and Flame (Davis).flac",
+"size": 36810000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18036900,
+"audioHash": "abc3a4b955a051b5c316ac66739ad559",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/06 Salt Water Taffy (Rodgers).flac",
+"size": 22140000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 10848600,
+"audioHash": "65eb65a43e246619b828477243f98109",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/07 Weathervane (Hart-Rodgers).flac",
+"size": 30870000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15126300,
+"audioHash": "de628cdb3681a32b10385885428e6550",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/08 Copper Kettle (arr. Smith).flac",
+"size": 16200000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 7938000,
+"audioHash": "44ba7eef0ebf9b19a15c6de33abab54d",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO"
+],
+"band": "Velvet Quarry",
+"date": "1990-04-19",
+"venue": "Fox Theatre",
+"city": "Boulder",
+"region": "CO",
+"songs": [
+"Cinder Hill",
+"Ask the River",
+"Tall Grass",
+"Broken Clock",
+"Moth and Flame",
+"Salt Water Taffy",
+"Weathervane",
+"Copper Kettle"
+],
+"songFiles": [
+"1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/01 Cinder Hill (Ellington).flac",
+"1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/02 Ask the River (Shorter).flac",
+"1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/03 Tall Grass (Ellington-Tizol).flac",
+"1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/04 Broken Clock (Monk).flac",
+"1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/05 Moth and Flame (Davis).flac",
+"1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/06 Salt Water Taffy (Rodgers).flac",
+"1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/07 Weathervane (Hart-Rodgers).flac",
+"1990-04-19 Velvet Quarry - Fox Theatre, Boulder, CO/08 Copper Kettle (arr. Smith).flac"
+]
+}
+]
+}
+},
+{
+"name": "composers-tags",
+"files": [
+{
+"path": "1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/01.flac",
+"size": 28080000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13759200,
+"audioHash": "f54b7575f60be561e9d589024b20249d",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Cinder Hill (Ellington)"
+}
+}
+},
+{
+"path": "1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/02.flac",
+"size": 36810000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18036900,
+"audioHash": "d52be75779b70b78efa6acd09b04409a",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Ask the River (Shorter)"
+}
+}
+},
+{
+"path": "1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/03.flac",
+"size": 22140000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 10848600,
+"audioHash": "267ea985208dbfed6644d681d23a5fff",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Tall Grass (Ellington-Tizol)"
+}
+}
+},
+{
+"path": "1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/04.flac",
+"size": 30870000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15126300,
+"audioHash": "1bcf5b595758da6073254c6b7f029105",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Broken Clock (Monk)"
+}
+}
+},
+{
+"path": "1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/05.flac",
+"size": 16200000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 7938000,
+"audioHash": "0e7f47cf06a4d3d03d23b5744306eee5",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Moth and Flame (Davis)"
+}
+}
+},
+{
+"path": "1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/06.flac",
+"size": 24930000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12215700,
+"audioHash": "889e05d10c7af2b9be2750231403b593",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Salt Water Taffy (Rodgers)"
+}
+}
+},
+{
+"path": "1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/07.flac",
+"size": 33660000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16493400,
+"audioHash": "af030f19f1f93effb7024b6d1fbb0782",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Weathervane (Hart/Rodgers)"
+}
+}
+},
+{
+"path": "1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/08.flac",
+"size": 18990000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9305100,
+"audioHash": "b05b82cfe94ff80ccd83081296dba8ca",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Copper Kettle (arr. Smith)"
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1991-05-20 Harbor Lights - Orange Peel, Asheville, NC"
+],
+"band": "Harbor Lights",
+"date": "1991-05-20",
+"venue": "Orange Peel",
+"city": "Asheville",
+"region": "NC",
+"songs": [
+"Cinder Hill",
+"Ask the River",
+"Tall Grass",
+"Broken Clock",
+"Moth and Flame",
+"Salt Water Taffy",
+"Weathervane",
+"Copper Kettle"
+],
+"songFiles": [
+"1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/01.flac",
+"1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/02.flac",
+"1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/03.flac",
+"1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/04.flac",
+"1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/05.flac",
+"1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/06.flac",
+"1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/07.flac",
+"1991-05-20 Harbor Lights - Orange Peel, Asheville, NC/08.flac"
+]
+}
+]
+}
+},
+{
+"name": "composers-most",
+"files": [
+{
+"path": "1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/01 Cinder Hill (Ellington).flac",
+"size": 30870000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15126300,
+"audioHash": "7620cfa48d6581507eeb707a2e155f29",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/02 Ask the River (Shorter).flac",
+"size": 16200000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 7938000,
+"audioHash": "48cc12f05a062e0cfe28698ea33cfb80",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/03 Tall Grass (Ellington-Tizol).flac",
+"size": 24930000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12215700,
+"audioHash": "9862aee62d9d328bf9a9566f376dc201",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/04 Broken Clock.flac",
+"size": 33660000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16493400,
+"audioHash": "6add9307e75e28854f03b2f7ae67bdfb",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/05 Moth and Flame (Davis).flac",
+"size": 18990000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9305100,
+"audioHash": "24404122300e25e4492dd50eebe1b4ad",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/06 Salt Water Taffy (Rodgers).flac",
+"size": 27720000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13582800,
+"audioHash": "dcea16ab55ba7b486667648563016bb0",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/07 Weathervane (Hart-Rodgers).flac",
+"size": 36450000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17860500,
+"audioHash": "4eb75828b6bf54a180e9d08ea158fc52",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/08 Copper Kettle (arr. Smith).flac",
+"size": 21780000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 10672200,
+"audioHash": "bde9f32044ca852890fd162802c2c03b",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN"
+],
+"band": "Paper Foxes",
+"date": "1992-06-21",
+"venue": "Bijou Theatre",
+"city": "Knoxville",
+"region": "TN",
+"songs": [
+"Cinder Hill",
+"Ask the River",
+"Tall Grass",
+"Broken Clock",
+"Moth and Flame",
+"Salt Water Taffy",
+"Weathervane",
+"Copper Kettle"
+],
+"songFiles": [
+"1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/01 Cinder Hill (Ellington).flac",
+"1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/02 Ask the River (Shorter).flac",
+"1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/03 Tall Grass (Ellington-Tizol).flac",
+"1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/04 Broken Clock.flac",
+"1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/05 Moth and Flame (Davis).flac",
+"1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/06 Salt Water Taffy (Rodgers).flac",
+"1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/07 Weathervane (Hart-Rodgers).flac",
+"1992-06-21 Paper Foxes - Bijou Theatre, Knoxville, TN/08 Copper Kettle (arr. Smith).flac"
+]
+}
+]
+}
+},
+{
+"name": "composers-text",
+"files": [
+{
+"path": "1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t01.flac",
+"size": 33660000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16493400,
+"audioHash": "dcef2d42d09dab33b5d51ac2af67215a",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t02.flac",
+"size": 18990000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9305100,
+"audioHash": "63c6364be2657463669a2f646774e889",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t03.flac",
+"size": 27720000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13582800,
+"audioHash": "5bf53909745c18061b9fe0deb59de305",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t04.flac",
+"size": 36450000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17860500,
+"audioHash": "8dacb9e5ffcb8247e5a14ae44fb80c9e",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t05.flac",
+"size": 21780000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 10672200,
+"audioHash": "77220bbf53d21a9fd4f538e6f1eb1414",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t06.flac",
+"size": 30510000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14949900,
+"audioHash": "1ffa6ccf6013b14af033aed9a91e962c",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t07.flac",
+"size": 39240000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 19227600,
+"audioHash": "9bb5fbf5d0516c1fbb7300844dbed2f3",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t08.flac",
+"size": 24570000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12039300,
+"audioHash": "6d116936daca39175afb3e65deac3792",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/info.txt",
+"size": 285,
+"textString": "Marlow Pines\nHigher Ground\nSouth Burlington, VT\n1993-07-22\n\n1. Cinder Hill (Ellington)\n2. Ask the River (Shorter)\n3. Tall Grass (Ellington-Tizol)\n4. Broken Clock (Monk)\n5. Moth and Flame (Davis)\n6. Salt Water Taffy (Rodgers)\n7. Weathervane (Hart/Rodgers)\n8. Copper Kettle (arr. Smith)\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT"
+],
+"band": "Marlow Pines",
+"date": "1993-07-22",
+"venue": "Higher Ground",
+"city": "South Burlington",
+"region": "VT",
+"songs": [
+"Cinder Hill",
+"Ask the River",
+"Tall Grass",
+"Broken Clock",
+"Moth and Flame",
+"Salt Water Taffy",
+"Weathervane",
+"Copper Kettle"
+],
+"songFiles": [
+"1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t01.flac",
+"1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t02.flac",
+"1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t03.flac",
+"1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t04.flac",
+"1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t05.flac",
+"1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t06.flac",
+"1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t07.flac",
+"1993-07-22 Marlow Pines - Higher Ground, South Burlington, VT/t08.flac"
+]
+}
+]
+}
+},
+{
+"name": "brackets-on-two-stay",
+"files": [
+{
+"path": "1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/01 Cinder Hill.flac",
+"size": 36450000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17860500,
+"audioHash": "896bfeccf8d8a3a71fdc3835a57afd29",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/02 Ask the River.flac",
+"size": 21780000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 10672200,
+"audioHash": "cd73fe60f6f0fb77a1c784138a59327e",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/03 Tall Grass (Slow Version).flac",
+"size": 30510000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14949900,
+"audioHash": "730e55af714587120d19b9716022a728",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/04 Broken Clock.flac",
+"size": 39240000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 19227600,
+"audioHash": "76f89e5b6a7062c85589e213eba5f62e",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/05 Moth and Flame.flac",
+"size": 24570000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12039300,
+"audioHash": "2a531715d978beb8bf2f7f5c16b51f47",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/06 Salt Water Taffy (Part II).flac",
+"size": 33300000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16317000,
+"audioHash": "6c99d912503d4ae09671b769626ae199",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/07 Weathervane.flac",
+"size": 18630000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9128700,
+"audioHash": "aec0cfb980e382c117f2e5db7327ae1b",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/08 Copper Kettle.flac",
+"size": 27360000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13406400,
+"audioHash": "1fc2d510d5c21e83d458584a0e55aa2b",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI"
+],
+"band": "Iron Lark",
+"date": "1994-08-23",
+"venue": "Turner Hall",
+"city": "Milwaukee",
+"region": "WI",
+"songs": [
+"Cinder Hill",
+"Ask the River",
+"Tall Grass (Slow Version)",
+"Broken Clock",
+"Moth and Flame",
+"Salt Water Taffy (Part II)",
+"Weathervane",
+"Copper Kettle"
+],
+"songFiles": [
+"1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/01 Cinder Hill.flac",
+"1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/02 Ask the River.flac",
+"1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/03 Tall Grass (Slow Version).flac",
+"1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/04 Broken Clock.flac",
+"1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/05 Moth and Flame.flac",
+"1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/06 Salt Water Taffy (Part II).flac",
+"1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/07 Weathervane.flac",
+"1994-08-23 Iron Lark - Turner Hall, Milwaukee, WI/08 Copper Kettle.flac"
+]
+}
+]
+}
+},
+{
+"name": "keys-names",
+"files": [
+{
+"path": "1995-09-24 The Tin Sparrows - Fox Theatre, Boulder, CO/01 Salt Water Taffy in G.flac",
+"size": 39240000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 19227600,
+"audioHash": "32dcebc1d3e3c5bb882cf5ec5c66cfe7",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1995-09-24 The Tin Sparrows - Fox Theatre, Boulder, CO/02 Weathervane in D.flac",
+"size": 24570000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12039300,
+"audioHash": "cca0206ea2e07e3a740ca967d3b4fee5",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1995-09-24 The Tin Sparrows - Fox Theatre, Boulder, CO/03 Copper Kettle in A.flac",
+"size": 33300000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16317000,
+"audioHash": "6d73b6c62f9124086b9454054ebea365",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1995-09-24 The Tin Sparrows - Fox Theatre, Boulder, CO/04 Long Way Down in G.flac",
+"size": 18630000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9128700,
+"audioHash": "f00d4a0eae84ff030a80ff12d8ee2611",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1995-09-24 The Tin Sparrows - Fox Theatre, Boulder, CO/05 Slow Boat in C.flac",
+"size": 27360000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13406400,
+"audioHash": "24594f20a6efd896aa3ad7ffc7a8d857",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1995-09-24 The Tin Sparrows - Fox Theatre, Boulder, CO/06 Blue Dog in E.flac",
+"size": 36090000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17684100,
+"audioHash": "551a838aa0b50f0897ec8626e06d110a",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1995-09-24 The Tin Sparrows - Fox Theatre, Boulder, CO"
+],
+"band": "The Tin Sparrows",
+"date": "1995-09-24",
+"venue": "Fox Theatre",
+"city": "Boulder",
+"region": "CO",
+"songs": [
+"Salt Water Taffy",
+"Weathervane",
+"Copper Kettle",
+"Long Way Down",
+"Slow Boat",
+"Blue Dog"
+],
+"songFiles": [
+"1995-09-24 The Tin Sparrows - Fox Theatre, Boulder, CO/01 Salt Water Taffy in G.flac",
+"1995-09-24 The Tin Sparrows - Fox Theatre, Boulder, CO/02 Weathervane in D.flac",
+"1995-09-24 The Tin Sparrows - Fox Theatre, Boulder, CO/03 Copper Kettle in A.flac",
+"1995-09-24 The Tin Sparrows - Fox Theatre, Boulder, CO/04 Long Way Down in G.flac",
+"1995-09-24 The Tin Sparrows - Fox Theatre, Boulder, CO/05 Slow Boat in C.flac",
+"1995-09-24 The Tin Sparrows - Fox Theatre, Boulder, CO/06 Blue Dog in E.flac"
+]
+}
+]
+}
+},
+{
+"name": "keys-takes",
+"files": [
+{
+"path": "1996-10-25 Velvet Quarry - Orange Peel, Asheville, NC/Salt Water Taffy in G (tk1).flac",
+"size": 18630000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9128700,
+"audioHash": "5e4f067452cf675794d544477bc6ecae",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1996-10-25 Velvet Quarry - Orange Peel, Asheville, NC/Weathervane in D (tk2).flac",
+"size": 27360000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13406400,
+"audioHash": "dab6b3f3ec49084a1991319ea0d2709e",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1996-10-25 Velvet Quarry - Orange Peel, Asheville, NC/Copper Kettle in A (tk3).flac",
+"size": 36090000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17684100,
+"audioHash": "0d97a3ba191b7c1e2055d42005faaba1",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1996-10-25 Velvet Quarry - Orange Peel, Asheville, NC/Long Way Down in G (tk4).flac",
+"size": 21420000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 10495800,
+"audioHash": "794fec117257f58f0a885358ddf25295",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1996-10-25 Velvet Quarry - Orange Peel, Asheville, NC/Slow Boat in C (tk5).flac",
+"size": 30150000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14773500,
+"audioHash": "db4be39a1451fb03d0067c036bf5d4ef",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1996-10-25 Velvet Quarry - Orange Peel, Asheville, NC/Blue Dog in E (tk6).flac",
+"size": 38880000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 19051200,
+"audioHash": "c1a587f820517ddac240ab2535945e15",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1996-10-25 Velvet Quarry - Orange Peel, Asheville, NC"
+],
+"band": "Velvet Quarry",
+"date": "1996-10-25",
+"venue": "Orange Peel",
+"city": "Asheville",
+"region": "NC",
+"songs": [
+"Salt Water Taffy",
+"Weathervane",
+"Copper Kettle",
+"Long Way Down",
+"Slow Boat",
+"Blue Dog"
+],
+"songFiles": [
+"1996-10-25 Velvet Quarry - Orange Peel, Asheville, NC/Salt Water Taffy in G (tk1).flac",
+"1996-10-25 Velvet Quarry - Orange Peel, Asheville, NC/Weathervane in D (tk2).flac",
+"1996-10-25 Velvet Quarry - Orange Peel, Asheville, NC/Copper Kettle in A (tk3).flac",
+"1996-10-25 Velvet Quarry - Orange Peel, Asheville, NC/Long Way Down in G (tk4).flac",
+"1996-10-25 Velvet Quarry - Orange Peel, Asheville, NC/Slow Boat in C (tk5).flac",
+"1996-10-25 Velvet Quarry - Orange Peel, Asheville, NC/Blue Dog in E (tk6).flac"
+]
+}
+]
+}
+},
+{
+"name": "keys-tags",
+"files": [
+{
+"path": "1997-11-26 Harbor Lights - Bijou Theatre, Knoxville, TN/01.flac",
+"size": 21420000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 10495800,
+"audioHash": "4b0090d3a3a4d91f338c4ff9f8b254e4",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Salt Water Taffy in G"
+}
+}
+},
+{
+"path": "1997-11-26 Harbor Lights - Bijou Theatre, Knoxville, TN/02.flac",
+"size": 30150000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14773500,
+"audioHash": "fc13e122495ae06f9f4057b20bece0f9",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Weathervane in D minor"
+}
+}
+},
+{
+"path": "1997-11-26 Harbor Lights - Bijou Theatre, Knoxville, TN/03.flac",
+"size": 38880000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 19051200,
+"audioHash": "3b39c81a67eb6c5a0f9c2410d37036ae",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Copper Kettle in A"
+}
+}
+},
+{
+"path": "1997-11-26 Harbor Lights - Bijou Theatre, Knoxville, TN/04.flac",
+"size": 24210000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11862900,
+"audioHash": "d865e5853ad4170e19d8bd9af420c645",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Long Way Down in Bb"
+}
+}
+},
+{
+"path": "1997-11-26 Harbor Lights - Bijou Theatre, Knoxville, TN/05.flac",
+"size": 32940000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16140600,
+"audioHash": "566f76f22c59f37f011a5138229c0b79",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Slow Boat in C"
+}
+}
+},
+{
+"path": "1997-11-26 Harbor Lights - Bijou Theatre, Knoxville, TN/06.flac",
+"size": 18270000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8952300,
+"audioHash": "70e4323b5ad37f1290ad6b23fb6a2a91",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Blue Dog in Em"
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1997-11-26 Harbor Lights - Bijou Theatre, Knoxville, TN"
+],
+"band": "Harbor Lights",
+"date": "1997-11-26",
+"venue": "Bijou Theatre",
+"city": "Knoxville",
+"region": "TN",
+"songs": [
+"Salt Water Taffy",
+"Weathervane",
+"Copper Kettle",
+"Long Way Down",
+"Slow Boat",
+"Blue Dog"
+],
+"songFiles": [
+"1997-11-26 Harbor Lights - Bijou Theatre, Knoxville, TN/01.flac",
+"1997-11-26 Harbor Lights - Bijou Theatre, Knoxville, TN/02.flac",
+"1997-11-26 Harbor Lights - Bijou Theatre, Knoxville, TN/03.flac",
+"1997-11-26 Harbor Lights - Bijou Theatre, Knoxville, TN/04.flac",
+"1997-11-26 Harbor Lights - Bijou Theatre, Knoxville, TN/05.flac",
+"1997-11-26 Harbor Lights - Bijou Theatre, Knoxville, TN/06.flac"
+]
+}
+]
+}
+},
+{
+"name": "clock-names",
+"files": [
+{
+"path": "1998-12-27 Paper Foxes - Tipitina's, New Orleans, LA/204555 blue dog.m4a",
+"size": 24210000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11862900,
+"audioHash": "64f51e2fdc1a04b9971b194bddd620af",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1998-12-27 Paper Foxes - Tipitina's, New Orleans, LA/205210 paper lantern.m4a",
+"size": 32940000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16140600,
+"audioHash": "6ba0aef508534b556b665d88f20597d4",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1998-12-27 Paper Foxes - Tipitina's, New Orleans, LA/210431 gravel road.m4a",
+"size": 18270000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8952300,
+"audioHash": "c2b4dc4072154efc7945c7a077f093c8",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1998-12-27 Paper Foxes - Tipitina's, New Orleans, LA/211822 winter coat.m4a",
+"size": 27000000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13230000,
+"audioHash": "4b23da5e8136541af95c9a24fb8ccf39",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1998-12-27 Paper Foxes - Tipitina's, New Orleans, LA/213640 the old country.m4a",
+"size": 35730000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17507700,
+"audioHash": "634a5ab9c48b6bfca500f33145845857",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1998-12-27 Paper Foxes - Tipitina's, New Orleans, LA/214415 magpie.m4a",
+"size": 21060000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 10319400,
+"audioHash": "8d43896d01552f80b558ce8011ebc4f6",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1998-12-27 Paper Foxes - Tipitina's, New Orleans, LA/215227 seven bridges.m4a",
+"size": 29790000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14597100,
+"audioHash": "ea9bdbcab2988a972ac60b17a987faa9",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1998-12-27 Paper Foxes - Tipitina's, New Orleans, LA"
+],
+"band": "Paper Foxes",
+"date": "1998-12-27",
+"venue": "Tipitina's",
+"city": "New Orleans",
+"region": "LA",
+"songs": [
+"Blue Dog",
+"Paper Lantern",
+"Gravel Road",
+"Winter Coat",
+"The Old Country",
+"Magpie",
+"Seven Bridges"
+],
+"songFiles": [
+"1998-12-27 Paper Foxes - Tipitina's, New Orleans, LA/204555 blue dog.m4a",
+"1998-12-27 Paper Foxes - Tipitina's, New Orleans, LA/205210 paper lantern.m4a",
+"1998-12-27 Paper Foxes - Tipitina's, New Orleans, LA/210431 gravel road.m4a",
+"1998-12-27 Paper Foxes - Tipitina's, New Orleans, LA/211822 winter coat.m4a",
+"1998-12-27 Paper Foxes - Tipitina's, New Orleans, LA/213640 the old country.m4a",
+"1998-12-27 Paper Foxes - Tipitina's, New Orleans, LA/214415 magpie.m4a",
+"1998-12-27 Paper Foxes - Tipitina's, New Orleans, LA/215227 seven bridges.m4a"
+]
+}
+]
+}
+},
+{
+"name": "clock-some-bare",
+"files": [
+{
+"path": "1999-01-13 Marlow Pines - Turner Hall, Milwaukee, WI/204555.m4a",
+"size": 27000000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13230000,
+"audioHash": "ccafd09026fa167a7f898bd9d52121fe",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1999-01-13 Marlow Pines - Turner Hall, Milwaukee, WI/205210 paper lantern.m4a",
+"size": 35730000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17507700,
+"audioHash": "76fddf63be27b2788028c7a74ad06be3",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1999-01-13 Marlow Pines - Turner Hall, Milwaukee, WI/210431.m4a",
+"size": 21060000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 10319400,
+"audioHash": "806500feb43ee79edf5d14f24b5a93cb",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1999-01-13 Marlow Pines - Turner Hall, Milwaukee, WI/211822 winter coat.m4a",
+"size": 29790000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14597100,
+"audioHash": "20769409d00cbf201c684b57b39dae7e",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1999-01-13 Marlow Pines - Turner Hall, Milwaukee, WI/213640.m4a",
+"size": 38520000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18874800,
+"audioHash": "38e52ee78b80854472d42af34f0b1fdf",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1999-01-13 Marlow Pines - Turner Hall, Milwaukee, WI/214415 magpie.m4a",
+"size": 23850000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11686500,
+"audioHash": "6b5a921e5f1a3dec85b713fb4be70654",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "1999-01-13 Marlow Pines - Turner Hall, Milwaukee, WI/215227.m4a",
+"size": 32580000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15964200,
+"audioHash": "a9a3cfa733d46cc1b296c399dd901562",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"1999-01-13 Marlow Pines - Turner Hall, Milwaukee, WI"
+],
+"band": "Marlow Pines",
+"date": "1999-01-13",
+"venue": "Turner Hall",
+"city": "Milwaukee",
+"region": "WI",
+"songs": [
+null,
+"Paper Lantern",
+null,
+"Winter Coat",
+null,
+"Magpie",
+null
+],
+"songFiles": [
+"1999-01-13 Marlow Pines - Turner Hall, Milwaukee, WI/204555.m4a",
+"1999-01-13 Marlow Pines - Turner Hall, Milwaukee, WI/205210 paper lantern.m4a",
+"1999-01-13 Marlow Pines - Turner Hall, Milwaukee, WI/210431.m4a",
+"1999-01-13 Marlow Pines - Turner Hall, Milwaukee, WI/211822 winter coat.m4a",
+"1999-01-13 Marlow Pines - Turner Hall, Milwaukee, WI/213640.m4a",
+"1999-01-13 Marlow Pines - Turner Hall, Milwaukee, WI/214415 magpie.m4a",
+"1999-01-13 Marlow Pines - Turner Hall, Milwaukee, WI/215227.m4a"
+]
+}
+]
+}
+},
+{
+"name": "clock-past-midnight",
+"files": [
+{
+"path": "2000-02-14 Iron Lark - Fox Theatre, Boulder, CO/231512 - Blue Dog.m4a",
+"size": 29790000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14597100,
+"audioHash": "b0ecdb452a3fd04ca555fc0bc89021b4",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2000-02-14 Iron Lark - Fox Theatre, Boulder, CO/232007 - Paper Lantern.m4a",
+"size": 38520000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18874800,
+"audioHash": "4b59900a709bcd3e070e2549421cef05",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2000-02-14 Iron Lark - Fox Theatre, Boulder, CO/233548 - Gravel Road.m4a",
+"size": 23850000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11686500,
+"audioHash": "71b2e60aa50ad494a1c14509be03ca59",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2000-02-14 Iron Lark - Fox Theatre, Boulder, CO/234402 - Winter Coat.m4a",
+"size": 32580000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15964200,
+"audioHash": "f108bfe14da7ae336961445dc5f447b1",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2000-02-14 Iron Lark - Fox Theatre, Boulder, CO/235127 - The Old Country.m4a",
+"size": 17910000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8775900,
+"audioHash": "5f5d878baf4779bafa1b969322c50b64",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2000-02-14 Iron Lark - Fox Theatre, Boulder, CO/000015 - Magpie.m4a",
+"size": 26640000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13053600,
+"audioHash": "20ced3c47532a6f865e88f39078eba09",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2000-02-14 Iron Lark - Fox Theatre, Boulder, CO/000650 - Seven Bridges.m4a",
+"size": 35370000,
+"audio": {
+"codec": "aac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17331300,
+"audioHash": "ddbf7e8faa16e2c10772660e54adf808",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"2000-02-14 Iron Lark - Fox Theatre, Boulder, CO"
+],
+"band": "Iron Lark",
+"date": "2000-02-14",
+"venue": "Fox Theatre",
+"city": "Boulder",
+"region": "CO",
+"songs": [
+"Blue Dog",
+"Paper Lantern",
+"Gravel Road",
+"Winter Coat",
+"The Old Country",
+"Magpie",
+"Seven Bridges"
+],
+"songFiles": [
+"2000-02-14 Iron Lark - Fox Theatre, Boulder, CO/231512 - Blue Dog.m4a",
+"2000-02-14 Iron Lark - Fox Theatre, Boulder, CO/232007 - Paper Lantern.m4a",
+"2000-02-14 Iron Lark - Fox Theatre, Boulder, CO/233548 - Gravel Road.m4a",
+"2000-02-14 Iron Lark - Fox Theatre, Boulder, CO/234402 - Winter Coat.m4a",
+"2000-02-14 Iron Lark - Fox Theatre, Boulder, CO/235127 - The Old Country.m4a",
+"2000-02-14 Iron Lark - Fox Theatre, Boulder, CO/000015 - Magpie.m4a",
+"2000-02-14 Iron Lark - Fox Theatre, Boulder, CO/000650 - Seven Bridges.m4a"
+]
+}
+]
+}
+},
+{
+"name": "chapters",
+"files": [
+{
+"path": "2001-03-15 The Tin Sparrows - Orange Peel, Asheville, NC/VTS_01_1 - Chapter 01.wav",
+"size": 32580000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15964200,
+"audioHash": "6c285c268fcd2fefc72eb95d5083afcf",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2001-03-15 The Tin Sparrows - Orange Peel, Asheville, NC/VTS_01_1 - Chapter 02.wav",
+"size": 17910000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8775900,
+"audioHash": "e35af2371b0cc9b4570dec265d7ebc49",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2001-03-15 The Tin Sparrows - Orange Peel, Asheville, NC/VTS_01_1 - Chapter 03.wav",
+"size": 26640000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13053600,
+"audioHash": "595cd1edd2e4e5b22834e46123e050f7",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2001-03-15 The Tin Sparrows - Orange Peel, Asheville, NC/VTS_01_1 - Chapter 04.wav",
+"size": 35370000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17331300,
+"audioHash": "300b6614c52c1e7735167c4dd963545d",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2001-03-15 The Tin Sparrows - Orange Peel, Asheville, NC/VTS_01_1 - Chapter 05.wav",
+"size": 20700000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 10143000,
+"audioHash": "8988f54e106c295ffafaeeb92959a82e",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2001-03-15 The Tin Sparrows - Orange Peel, Asheville, NC/VTS_01_1 - Chapter 06.wav",
+"size": 29430000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14420700,
+"audioHash": "742abafa8feb339f572502890abff615",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2001-03-15 The Tin Sparrows - Orange Peel, Asheville, NC/info.txt",
+"size": 209,
+"textString": "The Tin Sparrows\nOrange Peel\nAsheville, NC\n2001-03-15\n\nCh 01  3:03  Magpie\nCh 02  3:12  Seven Bridges\nCh 03  3:21  Lantern Jaw\nCh 04  3:30  Half a Mile\nCh 05  3:39  Dust on the Dial\nCh 06  3:48  Kitchen Radio\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"2001-03-15 The Tin Sparrows - Orange Peel, Asheville, NC"
+],
+"band": "The Tin Sparrows",
+"date": "2001-03-15",
+"venue": "Orange Peel",
+"city": "Asheville",
+"region": "NC",
+"songs": [
+"Magpie",
+"Seven Bridges",
+"Lantern Jaw",
+"Half a Mile",
+"Dust on the Dial",
+"Kitchen Radio"
+],
+"songFiles": [
+"2001-03-15 The Tin Sparrows - Orange Peel, Asheville, NC/VTS_01_1 - Chapter 01.wav",
+"2001-03-15 The Tin Sparrows - Orange Peel, Asheville, NC/VTS_01_1 - Chapter 02.wav",
+"2001-03-15 The Tin Sparrows - Orange Peel, Asheville, NC/VTS_01_1 - Chapter 03.wav",
+"2001-03-15 The Tin Sparrows - Orange Peel, Asheville, NC/VTS_01_1 - Chapter 04.wav",
+"2001-03-15 The Tin Sparrows - Orange Peel, Asheville, NC/VTS_01_1 - Chapter 05.wav",
+"2001-03-15 The Tin Sparrows - Orange Peel, Asheville, NC/VTS_01_1 - Chapter 06.wav"
+]
+}
+]
+}
+},
+{
+"name": "chapters-equals",
+"files": [
+{
+"path": "2002-04-16 Velvet Quarry - Bijou Theatre, Knoxville, TN/Chapter 1.wav",
+"size": 35370000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17331300,
+"audioHash": "c9a08a7111e8ca3ff86847aa152f94d0",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2002-04-16 Velvet Quarry - Bijou Theatre, Knoxville, TN/Chapter 2.wav",
+"size": 20700000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 10143000,
+"audioHash": "fdc0dbdb56b9809516be455e218dc874",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2002-04-16 Velvet Quarry - Bijou Theatre, Knoxville, TN/Chapter 3.wav",
+"size": 29430000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14420700,
+"audioHash": "73cdf4f11febc91b719b3dfddfdecbd5",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2002-04-16 Velvet Quarry - Bijou Theatre, Knoxville, TN/Chapter 4.wav",
+"size": 38160000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18698400,
+"audioHash": "2210cdf3430b547fda1060e4d3677121",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2002-04-16 Velvet Quarry - Bijou Theatre, Knoxville, TN/Chapter 5.wav",
+"size": 23490000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11510100,
+"audioHash": "05c26f26c269fccc281f2b87cbde260e",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2002-04-16 Velvet Quarry - Bijou Theatre, Knoxville, TN/Chapter 6.wav",
+"size": 32220000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15787800,
+"audioHash": "81db7adb4e7506ee2f0d9246bda081a6",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2002-04-16 Velvet Quarry - Bijou Theatre, Knoxville, TN/info.txt",
+"size": 202,
+"textString": "Velvet Quarry\nBijou Theatre\nKnoxville, TN\n2002-04-16\n\nchapter 1 = Magpie\nchapter 2 = Seven Bridges\nchapter 3 = Lantern Jaw\nchapter 4 = Half a Mile\nchapter 5 = Dust on the Dial\nchapter 6 = Kitchen Radio\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"2002-04-16 Velvet Quarry - Bijou Theatre, Knoxville, TN"
+],
+"band": "Velvet Quarry",
+"date": "2002-04-16",
+"venue": "Bijou Theatre",
+"city": "Knoxville",
+"region": "TN",
+"songs": [
+"Magpie",
+"Seven Bridges",
+"Lantern Jaw",
+"Half a Mile",
+"Dust on the Dial",
+"Kitchen Radio"
+],
+"songFiles": [
+"2002-04-16 Velvet Quarry - Bijou Theatre, Knoxville, TN/Chapter 1.wav",
+"2002-04-16 Velvet Quarry - Bijou Theatre, Knoxville, TN/Chapter 2.wav",
+"2002-04-16 Velvet Quarry - Bijou Theatre, Knoxville, TN/Chapter 3.wav",
+"2002-04-16 Velvet Quarry - Bijou Theatre, Knoxville, TN/Chapter 4.wav",
+"2002-04-16 Velvet Quarry - Bijou Theatre, Knoxville, TN/Chapter 5.wav",
+"2002-04-16 Velvet Quarry - Bijou Theatre, Knoxville, TN/Chapter 6.wav"
+]
+}
+]
+}
+},
+{
+"name": "titles-and-chapters",
+"files": [
+{
+"path": "2003-05-17 Harbor Lights - Tipitina's, New Orleans, LA/T01C01.wav",
+"size": 38160000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18698400,
+"audioHash": "fc92b55f6a8e3a03f264833dc82b84e2",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2003-05-17 Harbor Lights - Tipitina's, New Orleans, LA/T01C02.wav",
+"size": 23490000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11510100,
+"audioHash": "709fc40d6245056e90c9eb5683c41b84",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2003-05-17 Harbor Lights - Tipitina's, New Orleans, LA/T01C03.wav",
+"size": 32220000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15787800,
+"audioHash": "8ba209a20df14f171d0e5c5bc5f45b06",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2003-05-17 Harbor Lights - Tipitina's, New Orleans, LA/T01C04.wav",
+"size": 17550000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8599500,
+"audioHash": "e3c262ff0bd13bdd9e15734cbd740d8a",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2003-05-17 Harbor Lights - Tipitina's, New Orleans, LA/T02C01.wav",
+"size": 26280000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12877200,
+"audioHash": "274cd21630096ae1c4ed01e33b9bee82",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2003-05-17 Harbor Lights - Tipitina's, New Orleans, LA/T02C02.wav",
+"size": 35010000,
+"audio": {
+"codec": "wav",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17154900,
+"audioHash": "af96273f8224757daa02de5efd87c4ec",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2003-05-17 Harbor Lights - Tipitina's, New Orleans, LA/info.txt",
+"size": 230,
+"textString": "Harbor Lights\nTipitina's\nNew Orleans, LA\n2003-05-17\n\nTitle 1\n  chapter 1 = Magpie\n  chapter 2 = Seven Bridges\n  chapter 3 = Lantern Jaw\n  chapter 4 = Half a Mile\n\nTitle 2\n  chapter 1 = Dust on the Dial\n  chapter 2 = Kitchen Radio\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"2003-05-17 Harbor Lights - Tipitina's, New Orleans, LA"
+],
+"band": "Harbor Lights",
+"date": "2003-05-17",
+"venue": "Tipitina's",
+"city": "New Orleans",
+"region": "LA",
+"songs": [
+"Magpie",
+"Seven Bridges",
+"Lantern Jaw",
+"Half a Mile",
+"Dust on the Dial",
+"Kitchen Radio"
+],
+"songFiles": [
+"2003-05-17 Harbor Lights - Tipitina's, New Orleans, LA/T01C01.wav",
+"2003-05-17 Harbor Lights - Tipitina's, New Orleans, LA/T01C02.wav",
+"2003-05-17 Harbor Lights - Tipitina's, New Orleans, LA/T01C03.wav",
+"2003-05-17 Harbor Lights - Tipitina's, New Orleans, LA/T01C04.wav",
+"2003-05-17 Harbor Lights - Tipitina's, New Orleans, LA/T02C01.wav",
+"2003-05-17 Harbor Lights - Tipitina's, New Orleans, LA/T02C02.wav"
+]
+}
+]
+}
+},
+{
+"name": "bracketed-sides",
+"files": [
+{
+"path": "2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[A] 1. Kitchen Radio.mp3",
+"size": 17550000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8599500,
+"audioHash": "f2796d76b7ed3cfaa835178c42c17c9b",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[A] 2. Bramble.mp3",
+"size": 26280000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12877200,
+"audioHash": "409844ebade292c3083d1810bbc9ad46",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[A] 3. Northbound Train.mp3",
+"size": 35010000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 17154900,
+"audioHash": "3f2fc92152fc1a440a0fc94fa876e20d",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[A] 4. Little Harbor.mp3",
+"size": 20340000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9966600,
+"audioHash": "3550c92109e2b00273b194bddabe67eb",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[B] 1. Cinder Hill.mp3",
+"size": 29070000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14244300,
+"audioHash": "ef34b64cfd46c41d62b08383c88362d6",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[B] 2. Ask the River.mp3",
+"size": 37800000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18522000,
+"audioHash": "21eccde79b72de82d13290fe54363469",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[B] 3. Tall Grass.mp3",
+"size": 23130000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11333700,
+"audioHash": "4c7dd8f8f5a9af5e13d7591b13a2bfa1",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[B] 4. Broken Clock.mp3",
+"size": 31860000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15611400,
+"audioHash": "75a676ed570ac895fe0673ecf63f6c73",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT"
+],
+"band": "Paper Foxes",
+"date": "2004-06-18",
+"venue": "Higher Ground",
+"city": "South Burlington",
+"region": "VT",
+"songs": [
+"Kitchen Radio",
+"Bramble",
+"Northbound Train",
+"Little Harbor",
+"Cinder Hill",
+"Ask the River",
+"Tall Grass",
+"Broken Clock"
+],
+"songFiles": [
+"2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[A] 1. Kitchen Radio.mp3",
+"2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[A] 2. Bramble.mp3",
+"2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[A] 3. Northbound Train.mp3",
+"2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[A] 4. Little Harbor.mp3",
+"2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[B] 1. Cinder Hill.mp3",
+"2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[B] 2. Ask the River.mp3",
+"2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[B] 3. Tall Grass.mp3",
+"2004-06-18 Paper Foxes - Higher Ground, South Burlington, VT/[B] 4. Broken Clock.mp3"
+]
+}
+]
+}
+},
+{
+"name": "bracketed-sides-text",
+"files": [
+{
+"path": "2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t01.flac",
+"size": 20340000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9966600,
+"audioHash": "4f2eb31ce2cff921500af311111fbd27",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t02.flac",
+"size": 29070000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14244300,
+"audioHash": "66972d3b87b8b71f24977c98fb68e37c",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t03.flac",
+"size": 37800000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18522000,
+"audioHash": "591ec55c3743314a0052d18ef2189c0c",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t04.flac",
+"size": 23130000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11333700,
+"audioHash": "1a1719d7694afaa9013b66cf74de0a86",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t05.flac",
+"size": 31860000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15611400,
+"audioHash": "1acee6f1f65e33d4931983a1df8b37f6",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t06.flac",
+"size": 17190000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8423100,
+"audioHash": "a965165875c7aef4b82b808432fc837c",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t07.flac",
+"size": 25920000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12700800,
+"audioHash": "faea5984e18f27411280f40f4bfb5ca9",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t08.flac",
+"size": 34650000,
+"audio": {
+"codec": "flac",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16978500,
+"audioHash": "2b513ed1e1ddac2dd7565a108b29f2ab",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/info.txt",
+"size": 208,
+"textString": "Marlow Pines\nFox Theatre\nBoulder, CO\n2005-07-19\n\n[A] 1. Kitchen Radio\n[A] 2. Bramble\n[A] 3. Northbound Train\n[A] 4. Little Harbor\n[B] 1. Cinder Hill\n[B] 2. Ask the River\n[B] 3. Tall Grass\n[B] 4. Broken Clock\n"
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO"
+],
+"band": "Marlow Pines",
+"date": "2005-07-19",
+"venue": "Fox Theatre",
+"city": "Boulder",
+"region": "CO",
+"songs": [
+"Kitchen Radio",
+"Bramble",
+"Northbound Train",
+"Little Harbor",
+"Cinder Hill",
+"Ask the River",
+"Tall Grass",
+"Broken Clock"
+],
+"songFiles": [
+"2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t01.flac",
+"2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t02.flac",
+"2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t03.flac",
+"2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t04.flac",
+"2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t05.flac",
+"2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t06.flac",
+"2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t07.flac",
+"2005-07-19 Marlow Pines - Fox Theatre, Boulder, CO/t08.flac"
+]
+}
+]
+}
+},
+{
+"name": "polish-as-western",
+"files": [
+{
+"path": "2006-08-20 Iron Lark - Orange Peel, Asheville, NC/01 Czarne s³oñca.mp3",
+"size": 23130000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11333700,
+"audioHash": "7ee3cda06a4ffb242a4f31314e76a784",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2006-08-20 Iron Lark - Orange Peel, Asheville, NC/02 Wódka.mp3",
+"size": 31860000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15611400,
+"audioHash": "91ede392c7d08513c3dc7a6196eeb972",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2006-08-20 Iron Lark - Orange Peel, Asheville, NC/03 ¯ó³ty liœæ.mp3",
+"size": 17190000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8423100,
+"audioHash": "ed44cca9605bfee03c2727a0d721aafe",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2006-08-20 Iron Lark - Orange Peel, Asheville, NC/04 Bia³a flaga.mp3",
+"size": 25920000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12700800,
+"audioHash": "8e44eb4247c01c4c48979cc74611b366",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2006-08-20 Iron Lark - Orange Peel, Asheville, NC/05 Tak d³ugo czekam.mp3",
+"size": 34650000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16978500,
+"audioHash": "135d0af30812ed167f1fab1037393714",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2006-08-20 Iron Lark - Orange Peel, Asheville, NC/06 Œmieræ w bikini.mp3",
+"size": 19980000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9790200,
+"audioHash": "c3a0b2f5913111deee9c799807f18db6",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"2006-08-20 Iron Lark - Orange Peel, Asheville, NC"
+],
+"band": "Iron Lark",
+"date": "2006-08-20",
+"venue": "Orange Peel",
+"city": "Asheville",
+"region": "NC",
+"songs": [
+"Czarne słońca",
+"Wódka",
+"Żółty liść",
+"Biała flaga",
+"Tak długo czekam",
+"Śmierć w bikini"
+],
+"songFiles": [
+"2006-08-20 Iron Lark - Orange Peel, Asheville, NC/01 Czarne s³oñca.mp3",
+"2006-08-20 Iron Lark - Orange Peel, Asheville, NC/02 Wódka.mp3",
+"2006-08-20 Iron Lark - Orange Peel, Asheville, NC/03 ¯ó³ty liœæ.mp3",
+"2006-08-20 Iron Lark - Orange Peel, Asheville, NC/04 Bia³a flaga.mp3",
+"2006-08-20 Iron Lark - Orange Peel, Asheville, NC/05 Tak d³ugo czekam.mp3",
+"2006-08-20 Iron Lark - Orange Peel, Asheville, NC/06 Œmieræ w bikini.mp3"
+]
+}
+]
+}
+},
+{
+"name": "utf8-as-western",
+"files": [
+{
+"path": "2007-09-21 The Tin Sparrows - Bijou Theatre, Knoxville, TN/01 Czarne sÅ‚oÅ„ca.mp3",
+"size": 25920000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12700800,
+"audioHash": "0f2fba4ef4573a7227a9eca26a7848c2",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2007-09-21 The Tin Sparrows - Bijou Theatre, Knoxville, TN/02 WÃ³dka.mp3",
+"size": 34650000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16978500,
+"audioHash": "3f1ea9ee21bd38653239da25fbcbfc10",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2007-09-21 The Tin Sparrows - Bijou Theatre, Knoxville, TN/03 Å»Ã³Å‚ty liÅ›Ä‡.mp3",
+"size": 19980000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9790200,
+"audioHash": "4d2a1768a78172f8150c4be7f059e431",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2007-09-21 The Tin Sparrows - Bijou Theatre, Knoxville, TN/04 BiaÅ‚a flaga.mp3",
+"size": 28710000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14067900,
+"audioHash": "e2043b3343917f2ab8428c8584e8e2d1",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2007-09-21 The Tin Sparrows - Bijou Theatre, Knoxville, TN/05 Tak dÅ‚ugo czekam.mp3",
+"size": 37440000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18345600,
+"audioHash": "4fb3d3195eed8656c11e54e295f61c75",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2007-09-21 The Tin Sparrows - Bijou Theatre, Knoxville, TN/06 ÅšmierÄ‡ w bikini.mp3",
+"size": 22770000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11157300,
+"audioHash": "7aa4cd6805ae7d23ce2be26522d2a32f",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"2007-09-21 The Tin Sparrows - Bijou Theatre, Knoxville, TN"
+],
+"band": "The Tin Sparrows",
+"date": "2007-09-21",
+"venue": "Bijou Theatre",
+"city": "Knoxville",
+"region": "TN",
+"songs": [
+"Czarne słońca",
+"Wódka",
+"Żółty liść",
+"Biała flaga",
+"Tak długo czekam",
+"Śmierć w bikini"
+],
+"songFiles": [
+"2007-09-21 The Tin Sparrows - Bijou Theatre, Knoxville, TN/01 Czarne sÅ‚oÅ„ca.mp3",
+"2007-09-21 The Tin Sparrows - Bijou Theatre, Knoxville, TN/02 WÃ³dka.mp3",
+"2007-09-21 The Tin Sparrows - Bijou Theatre, Knoxville, TN/03 Å»Ã³Å‚ty liÅ›Ä‡.mp3",
+"2007-09-21 The Tin Sparrows - Bijou Theatre, Knoxville, TN/04 BiaÅ‚a flaga.mp3",
+"2007-09-21 The Tin Sparrows - Bijou Theatre, Knoxville, TN/05 Tak dÅ‚ugo czekam.mp3",
+"2007-09-21 The Tin Sparrows - Bijou Theatre, Knoxville, TN/06 ÅšmierÄ‡ w bikini.mp3"
+]
+}
+]
+}
+},
+{
+"name": "utf8-as-western-tags",
+"files": [
+{
+"path": "2008-10-22 Velvet Quarry - Tipitina's, New Orleans, LA/01.mp3",
+"size": 28710000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 14067900,
+"audioHash": "c6f0693d233bdefab1696b7ab4abce8c",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Czarne sÅ‚oÅ„ca"
+}
+}
+},
+{
+"path": "2008-10-22 Velvet Quarry - Tipitina's, New Orleans, LA/02.mp3",
+"size": 37440000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18345600,
+"audioHash": "b5afc4b90079c379db64f3655bbc0fbb",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "WÃ³dka"
+}
+}
+},
+{
+"path": "2008-10-22 Velvet Quarry - Tipitina's, New Orleans, LA/03.mp3",
+"size": 22770000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 11157300,
+"audioHash": "aed516d527192a7d4b919d48cfa23725",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Å»Ã³Å‚ty liÅ›Ä‡"
+}
+}
+},
+{
+"path": "2008-10-22 Velvet Quarry - Tipitina's, New Orleans, LA/04.mp3",
+"size": 31500000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15435000,
+"audioHash": "4bff4434acd193af735eb9aba1954a4f",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "BiaÅ‚a flaga"
+}
+}
+},
+{
+"path": "2008-10-22 Velvet Quarry - Tipitina's, New Orleans, LA/05.mp3",
+"size": 16830000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8246700,
+"audioHash": "eab9611fd03d409cad3ee6439bd57b73",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "Tak dÅ‚ugo czekam"
+}
+}
+},
+{
+"path": "2008-10-22 Velvet Quarry - Tipitina's, New Orleans, LA/06.mp3",
+"size": 25560000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12524400,
+"audioHash": "c94e8e3f7e94994d348e5288161e7967",
+"tags": {
+"other": {},
+"hasPicture": false,
+"title": "ÅšmierÄ‡ w bikini"
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"2008-10-22 Velvet Quarry - Tipitina's, New Orleans, LA"
+],
+"band": "Velvet Quarry",
+"date": "2008-10-22",
+"venue": "Tipitina's",
+"city": "New Orleans",
+"region": "LA",
+"songs": [
+"Czarne słońca",
+"Wódka",
+"Żółty liść",
+"Biała flaga",
+"Tak długo czekam",
+"Śmierć w bikini"
+],
+"songFiles": [
+"2008-10-22 Velvet Quarry - Tipitina's, New Orleans, LA/01.mp3",
+"2008-10-22 Velvet Quarry - Tipitina's, New Orleans, LA/02.mp3",
+"2008-10-22 Velvet Quarry - Tipitina's, New Orleans, LA/03.mp3",
+"2008-10-22 Velvet Quarry - Tipitina's, New Orleans, LA/04.mp3",
+"2008-10-22 Velvet Quarry - Tipitina's, New Orleans, LA/05.mp3",
+"2008-10-22 Velvet Quarry - Tipitina's, New Orleans, LA/06.mp3"
+]
+}
+]
+}
+},
+{
+"name": "glued-lead",
+"files": [
+{
+"path": "2009-11-23 Harbor Lights - Higher Ground, South Burlington, VT/Harbor Lights-Ask the River-(live at the mill).mp3",
+"size": 31500000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15435000,
+"audioHash": "1fdc6ab909fc21cb4ffc01c58553f8a4",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2009-11-23 Harbor Lights - Higher Ground, South Burlington, VT/Harbor Lights-Tall Grass-(live at the mill).mp3",
+"size": 16830000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 8246700,
+"audioHash": "86026972ffa492d84d59844623725da5",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2009-11-23 Harbor Lights - Higher Ground, South Burlington, VT/Harbor Lights-Broken Clock-(live at the mill).mp3",
+"size": 25560000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 12524400,
+"audioHash": "3111cea0bd88a5e6f7bc6dc49823e87e",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2009-11-23 Harbor Lights - Higher Ground, South Burlington, VT/Harbor Lights-Moth and Flame-(live at the mill).mp3",
+"size": 34290000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16802100,
+"audioHash": "5c77eaefd950949a437183182f70617f",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2009-11-23 Harbor Lights - Higher Ground, South Burlington, VT/Harbor Lights-Salt Water Taffy-(live at the mill).mp3",
+"size": 19620000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9613800,
+"audioHash": "0b1e1cfc232e7c08e713e067b9d59ed5",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2009-11-23 Harbor Lights - Higher Ground, South Burlington, VT/Harbor Lights-Weathervane-(live at the mill).mp3",
+"size": 28350000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13891500,
+"audioHash": "5bdfe011f16e66a831aa4139d859d817",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"2009-11-23 Harbor Lights - Higher Ground, South Burlington, VT"
+],
+"band": "Harbor Lights",
+"date": "2009-11-23",
+"venue": "Higher Ground",
+"city": "South Burlington",
+"region": "VT",
+"songs": [
+"Ask the River",
+"Tall Grass",
+"Broken Clock",
+"Moth and Flame",
+"Salt Water Taffy",
+"Weathervane"
+],
+"songFiles": [
+"2009-11-23 Harbor Lights - Higher Ground, South Burlington, VT/Harbor Lights-Ask the River-(live at the mill).mp3",
+"2009-11-23 Harbor Lights - Higher Ground, South Burlington, VT/Harbor Lights-Tall Grass-(live at the mill).mp3",
+"2009-11-23 Harbor Lights - Higher Ground, South Burlington, VT/Harbor Lights-Broken Clock-(live at the mill).mp3",
+"2009-11-23 Harbor Lights - Higher Ground, South Burlington, VT/Harbor Lights-Moth and Flame-(live at the mill).mp3",
+"2009-11-23 Harbor Lights - Higher Ground, South Burlington, VT/Harbor Lights-Salt Water Taffy-(live at the mill).mp3",
+"2009-11-23 Harbor Lights - Higher Ground, South Burlington, VT/Harbor Lights-Weathervane-(live at the mill).mp3"
+]
+}
+]
+}
+},
+{
+"name": "copies",
+"files": [
+{
+"path": "2010-12-24 Paper Foxes - Turner Hall, Milwaukee, WI/01 Ask the River (Live Some Town 1996).mp3",
+"size": 34290000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 16802100,
+"audioHash": "18012bbb9bf10b000d3c7c9f63d06a51",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2010-12-24 Paper Foxes - Turner Hall, Milwaukee, WI/02 Tall Grass (Live Some Town 1996).mp3",
+"size": 19620000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 9613800,
+"audioHash": "360747a60ac171cfc66657ad8ec9fe88",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2010-12-24 Paper Foxes - Turner Hall, Milwaukee, WI/03 Broken Clock (Live Some Town 1996)(1).mp3",
+"size": 28350000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 13891500,
+"audioHash": "8abe322f7aa16a9a1b0fca3e88c34ede",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2010-12-24 Paper Foxes - Turner Hall, Milwaukee, WI/04 Moth and Flame (Live Some Town 1996).mp3",
+"size": 37080000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 18169200,
+"audioHash": "cb867bee1a48cea2028626f9378ab196",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2010-12-24 Paper Foxes - Turner Hall, Milwaukee, WI/05 Salt Water Taffy (Live Some Town 1996).mp3",
+"size": 22410000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 10980900,
+"audioHash": "11f6054b16287b3b6b1638c291e4f1eb",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+},
+{
+"path": "2010-12-24 Paper Foxes - Turner Hall, Milwaukee, WI/06 Weathervane (Live Some Town 1996).mp3",
+"size": 31140000,
+"audio": {
+"codec": "mp3",
+"sampleRate": 44100,
+"channels": 2,
+"bitDepth": 16,
+"frames": 15258600,
+"audioHash": "492efb993634fb3dde33874d7dab8ae8",
+"tags": {
+"other": {},
+"hasPicture": false
+}
+}
+}
+],
+"answer": {
+"shows": [
+{
+"folders": [
+"2010-12-24 Paper Foxes - Turner Hall, Milwaukee, WI"
+],
+"band": "Paper Foxes",
+"date": "2010-12-24",
+"venue": "Turner Hall",
+"city": "Milwaukee",
+"region": "WI",
+"songs": [
+"Ask the River",
+"Tall Grass",
+"Broken Clock",
+"Moth and Flame",
+"Salt Water Taffy",
+"Weathervane"
+],
+"songFiles": [
+"2010-12-24 Paper Foxes - Turner Hall, Milwaukee, WI/01 Ask the River (Live Some Town 1996).mp3",
+"2010-12-24 Paper Foxes - Turner Hall, Milwaukee, WI/02 Tall Grass (Live Some Town 1996).mp3",
+"2010-12-24 Paper Foxes - Turner Hall, Milwaukee, WI/03 Broken Clock (Live Some Town 1996)(1).mp3",
+"2010-12-24 Paper Foxes - Turner Hall, Milwaukee, WI/04 Moth and Flame (Live Some Town 1996).mp3",
+"2010-12-24 Paper Foxes - Turner Hall, Milwaukee, WI/05 Salt Water Taffy (Live Some Town 1996).mp3",
+"2010-12-24 Paper Foxes - Turner Hall, Milwaukee, WI/06 Weathervane (Live Some Town 1996).mp3"
+]
+}
+]
+}
+}
+]
+}

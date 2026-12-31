@@ -21,6 +21,9 @@ enum TitleCleaner {
             guard let i = find(m, in: b), i < 24, let k = Optional(foldKey(string(b[..<i]))), beforeSong.contains(k), b[(i + m.utf8.count)...].first(where: { $0.isWord })?.isLower == false, Self.time(Bytes(trimmed(b[(i + m.utf8.count)...], "[(")), 0) == nil else { continue }
             notes.append(k); set(b[(i + m.utf8.count)...]); break
         }
+        // 'TITLE "Copper Kettle"', "Copper Kettle.flac"
+        if b.count > 8, b.prefix(5).map(\.lower) == Bytes("title".utf8), let q = b.prefix(9).firstIndex(of: 34), b[5..<q].allSatisfy({ !$0.isWord }) { set(b[q...]) }
+        if b.count > 6, let d = b.lastIndex(of: 46), b.count - d <= 5, ["flac", "mp3", "wav", "shn", "m4a", "ape", "ogg", "aif", "aiff"].contains(string(b[(d + 1)...].map(\.lower))) { set(b[..<d]) }
         // "Copper Kettle ........ 4 minutes", "Copper Kettle - 4 min. 20 sec."
         if let (at, sec) = spelledTime(b), at > 1 { out.seconds = sec; set(b[..<at]) }
         var again = true
@@ -243,8 +246,23 @@ enum TitleCleaner {
         return w.contains { ["yes", "yeah", "really", "sorry", "lol", "wow", "haha", "whoa", "awesome", "amazing", "great", "crazy", "weird", "maybe", "think", "guess", "unsure", "unknown", "title", "sic", "ouch", "oops", "finally", "monster", "smokin", "killer"].contains($0) }
     }
 
+    private static let onceMore: Set<String> = ["again", "nog een keer", "noch einmal", "nochmal", "nochmals", "otra vez", "encore une fois", "de nuevo", "di nuovo", "de novo", "igen", "second time", "2nd time", "second version", "2nd version", "repeat", "repeated", "another go"]
+    private static let absent = ["not here", "not on tape", "not on the tape", "not on this", "not on recording", "not on disc", "not on cd", "not recorded", "not taped", "not included", "not present", "missing", "omitted", "unrecorded"]
+    /// "(not on tape)", "(NOT HERE, drive died before I copied it)": played, but nobody has it here.
+    static func saysAbsent(_ note: String) -> Bool {
+        let k = foldKey(note)
+        return absent.contains { k == $0 || k.hasPrefix($0) } && !words(k).contains { ["start", "beginning", "end", "ending", "intro", "first", "last"].contains($0) }
+    }
+
     static func isNote(_ inner: String) -> Bool {
         let k = string(inner.utf8.map(\.lower))
+        if onceMore.contains(k) && !inner.utf8.contains(where: \.isUpper) || saysAbsent(inner) { return true }
+        // "(they made us sing it)", "(again bc the first one the mic cut)", "(Marsh cover - whole place lost it)"
+        if inner.utf8.first?.isLower == true, case let w = words(inner), w.count >= 3 {
+            if ["they", "again", "thats", "he", "she", "we"].contains(w[0]) { return true }
+            if w.count >= 4, w.contains(where: { ["bc", "because", "anyway", "wrote", "mic", "taper", "tape", "somebody", "guy", "crowd", "audience", "singalong", "lol", "lost", "bridge", "band", "stage"].contains($0) }) { return true }
+        }
+        if case let p = splitOn(" - ", inner), p.count > 1, foldKey(p[0]).hasSuffix(" cover") { return true }
         // "(instrumental, take 2)"
         let parts = splitOn(", ", inner)
         if parts.count > 1, parts.allSatisfy({ let p = foldKey($0); return p == "instrumental" || p == "acoustic" || isNote($0) }) { return true }
@@ -262,7 +280,7 @@ enum TitleCleaner {
         for s in noteStarts where k.hasPrefix(s) {
             // "(In the Midnight Hour)", "(For the Love…)" are more likely titles.
             if ["in ", "for ", "no ", "not ", "from ", "only ", "first ", "last ", "w "].contains(s) {
-                if s == "first " || s == "last " { return k.contains("time") || k.contains("played") || k.contains("since") || k.contains("verse") }
+                if s == "first " || s == "last " { return ["second", "minute", "note", "chorus", "missing", "cut", "bit", "part of"].contains { k.contains($0) } || k.contains("time") || k.contains("played") || k.contains("since") || k.contains("verse") }
                 if s == "in " || s == "for " || s == "not " || s == "only " || s == "no " { return false }
                 if s == "from " { return DateScanner.scan(inner).contains { $0.isComplete } }
             }
@@ -289,8 +307,10 @@ enum TitleCleaner {
     static func isGeneric(_ s: String) -> Bool {
         let w = foldKey(s).split(separator: " ")
         if w.isEmpty || w.count == 1 && w[0].utf8.count == 1 && w[0].utf8.first!.isLower { return trim(s) != "I" }
-        if w.count == 1, w[0].utf8.first == 48, w[0].utf8.allSatisfy(\.isDigit) { return true }
+        if w.count == 1, w[0] == "id" || w[0].utf8.first == 48 && w[0].utf8.allSatisfy(\.isDigit) { return true }
         if isRecorderName(w) { return true }
+        // "20220820 232210"
+        if [6, 8].contains(w[0].utf8.count), w.count > 1, w.allSatisfy({ $0.utf8.allSatisfy(\.isDigit) }) { return true }
         if w.count <= 4, genericWords.contains(where: { w[0].hasPrefix($0) && w[0].dropFirst($0.count).allSatisfy(\.isNumber) }),
            w.dropFirst().allSatisfy({ genericWords.contains(String($0)) || $0.allSatisfy(\.isNumber) }) {
             // "Song 2" is a song; "Song 02" is not worth the risk either way.

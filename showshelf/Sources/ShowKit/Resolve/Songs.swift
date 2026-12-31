@@ -12,8 +12,10 @@ enum Songs {
         // "dontlook" for "Don't Look Down"
         if u.count == 1 || v.count == 1, min(p.utf8.count, q.utf8.count) >= 6, p.hasPrefix(q) || q.hasPrefix(p) { return 0.8 }
         // "longway" for "Long Way Down"
-        if u.count == 1, v.count > 1, s.utf8.count >= 5, v.joined().hasPrefix(s) { return 0.8 }
+        if u.count == 1, v.count > 1, s.utf8.count >= 4, v.joined().hasPrefix(s) { return 0.8 }
         if s.utf8.count >= 5, Facts.editDistance(s, l, limit: 3) <= max(1, s.utf8.count / 6) { return 0.9 }
+        // "nfa" for "Not Fade Away"
+        if u.count == 1, (2...8).contains(s.utf8.count), v.count >= 2, s.utf8.elementsEqual(v.map { $0.utf8.first! }) || v.count > 2 && s.utf8.elementsEqual(v.filter { !["the", "of", "and", "a", "in", "to"].contains($0) }.map { $0.utf8.first! }) { return 0.7 }
         let small: Set<Substring> = ["the", "a", "of", "and", "in", "on", "to", "jam"]
         let x = u.filter { !small.contains($0) }, y = v.filter { !small.contains($0) }
         guard !x.isEmpty, !y.isEmpty else { return 0 }
@@ -65,19 +67,41 @@ enum Songs {
             else if let l = some[0].last, some.allSatisfy({ $0.count > 1 && $0.last == l }) { titles = split.map { $0.map { $0.dropLast().joined(separator: " - ") } } }
             else { break }
         }
+        titles = Siblings.strip(titles)
         // "Copper Kettle (Live at The Earl)" on every file
         func tail(_ s: String?) -> String? { s.flatMap { s in guard s.hasSuffix(")") || s.hasSuffix("]"), let o = s.lastIndex(where: { $0 == "(" || $0 == "[" }), o > s.startIndex else { return nil }; return String(s[o...]) } }
         if present >= 3, let t = tail(titles.compactMap { $0 }.first), words(t).count > 1, titles.compactMap({ $0 }).filter({ $0.hasSuffix(t) && $0.count > t.count + 1 }).count * 10 >= present * 7 { titles = titles.map { $0.map { $0.hasSuffix(t) ? trim(String($0.dropLast(t.count))) : $0 } } }
         if FileNames.onlyCounts(titles) { return raw.map { _ in nil } }
+        // "I", "O": one capital is a song when the rest of the files have theirs.
+        let real = titles.filter { $0.map { !TitleCleaner.isGeneric(TitleCleaner.clean($0).title) } ?? false }.count
         return titles.map { t in
             guard let t else { return nil }
             let c = TitleCleaner.clean(t)
+            if c.title.utf8.count == 1, c.title.utf8.first!.isUpper, real >= 3, real * 10 >= present * 6 { return c }
             return c.title.isEmpty || TitleCleaner.isGeneric(c.title) || !c.title.utf8.contains(where: \.isWord) ? nil : c
         }
     }
 
+    /// The names a playlist gives its files: "#EXTINF:311,Harbor Lights - Copper Kettle".
+    static func playlist(_ p: PlayList) -> TrackList? {
+        guard p.entries.count > 1 else { return nil }
+        var titles = p.entries.map { e in e.title.map { $0.utf8.contains(95) ? tidy(splitOn("_", $0).joined(separator: " ")) : $0 } ?? "" }
+        let split = titles.map { splitOn(" - ", $0) }
+        if split.allSatisfy({ $0.count > 1 && $0[0] == split[0][0] }) { titles = split.map { $0.dropFirst().joined(separator: " - ") } }
+        titles = Siblings.strip(titles).map { $0 ?? "" }
+        let clean = titles.map { TitleCleaner.clean(TitleCleaner.dropOwnNumber($0, track: nil)) }
+        guard !FileNames.onlyCounts(titles), !zip(clean, p.entries).contains(where: { c, e in !c.title.utf8.contains(where: \.isWord) || TitleCleaner.isGeneric(c.title) || foldKey(c.title) == foldKey(stem(e.name).0) }) else { return nil }
+        return TrackList(tracks: zip(clean, p.entries).map { TextTrack(title: $0.title, segue: $0.segue, note: $0.note, fileName: $1.name) }, numbered: true)
+    }
+
     private static func isShouting(_ s: String) -> Bool { !s.utf8.contains(where: \.isLower) && s.utf8.filter(\.isUpper).count > 3 }
     private static func isWhisper(_ s: String) -> Bool { !s.utf8.contains(where: \.isUpper) }
+
+    private static func isShortOneLetter(_ a: Bytes, _ b: Bytes) -> Bool {
+        var i = 0
+        while i < a.count, a[i] == b[i] { i += 1 }
+        return a[i...].elementsEqual(b[(i + 1)...]) && b[i].isLower && !(i > 0 && b[i - 1] == b[i]) && !(i + 1 < b.count && b[i + 1] == b[i])
+    }
 
     /// Of two spellings of one title, the one to show.
     static func better(_ text: String, _ tag: String) -> String {
@@ -89,6 +113,8 @@ enum Songs {
             let x = a.split(separator: " ").count, y = b.split(separator: " ").count
             if x != y { return x > y ? text : tag }
         }
+        // "Lanern Jaw" beside "Lantern Jaw": a letter is dropped more easily than made up, unless it only doubles its neighbor.
+        if a != b, b.utf8.count == a.utf8.count + 1, isShortOneLetter(Bytes(a.utf8), Bytes(b.utf8)) { return tag }
         if (isShouting(text) && !isShouting(tag)) || (isWhisper(text) && !isWhisper(tag)) { return tag }
         return text
     }
@@ -96,10 +122,20 @@ enum Songs {
     /// The text's songs laid against the files in running order. `agreed` is false when the text seems to be about another show.
     static func titles(_ files: [AudioFile], lists: [TrackList], textTrusted: Bool, tagsTrusted: Bool) -> (tracks: [SortedTrack], question: Question?, agreed: Bool?) {
         let n = files.count
-        let tags = tagTitles(files), names = files.map(\.name.title)
+        let tags = tagTitles(files)
+        // A folder of many shows hides what one show's own names share.
+        let bare = Siblings.strip(files.map(\.name.title?.title))
+        let names = zip(files, bare).map { f, t -> CleanTitle? in var c = f.name.title; if let t, !t.isEmpty { c?.title = t }; return c }
         let tagCount = tags.compactMap { $0 }.count, nameCount = names.compactMap { $0 }.count
         var own: [CleanTitle?] = [], ownLabel = "tags", backed = 0
-        for (a, b) in zip(tags, names) { if let a, let b, similar(foldKey(a.title), foldKey(b.title)) >= 0.75 { backed += 1 } }
+        // Files whose tag and name mean different songs, and those where the two spell it alike.
+        var split = Set<Int>(), alike = Set<Int>()
+        for (i, (a, b)) in zip(tags, names).enumerated() {
+            guard let a, let b else { continue }
+            let s = similar(foldKey(a.title), foldKey(b.title))
+            if s >= 0.75 { backed += 1 }
+            if s >= 0.99 { alike.insert(i) } else if s < 0.34 { split.insert(i) }
+        }
         if tagCount == 0 { own = names; ownLabel = "file names" }
         else if nameCount == 0 { own = tags }
         else if backed * 2 >= min(tagCount, nameCount) {
@@ -109,7 +145,16 @@ enum Songs {
             }
         } else if (nameCount == n && !tagsTrusted) || nameCount > tagCount { own = names; ownLabel = "file names" }
         else { own = tags }
-        let conflict = tagCount > 0 && nameCount * 2 > n && backed * 2 < min(tagCount, nameCount)
+        var conflict = tagCount > 0 && nameCount * 2 > n && backed * 2 < min(tagCount, nameCount)
+        if conflict { split = [] }
+        // Tags pasted one file too late, or from another show: the text sides with one of the two, song by song.
+        if conflict {
+            func fit(_ t: [CleanTitle?]) -> Int {
+                lists.filter { $0.tracks.count == n }.map { l in zip(t, l.tracks).filter { a, b in a.map { similar(foldKey($0.title), foldKey(b.title)) >= 0.75 } ?? false }.count }.max() ?? 0
+            }
+            let a = fit(tags), b = fit(names)
+            if max(a, b) * 10 >= n * 6, max(a, b) > min(a, b) + max(1, n / 4) { own = a > b ? tags : names; ownLabel = a > b ? "tags" : "file names"; conflict = false }
+        }
 
         // The list that fits best: files named in it, then likeness to what the files say, then counts and lengths.
         var best: (list: TrackList, pairs: [Int?], share: Double, how: Int)?
@@ -117,6 +162,7 @@ enum Songs {
         let ownCount = ownKeys.compactMap { $0 }.count
         // "Stay, Little Fox" on a file or in a cleaner list tells that the comma is part of the name.
         let whole = Set((own.compactMap { $0?.title } + lists.flatMap { $0.tracks.map(\.title) }).filter { $0.utf8.contains(44) }.map(foldKey))
+        let stems = files.map { string($0.stem.utf8.prefix { $0.isLetter }.map(\.lower)) }, front = Set(stems).count == 1 ? stems[0] : ""
         for list in lists + lists.compactMap({ joined($0, files) }) + (whole.isEmpty ? [] : lists.compactMap { mended($0, whole) }) {
             let m = list.tracks.count
             let keys = list.tracks.map { foldKey($0.title) }
@@ -140,6 +186,8 @@ enum Songs {
                 if how == 0, sung.count == m, m > 2 { for (k, i) in sung.enumerated() { pairs[i] = k }; how = 3 }
             }
             if m == n { share += 0.01 }
+            // "JD = the band" over the songs that belong to JD1, JD2, …
+            if front.utf8.count > 1, let h = list.tracks[0].heading, words(h).first == front { share += 0.02 }
             guard how > 0 else { continue }
             if best == nil || how > best!.how || (how == best!.how && share > best!.share) { best = (list, pairs, share, how) }
         }
@@ -154,10 +202,15 @@ enum Songs {
         func plain(_ certainty: Certainty) -> [SortedTrack] {
             var out = result { i in own[i].map { (Finding($0.title, certainty, evidence: [ownLabel]), nil, $0) } ?? (.unknown, nil, nil) }
             for i in out.indices.dropLast() where own[i + 1]?.segueBefore == true { out[i].segue = true }
+            for i in split { out[i].title.certainty = .unsure }
             return out
+        }
+        func disagreement(_ i: Int) -> Question {
+            Question(.songs, split.count == 1 ? "One file's tag and its name give different songs. Which is right?" : "The tags and the names of \(split.count) files give different songs. Which are right?", choices: split.count == 1 ? [tags[i]!.title, names[i]!.title] : ["Tags", "File names"])
         }
 
         guard let b = best else {
+            if ownCount == n, let i = split.first { return (plain(.likely), disagreement(i), nil) }
             if ownCount == n { return (plain(conflict ? .unsure : .likely), conflict ? Question(.songs, "The tags and the file names give different songs. Which are right?", choices: ["Tags", "File names"]) : nil, nil) }
             if ownCount > 0 { return (plain(.likely), Question(.songs, "\(n - ownCount) of these \(n) files have no song name. What are they?"), nil) }
             let q = lists.first.map { "The text file lists \($0.tracks.count) songs but there are \(n) files. Which songs go where?" } ?? "What songs are these?"
@@ -173,8 +226,23 @@ enum Songs {
         }
         let certainty: Certainty = b.how >= 3 ? .sure : .likely
         func m(_ l: TrackList) -> Int { l.tracks.count }
+        // The text names this very file, whose tag only says the file's name over again.
+        if b.how == 5 { for i in own.indices where b.pairs[i] != nil { if let o = own[i], case let k = foldKey(o.title), k == foldKey(files[i].stem) || foldKey(files[i].stem).hasPrefix(k) && ownKeys.filter({ $0 == k }).count > 1 { own[i] = nil } } }
         var missing = 0, unnamed = 0
+        // The text sides with the tag or with the name; where it backs neither, nobody knows.
+        for i in split { if let j = b.pairs[i] {
+            let k = foldKey(b.list.tracks[j].title), a = similar(foldKey(tags[i]!.title), k), z = similar(foldKey(names[i]!.title), k)
+            if max(a, z) >= 0.75 { own[i] = a >= z ? tags[i] : names[i]; split.remove(i) }
+        } }
+        // The same songs in another order: with one source on each side, the files that trade places are in doubt.
+        var traded = Set<Int>()
+        if m(b.list) == n, ownCount == n {
+            let keys = b.list.tracks.map { foldKey($0.title) }
+            let off = (0..<n).filter { similar(ownKeys[$0]!, keys[$0]) < 0.34 && !alike.contains($0) }
+            if off.count > 1, off.count * 2 <= n, off.allSatisfy({ i in off.contains { similar(ownKeys[i]!, keys[$0]) >= 0.9 } }) { traded = Set(off) }
+        }
         let tracks = result { i in
+            if let o = own[i], split.contains(i) || traded.contains(i) { return (Finding(o.title, .unsure, evidence: [ownLabel]), nil, o) }
             guard let j = b.pairs[i] else {
                 if let o = own[i] { return (Finding(o.title, .likely, evidence: [ownLabel]), nil, o) }
                 missing += 1
@@ -185,8 +253,10 @@ enum Songs {
             // "lil wing" stands where the text has "Little Wing": one word shared and the same place in line.
             let near = own[i].map { similar(foldKey($0.title), foldKey(t.title)) } ?? 1
             if let o = own[i], near < 0.6, near < 0.34 || m(b.list) != n { return (Finding(o.title, .likely, evidence: [ownLabel]), t, o) }
-            return (Finding(own[i].map { better(t.title, $0.title) } ?? t.title, certainty, evidence: own[i] == nil ? ["text file"] : ["text file", ownLabel]), t, own[i])
+            return (Finding(own[i].map { alike.contains(i) && near >= 0.75 && near < 0.99 && foldKey($0.title).utf8.count >= foldKey(t.title).utf8.count - 1 ? $0.title : better(t.title, $0.title) } ?? t.title, certainty, evidence: own[i] == nil ? ["text file"] : ["text file", ownLabel]), t, own[i])
         }
+        if let i = split.first { return (tracks, disagreement(i), true) }
+        if !traded.isEmpty { return (tracks, Question(.songs, "The text file and the \(ownLabel) have \(traded.count) songs in a different order. Which is right?", choices: ["Text file", ownLabel == "tags" ? "Tags" : "File names"]), true) }
         let q = missing == 0 && unnamed > 0 ? Question(.songs, unnamed == 1 ? "The text file has no name for one of these songs. What is it?" : "The text file has no names for \(unnamed) of these songs. What are they?") : missing > 0 ? Question(.songs, missing == 1 ? "One file here isn't in the text file's list of songs. What is it?" : "\(missing) files here aren't in the text file's list of songs. What are they?") : nil
         return (tracks, q, true)
     }
@@ -205,7 +275,11 @@ enum Songs {
     }
 
     /// "?", "Unknown": the writer didn't know either.
-    static func isUnnamed(_ s: String) -> Bool { ["unknown", "unknown song", "unknown title", "unidentified", "unknown tune", "untitled", "title unknown", "song unknown"].contains(foldKey(s)) }
+    static func isUnnamed(_ s: String) -> Bool {
+        let k = foldKey(s)
+        return ["unknown", "unknown song", "unknown title", "unidentified", "unidentified song", "unknown tune", "unknown track", "unknown instrumental", "untitled", "title unknown", "song unknown", "id", "tba", "tbd", "unk", "no title", "dont know", "not sure", "no idea", "unbekannt", "inconnu", "desconocido", "sconosciuto", "onbekend", "okand"].contains(k)
+            || ["new song", "new", "new one", "new tune", "instrumental", "jam", "song", "title", "cover"].contains(k) && (s.utf8.contains(63) || s.utf8.first == 40 || s.utf8.first == 91)
+    }
 
     private static let betweenSongs: Set<String> = ["tuning", "banter", "crowd", "intro", "introduction", "introductions", "band introductions", "band intros", "stage banter", "applause", "encore break", "crowd noise", "talk", "talking", "stage announcements", "announcements", "announcer", "tape flip", "noise", "dead air", "band intro"]
     static func isBetweenSongs(_ s: String) -> Bool {
