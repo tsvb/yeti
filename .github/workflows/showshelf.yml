@@ -200,7 +200,7 @@ jobs:
     if: contains(github.event.head_commit.message, '[count swaps]')
     name: Count swap crashes
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 170
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
     steps:
@@ -217,13 +217,13 @@ jobs:
               CODE_SIGN_IDENTITY=- > build.log 2>&1 || { grep error: build.log; exit 1; }
           done
           # Turn about, so a slow or busy spell on the machine touches both.
-          for turn in $(seq 15); do
+          for turn in $(seq 8); do
             for side in before after; do
               cd "$GITHUB_WORKSPACE/$side/showshelf/App"
               xcodebuild test-without-building -project ShowShelf.xcodeproj -scheme ShowShelf -destination platform=macOS -derivedDataPath build \
-                '-only-testing:ShowShelfTests/InterfaceSwapTests/swapUnderAShowAndTheQueue()' > run.log 2>&1 || true
-              if grep -q 'precondition failure' run.log; then result=CRASHED
-              elif grep -q '✔ Test swapUnderAShowAndTheQueue() passed' run.log; then result=passed
+                -only-testing:ShowShelfTests/InterfaceSwapTests > run.log 2>&1 || true
+              if grep -qE 'precondition failure|crash' run.log; then result=CRASHED; grep -E 'precondition|PAGE: swap|✔ Test swap' run.log | grep -B2 precondition
+              elif grep -q '✔ Test run with .* passed' run.log; then result=passed
               else result=unclear; tail -5 run.log; fi
               echo "COUNT: $side $turn $result" | tee -a "$RUNNER_TEMP/count"
             done
