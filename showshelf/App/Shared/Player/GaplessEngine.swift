@@ -380,7 +380,7 @@ final class GaplessEngine: @unchecked Sendable {
         sendPosition()
         // Far enough ahead that the output can't have reached it yet.
         let from = playhead + max(3 * outputQuantum, Int64(rate * 0.01)), length = Int64(rate * Self.fadeSeconds)
-        let resumeAt = min(from + length, scheduled.last { isPlanned($0) }?.end ?? 0)
+        let resumeAt = min(from + length, scheduled.last { isPlanned($0) }?.end ?? playhead)
         scheduled = scheduled.compactMap { easeOut($0, from: from, length: length, keepingFrom: resumeAt) }
         fadeCount += 1
         let id = fadeCount
