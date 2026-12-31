@@ -141,7 +141,7 @@ final class Draft {
         let stems = Set(u.files.map { $0.stem.lowercased() } + (handy ? labels : [])), known = handy ? stems.union(u.labels) : stems
         for t in u.texts where !t.isSidecar { for s in ShowTextParser.parseAll(t.string, path: t.path, context: context, stems: known, files: u.files.count) { if s.isShowInfo || !s.index.isEmpty || s.bandGuess != nil && s.loose.isEmpty { texts.append(s) } } }
         if let c = tags.comment, c.utf8.count > 24, DateScanner.scan(c).contains(where: \.isComplete) || c.utf8.count > 80 {
-            for var s in ShowTextParser.parseAll(Self.asLines(c), path: "", context: context, stems: known, files: u.files.count) where s.isShowInfo { s.label = "comment tag"; texts.append(s) }
+            for var s in ShowTextParser.parseAll(Self.asLines(Repair.page(c)), path: "", context: context, stems: known, files: u.files.count) where s.isShowInfo { s.label = "comment tag"; texts.append(s) }
         }
         for t in u.shared { adopt(t, known, stems) }
         if let b = u.bill { for i in texts.indices { texts[i].lists = [TrackList(tracks: b.tracks, numbered: true)] } }

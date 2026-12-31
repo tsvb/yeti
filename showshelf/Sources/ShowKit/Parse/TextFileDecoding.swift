@@ -4,7 +4,9 @@ enum TextFileDecoding {
         let b = bytes.count > 1_000_000 ? Array(bytes[..<1_000_000]) : bytes
         let head = b.prefix(400)
         if string(head.prefix(6)) == "{\\rtf1" || head.starts(with: Bytes("{\\rtf".utf8)) { return rtf(b) }
-        let s = plain(b)
+        var s = plain(b)
+        // A page whose own tags were escaped once more: "&lt;b&gt;Birth Control&lt;/b&gt;"
+        if s.contains("&lt;/") || s.contains("&lt;br") || s.contains("&lt;li") { s = splitOn("&lt;", s).joined(separator: "<"); s = splitOn("&gt;", s).joined(separator: ">"); s = splitOn("&quot;", s).joined(separator: "\"") }
         let look = string(s.utf8.prefix(3000).map(\.lower))
         let lb = Bytes(look.utf8)
         if ext == "html" || ext == "htm" || find("<html", in: lb) != nil || find("<br", in: lb) != nil || find("<body", in: lb) != nil

@@ -57,7 +57,7 @@ final class TextFile {
     let path: String, dir: String, stem: String, ext: String
     let bytes: Bytes
     init(path: String, dir: String, stem: String, ext: String, bytes: Bytes) { self.path = path; self.dir = dir; self.stem = stem; self.ext = ext; self.bytes = bytes }
-    lazy var string: String = TextFileDecoding.decode(bytes, ext: ext)
+    lazy var string: String = isSidecar ? TextFileDecoding.decode(bytes, ext: ext) : Repair.page(TextFileDecoding.decode(bytes, ext: ext))
     lazy var nameDate: DateHit? = DateScanner.scan(stem).first(where: \.isComplete)
     lazy var isShelfList: Bool = !isSidecar && ShowTextParser.shelfList(string, [:]).count > 1
     func with(_ page: String) -> TextFile { TextFile(path: path, dir: dir, stem: stem, ext: "txt", bytes: Bytes(page.utf8)) }

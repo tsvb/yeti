@@ -9,7 +9,7 @@ enum CLI {
           showsort answers <folder> -o sheet.csv     write a blank answer sheet to fill in with Numbers or Excel
           showsort answers <folder> -o sheet.json    the same as JSON (--csv or --json decides for any other name)
           showsort score <folder> <sheet>            totals only; never prints a show, song or file name
-          showsort score-corpus <cases.json>... [--detail]   made-up cases; --detail names the ones that failed
+          showsort score-corpus <cases.json>... [--detail] [--guesses]   made-up cases; --detail names the ones that failed, --guesses accepts every guess first
 
         Nothing in the folder is ever changed.
         """
@@ -18,7 +18,7 @@ enum CLI {
     static func run(_ arguments: [String], out: (String) -> Void) -> Int32 {
         var args = arguments
         func flag(_ name: String) -> Bool { if let i = args.firstIndex(of: name) { args.remove(at: i); return true }; return false }
-        let json = flag("--json"), csv = flag("--csv"), detail = flag("--detail")
+        let json = flag("--json"), csv = flag("--csv"), detail = flag("--detail"), guesses = flag("--guesses")
         var output: String?
         if let i = args.firstIndex(of: "-o"), i + 1 < args.count { output = args[i + 1]; args.removeSubrange(i...i + 1) }
         guard let command = args.first else { out(usage); return 2 }
@@ -30,10 +30,42 @@ enum CLI {
             return answers(args[0], to: output, csv: csv || !json && AnswerCSV.isName(output), out: out)
         case ("score", 2): return score(args[0], args[1], csv: csv || !json && AnswerCSV.isName(args[1]), out: out)
         case ("signals", 1...): return signals(args, out: out)
-        case ("score-corpus", 1...): return scoreCorpus(args, detail: detail, out: out)
+        case ("score-corpus", 1...): return scoreCorpus(args, detail: detail, settle: guesses ? .sure : nil, out: out)
         case ("help", _), ("--help", _), ("-h", _): out(usage); return 0
         default: out(usage); return 2
         }
+    }
+
+    /// Every answer given with the same confidence: all guesses accepted, or none.
+    private static func settled(_ result: SortResult, _ to: Certainty) -> SortResult {
+        var r = result
+        for i in r.shows.indices {
+            r.shows[i].band.certainty = r.shows[i].band.value == nil ? .unsure : to; r.shows[i].place.certainty = r.shows[i].place.value == nil ? .unsure : to
+            r.shows[i].date.certainty = r.shows[i].date.value?.isComplete == true ? to : .unsure
+            r.shows[i].order = to; r.shows[i].questions = []
+            for t in r.shows[i].tracks.indices where r.shows[i].tracks[t].title.value != nil { r.shows[i].tracks[t].title.certainty = to }
+        }
+        return r
+    }
+
+    /// Of the shows it asked about: how many would be right if every guess were accepted, and by kind, how often the guess is right.
+    struct Guesses {
+        var asked = 0, right = 0
+        var kinds: [Question.Topic: (asked: Int, right: Int)] = [:]
+
+        mutating func add(_ now: ScoreReport, _ accepted: ScoreReport) {
+            for (n, a) in zip(now.shows, accepted.shows) where n.outcome == .askedForHelp {
+                asked += 1; if a.outcome == .right || a.outcome == .rightlyUnknown { right += 1 }
+                for t in Set(n.problems.map(\.topic)) { kinds[t, default: (0, 0)].asked += 1; if !a.problems.contains(where: { $0.topic == t }) { kinds[t]!.right += 1 } }
+            }
+        }
+    }
+
+    private static func tell(_ g: Guesses, out: (String) -> Void) {
+        guard g.asked > 0 else { return }
+        out("")
+        out("Asked, but right if every guess were accepted: \(g.right) of \(g.asked)")
+        for t in [Question.Topic.band, .date, .venue, .songs, .order, .duplicate, .grouping] { if let k = g.kinds[t] { out("  " + t.rawValue.padding(toLength: 19, withPad: " ", startingAt: 0) + pad(k.right) + " of " + "\(k.asked)") } }
     }
 
     // MARK: signals
@@ -44,17 +76,7 @@ enum CLI {
             guard let d = FileManager.default.contents(atPath: path), let corpus = try? JSONDecoder().decode(Corpus.self, from: d) else { out("Can't read \(path)"); return 1 }
             for c in corpus.cases {
                 let files = c.files.map(\.input), (result, signals) = Sorter.examine(files)
-                func all(_ to: Certainty) -> SortResult {
-                    var r = result
-                    for i in r.shows.indices {
-                        r.shows[i].band.certainty = r.shows[i].band.value == nil ? .unsure : to; r.shows[i].place.certainty = r.shows[i].place.value == nil ? .unsure : to
-                        r.shows[i].date.certainty = r.shows[i].date.value?.isComplete == true ? to : .unsure
-                        r.shows[i].order = to; r.shows[i].questions = []
-                        for t in r.shows[i].tracks.indices where r.shows[i].tracks[t].title.value != nil { r.shows[i].tracks[t].title.certainty = to }
-                    }
-                    return r
-                }
-                let now = Scoring.score(result, files: files, answers: c.answer).shows, stated = Scoring.score(all(.sure), files: files, answers: c.answer).shows, asked = Scoring.score(all(.unsure), files: files, answers: c.answer).shows
+                let now = Scoring.score(result, files: files, answers: c.answer).shows, stated = Scoring.score(settled(result, .sure), files: files, answers: c.answer).shows, asked = Scoring.score(settled(result, .unsure), files: files, answers: c.answer).shows
                 let base = (path as NSString).lastPathComponent
                 for ((n, s), a) in zip(zip(now, stated), asked) {
                     guard let id = s.show, let mine = signals[id], s.answer != nil else { out([base, c.name, "\(n.answer ?? -1)", "lost", "\(n.outcome)", "", "", ""].joined(separator: "\t")); continue }
@@ -187,13 +209,15 @@ enum CLI {
             }
             answers = sheet
         }
-        var report = Scoring.score(Sorter.sort(scan.files), files: scan.files, answers: answers, labels: labels)
+        let result = Sorter.sort(scan.files)
+        var report = Scoring.score(result, files: scan.files, answers: answers, labels: labels), guesses = Guesses()
+        guesses.add(report, Scoring.score(settled(result, .sure), files: scan.files, answers: answers, labels: labels))
         if report.uncovered > 0 {
             report.sheetFaults.append("\(report.uncovered) recordings in the folder are nowhere on the sheet. Give them a show, or mark them as not a concert (\(csv ? "\"none\" in the Show column" : "notShows"))")
         }
         if scan.closedFolders > 0 { report.sheetFaults.append("\(scan.closedFolders) folders inside couldn't be opened. Allow reading them first") }
         let code = totals(report, unreadable: scan.unreadable.count, out: out)
-        if code == 0 { verdict(report, out: out) }
+        if code == 0 { tell(guesses, out: out); verdict(report, out: out) }
         return code
     }
 
@@ -213,14 +237,16 @@ enum CLI {
         if r.total < 100 { out("Only \(r.total) shows. Under 100 this is a trial run, not the final check.") }
     }
 
-    private static func scoreCorpus(_ paths: [String], detail: Bool, out: (String) -> Void) -> Int32 {
-        var all = ScoreReport()
+    private static func scoreCorpus(_ paths: [String], detail: Bool, settle: Certainty? = nil, out: (String) -> Void) -> Int32 {
+        var all = ScoreReport(), guesses = Guesses()
         for path in paths {
             let corpus: Corpus
             do { corpus = try JSONDecoder().decode(Corpus.self, from: Data(contentsOf: URL(fileURLWithPath: path))) } catch { out("Can't read \(path): \(error)"); return 1 }
             for c in corpus.cases {
                 let files = c.files.map(\.input)
-                var report = Scoring.score(Sorter.sort(files), files: files, answers: c.answer)
+                let result = settle.map { settled(Sorter.sort(files), $0) } ?? Sorter.sort(files)
+                var report = Scoring.score(result, files: files, answers: c.answer)
+                guesses.add(report, Scoring.score(settled(result, .sure), files: files, answers: c.answer))
                 report.sheetFaults = report.sheetFaults.map { "\(c.name): \($0)" }
                 if detail {
                     for s in report.shows where s.outcome == .askedForHelp || s.outcome == .confidentlyWrong {
@@ -231,7 +257,9 @@ enum CLI {
                 all += report
             }
         }
-        return totals(all, unreadable: 0, out: out)
+        let code = totals(all, unreadable: 0, out: out)
+        if code == 0 { tell(guesses, out: out) }
+        return code
     }
 
     static func totals(_ r: ScoreReport, unreadable: Int, out: (String) -> Void) -> Int32 {
