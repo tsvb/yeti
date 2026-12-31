@@ -91,6 +91,18 @@ import Testing
         #expect(p.transport.received < 9_000_000 + 8 * Int64(SyncLimit.chunk))
     }
 
+    /// Quitting at any moment of the handshake must not look like being forgotten.
+    @Test func quittingAgainAndAgainNeverLosesThePairing() async throws {
+        let p = try Pair()
+        defer { p.stop() }
+        try await p.pair()
+        for n in 0..<25 {
+            p.relaunch()
+            if n % 3 != 0 { try await Task.sleep(for: .milliseconds(n * 2)); continue }
+            try await until("back, time \(n): \(p.mac.state), \(p.phone.state)") { p.mac.isConnected && p.phone.isConnected }
+        }
+    }
+
     @Test func damagedBytesNeverReachTheShelf() async throws {
         let p = try Pair()
         defer { p.stop() }

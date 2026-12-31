@@ -44,6 +44,7 @@ func testTransport() -> any SyncTransport { SyncNetwork(loopback: .init()) }
         defer { listener.stop() }
         let good = try await SyncNetwork(loopback: port).connect(to: spot(port), key: key)
         try await good.send(.working)
+        #expect((good as? SyncConnection)?.suite == 0xCCAC, "a fresh key for each connection, on systems that can")
 
         let anyone = NWProtocolTLS.Options()
         sec_protocol_options_set_verify_block(anyone.securityProtocolOptions, { _, _, done in done(true) }, .global())

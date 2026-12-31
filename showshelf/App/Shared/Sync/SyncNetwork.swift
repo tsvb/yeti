@@ -23,7 +23,7 @@ struct SyncNetwork: SyncTransport {
         let tls = NWProtocolTLS.Options(), options = tls.securityProtocolOptions
         func data(_ bytes: [UInt8]) -> __DispatchData { bytes.withUnsafeBytes { DispatchData(bytes: $0) } as __DispatchData }
         for pair in pairs { sec_protocol_options_add_pre_shared_key(options, data(pair.secret), data(Array(pair.identity.utf8))) }
-        // Network.framework offers pre-shared keys in TLS 1.2 only. With a random 256-bit key that is sound.
+        // Network.framework refuses our own pre-shared keys in TLS 1.3 (tried on macOS 26: "handshake failed").
         sec_protocol_options_set_min_tls_protocol_version(options, version)
         sec_protocol_options_set_max_tls_protocol_version(options, version)
         // Each connection proves the key anew. A remembered session would let a forgotten phone straight back in, and the
@@ -41,7 +41,10 @@ struct SyncNetwork: SyncTransport {
         parameters.preferNoProxies = true
         return parameters
     }
-    static let suites: [UInt16] = [UInt16(TLS_PSK_WITH_AES_128_GCM_SHA256)]
+    /// Both prove the key. The first (ECDHE_PSK with ChaCha20-Poly1305) also makes a throwaway key for each connection,
+    /// so traffic recorded today stays closed even if the pairing key leaks later. Apple's headers have no name for it;
+    /// the second is there for a system that doesn't know it.
+    static let suites: [UInt16] = [0xCCAC, UInt16(TLS_PSK_WITH_AES_128_GCM_SHA256)]
 
     func listen(macID: String, keys: [SyncKey], accept: @escaping @Sendable (any SyncLink) -> Void,
                 failed: @escaping @Sendable (SyncProblem) -> Void) throws -> any SyncListening {
@@ -137,11 +140,12 @@ final class SyncConnection: SyncLink {
         }
     }
 
-    private var isKeyed: Bool {
-        guard let tls = connection.metadata(definition: NWProtocolTLS.definition) as? NWProtocolTLS.Metadata else { return false }
-        return SyncNetwork.suites.contains(sec_protocol_metadata_get_negotiated_tls_ciphersuite(tls.securityProtocolMetadata).rawValue)
-            && !sec_protocol_metadata_get_early_data_accepted(tls.securityProtocolMetadata)
+    /// The cipher suite in use. nil when there is no encryption.
+    var suite: UInt16? {
+        (connection.metadata(definition: NWProtocolTLS.definition) as? NWProtocolTLS.Metadata)
+            .map { sec_protocol_metadata_get_negotiated_tls_ciphersuite($0.securityProtocolMetadata).rawValue }
     }
+    private var isKeyed: Bool { suite.map(SyncNetwork.suites.contains) ?? false }
 
     /// Ready means the other end proved it holds the key.
     func open() async throws {
