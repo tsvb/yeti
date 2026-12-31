@@ -691,9 +691,22 @@ enum Names {
 
     private static let cities = ["nyc": "new york", "new york city": "new york", "manhattan": "new york", "philly": "philadelphia", "la": "los angeles", "sf": "san francisco", "slc": "salt lake city", "washington dc": "washington", "washington d c": "washington"]
 
+    /// "milano" → "milan", from the engine's own list of translations. Nicknames are kept elsewhere and don't count.
+    private static let translations: [String: String] = {
+        var out: [String: String] = [:]
+        for row in townLanguageRows.split(whereSeparator: { $0 == "|" || $0 == "\n" }) {
+            let p = row.split(separator: ",").map { words(String($0)).joined(separator: " ") }
+            for n in p where !n.isEmpty { out[n] = p[0] }
+        }
+        return out
+    }()
+
     static func sameCity(_ a: String, _ b: String) -> Bool {
         func key(_ s: String) -> String {
             let head = s.split(separator: ",").first.map(String.init) ?? s
+            let plain = words(head).joined(separator: " ")
+            // "Milano" on the tape, "Milan" on the sheet
+            if let english = translations[plain] { return cities[english] ?? english }
             let k = words(head).map { ["st": "saint", "ft": "fort", "mt": "mount"][$0] ?? $0 }.joined(separator: " ")
             return cities[k] ?? k
         }
