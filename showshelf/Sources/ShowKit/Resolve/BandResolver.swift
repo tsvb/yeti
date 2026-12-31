@@ -25,6 +25,8 @@ struct BandEvidence {
     /// The first lines of the texts, as written.
     var topLines: [String] = []
     var folderName = ""
+    /// "ARU" of "ARU GaTheatre 02-05-93 t01"
+    var firstWord: String?
     /// "ask jen who this was"
     var doubts = false
     /// Every file's name starts with the same words.
@@ -95,6 +97,16 @@ enum BandResolver {
         if let s = e.fileStem, votes.isEmpty || votes.allSatisfy(\.isGuess), let u = e.folder.flatMap({ f in ([f.place?.place.venue, f.bandGuess].compactMap { $0 } + f.unplaced).first { foldKey($0) == s } }), PlaceParser.parse(u).strength < 2, !filing.contains(s) {
             votes.removeAll { foldKey($0.name) == s }; votes.append(BandVote(name: u, weight: 3, label: "folder name"))
         }
+        // "The folder is wrong, this isn't one of Jimmy's own bands, it's the Aquarium Rescue Unit"
+        if e.texts.first?.overrulesNames == true, e.texts[0].bands.isEmpty, let i = votes.firstIndex(where: { $0.label == "folder name" }) {
+            let said = e.topLines.prefix(3).lazy.map(mentions).first { !$0.isEmpty } ?? []
+            if said.count == 1, !Facts.related(said[0], votes[i].name) { votes[i].weight *= 0.3; votes.append(BandVote(name: said[0], weight: 3, label: "text file")) }
+        }
+        // "Jimmy Herring w-Aquarium Rescue Unit", and the files are called ARU
+        if let l = e.fileNames?.bands.first ?? (e.fileInitials ?? e.firstWord).flatMap({ i in let k = Gazetteer.bands(initials: i.lowercased()); return k.count == 1 ? k[0] : nil }), let i = votes.firstIndex(where: { $0.label == "folder name" }), votes[i].name != l, mentions(e.folderName).contains(l) {
+            let k = " " + foldKey(e.folderName) + " "
+            if [" w ", " with ", " and "].contains(where: { find($0 + Gazetteer.bandKey(l) + " ", in: Bytes(k.utf8)) != nil }) { votes[i] = BandVote(name: l, weight: 3, label: "folder name") }
+        }
         if let v = tagVote(e) { votes.append(v) } else { vote(e.album, 1.5, "tags") }
         // "Jacques Loussier Trio (Arte)" on the folder, and in the top lines of the page
         if let f = e.folder, f.bands.isEmpty, f.date == nil, e.drawer == nil, e.parents.allSatisfy(\.bands.isEmpty), e.shelf.map({ !looksLikeName($0) }) ?? true, let n = f.bandGuess ?? f.unplaced.first, !["c90", "c60", "c100", "c46", "tape", "reel"].contains(words(n).first ?? ""), case let k = foldKey(n), k.utf8.count > 3, words(n).count > 1, PlaceParser.parse(n).strength < 2, e.topLines.contains(where: { (" " + foldKey($0) + " ").contains(" " + k + " ") }) {
@@ -106,7 +118,7 @@ enum BandResolver {
         votes = votes.map(spelled)
         // "itunes thinks this is …", "What he sang, in order": no name in the place for one, but one we know close by.
         if votes.allSatisfy({ $0.isGuess && Gazetteer.band($0.name) == nil && (isRemark($0.name) || Trust.oddName($0.name)) }) {
-            let near = ([e.folderName] + e.topLines).map(mentions).first { !$0.isEmpty } ?? []
+            let near = ((e.texts.first?.overrulesNames == true ? [] : [e.folderName]) + e.topLines).map(mentions).first { !$0.isEmpty } ?? []
             if near.count == 1, !([e.folderName] + e.topLines).contains(where: { l in ["and", "with", "for"].contains { (" " + foldKey(l) + " ").contains(" \($0) " + foldKey(near[0]) + " ") } }) { votes = votes.map { var v = $0; v.weight *= 0.3; return v } + [BandVote(name: near[0], weight: 1.8, label: mentions(e.folderName) == near ? "folder name" : "text file")] }
         }
         if !votes.contains(where: { v in !v.isGuess && v.initials.map { Gazetteer.isTelling(initials: $0) } ?? true && Gazetteer.band(v.name) != nil }) { for p in e.parents where p.bands.count == 1 { vote(p, 2, "folder name"); break } }

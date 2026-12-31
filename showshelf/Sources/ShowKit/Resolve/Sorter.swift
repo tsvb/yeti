@@ -203,6 +203,16 @@ final class Draft {
             let shared = trim(l, "-_.,")
             if shared.utf8.count > 3 { let f = NameParser.parse(shared, context: context); lead = f }
         }
+        // "20190803_225502 lucinda williams the ark", then "20190803_231140": the phone's owner wrote who and where on the first one.
+        if u.files.count > 1, tags.artist == nil, own?.bands.isEmpty != false, lead?.bands.isEmpty != false, FileNames.isStamped(u.files[0].stem) {
+            func said(_ f: AudioFile) -> [String] { words(string(Bytes(f.stem.utf8).drop { !$0.isLetter && $0 < 128 })) }
+            let w = said(u.files[0])
+            if let (b, n) = Gazetteer.bandPrefix(w), !b.isCommonWord, !u.files.dropFirst().contains(where: { f in Gazetteer.bandPrefix(said(f)).map { !$0.0.isCommonWord } ?? false }) {
+                var f = NameFacts(); f.bands = [b.name]
+                if n < w.count { let p = PlaceParser.parse(w[n...].joined(separator: " ")); if p.knownVenue || p.venueWord || p.knownCity { f.place = p } }
+                lead = f; u.files[0].name.title = nil; u.files[0].name.lead = ""
+            }
+        }
         if let c = u.texts.first(where: { $0.ext == "cue" })?.cue ?? u.files.first?.info.tags.cueSheet.map(CueSheet.parse) {
             if let t = c.title { cue = NameParser.parse(t, context: context, settled: c.performer != nil) }
             if let p = c.performer, !["various", "various artists", "unknown artist"].contains(foldKey(p)) { var f = cue ?? NameFacts(); if let b = Gazetteer.band(p) { f.bands = [b.name]; f.bandGuess = nil } else { f.bands = []; f.bandGuess = p }; cue = f }
@@ -518,6 +528,7 @@ final class Draft {
         var e = BandEvidence(folder: own, parents: parents, fileNames: lead, cue: cue, album: album, texts: texts, tags: tags)
         e.cueNamesPerformer = unit.texts.contains { $0.ext == "cue" && $0.cue.performer != nil }
         e.folderName = splitPath(unit.folder).last ?? ""
+        if unit.files.count > 1, let w = unit.files.first.flatMap({ words($0.stem).first }), unit.files.allSatisfy({ words($0.stem).first == w }) { e.firstWord = w }
         e.fileInitials = unit.files.first?.name.initials
         e.isSigned = signer || Self.isDevice(tags.artist, unit.folder)
         e.topLines = texts.prefix(2).flatMap { t in unit.texts.first { $0.path == t.path }.map { splitLines($0.string).lazy.filter { $0.utf8.contains(where: \.isWord) }.prefix(4) }.map(Array.init) ?? [] }

@@ -155,7 +155,7 @@ enum ShowTextParser {
             guard let d = part.filter({ !$0.blank }).prefix(4).lazy.compactMap({ DateScanner.scan($0.bytes).first(where: \.isComplete) }).first, seen.isDisjoint(with: d.dates) else { undated += 1; out.append(part); continue }
             seen.formUnion(d.dates); out.append(part)
         }
-        return out.count == 1 || out.count > 1 && undated == 0 ? out : nil
+        return !out.isEmpty && undated == 0 ? out : nil
     }
 
     /// The first whole date near the top that isn't about the tape.
@@ -459,7 +459,7 @@ enum ShowTextParser {
 
     private static let setsRight = ["real date is", "real date:", "actual date is", "actual date:", "correct date is", "correct date:", "right date is", "true date is", "date is actually", "date is really", "date should be", "should be dated", "is actually from", "is really from", "was actually", "actually recorded on", "actually recorded", "it's actually", "it is actually", "this is actually", "is in fact"]
     private static let setsWrong = ["mislabeled", "mislabelled", "misdated", "wrongly dated", "wrongly labeled", "wrongly labelled", "incorrectly labeled", "incorrectly dated", "labeled", "labelled", "listed as", "circulates as", "circulated as", "circulating as", "often dated", "usually dated", "not from", "not"]
-    private static let unsureOf = ["which night this is", "which date this is", "which of the two", "tell which this", "tell which night", "tell which date", "tell which day", "tell which show", "tell which one", "sure which night", "sure which date", "sure which show", "sure which day", "know which night", "know which date", "know which day", "sure of the date", "sure of date", "sure about the date", "sure about date", "certain of the date", "unsure of the date", "sure what date", "sure what year", "know the date", "know what date", "date unknown", "unknown date", "date uncertain", "date unsure", "date is a guess", "date may be", "date might be", "date could be", "date unconfirmed", "date not confirmed", "date in doubt", "date questionable", "date is approximate", "date approximate", "approximate date", "no idea when", "date?"]
+    private static let unsureOf = ["which night this is", "which date this is", "which of the two", "tell which this", "tell which night", "tell which date", "tell which day", "tell which show", "tell which one", "sure which night", "sure which date", "sure which show", "sure which day", "know which night", "know which date", "know which day", "sure of the date", "sure of date", "sure about the date", "sure about date", "certain of the date", "unsure of the date", "sure what date", "sure what year", "know the date", "know what date", "date unknown", "unknown date", "date uncertain", "date unsure", "date is a guess", "date may be", "date might be", "date could be", "date unconfirmed", "date not confirmed", "date in doubt", "date questionable", "date is approximate", "date approximate", "approximate date", "no idea when", "date?", "date is smudged", "label is smudged", "date smudged", "date is hard to read", "date is illegible", "can't read the date", "cannot read the date", "can't make out the date"]
 
     private static func positions(_ w: String, _ l: Bytes) -> [Int] {
         var out: [Int] = [], from = 0

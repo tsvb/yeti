@@ -127,12 +127,15 @@ struct ParsedFileName: Sendable {
 /// Reads all the names in one folder together: what they share is not a title.
 enum FileNames {
     /// "20190614 211512": a phone names a recording after the moment it began, so the clock gives the order, and a night runs past midnight.
-    private static func stamped(_ names: [String]) -> [ParsedFileName]? {
+    private static func stamped(_ names: [String], withWords: Bool = false) -> [ParsedFileName]? {
         guard names.count > 1 else { return nil }
         var at: [(day: Int, clock: Int, date: DateHit)] = []
         for n in names {
-            let b = Bytes(n.utf8), d = b.filter(\.isDigit)
-            guard d.count >= 14, b.count <= 26, b.count(where: \.isLetter) < 5, let date = DateScanner.scan(d[..<8].map { $0 }).first(where: { $0.readings.first?.style == .iso })?.dates.first, let y = date.month, let k = date.day,
+            var b = Bytes(n.utf8)
+            // "20190316_212018 avant gardener"
+            if withWords { let k = b.prefix(16).prefix { !$0.isLetter && $0 != 32 }; b = Bytes(k) }
+            let d = b.filter(\.isDigit)
+            guard withWords ? d.count == 14 : d.count >= 14, b.count <= 26, b.count(where: \.isLetter) < 5, let date = DateScanner.scan(d[..<8].map { $0 }).first(where: { $0.readings.first?.style == .iso })?.dates.first, let y = date.month, let k = date.day,
                   case let v = d[8..<14].reduce(0, { $0 * 10 + Int($1 - 48) }), v < 240_000, v / 100 % 100 < 60 else { return nil }
             let days = date.year * 372 + y * 31 + k
             at.append((days, v / 10000 * 60 + v / 100 % 100, DateHit(range: 0..<8, readings: [.init(date: date, style: .iso)])))
@@ -148,8 +151,16 @@ enum FileNames {
         return out
     }
 
+    static func isStamped(_ name: String) -> Bool { stamped([name, name], withWords: true) != nil }
+
     static func parse(_ names: [String], bandKeys: Set<String> = []) -> [ParsedFileName] {
         if let r = stamped(names) { return r }
+        var out = parted(names, bandKeys: bandKeys)
+        if let r = stamped(names, withWords: true) { for i in out.indices { out[i].code = r[i].code; out[i].date = r[i].date } }
+        return out
+    }
+
+    private static func parted(_ names: [String], bandKeys: Set<String>) -> [ParsedFileName] {
         var names = names
         // "Fleetwood", "Fleetwood 2" … "Fleetwood 6": the first has no number.
         if names.count > 2, let one = names.min(by: { $0.utf8.count < $1.utf8.count }), one.utf8.last?.isDigit == false, let at = names.firstIndex(of: one),

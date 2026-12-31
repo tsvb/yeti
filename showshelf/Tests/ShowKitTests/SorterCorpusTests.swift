@@ -4,7 +4,7 @@ import Testing
 @testable import showsort
 
 /// Every made-up show, sorted and marked. The floors only ever go up.
-private let floors: [(name: String, right: Double, wrong: Double)] = [("dev-", 0.87, 0.05), ("messy-", 0.54, 0.1052), ("sorter-", 0.77, 0.01), ("songs-", 0.94, 0.0)]
+private let floors: [(name: String, right: Double, wrong: Double)] = [("dev-", 0.91, 0.047), ("messy-", 0.615, 0.085), ("sorter-", 0.77, 0.01), ("songs-", 0.94, 0.0)]
 
 private func corpora(_ prefix: String) throws -> [Corpus.Case] {
     let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Corpus")
