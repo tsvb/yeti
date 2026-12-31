@@ -53,6 +53,7 @@ enum DateScanner {
         return (y + y / 4 - y / 100 + y / 400 + t[m - 1] + d) % 7
     }
 
+    static func monthNumber(_ w: String) -> Int? { w.utf8.count > 2 ? monthNames[w] : nil }
     private static let monthNames: [String: Int] = {
         var t: [String: Int] = [:]
         let rows = ["january jan januar janvier enero gennaio januari janeiro stycznia ledna января Ιανουαρίου ιανουαρίου", "february feb febr februar fevrier febrero febbraio februari fevereiro lutego unora февраля Φεβρουαρίου φεβρουαρίου",

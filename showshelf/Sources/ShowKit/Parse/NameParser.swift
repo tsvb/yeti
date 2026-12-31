@@ -41,11 +41,19 @@ enum NameParser {
             toks.append((foldKey(string(b[i..<j])), i..<j)); i = j
         }
         guard !toks.isEmpty else { return nil }
+        // "…_1of2"; "Night 1 of 3" is no disc
+        if toks.count >= 3, toks[toks.count - 2].key == "of", let m = Int(toks[toks.count - 1].key), let n = Int(toks[toks.count - 3].key), n > 0, n <= m, (2...12).contains(m) {
+            let before = toks.count > 3 ? toks[toks.count - 4].key : ""
+            if !discWords.contains(before), !["night", "show", "day", "set", "volume", "vol", "n"].contains(before) {
+                return PartName(stem: trim(string(b[..<toks[toks.count - 3].range.lowerBound]), "-_.,([{"), disc: n)
+            }
+        }
         // "Disc 1 of 2" says the same as "Disc 1".
         if toks.count > 3, toks[toks.count - 2].key == "of", Int(toks[toks.count - 1].key) != nil { toks.removeLast(2) }
         func partAt(_ k: Int) -> (PartName, Int)? {
             let t = toks[k].key, next = k + 1 < toks.count ? toks[k + 1].key : ""
             if discWords.contains(t), let n = smallNumber(next), n > 0, n < 40 { return (PartName(stem: "", disc: n), 2) }
+            if ["part", "disc", "disk", "cd", "side"].contains(t), next.utf8.count == 1, let c = next.utf8.first, (97...100).contains(c) { return (PartName(stem: "", disc: Int(c - 96)), 2) }
             if t == "set", let n = smallNumber(next), n > 0, n < 9 { return (PartName(stem: "", set: .set(n)), 2) }
             if next == "set", let n = smallNumber(t), n > 0, n < 9 { return (PartName(stem: "", set: .set(n)), 2) }
             if t == "encore" || t == "encores" { return (PartName(stem: "", set: .encore(1)), 1) }

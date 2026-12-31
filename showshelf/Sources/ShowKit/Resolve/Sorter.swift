@@ -302,8 +302,11 @@ final class Draft {
             } else { partial.append((h.readings[0].date, label)) }
         }
         let years = ([own].compactMap { $0 } + parents).flatMap { f in ([f.date].compactMap { $0 } + f.otherDates).filter { !$0.readings.isEmpty }.map { $0.readings[0].date.year } }
+        // "6-10" in the folder and nothing but "2013" in the tags
+        func yearOnly(_ s: String?) -> Int? { s.flatMap { $0.utf8.count == 4 ? Int($0) : nil }.flatMap { (1950...2100).contains($0) ? $0 : nil } }
+        let year = years.first ?? yearOnly(tags.date) ?? album?.date.flatMap { !$0.isComplete && !$0.readings.isEmpty ? $0.readings[0].date.year : nil }
         func monthDay(_ f: NameFacts?, _ label: String) -> Bool {
-            guard let md = f?.date?.monthDay, !md.isEmpty, let y = years.first else { return false }
+            guard let md = f?.date?.monthDay, !md.isEmpty, let y = year else { return false }
             let d = md.compactMap { DateScanner.make(y, $0.0, $0.1) }
             guard !d.isEmpty else { return false }
             votes.append(DateVote(dates: d, styles: d.indices.map { $0 == 0 ? .monthFirst : .dayFirst }, weight: 2.5, label: label))
@@ -325,6 +328,14 @@ final class Draft {
         add(album?.date, 2, "tags")
         add(cue?.date, 2.5, "cue sheet")
         for c in unit.texts where c.ext == "cue" { if let d = c.cue.date { add(DateScanner.scan(d).first, 1, "cue sheet"); break } }
+        // "2013/06 June/…", "2013-06/…": the month's own folder says which number is the month.
+        if own?.date.map({ $0.isComplete && $0.dates.count > 1 }) ?? false {
+            for (p, name) in zip(parents, splitPath(unit.folder).dropLast().reversed()) {
+                if let h = p.date, !h.isComplete, !h.readings.isEmpty, h.readings[0].date.month != nil { partial.append((h.readings[0].date, "folder names")); break }
+                let w = words(name).filter { !$0.utf8.allSatisfy(\.isDigit) }
+                if w.count == 1, let m = DateScanner.monthNumber(w[0]), let y = own?.date?.dates.first?.year { partial.append((ShowDate(y, m), "folder names")); break }
+            }
+        }
         if let d = tags.date { let h = DateScanner.scan(d).first; if h?.isComplete == true { add(h, 1.5, "tags") } else { add(h, 1, "tags") } }
         return (votes, partial)
     }
@@ -436,7 +447,7 @@ final class Draft {
         if !elsewhere, let g = own?.bandGuess, band.certainty > .unsure, let b = band.value, !Facts.related(g, b), var p = own?.place, p.place.venue == nil, p.place.city != nil {
             p.place.venue = g; places.append(PlaceVote(place: p, weight: 2, label: "folder name"))
         }
-        if own?.date?.isComplete != true { for p in parents { if p.date?.isComplete == true || p.date?.monthDay.isEmpty == false, let q = p.place { places.append(PlaceVote(place: q, weight: 2, label: "folder name")); break } } }
+        do { for p in parents { if own?.date?.isComplete != true && (p.date?.isComplete == true || p.date?.monthDay.isEmpty == false) || own?.place == nil && p.date.map({ h in h.isComplete && own?.date.map { !Set($0.dates).isDisjoint(with: h.dates) } ?? false }) ?? false, let q = p.place { places.append(PlaceVote(place: q, weight: 2, label: "folder name")); break } } }
         // "9-30 Club/Son Volt 10-17-95": a shelf kept by room
         if !places.contains(where: { $0.place.place.venue != nil }), let f = splitPath(unit.folder).dropLast().last {
             let p = PlaceParser.parse(f)
@@ -462,6 +473,11 @@ final class Draft {
         // Band or room: while that is open, both are.
         if band.certainty == .unsure, let v = place.value?.venue, bandQ.first?.choices.contains(v) == true { place.certainty = .unsure }
         let parent = splitPath(unit.folder).dropLast().joined(separator: "/")
+        // The same day in two years: a slip of the pen in the notes, when the folder and its files agree or the notes name a year still to come.
+        if fixed == nil, let f = own?.date, f.isComplete, f.dates.count == 1, let d = f.dates.first {
+            let backed = unit.files.first?.name.date.map { $0.dates.contains(d) } ?? false || dv.contains { $0.label == "tags" && $0.dates.contains(d) }
+            dv.removeAll { v in v.label != "folder name" && v.label != "file names" && v.label != "tags" && !v.dates.contains(d) && v.dates.contains { $0.month == d.month && $0.day == d.day && $0.year != d.year && (backed || $0.year > 2029) } }
+        }
         var (date, dateQ) = Facts.date(dv, partial: partial, habit: habits[parent] ?? habits["\u{1}"] ?? DateHabit(), place: place.value)
         if fixed != nil, date.certainty == .sure { date.certainty = .likely }
         // The person who had the tape says they don't know.
