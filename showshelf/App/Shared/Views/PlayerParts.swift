@@ -76,8 +76,12 @@ struct ModeButtons: View {
     @Bindable var player: PlayerModel
 
     var body: some View {
-        Toggle("Shuffle", systemImage: "shuffle", isOn: Binding { player.isShuffled } set: { player.setShuffled($0) })
-            .toggleStyle(.button)
+        Button { player.setShuffled(!player.isShuffled) } label: {
+            Label(player.isShuffled ? "Shuffle On" : "Shuffle Off", systemImage: "shuffle")
+                .foregroundStyle(player.isShuffled ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+        }
+        .buttonStyle(.borderless)
+        .help(player.isShuffled ? "Shuffle On" : "Shuffle Off")
         Button { player.repeatMode = next } label: {
             Label(label, systemImage: player.repeatMode == .one ? "repeat.1" : "repeat")
                 .foregroundStyle(player.repeatMode == .off ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
