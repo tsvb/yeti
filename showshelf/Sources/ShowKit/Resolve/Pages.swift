@@ -1,6 +1,6 @@
 /// One text about several shows, cut into a page for each: "4/18 …" over the folder "0418", "n2 = …" over "n2 Chattanooga", "JD = …" over "JD1.wav".
 enum Pages {
-    struct Part { var page: String; var files: Range<Int>?; var side: Int?; var showOfDay: String? }
+    struct Part { var page: String; var files: Range<Int>?; var side: Int?; var showOfDay: String?; var songs = 0; var date: ShowDate? }
 
     private static let folderTalk: Set<String> = ["folder", "folders", "files", "file", "names", "dir", "directory"]
 
@@ -167,6 +167,74 @@ enum Pages {
             }
         }
         return [Part(page: (head + [""] + songs((a[0] + 1)..<z[0])).joined(separator: "\n"), showOfDay: "early"), Part(page: (head + [""] + songs((z[0] + 1)..<lines.count)).joined(separator: "\n"), showOfDay: "late")]
+    }
+
+    /// A page with a dated heading over every night's songs: one part each, its songs numbered, so that the files can be dealt out in order.
+    /// "7/6/82 On Broadway, San Francisco" and "2/18/83 Schlachthof, Bremen" on one page: each night's lines go to its files.
+    static func cut(_ text: String, days: [[ShowDate]]) -> [String?] {
+        let none = [String?](repeating: nil, count: days.count)
+        guard days.count > 1, days.count < 200, text.utf8.count < 100_000 else { return none }
+        let lines = splitLines(text).prefix(3000).map { trim($0) }
+        let marks = lines.enumerated().compactMap { i, l -> (at: Int, dates: [ShowDate])? in
+            guard let h = DateScanner.scan(Bytes(l.utf8.prefix(60))).first(where: \.isComplete), h.range.lowerBound < 12 else { return nil }
+            return (i, h.dates)
+        }
+        guard marks.count > 1 else { return none }
+        let head = lines[..<marks[0].at].joined(separator: "\n")
+        let out = days.map { d -> String? in
+            // A page may give one night twice, early and late.
+            let hit = marks.indices.filter { !Set(marks[$0].dates).isDisjoint(with: d) }
+            guard hit.count == 1, let n = hit.first else { return nil }
+            return head + "\n" + lines[marks[n].at..<(n + 1 < marks.count ? marks[n + 1].at : lines.count)].joined(separator: "\n")
+        }
+        return out.count(where: { $0 != nil }) * 2 > out.count && Set(out.compactMap { $0 }).count == out.count(where: { $0 != nil }) ? out : none
+    }
+
+    static func nights(_ text: String) -> [Part] {
+        guard text.utf8.count < 100_000 else { return [] }
+        let lines = splitLines(text).prefix(500).map { trim($0) }
+        var marks: [(at: Int, date: ShowDate, rest: String)] = []
+        let whole = lines.enumerated().compactMap { i, l -> (at: Int, date: ShowDate, rest: String)? in
+            guard l.utf8.count < 140, l.first?.isLowercase != true || l.utf8.contains(where: \.isDigit) else { return nil }
+            let h = DateScanner.scan(l).filter(\.isComplete)
+            return h.count == 1 && h[0].dates.count == 1 && !h[0].isRange && h[0].lastDay == nil ? (i, h[0].dates[0], "") : nil
+        }
+        var head: [String] = []
+        if Set(whole.map(\.date)).count > 1, Set(whole.map(\.date)).count == whole.count {
+            marks = whole; head = Array(lines[..<whole[0].at])
+        } else if let t = lines.firstIndex(where: { !DateScanner.scan($0).filter(\.isComplete).isEmpty }), let hit = DateScanner.scan(lines[t]).first(where: \.isComplete), let first = hit.dates.first {
+            // "MARCH 15 & 16 1985" on top, then "15th: …" and "16th: …"
+            for i in lines.indices.dropFirst(t + 1) {
+                let l = lines[i], d = l.prefix { $0.isNumber }
+                guard (1...2).contains(d.count), let day = Int(d), day <= DateScanner.daysIn(first.month ?? 1, first.year) else { continue }
+                let r = l.dropFirst(d.count).lowercased()
+                guard let suffix = ["st", "nd", "rd", "th"].first(where: r.hasPrefix), let c = r.dropFirst(suffix.count).first, ":-–=".contains(c) else { continue }
+                marks.append((i, ShowDate(first.year, first.month ?? 1, day), trim(String(l.dropFirst(d.count + 3)), " :-–=")))
+            }
+            guard marks.count > 1, Set(marks.map(\.date)).count == marks.count, marks[0].date == first else { return [] }
+            var b = Bytes(lines[t].utf8); b.removeSubrange(hit.range)
+            // What is left of the range the dates stood in belongs to nobody.
+            head = Array(lines[..<t]) + [splitOn(",", string(b)).map { trim($0, " &-–") }.filter { p in p.utf8.contains { $0.isLetter || $0 > 127 } && !words(p).allSatisfy { DateScanner.monthNumber($0) != nil || Int($0) != nil } }.joined(separator: ", ")]
+        }
+        guard (2...12).contains(marks.count) else { return [] }
+        return marks.enumerated().map { n, m in
+            let end = n + 1 < marks.count ? marks[n + 1].at : lines.count
+            var body = m.rest.isEmpty ? Array(lines[(m.at + 1)..<end].drop(while: \.isEmpty).prefix { !$0.isEmpty }) : [m.rest]
+            if body.count == 1 { let s = body[0].contains(" / ") ? " / " : ", "; let p = splitOn(s, body[0]); if p.count > 2 { body = p } }
+            // "f1 …, f2 …": what counts up along the list is no part of the names; the 40 of "40 Acres" is.
+            let marks = body.map { l -> (Int, Int)? in
+                let a = l.prefix { $0.isLetter }, d = l.dropFirst(a.count).prefix { $0.isNumber }
+                guard a.count < 3, let n = Int(d), n < 400, let c = l.dropFirst(a.count + d.count).first, ". )-:=".contains(c) else { return nil }
+                return (n, a.count + d.count)
+            }
+            let counts = body.count > 1 && zip(marks, marks.dropFirst()).allSatisfy { a, b in a != nil && b != nil && b!.0 == a!.0 + 1 }
+            let songs = body.enumerated().map { i, l in "\(i + 1). " + (counts ? trim(String(l.dropFirst(marks[i]!.1)), " .)-:=") : trim(l)) }
+            let title = m.rest.isEmpty ? [lines[m.at]] : [m.date.text]
+            // Another band's name may stand over its night's line.
+            let above = n == 0 || !m.rest.isEmpty ? [] : Array(lines[..<m.at].reversed().prefix { !$0.isEmpty }.prefix(3).reversed())
+            if let f = above.first, !f.hasSuffix(":"), f.first?.isNumber != true, !f.contains(where: \.isLowercase) || Gazetteer.band(f) != nil { return Part(page: (above + title + [""] + songs).joined(separator: "\n"), songs: songs.count, date: m.date) }
+            return Part(page: (head + title + [""] + songs).joined(separator: "\n"), songs: songs.count, date: m.date)
+        }
     }
 
     private static func onlyYear(_ s: String) -> Int? {

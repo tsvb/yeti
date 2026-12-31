@@ -63,7 +63,9 @@ enum PlaceResolver {
         // A room in no town isn't an answer yet: there is a Palace in every state.
         if out.venue != nil, out.city == nil, out.region == nil, question == nil {
             certainty = .unsure
-            question = Question(.venue, "Which town is \(out.venue!) in?")
+            let room = out.venue!, home = Gazetteer.venue(room)?.place
+            question = home?.city.map { town in Question(.venue, "Is this the \(room) in \(town)? No town is named.", choices: [[room, town, home?.region ?? home?.country].compactMap(\.self).joined(separator: ", "), room]) }
+                ?? Question(.venue, "Which town is \(room) in? Without one, the venue can stand alone.", choices: [room])
         }
         if out.venue == nil {
             let town = out.city.map { " in \($0)" } ?? ""

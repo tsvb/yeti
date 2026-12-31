@@ -36,6 +36,13 @@ public enum Sorter {
         }
         let slots = Slots.proved(drafts.map(\.slotEntry))
         for (d, p) in zip(drafts, slots) where d.signals[.band]?.isEmpty == false { d.signals[.band]! += [("slot", p ? "y" : "n"), ("reads", d.readsWhole)] }
+        // The same songs under two different nights: one of the two has them from the wrong page.
+        var same: [String: [Int]] = [:]
+        for (i, d) in drafts.enumerated() { let t = d.show.tracks.compactMap { $0.title.value.map(foldKey) }; if t.count > 2 { same[t.sorted().joined(separator: "|"), default: []].append(i) } }
+        for (_, g) in same { for i in g where drafts[i].signals[.songs]?.isEmpty == false {
+            let twin = g.contains { j in j != i && drafts[j].show.date.value != drafts[i].show.date.value || j != i && drafts[j].show.showOfDay != drafts[i].show.showOfDay }
+            if twin { drafts[i].signals[.songs]!.append(("twin", "y")) }
+        } }
         for d in drafts { Trust.settle(&d.show, d.signals) }
         return (drafts, loose)
     }
@@ -273,16 +280,19 @@ final class Draft {
             }
             return out
         }
-        return nil
+        return unit.isSlice ? nil : byPages(nights: true)
     }
 
     /// The text itself says which files are whose, or which side, or which of the day's two shows.
-    private func byPages() -> [Unit]? {
+    private func byPages(nights: Bool = false) -> [Unit]? {
         for t in unit.texts where !t.isSidecar && t.bytes.count < 100_000 {
             let n = unit.files.count
-            var parts = Pages.ranges(t.string, files: n), counts = parts.compactMap { $0.files?.count }
-            if parts.isEmpty { parts = Pages.sides(t.string); counts = parts.map { p in unit.files.count { ($0.name.code?.disc ?? $0.part?.disc) == p.side } } }
-            if parts.isEmpty, unit.showOfDay == nil { parts = Pages.twoShows(t.string); counts = parts.map { p in ShowTextParser.parseAll(p.page, path: t.path, context: context, files: n).first?.lists.first?.tracks.count ?? 0 } }
+            var parts: [Pages.Part], counts: [Int]
+            if nights { parts = Pages.nights(t.string); counts = parts.map(\.songs) } else {
+                parts = Pages.ranges(t.string, files: n); counts = parts.compactMap { $0.files?.count }
+                if parts.isEmpty { parts = Pages.sides(t.string); counts = parts.map { p in unit.files.count { ($0.name.code?.disc ?? $0.part?.disc) == p.side } } }
+                if parts.isEmpty, unit.showOfDay == nil { parts = Pages.twoShows(t.string); counts = parts.map { p in ShowTextParser.parseAll(p.page, path: t.path, context: context, files: n).first?.lists.first?.tracks.count ?? 0 } }
+            }
             guard parts.count > 1, !counts.contains(0), counts.reduce(0, +) == n else { continue }
             let order = RunningOrder.find(unit.files, sidecars: [], lists: [], titles: unit.files.map(\.name.title))
             guard order.certainty > .unsure else { return nil }
@@ -292,7 +302,7 @@ final class Draft {
                 let u = Unit(folder: unit.folder)
                 u.files = order.order[at..<(at + c)].map { unit.files[$0] }; at += c
                 u.texts = [t.with(p.page)]; u.images = unit.images; u.lists = unit.lists; u.isSlice = true; u.showOfDay = p.showOfDay
-                u.isElsewhere = p.showOfDay == nil && !name.contains(" " + foldKey(splitLines(p.page).first ?? "") + " ")
+                u.isElsewhere = p.showOfDay == nil && p.date == nil && !name.contains(" " + foldKey(splitLines(p.page).first ?? "") + " ")
                 return u
             }
         }
@@ -501,8 +511,9 @@ final class Draft {
         func yearOnly(_ s: String?) -> Int? { s.flatMap { $0.utf8.count == 4 ? Int($0) : nil }.flatMap { (1950...2100).contains($0) ? $0 : nil } }
         let year = years.first ?? yearOnly(tags.date) ?? album?.date.flatMap { !$0.isComplete && !$0.readings.isEmpty ? $0.readings[0].date.year : nil }
         func monthDay(_ f: NameFacts?, _ label: String) -> Bool {
-            guard let md = f?.date?.monthDay, !md.isEmpty, let y = year else { return false }
-            let d = md.compactMap { DateScanner.make(y, $0.0, $0.1) }
+            guard let md = f?.date?.monthDay, !md.isEmpty else { return false }
+            let shelf = year == nil ? splitPath(unit.folder).dropLast().suffix(3).reversed().lazy.compactMap(DateScanner.seasonYears).first : nil
+            let d = md.compactMap { m, day in (year ?? shelf.map { m > 6 ? $0.0 : $0.1 }).flatMap { DateScanner.make($0, m, day) } }
             guard !d.isEmpty else { return false }
             votes.append(DateVote(dates: d, styles: d.indices.map { $0 == 0 ? .monthFirst : .dayFirst }, weight: 2.5, label: label))
             return true
@@ -732,6 +743,7 @@ final class Draft {
 
         let last = splitPath(unit.folder).last ?? "", p = show.place.value
         let raw = (unit.texts + unit.shared).filter { !$0.isSidecar }.prefix(4).map { String(decoding: Bytes($0.string.utf8.prefix(4000)), as: UTF8.self) }.joined(separator: "\n")
+        let warned = Trust.hasWarning(raw)
         let nights = Trust.otherNights(splitPath(unit.folder).suffix(2).joined(separator: " / "), raw, show.date.value)
         let sources = Trust.Sources(names: " " + foldKey(splitPath(unit.folder).suffix(3).joined(separator: " ") + " " + (unit.files.first?.stem ?? "")) + " ", texts: " " + foldKey(raw) + " ",
                                     tags: " " + foldKey([tags.artist, tags.album, tags.venue, tags.location, tags.comment.map { String($0.prefix(400)) }].compactMap { $0 }.joined(separator: " ")) + " ")
@@ -743,9 +755,9 @@ final class Draft {
             signals[.band] = Trust.band(show.band, sources, against: others.count { !Facts.related($0, b) && !Facts.related(b, $0) }, isGuess: guess, leftover: left, nights: nights,
                                         opening: Trust.opening(last, band: b, [p?.venue, p?.city, p?.region, p?.country] + tracks.prefix(60).map(\.title.value)), town: p?.city)
         }
-        signals[.venue] = Trust.place(show.place, sources, votes: places, leftover: left, nights: nights)
-        signals[.date] = Trust.date(show.date, votes: dv, nights: nights, folder: last)
-        signals[.songs] = Trust.songs(tracks, lists: lists, files: files.count, asked: questions.contains { $0.topic == .songs }, nights: nights)
+        signals[.venue] = Trust.place(show.place, sources, votes: places, leftover: left, nights: nights, band: show.band.value, warned: warned)
+        signals[.date] = Trust.date(show.date, votes: dv, nights: nights, folder: last, names: splitPath(unit.folder).suffix(2).joined(separator: " / "), page: raw, facts: [show.band.value, p?.venue, p?.city, p?.region, p?.country])
+        signals[.songs] = Trust.songs(tracks, lists: lists, files: files.count, asked: questions.contains { $0.topic == .songs }, nights: nights, stems: files.map(\.stem), warned: warned)
         signals[.order] = [("prior", "\(order.certainty.rawValue)")]
     }
 

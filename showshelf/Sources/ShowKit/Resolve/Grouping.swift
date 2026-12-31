@@ -178,10 +178,15 @@ enum Grouping {
         var groups: [String: [AudioFile]] = [:], order: [String] = []
         var texts: [String: [TextFile]] = [:], images: [String: [String]] = [:]
 
+        // "!infos" beside the files it is about: a folder of texts alone belongs to the one above.
+        var holding: Set<String> = []
+        for var d in folders { while holding.insert(d).inserted, !d.isEmpty { d = dirName(d).0 } }
+
         for (n, f) in files.enumerated() {
-            let (dir, name) = dirName(f.path)
+            var (dir, name) = dirName(f.path)
             if isJunk(f.path, name) { continue }
             let (st, ext) = stem(name)
+            if f.audio == nil, f.text != nil, !holding.contains(dir), holding.contains(dirName(dir).0), !dir.isEmpty { dir = dirName(dir).0 }
             if let a = f.audio {
                 let h = home(dir), key = h.key + "\u{2}" + h.format
                 if groups[key] == nil { order.append(key) }
@@ -202,10 +207,29 @@ enum Grouping {
                 let parsed = FileNames.parse(idx.map { members[$0].stem })
                 for (k, i) in idx.enumerated() { members[i].name = parsed[k] }
             }
-            let u = Unit(folder: home(members[0].dir).folder)
-            u.files = members
+            let folder = home(members[0].dir).folder
             let homeKey = String(key.split(separator: "\u{2}", omittingEmptySubsequences: false)[0])
-            u.texts = texts[homeKey] ?? []
+            let mine = texts[homeKey] ?? []
+            if let pairs = Piles.byText(members, mine) {
+                for p in pairs { let u = Unit(folder: folder); u.files = [p.file]; u.isSlice = true; u.title = p.file.stem; if let t = p.text { u.texts = [t] }; units.append(u) }
+                continue
+            }
+            // Only where the texts are parted the same way; one page about all of them is dealt out further down.
+            if let piles = Piles.byLabel(members), case let own = piles.map({ p in Set(mine.filter { !$0.isSidecar && Piles.isAbout($0, p.label) }.map(\.path)) }), own.count(where: { !$0.isEmpty }) * 2 > own.count, own.reduce(0, { $0 + $1.count }) == own.reduce(into: Set<String>(), { $0.formUnion($1) }).count {
+                for (label, files) in piles {
+                    let u = Unit(folder: folder), parsed = FileNames.parse(files.map(\.stem))
+                    u.files = files; for i in files.indices { u.files[i].name = parsed[i] }
+                    u.isSlice = true; u.family = label
+                    u.texts = mine.filter { Piles.isAbout($0, label) }
+                    u.images = []
+                    if u.texts.isEmpty { u.shared = mine.filter { t in !t.isSidecar && !piles.contains { Piles.isAbout(t, $0.label) } } }
+                    units.append(contentsOf: byDate(u))
+                }
+                continue
+            }
+            let u = Unit(folder: folder)
+            u.files = members
+            u.texts = mine
             u.images = (images[homeKey] ?? []).sorted()
             takeNamesFromChecksums(u)
             dropRepeats(u)
@@ -214,6 +238,9 @@ enum Grouping {
             if parts.count > 1, !parts.contains(where: { $0.family.isEmpty }) { for t in u.texts where !t.isSidecar {
                 let cut = Pages.cut(t.string, labels: parts.map(\.family))
                 for (p, page) in zip(parts, cut) { if let page { p.texts = p.texts.filter { $0 !== t } + [t.with(page)] } }
+            } }
+            else if parts.count > 1, case let days = parts.map({ $0.sliceDate?.dates ?? [] }), !days.contains([]) { for t in u.texts where !t.isSidecar {
+                for (p, page) in zip(parts, Pages.cut(t.string, days: days)) { if let page { p.texts = p.texts.filter { $0 !== t } + [t.with(page)] } }
             } }
             units.append(contentsOf: parts)
         }
@@ -244,6 +271,13 @@ enum Grouping {
                 if below.count > 1, t.isShelfList { for u in below { u.lists.append(t) }; continue }
                 let cut = t.isSidecar ? [] : Pages.cut(t.string, kids)
                 if cut.contains(where: { $0 != nil }) { for (u, p) in zip(below, cut) { if let p { u.texts.append(t.with(p)) } }; continue }
+                // "fri" and "sat" under a page with a list for each night
+                let nights = t.isSidecar || below.count > 12 ? [] : Pages.nights(t.string)
+                if nights.count == below.count, nights.count > 1 {
+                    let days = kids.map { k in words(k).lazy.compactMap(DateScanner.dayNumber).first }
+                    let row = days.contains(nil) ? below.indices.sorted { kids[$0] < kids[$1] } : below.indices.sorted { days[$0]! < days[$1]! }
+                    if zip(row, nights).allSatisfy({ below[$0].files.count == $1.songs }) { for (i, n) in zip(row, nights) { below[i].texts.append(t.with(n.page)) }; continue }
+                }
                 if below.count == 1 { below[0].texts.append(t); continue }
                 var taken = false
                 let k = foldKey(t.stem), compact = k.split(separator: " ").joined()
@@ -252,6 +286,13 @@ enum Grouping {
                     let uk = foldKey(name)
                     if uk == k || (compact.utf8.count > 5 && uk.split(separator: " ").joined().hasPrefix(compact)) { u.texts.append(t); taken = true; continue }
                     if let d = t.nameDate, let e = DateScanner.scan(name).first(where: \.isComplete) ?? u.files.first?.name.date, !Set(d.dates).isDisjoint(with: e.dates) { u.texts.append(t); taken = true }
+                }
+                // The night at the top of the page is one neighbor's alone, or that neighbor's name begins with the page's.
+                if !taken, !t.isSidecar, t.bytes.count < 200_000 {
+                    let top = Set(ShowTextParser.topDate(t.string) ?? [])
+                    let dated = top.isEmpty ? [] : below.filter { u in (DateScanner.scan(splitPath(u.folder).last ?? "").first(where: \.isComplete) ?? u.files.first?.name.date).map { !top.isDisjoint(with: $0.dates) } ?? false }
+                    let named = k.utf8.count < 3 ? [] : below.filter { foldKey(splitPath($0.folder).last ?? "").hasPrefix(k + " ") }
+                    if dated.count == 1 || dated.isEmpty && named.count == 1 { (dated.first ?? named[0]).texts.append(t); taken = true }
                 }
                 if !taken, below.count <= 40, !t.isSidecar, t.bytes.count < 200_000 { for u in below { u.shared.append(t) } }
             }
@@ -402,6 +443,12 @@ enum Grouping {
         groups = [:]; order = []
         for f in u.files { let k = album(f); if groups[k] == nil { order.append(k) }; groups[k, default: []].append(f) }
         if groups.count > 1, groups.values.allSatisfy({ $0.count >= 3 && Set($0.compactMap { $0.info.tags.track }).count == $0.count }), !groups.keys.contains(""), repeatsTracks(u.files) { return order.map { slice(u, groups[$0]!) } }
+        // "f01204415.flac" and on, half with one album's tags and half with none, beside a page that lists as many songs as the bare ones: two shows.
+        if let bare = groups["|"], groups.count == 2, let full = groups.first(where: { $0.key != "|" })?.value, bare.count > 2, full.count > 2, u.files.allSatisfy({ $0.name.title == nil && $0.name.date == nil }),
+           bare.allSatisfy({ $0.info.tags.title == nil }), case let named = Set(full.compactMap { $0.info.tags.title.map(foldKey) }), named.count == full.count {
+            let own = u.texts.filter { t in !t.isSidecar && ShowTextParser.parseAll(t.string, path: t.path, files: bare.count).flatMap(\.lists).contains { $0.tracks.count == bare.count && !$0.tracks.contains { named.contains(foldKey($0.title)) } } }
+            if own.count == 1 { let a = slice(u, full), b = slice(u, bare); a.texts = u.texts.filter { $0 !== own[0] }; return order.map { $0 == "|" ? b : a } }
+        }
         return [u]
     }
 

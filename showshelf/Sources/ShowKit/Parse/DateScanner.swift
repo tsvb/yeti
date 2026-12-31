@@ -108,6 +108,15 @@ enum DateScanner {
     }()
 
     /// Short forms too, for cleaning up around a date ("zo 11 feb", "Fr. 3.10.").
+    /// "Fall 03", "Winter 01-02", "New Years Run 01", "Summer Tour '94": the year of the days filed below, by half of the year.
+    static func seasonYears(_ name: String) -> (Int, Int)? {
+        let w = words(name), talk: Set<String> = ["spring", "summer", "fall", "autumn", "winter", "tour", "run", "nye", "years", "holiday"]
+        guard !talk.isDisjoint(with: w), !name.utf8.contains(where: { $0 == 47 }) else { return nil }
+        let n = w.reversed().prefix { $0.utf8.allSatisfy(\.isDigit) }.reversed().compactMap { s in Int(s).flatMap { fullYear($0, digits: s.utf8.count) } }
+        guard let a = n.first, years.contains(a), n.count < 3 else { return nil }
+        return n.count == 2 ? (n[1] == a + 1 ? (a, n[1]) : nil) : (a, a)
+    }
+
     static func isDayName(_ w: String) -> Bool {
         dayNames[w] != nil || ["so", "mo", "di", "mi", "do", "fr", "sa", "za", "zo", "vr", "wo", "ma", "lun", "mar", "mer", "gio", "ven", "sab", "dom", "jeu", "sam", "dim", "th", "sunda", "terca", "quarta", "quinta", "sexta", "segunda"].contains(w)
     }
@@ -250,7 +259,7 @@ enum DateScanner {
         else if w == "new", case let l = b[i..<min(b.count, i + 16)].map(\.lower), let e = find("eve", in: l), e < 12, find("year", in: l) == 4 { day = (12, 31); from = i + e + 3 }
         else { return nil }
         let k = gap(b, from)
-        guard k > from, let y = number(b, k), boundary(b, y.end), y.digits == 4 || y.digits == 2 && b[k - 1] == 39, y.end >= b.count || !b[y.end].isLetter, let d = make(fullYear(y.value, digits: y.digits), day.0, day.1) else { return nil }
+        guard k > from, let y = number(b, k), boundary(b, y.end), y.digits == 4 || y.digits == 2 && (b[k - 1] == 39 || y.end >= b.count), y.end >= b.count || !b[y.end].isLetter, let d = make(fullYear(y.value, digits: y.digits), day.0, day.1) else { return nil }
         return DateHit(range: i..<y.end, readings: [.init(date: d, style: .named)])
     }
 

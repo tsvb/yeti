@@ -63,20 +63,22 @@ struct TrackCode: Hashable, Sendable {
                 }
                 return nil
             }
-            guard isDisc || isSet, let (d, k) = number(w.utf8.count == 1 ? j0 : skipSeps(j0)), d < 60 else { return nil }
+            // "n1t1": the first night's first song
+            let isNight = w == "n" || w == "night"
+            guard isDisc || isSet || isNight, let (d, k) = number(w.utf8.count == 1 ? j0 : skipSeps(j0)), d < 60 else { return nil }
             var t = skipSeps(k)
             if t < e, b[t].isLetter {
                 let (tw, tj) = word(t)
                 guard ["t", "tr", "trk", "track"].contains(tw) else { return nil }
                 t = tw.utf8.count == 1 ? tj : skipSeps(tj)
-            } else if t == k { return nil }
+            } else if t == k || isNight { return nil }
             guard let (n, q) = number(t), n < 400 else { return nil }
             // "Set 2: 46 Miles, Copper Lantern" is a set that starts with a number in a title.
             if b[k] == 58, t > k + 1, b[t] != 48, q < e, b[q] == 32 { return nil }
             let (s, m) = subLetter(q)
             guard m >= e || !b[m].isLetter else { return nil }
             var c = TrackCode(track: n, sub: s, end: skipSeps(m, 6), explicit: true, firm: true)
-            if isDisc { c.disc = d } else { c.set = .set(max(d, 1)) }
+            if isDisc || isNight { c.disc = d } else { c.set = .set(max(d, 1)) }
             return c
         }
 
@@ -153,6 +155,17 @@ enum FileNames {
         if names.count > 2, let one = names.min(by: { $0.utf8.count < $1.utf8.count }), one.utf8.last?.isDigit == false, let at = names.firstIndex(of: one),
            case let rest = names.compactMap({ n -> Int? in n.hasPrefix(one) && n != one ? Int(trim(String(n.dropFirst(one.count)), " _-()")) : nil }), rest.count == names.count - 1, Set(rest) == Set(2...names.count) || Set(rest) == Set(1..<names.count) {
             names[at] = one + (rest.contains(1) ? " 0" : " 1")
+        }
+        // "0201 Windshield", "0202 Burn Them": folder two of a stick, songs one and two; two different fronts are discs.
+        if names.count > 1, case let four = names.map({ n -> (Int, Int, String)? in
+            let b = Bytes(n.utf8), d = b.prefix { $0.isDigit }
+            guard d.count == 4, b.count > 5, !b[4].isWord || b[4] == 95, let v = Int(string(Bytes(d))) else { return nil }
+            return (v / 100, v % 100, string(Bytes(b[4...])))
+        }), !four.contains(where: { $0 == nil }) {
+            let f = four.map { $0! }, fronts = Set(f.map(\.0))
+            if Set(f.map { "\($0.0).\($0.1)" }).count == f.count, fronts.max()! < 40, fronts.min()! > 0, fronts.allSatisfy({ d in let t = f.filter { $0.0 == d }.map(\.1); return t.min()! == 1 && t.max()! <= t.count + 2 }) {
+                names = f.map { (d, t, rest) in (fronts.count > 1 ? "d\(d)t" : "") + (t < 10 ? "0\(t)" : "\(t)") + rest }
+            }
         }
         var out = names.map { _ in ParsedFileName() }
         var body: [String] = [], heads = [String](repeating: "", count: names.count)

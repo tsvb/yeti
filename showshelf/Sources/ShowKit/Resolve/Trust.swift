@@ -21,7 +21,7 @@ enum Trust {
                 ("odd", oddName(name, town: town, isRepeated: s.naming(name) > 1) ? "y" : "n"), ("guess", isGuess ? "y" : "n"), ("left", "\(min(1, leftover))"), ("nights", "\(nights)"), ("opens", opening)]
     }
 
-    static func place(_ v: Finding<Place>, _ s: Sources, votes: [PlaceVote], leftover: Int, nights: Int) -> Signals {
+    static func place(_ v: Finding<Place>, _ s: Sources, votes: [PlaceVote], leftover: Int, nights: Int, band: String?, warned: Bool) -> Signals {
         guard let p = v.value, let room = p.venue else { return [] }
         let known = Gazetteer.venue(room) != nil, word = Gazetteer.hasVenueWord(words(room))
         let town = p.city.map { c in Gazetteer.isCity(c) ? "k" : p.region != nil || p.country != nil ? "r" : "u" } ?? "n"
@@ -29,28 +29,31 @@ enum Trust {
             v.place.place.venue.map { !PlaceResolver.sameVenue($0, room) } ?? false || !v.place.cityFilled && v.place.place.city.map { c in p.city.map { !PlaceResolver.sameCity(c, $0) } ?? false } ?? false
         }
         return [("prior", "\(v.certainty.rawValue)"), ("agree", "\(min(2, s.naming(splitOn(",", room)[0])))"), ("known", known ? "y" : word ? "w" : "n"), ("against", rival ? "1" : "0"),
-                ("odd", oddRoom(room) ? "y" : "n"), ("town", town), ("left", "\(min(1, leftover))"), ("nights", "\(nights)"),
-                ("filled", votes.contains { $0.place.place.city != nil && !$0.place.cityFilled } ? "n" : "y")]
+                ("odd", hardRoom(room, band) ? "x" : oddRoom(room) ? "y" : "n"), ("town", town), ("left", "\(min(1, leftover))"), ("nights", "\(nights)"),
+                ("said", warned ? "y" : "n"), ("filled", votes.contains { $0.place.place.city != nil && !$0.place.cityFilled } ? "n" : "y")]
     }
 
-    static func date(_ v: Finding<ShowDate>, votes: [DateVote], nights: Int, folder: String) -> Signals {
+    static func date(_ v: Finding<ShowDate>, votes: [DateVote], nights: Int, folder: String, names: String, page: String, facts: [String?]) -> Signals {
         guard let d = v.value, d.isComplete else { return [] }
         func kind(_ l: String) -> Int { l.hasPrefix("folder") || l.hasPrefix("file names") ? 0 : l == "tags" || l == "comment tag" ? 2 : 1 }
         let mine = votes.filter { $0.dates.contains(d) }
         return [("prior", "\(v.certainty.rawValue)"), ("agree", "\(min(2, Set(mine.map { kind($0.label) }).count))"), ("known", mine.contains { !$0.isAmbiguous } ? "y" : "n"), ("against", votes.count > mine.count ? "1" : "0"), ("nights", "\(nights)"), ("loose", looseDigits(folder, d) ? "y" : "n"),
-                ("alone", mine.allSatisfy { kind($0.label) == 1 } ? "y" : "n")]
+                ("alone", mine.allSatisfy { kind($0.label) == 1 } ? "y" : "n"),
+                ("line", company(of: d, names, page, facts)), ("clash", yearsClash(d, names, page)), ("said", hasWarning(page) ? "y" : "n")]
     }
 
-    static func songs(_ t: [SortedTrack], lists: [TrackList], files: Int, asked: Bool, nights: Int) -> Signals {
+    static func songs(_ t: [SortedTrack], lists: [TrackList], files: Int, asked: Bool, nights: Int, stems: [String], warned: Bool) -> Signals {
         let named = t.filter { $0.title.value != nil }
+        // "Tracks: 6" is no list.
+        let lists = lists.filter { files < 3 || $0.tracks.count > 1 }
         guard !named.isEmpty else { return [] }
         let backed = named.count { $0.title.evidence.count > 1 }, titles = named.compactMap(\.title.value)
         let odd = titles.count(where: oddTitle), long = titles.contains { words($0).count > 7 }
         func from(_ l: String) -> Bool { named.count { $0.title.evidence.first == l } * 2 > named.count }
         return [("prior", "\(named.map(\.title.certainty.rawValue).min()!)\(asked ? "q" : "")"), ("agree", backed == named.count ? "2" : backed * 2 > named.count ? "1" : "0"),
-                ("source", from("text file") ? "text" : from("tags") ? "tags" : "names"), ("count", lists.isEmpty ? "-" : lists.contains { $0.tracks.count == files } ? "=" : "x"),
+                ("source", from("text file") ? "text" : from("tags") ? "tags" : "names"), ("count", lists.isEmpty ? "-" : lists.contains { $0.tracks.count == files || nights == 0 && files < t.count && named.count == $0.tracks.count } ? "=" : "x"),
                 ("odd", odd == 0 ? "0" : odd * 3 < titles.count ? "1" : "2"), ("long", long ? "y" : "n"), ("whole", named.count == t.count ? "y" : "n"), ("nights", "\(nights)"),
-                ("alike", alike(titles) ? "y" : "n"), ("few", named.count < 4 ? "y" : "n")]
+                ("alike", alike(titles) ? "y" : "n"), ("few", named.count < 4 ? "y" : "n"), ("cut", areCut(stems) ? "y" : "n"), ("said", warned ? "y" : "n")]
     }
 
     /// How many other full dates the names and pages hold: 0, 1 or 2 for more. A page about several nights is easily read for the wrong one.
@@ -64,6 +67,30 @@ enum Trust {
             }
         }
         return min(2, seen.count)
+    }
+
+    /// The words beside the date on its best line that nothing accounts for: 0, 1 or 2 for more. "Fox Theatre, 3/4/99" has none, "copied it 3/4/99" has.
+    static func company(of d: ShowDate, _ names: String, _ page: String, _ facts: [String?]) -> String {
+        if DateScanner.scan(names).contains(where: { $0.isComplete && $0.dates.contains(d) }) { return "f" }
+        let said = Set(facts.compactMap { $0 }.flatMap(words)); var best: Int?
+        for l in splitLines(page).prefix(200) where l.utf8.count < 300 {
+            guard let h = DateScanner.scan(l).first(where: { $0.dates.contains(d) }) else { continue }
+            var b = Bytes(l.utf8); b.replaceSubrange(h.range, with: [32])
+            let n = words(string(b)).count { w in
+                !said.contains(w) && !w.utf8.allSatisfy(\.isDigit) && w.utf8.count > 1 && DateScanner.monthNumber(w) == nil && !DateScanner.isDayName(w) && !joiners.contains(w)
+                    && !["date", "recorded", "taped", "datum", "fecha", "nd", "rd", "st", "th", "pm", "am"].contains(w) && Gazetteer.region(w) == nil
+            }
+            best = min(best ?? n, n)
+        }
+        return best.map { "\(min(2, $0))" } ?? "-"
+    }
+
+    /// Another year is named for the show: by the folder "n", by the page "p". "Slum Village FEB 98" with "reup 3/12/2004" inside.
+    static func yearsClash(_ d: ShowDate, _ names: String, _ page: String) -> String {
+        func years(_ s: String) -> Set<Int> { Set(DateScanner.scan(s).flatMap { h in h.readings.map(\.date.year) }) }
+        let n = years(names); if !n.isEmpty { return n.contains(d.year) ? "-" : "n" }
+        for l in splitLines(page).prefix(60) where l.utf8.count < 300 { for h in DateScanner.scan(l) where !h.isComplete { if let y = h.readings.first?.date.year, y != d.year { return "p" } } }
+        return "-"
     }
 
     /// Numbers or a lone letter in the folder's name that the date doesn't account for: "0418", "Mar 23 L"
@@ -138,9 +165,9 @@ enum Trust {
         }
         if let v = show.place.value?.venue {
             let noTown = show.place.value?.city == nil
-            let why = noTown ? "Which town is \(v) in?" : has(.venue, "odd") == "y" ? "“\(v)” may hold more than the venue's name. Was the show there?"
+            let why = noTown ? "Which town is \(v) in? Without one, the venue can stand alone." : has(.venue, "odd") == "y" ? "“\(v)” may hold more than the venue's name. Was the show there?"
                 : has(.venue, "nights") != "0" ? "Other nights are named here too. Was this one at “\(v)”?" : "Is “\(v)” where this show was? Little here says so."
-            var f = show.place; apply(.venue, &f, noTown ? nil : v, why); show.place = f
+            var f = show.place; apply(.venue, &f, v, why); show.place = f
         }
         if verdict(.songs) == false {
             let stuck = has(.songs, "alike") == "y"
@@ -160,6 +187,27 @@ enum Trust {
     private static let roomTalk: Set<String> = ["from", "live", "show", "tape", "disc", "this", "is", "was", "filler", "recorded", "folder", "unknown", "not", "my", "last", "first", "it", "i", "with", "same", "set"]
     private static let joiners: Set<String> = ["the", "at", "and", "in", "of", "live", "with", "on", "to", "disc", "disk", "cd", "set", "from", "show", "early", "late", "vol", "part", "usa", "uk", "tour", "side"]
 
+    /// The page itself says that something here isn't as it looks: "NOT the felt forum!!", "wrong text file", "folder is mislabeled".
+    static func hasWarning(_ page: String) -> Bool {
+        let k = " " + foldKey(page) + " "
+        return [" wrong ", " mislabeled ", " mislabelled ", " mislabel ", " mixed up ", " not the ", " is really ", " its really ", " actually ", " no it wasn t ", " supposed to be ", " instead of ", " is not ", " isn t "].contains { k.contains($0) }
+    }
+
+    private static let sentence: Set<String> = ["i", "you", "your", "my", "we", "it", "is", "was", "are", "isn", "don", "not", "this", "that", "yes", "no", "today", "mailed", "track", "tracks", "songs", "written", "tape", "disc", "discs", "keeps", "known", "unknown", "date", "sat", "sun", "fri", "hs", "hrs", "uhr", "aud", "sbd", "sdb", "kbps", "min", "wknd", "weekend", "quartet", "trio", "quintet", "orchestra", "concert is", "xx"]
+    /// What no venue is called: a sentence, a clock time, a year stuck in front, or the band's own name beside the room's
+    static func hardRoom(_ s: String, _ band: String?) -> Bool {
+        if Gazetteer.venue(s) != nil { return false }
+        let w = words(s)
+        if isMarked(s) || isGarbled(s) || !sentence.isDisjoint(with: w) || s.contains("!") || splitOn(",", s).count > 2 { return true }
+        // "97 Calvin Theatre", "1982-xx-xx Wilson Center"; "924 Gilman Street" is an address.
+        let street: Set<String> = ["st", "street", "ave", "avenue", "rd", "road", "blvd", "broadway", "w", "e", "n", "s", "west", "east", "north", "south", "club", "main"]
+        if w.contains(where: { $0.utf8.allSatisfy(\.isDigit) }), street.isDisjoint(with: w) { return true }
+        if let b = band.map(words), !b.isEmpty, w.count > b.count, zip(w, b).allSatisfy({ $0 == $1 }) { return true }
+        // A known band stands in front of a room.
+        for n in 2...4 where w.count > n { if Gazetteer.band(w.prefix(n).joined(separator: " ")) != nil { return true } }
+        return Gazetteer.band(s) != nil && !Gazetteer.hasVenueWord(w)
+    }
+
     /// = : ; > ? _ | [ "
     private static func isMarked(_ s: String) -> Bool { s.utf8.contains { [61, 58, 59, 62, 63, 95, 124, 91, 34].contains($0) } }
     static func oddName(_ s: String, town: String? = nil, isRepeated: Bool = false) -> Bool {
@@ -174,7 +222,7 @@ enum Trust {
     static func oddRoom(_ s: String) -> Bool {
         if Gazetteer.venue(s) != nil { return false }
         let w = words(s)
-        return w.count > 5 || isMarked(s) || s.utf8.contains { $0 == 44 || $0 == 40 } || !roomTalk.isDisjoint(with: w)
+        return w.count > 5 || isMarked(s) || isGarbled(s) || s.utf8.contains { $0 == 44 || $0 == 40 } || w.contains { $0.utf8.contains(where: \.isDigit) } || !roomTalk.isDisjoint(with: w)
     }
     /// Most of them begin with the same word or with the count: a label nobody read ("slayer - …", "Pista 1: …", "One: …").
     static func alike(_ titles: [String]) -> Bool {
@@ -187,8 +235,31 @@ enum Trust {
             first[stem.utf8.count > 1 ? stem : w.utf8.count > 4 ? String(w.dropLast(2)) : "\u{1}\(i)", default: 0] += 1
             if Int(w) != nil || ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "one", "two", "three", "four", "five", "six", "seven", "eight"].contains(w) { counted += 1 }
         }
-        first["the"] = nil
+        for w in ["the", "i", "my"] { first[w] = nil }
+        // A bracket on nearly every one: composers, keys, or where it was
+        if titles.count(where: { $0.hasSuffix(")") || $0.hasSuffix("]") }) * 3 > titles.count * 2 { return true }
+        var last: [String: Int] = [:]
+        for t in titles { if let w = words(t).last, words(t).count > 1, !["blues", "rag", "jam", "song", "reel", "waltz", "you", "me", "dub"].contains(w) { last[w, default: 0] += 1 } }
+        if last.values.contains(where: { $0 > 2 && $0 * 2 > titles.count }) { return true }
         return counted * 2 > titles.count || first.values.contains { $0 > 2 && $0 * 2 > titles.count }
+    }
+
+    private static let talkInTitle: Set<String> = ["soundboard", "sbd", "aud", "gen", "kbps", "flac", "mp3", "min", "ilegible", "illegible", "unreadable", "minutes", "transfer"]
+
+    /// "Bia³a", "mira?e", "on M#D972": a sign inside a word that no writer puts there
+    static func isGarbled(_ s: String) -> Bool {
+        let c = Array(s.unicodeScalars)
+        guard c.count > 2 else { return false }
+        for i in 1..<(c.count - 1) where c[i - 1].properties.isAlphabetic && (c[i + 1].properties.isAlphabetic || c[i] == "#" || c[i] == "¿") {
+            if !c[i].properties.isAlphabetic, !"0123456789 '’‘`´-‐‑–.,&/+:_~*!()".unicodeScalars.contains(c[i]), !c[i].properties.isGraphemeExtend { return true }
+        }
+        return s.unicodeScalars.contains("\u{FFFD}")
+    }
+
+    /// "Shootin' fo", "Congo Squar": the longest names all end at the same length.
+    static func areCut(_ stems: [String]) -> Bool {
+        guard stems.count > 3, let most = stems.map(\.utf8.count).max(), most > 10 else { return false }
+        return stems.count { $0.utf8.count == most } * 5 > stems.count * 2
     }
 
     /// "(they made us sing it)": three words or more that nobody wrote as a name
@@ -200,9 +271,16 @@ enum Trust {
 
     /// A number, a label or a remark still stuck to it
     static func oddTitle(_ s: String) -> Bool {
-        if hasRemark(s) || s.split(separator: ">").count > 4 || s.contains(" / ") { return true }
+        // "B1g River", "Peop1e Say"; "4U" and "2night" are writers' own
+        for w in s.split(separator: " ") { let u = Array(w.utf8); if u.count > 2 { for i in 1..<(u.count - 1) where u[i].isDigit && u[i - 1].isLetter && u[i + 1].isLetter { return true } } }
+        // "#41", "1348", "7-11", "2 + 2 = 5" are songs.
+        if s.utf8.count < 12, s.utf8.contains(where: \.isDigit), !s.utf8.contains(where: { $0.isLetter || $0 > 127 || $0 == 58 || $0 == 46 || $0 == 40 || $0 == 91 || $0 == 123 }), !(s.utf8.count > 4 && s.utf8.allSatisfy(\.isDigit)) { return false }
+        if s.hasSuffix("..") && !s.hasSuffix("...") || !talkInTitle.isDisjoint(with: words(s)) { return true }
+        // "SpiritualizeÜ": a stray capital behind small letters
+        if let z = s.unicodeScalars.last, z.value > 127, z.properties.isUppercase, let y = s.unicodeScalars.dropLast().last, y.properties.isLowercase { return true }
+        if isGarbled(s) || hasRemark(s) || s.split(separator: ">").count > 4 || splitOn(" / ", s).count > 2 { return true }
         let b = Bytes(s.utf8), n = b.prefix(while: \.isDigit).count
-        if n > 4 || n > 0 && n < b.count && [46, 41, 58, 45, 61].contains(b[n]) { return true }
+        if n > 4 || n > 0 && n < b.count && [46, 41, 58, 45, 61].contains(b[n]) && !(n + 1 < b.count && b[n + 1].isDigit) { return true }
         return b.contains { [61, 58, 59, 95, 124, 91, 42, 64].contains($0) } || !b.contains { $0.isLetter || $0 > 127 }
     }
 
