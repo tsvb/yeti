@@ -5,6 +5,11 @@ on:
     paths: ["showshelf/**", ".github/workflows/showshelf.yml"]
   workflow_dispatch:
 
+# One run at a time, plus the newest one waiting: Mac runners are scarce.
+concurrency:
+  group: showshelf-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   engine:
     name: Engine (Linux)
