@@ -43,6 +43,8 @@ struct ShowText: Sendable {
     var hasBothShows = false
     /// Words in the header nobody could place.
     var loose: [String] = []
+    /// Two unknown names around a town: which is the band and which the room is a guess.
+    var rival: String?
     /// A shelf list: one line per show, date first.
     var index: [NameFacts] = []
 
@@ -248,7 +250,7 @@ enum ShowTextParser {
             let rest = Array(lines[a...]), next = firstListLine(rest, stems)
             if a > first, next < rest.count, rest[next...].filter({ numberedTrack($0, stems) != nil || isSongLike($0) }).count >= 3 { return parse(rest, path: path, context: context, stems: stems, known) }
         }
-        let bare = first >= lines.count ? bareList(lines) : nil
+        let bare = first >= lines.count ? bareList(lines, stems.count) : nil
         if let bare { first = bare.lowerBound }
         header(lines, first, context, &out)
         let keys = footnotes(lines, from: min(first, lines.count))
@@ -355,7 +357,7 @@ enum ShowTextParser {
         case "primo" where t1.0 == "tempo" || t1.0 == "set", "prima" where t1.0 == "parte", "erstes" where t1.0 == "set", "erster" where t1.0 == "teil", "primera" where t1.0 == "parte", "premiere" where t1.0 == "partie", "eerste" where t1.0 == "set": return done(.set(.set(1)), t1.1)
         case "secondo" where t1.0 == "tempo" || t1.0 == "set", "seconda" where t1.0 == "parte", "zweites" where t1.0 == "set", "zweiter" where t1.0 == "teil", "segunda" where t1.0 == "parte", "deuxieme" where t1.0 == "partie", "tweede" where t1.0 == "set": return done(.set(.set(2)), t1.1)
         case "teil", "parte", "partie": if whole, let n = smallNumber(t1.0), n < 9 { return (.set(.set(n)), b.count, true) }
-        case "setlist", "tracklist", "tracklisting", "tracks", "songs": return done(.list, t0.1)
+        case "setlist", "tracklist", "tracklisting", "tracks", "songs", "temas", "canciones", "titres", "chansons", "titelliste", "titel", "lieder", "stucke", "stücke", "canzoni", "brani", "scaletta", "musicas", "músicas", "nummers", "utwory", "låtar", "låter", "skladby", "repertorio", "セットリスト", "曲目": return done(.list, t0.1)
         case "track" where t1.0 == "list" || t1.0 == "listing": return done(.list, t1.1)
         case "song" where t1.0 == "list": return done(.list, t1.1)
         case "a", "b", "c": // "A: Enter Sandman, Creeping Death, …": sides of a tape
@@ -409,11 +411,13 @@ enum ShowTextParser {
     // MARK: Header
 
     private static let labels: [String: String] = [
-        "band": "band", "artist": "band", "group": "band", "performer": "band", "act": "band", "artists": "band", "artist name": "band", "band name": "band", "who": "band", "bands": "band", "kunstler": "band",
+        "band": "band", "artist": "band", "group": "band", "performer": "band", "act": "band", "artists": "band", "artist name": "band", "band name": "band", "who": "band", "bands": "band", "kunstler": "band", "banda": "band", "grupo": "band", "artista": "band", "interprete": "band", "gruppo": "band", "groupe": "band", "artiste": "band", "gruppe": "band", "interpret": "band", "zespol": "band", "skupina": "band", "artiest": "band", "orchestra": "band", "headliner": "band",
         "date": "date", "show date": "date", "performance date": "date", "concert date": "date", "when": "date", "recording date": "date", "date recorded": "date", "recorded": "date", "datum": "date", "day": "date", "date of show": "date", "recorded on": "date",
+        "fecha": "date", "data": "date", "dato": "date", "paiva": "date", "wann": "date", "concert": "any", "lugar": "venue", "luogo": "venue", "lieu": "venue", "salle": "venue", "sala": "venue", "veranstaltungsort": "venue", "halle": "venue", "plaats": "venue", "locatie": "venue", "zaal": "venue", "sted": "venue", "plats": "venue", "miejsce": "venue", "wo": "venue", "recinto": "venue",
+        "ciudad": "city", "citta": "city", "ville": "city", "stadt": "city", "stad": "city", "cidade": "city", "miasto": "city", "mesto": "city", "pais": "city", "land": "city", "pays": "city", "paese": "city",
         "venue": "venue", "place": "venue", "where": "venue", "hall": "venue", "venue location": "venue", "club": "venue", "venue name": "venue", "site": "venue",
         "city": "city", "town": "city", "city state": "city", "state": "city", "country": "city", "venue city": "city", "city country": "city", "ort": "city",
-        "location": "location", "show": "any", "title": "any", "album": "any", "event": "any", "concert": "any", "performance": "any"]
+        "location": "location", "show": "any", "title": "any", "album": "any", "event": "any", "performance": "any"]
     private static let notShowLabels: Set<String> = ["transfer", "transferred", "transferred by", "transfer date", "lineage", "source", "sources", "source info", "taper", "taped by", "recorded by", "recording", "recording info", "notes", "note",
         "conversion", "equipment", "gear", "mics", "microphones", "processing", "editing", "mastering", "mastered by", "seeded by", "uploaded", "uploaded by", "upload date", "generation", "comments", "released", "release date", "encoded",
         "file info", "info", "lineup", "line up", "personnel", "extraction", "tracked by", "tracking", "remaster", "patched", "mix", "mixed by", "taper location", "mic location", "location of mics", "thanks", "artwork", "md5", "shntool", "quality", "sound quality", "rating", "genre", "format", "length", "total time", "total", "duration", "tour", "website", "www", "url", "etree", "torrent", "produced by", "engineer"]
@@ -445,10 +449,20 @@ enum ShowTextParser {
         "sell", "sold", "khz", "mics", "microphones", "microphone", "flac", "shn", "wav", "cdr", "dat", "eac", "mastered", "remastered", "remaster", "md5", "checksum", "fileset", "download", "torrent", "generation", "gen", "nakamichi", "schoeps", "akg", "neumann", "sennheiser",
         "sony", "tascam", "zoom", "soundboard", "audience", "sbd", "aud", "matrix", "edited", "tracked", "disclaimer", "copyright", "encoded", "encoding", "db", "hz", "bit", "mp3", "converted", "soundforge", "wavelab", "audacity", "shntool", "shnid", "cassette", "reel", "disc", "discs", "minutes", "total"]
 
+    /// "You Enjoy Myself", "Please Please Me": a word of thanks may also stand in a title.
+    private static func isTitleCased(_ l: Line, _ w: [Substring]) -> Bool {
+        guard let f = w.first, w.count > 1, l.bytes.last != 33, l.bytes.last != 46, f != "enjoy", f != "thanks", f != "total", f != "source", f != "recorded", f != "taped", f != "transfer",
+              !(f == "please" && ["enjoy", "do", "trade", "support", "dont", "keep", "note", "seed", "share", "email", "visit"].contains(w[1])), !l.bytes.contains(58), !l.bytes.contains(64) else { return false }
+        if splitSongs(l.text).count >= 3 { return true }
+        let small: Set<Substring> = ["the", "a", "an", "of", "and", "in", "on", "to", "for", "at", "is", "it", "by", "from", "with"]
+        return w.count <= 6 && !l.text.split(separator: " ").contains { ($0.utf8.first?.isLower ?? false) && !small.contains($0) }
+    }
+    private static let softWords: Set<String> = ["enjoy", "please", "thanks", "trade", "sell", "sold", "generation", "zoom", "reel", "minutes", "total", "transfer", "recorded", "disc", "audience", "com"]
+
     private static func isChat(_ l: Line) -> Bool {
         let w = l.key.split(separator: " ")
         if w.count > 14 || l.bytes.count > 110 { return true }
-        if w.contains(where: { chatWords.contains(String($0)) }) { return true }
+        if w.contains(where: { chatWords.contains(String($0)) && !softWords.contains(String($0)) }) || w.contains(where: { softWords.contains(String($0)) }) && !isTitleCased(l, w) { return true }
         if l.bytes.contains(64) && find("@ ", in: l.bytes) == nil && find(".", in: l.bytes) != nil { return true }
         let lowers = l.text.split(separator: " ").filter { $0.utf8.first?.isLower ?? false }.count
         if w.count >= 6, lowers * 2 > w.count { return true }
@@ -459,6 +473,8 @@ enum ShowTextParser {
     private static func firstListLine(_ lines: [Line], _ stems: Set<String>) -> Int {
         for (n, l) in lines.enumerated() where !l.blank {
             if numberedTrack(l, stems)?.2 != nil { return n }
+            // "Bertha / Deal / Loser / Sugaree": nothing but songs, and nothing above them needed
+            if find(" / ", in: l.bytes) != nil || find(" > ", in: l.bytes) != nil, !isTapeTalk(l), splitSongs(l.text).count >= 5, averageWords(l.text) < 5, !DateScanner.scan(l.bytes).contains(where: \.isComplete), PlaceParser.parse(l.text).place.region == nil { return n }
             // Four or more cells side by side under a heading are songs.
             if n > 0, l.text.utf8.filter({ $0 == 124 }).count >= 3, splitOn(" | ", l.text).count >= 4, !DateScanner.scan(l.bytes).contains(where: \.isComplete), PlaceParser.parse(l.text).place.region == nil { return n }
             if let (m, _) = marks(l) {
@@ -496,7 +512,7 @@ enum ShowTextParser {
     }
 
     /// Songs without numbers or headings: the longest block of short lines, below whatever dates and places head it.
-    private static func bareList(_ lines: [Line]) -> Range<Int>? {
+    private static func bareList(_ lines: [Line], _ files: Int) -> Range<Int>? {
         var best: Range<Int>?, start: Int?
         for (n, l) in (lines + [Line(text: "", bytes: [], key: "", blank: true)]).prefix(1000).enumerated() {
             let ok = !l.blank && isSongLike(l) && !isChat(l) && l.key.split(separator: " ").count <= 9
@@ -504,7 +520,9 @@ enum ShowTextParser {
             if !ok, let s = start {
                 var a = s
                 for k in s..<n where !DateScanner.scan(lines[k].bytes).isEmpty || (k - s < 4 && PlaceParser.parse(lines[k].text).strength >= 4) { a = k + 1 }
-                if a == s, s > 0 || n - s > 5, !lines[..<s].contains(where: { !$0.blank }) { a = s + 1 }
+                // The first line of all names the band, unless every line is needed for a file.
+                if n - s == files, files >= 4, !lines[s..<n].contains(where: { !DateScanner.scan($0.bytes).isEmpty }) { a = s }
+                else if a == s, s > 0 || n - s > 5, !lines[..<s].contains(where: { !$0.blank }) { a = s + 1 }
                 if n - a >= max(5, (best?.count ?? 0) + 1) { best = a..<n }
                 start = nil
             }
@@ -610,7 +628,10 @@ enum ShowTextParser {
         }
         if placeLines.isEmpty, labelVenue.isEmpty, out.loose.count < 2, let w = weak.first { placeLines.append(w) }
         // An unknown band stands on the first line; an unknown room follows it.
-        if out.bands.isEmpty, out.bandGuess == nil, !out.loose.isEmpty { out.bandGuess = out.loose.removeFirst() }
+        if out.bands.isEmpty, out.bandGuess == nil, !out.loose.isEmpty {
+            out.bandGuess = out.loose.removeFirst()
+            if labelVenue.isEmpty, out.loose.count == 1, let p = placeLines.first.map(PlaceParser.parse), placeLines.count == 1, p.place.city != nil, p.place.venue == nil { out.rival = out.loose[0] }
+        }
         if !labelVenue.isEmpty || !labelCity.isEmpty {
             var all = labelVenue
             let venueSays = PlaceParser.parse(labelVenue.first ?? "")
@@ -648,7 +669,8 @@ enum ShowTextParser {
         let w = l.key.split(separator: " "), spoken = l.text.split(separator: " ").count
         // A set written on one line has as many words as it likes.
         guard spoken <= 13 || (l.bytes.contains(44) || l.bytes.contains(62)) && splitSongs(l.text).count * 6 >= spoken else { return false }
-        if w.contains(where: { ["http", "https", "www", "thanks", "enjoy", "please", "recorded", "transferred", "lineage", "transfer", "taper", "taped", "khz", "seeded", "uploaded", "md5", "shntool", "mastered", "remastered", "fileset", "mics", "microphones"].contains($0) }) { return false }
+        if w.contains(where: { ["thanks", "enjoy", "please", "recorded", "transfer"].contains($0) }), !isTitleCased(l, w) { return false }
+        if w.contains(where: { ["http", "https", "www", "transferred", "lineage", "taper", "taped", "khz", "seeded", "uploaded", "md5", "shntool", "mastered", "remastered", "fileset", "mics", "microphones"].contains($0) }) { return false }
         if w.first == "total" || w.first == "source" || (w.first == "running" && w.contains("time")) || w.first == "notes" { return false }
         if l.bytes.last == 46, spoken > 5 { return false }
         if DateScanner.scan(l.bytes).contains(where: \.isComplete) { return false }
@@ -824,7 +846,7 @@ enum ShowTextParser {
         if !split.isEmpty, split.count >= 2 || numbered.isEmpty { out.lists.append(TrackList(tracks: split, numbered: false)) }
         if !whole.isEmpty, whole.count != split.count { out.lists.append(TrackList(tracks: whole, numbered: false)) }
         // One song a line, and a few have commas of their own: "What's the Frequency, Kenneth?"
-        if perLine.count >= 4, perLine.count < split.count, perLine.count * 3 >= split.count * 2, perLine.count != whole.count { out.lists.append(TrackList(tracks: perLine, numbered: false)) }
+        if perLine.count >= 4, perLine.count < split.count, perLine.count != whole.count { out.lists.append(TrackList(tracks: perLine, numbered: false)) }
         // "Scarlet > Fire" written as one numbered entry though the files are two
         if numbered.contains(where: { splitSongs($0.title).count > 1 }) {
             var more: [TextTrack] = []
@@ -839,6 +861,19 @@ enum ShowTextParser {
             }
             out.lists.append(TrackList(tracks: more, numbered: false))
         }
+        for i in out.lists.indices { dropCredits(&out.lists[i]) }
+    }
+
+    /// "River Bend (Marlow)", "Copper Wire (Dylan)": brackets behind nearly every title are credits or remarks, not titles.
+    private static func dropCredits(_ l: inout TrackList) {
+        func cut(_ s: String) -> Int? { let b = Bytes(s.utf8); guard b.last == 41, let o = b.lastIndex(of: 40), o > 2, b[o - 1] == 32 else { return nil }; return o }
+        let with = l.tracks.filter { cut($0.title) != nil }.count
+        guard with >= 4, with * 10 >= l.tracks.count * 6 else { return }
+        for i in l.tracks.indices { if let o = cut(l.tracks[i].title) {
+            let b = Bytes(l.tracks[i].title.utf8), inner = string(b[(o + 1)..<(b.count - 1)]), k = foldKey(inner)
+            if k == "reprise" || k.hasPrefix("part ") || k.hasPrefix("pt ") { continue }
+            l.tracks[i].title = trim(string(b[..<o])); l.tracks[i].note = l.tracks[i].note ?? inner
+        } }
     }
 
     /// The numbered songs cut wherever a new heading stands or the numbers start again.
@@ -917,7 +952,9 @@ enum ShowTextParser {
     private static func slashes(_ s: String) -> String {
         guard s.utf8.contains(47) || s.utf8.contains(124) else { return s }
         for m in [" // ", " | ", " / "] {
-            let p = splitOn(m, s)
+            // A double slash among single ones only marks the tape's turn.
+            let p = splitOn(m, m == " / " ? splitOn(" // ", s).joined(separator: " / ") : s)
+            if m == " // ", find(" / ", in: Bytes(s.utf8)) != nil { continue }
             if p.count >= (m == " / " ? 4 : 3), m != " / " || (!s.utf8.contains(44) && !s.utf8.contains(62)) { return p.joined(separator: ", ") }
         }
         return s

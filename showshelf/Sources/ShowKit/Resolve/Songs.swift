@@ -120,7 +120,12 @@ enum Songs {
                 var p = align(n, m) { i, j in ownKeys[i].map { let s = similar($0, keys[j]); return s >= 0.6 ? s : 0 } ?? 0 }
                 share = Double(p.compactMap { $0 }.count) / Double(max(1, min(ownCount, m)))
                 if share >= 0.5 { bridge(&p, m); pairs = p; how = 4 } else if m == n { how = 1 }
-            } else if how == 0 { (pairs, how) = blind(files, list) }
+            } else if how == 0 {
+                (pairs, how) = blind(files, list)
+                // Files that say they are talk or a soundcheck stand outside the text's count.
+                let sung = (0..<n).filter { i in !(own[i].map { isBetweenSongs($0.title) || foldKey($0.title) == "soundcheck" } ?? false) }
+                if how == 0, sung.count == m, m > 2 { for (k, i) in sung.enumerated() { pairs[i] = k }; how = 3 }
+            }
             if m == n { share += 0.01 }
             guard how > 0 else { continue }
             if best == nil || how > best!.how || (how == best!.how && share > best!.share) { best = (list, pairs, share, how) }

@@ -134,7 +134,9 @@ enum FileNames {
             if let d = NameParser.showOfDay(foldKey(s)), names.count > 1 || true { out[n].showOfDay = d }
             let b = Bytes(s.utf8)
             let hit = DateScanner.scan(b, ranges: false).first { $0.isComplete }
-            guard let hit else { body.append(s); continue }
+            guard var hit else { body.append(s); continue }
+            // "Band - Song (live 2001-02-03)": the brackets go with the date.
+            if let o = b[..<hit.range.lowerBound].lastIndex(of: 40), !b[o..<hit.range.lowerBound].contains(41), o > 0, let c = b[hit.range.upperBound...].firstIndex(of: 41) { hit.range = o..<(c + 1) }
             out[n].date = hit
             var h = hit.range.lowerBound
             while h > 0, b[h - 1] == 45 || b[h - 1] == 46 || b[h - 1] == 32 { h -= 1 }
@@ -151,6 +153,10 @@ enum FileNames {
             } else if tail.isEmpty { body.append(string(head)) }
             else if head.isEmpty { body.append(string(tail)) }
             else { body.append(string(tail)); out[n].family = foldKey(string(head)) }
+        }
+        // "side_01", "side_02", "STE-000": one word and a count, whatever the word is
+        if names.count >= 3, let run = counted(body), Set(run).count == run.count, !body.contains(where: { TrackCode.parse(Bytes($0.utf8)[...]) != nil }) {
+            for n in out.indices { out[n].code = TrackCode(track: run[n], explicit: true, firm: true); out[n].label = foldKey(body[n]); body[n] = "" }
         }
         // Names from different shows share nothing; read each night's names together.
         var nights: [String: [Int]] = [:]
@@ -212,7 +218,7 @@ enum FileNames {
             }
             if out[n].showOfDay != nil, foldKey(text).split(separator: " ").count <= 2, NameParser.showOfDay(foldKey(text)) != nil { text = "" }
             // "R05 0031 set 1": one file per set
-            if out[n].code == nil, let p = NameParser.part(text), let s = p.set { out[n].code = TrackCode(set: s, track: 1, explicit: true, firm: true); text = p.stem }
+            if out[n].code == nil, let p = NameParser.part(text), let s = p.set { out[n].code = TrackCode(set: s, track: 1, explicit: true, firm: true); text = p.stem.isEmpty && s == .soundcheck ? "Soundcheck" : p.stem }
             let t = TitleCleaner.clean(text)
             if !t.title.isEmpty, !TitleCleaner.isGeneric(t.title) { out[n].title = t }
         }
@@ -226,6 +232,17 @@ enum FileNames {
         for f in out { if let t = f.title { same[foldKey(t.title), default: 0] += 1 } }
         if out.count >= 3 { for n in out.indices { if let t = out[n].title, same[foldKey(t.title)]! * 10 >= out.count * 6 { out[n].title = nil } } }
         fixHundreds(&out)
+        return out
+    }
+
+    /// The numbers these names end in, if that is all that sets them apart.
+    private static func counted(_ names: [String]) -> [Int]? {
+        var front: Bytes?, out: [Int] = []
+        for s in names {
+            let b = Bytes(s.utf8), at = (b.lastIndex { !$0.isDigit }).map { $0 + 1 } ?? 0
+            guard at > 0, at < b.count, b.count - at <= 4, b[..<at].contains(where: \.isLetter), front == nil || front! == Bytes(b[..<at]) else { return nil }
+            front = Bytes(b[..<at]); out.append(Int(string(b[at...]))!)
+        }
         return out
     }
 

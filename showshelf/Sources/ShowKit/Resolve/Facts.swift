@@ -13,7 +13,7 @@ struct TagSummary {
             return (raw[best.key]!, Double(best.value) / Double(files.count))
         }
         let vague: Set<String> = ["unknown artist", "unknown", "various", "various artists", "artist", "va", "live", "no artist", "unbekannter interpret", "artiste inconnu", "none", "misc"]
-        for v in [most(\.albumArtist), most(\.artist)] { if let (a, s) = v, !vague.contains(foldKey(a)) { artist = a; artistShare = s; break } }
+        for v in [most(\.albumArtist), most(\.artist)] { if let (a, s) = v, !vague.contains(foldKey(a)), !["recorded by", "taped by", "taper", "transferred", "www", "http"].contains(where: { foldKey(a).hasPrefix($0) }) { artist = a; artistShare = s; break } }
         album = most(\.album)?.0
         albumIsCut = album.map { (28...30).contains($0.utf8.count) } ?? false
         if let a = album, ["unknown album", "unknown", "unknown title", "live", "untitled"].contains(foldKey(a)) { album = nil }
@@ -29,7 +29,7 @@ struct BandVote { var name: String; var weight: Double; var label: String; var i
 struct PlaceVote { var place: ParsedPlace; var weight: Double; var label: String }
 
 /// Which way a pile of numeric dates is written, learned from the ones that can only be read one way.
-struct DateHabit { var monthFirst = 0, dayFirst = 0 }
+struct DateHabit { var monthFirst = 0, dayFirst = 0, yearFirst = 0 }
 
 enum Facts {
     // MARK: Band
@@ -55,12 +55,14 @@ enum Facts {
             let short = v.initials ?? (isShort(v.name) ? v.name : nil)
             guard let short else { return v }
             var w = v
+            // "mp 850612" and nothing else: initials, and nobody to say whose.
+            if full.isEmpty, v.initials == nil, short.utf8.count <= 4, !short.utf8.contains(where: \.isUpper) { w.weight = min(w.weight, 1.2) }
             if let f = full.first(where: { NameParser.initialsMatch(short, Gazetteer.bandKey($0.name)) }) { w.name = f.name; w.weight = min(v.weight, 1.8); w.isGuess = false }
             else if !full.isEmpty, v.initials != nil { w.weight = 0.8 }
             return w
         }).map({ v -> BandVote in
             // Words nobody knows as a band give way to a name everybody does.
-            var v = v; v.name = NameParser.dropDoctor(v.name)
+            var v = v; v.name = NameParser.whoOnly(NameParser.dropDoctor(v.name))
             // Another script is the same name written at home.
             if !v.name.utf8.contains(where: { $0.isUpper || $0.isLower }), votes.contains(where: { $0.weight >= 1.5 && $0.name.utf8.contains(where: { $0.isUpper || $0.isLower }) }) { v.weight *= 0.3; return v }
             guard v.isGuess, Gazetteer.band(v.name) == nil, votes.contains(where: { !$0.isGuess && $0.initials == nil && $0.weight >= 2.5 && Gazetteer.band($0.name) != nil }) else { return v }
@@ -84,6 +86,7 @@ enum Facts {
         if let r = rival, r.weight >= top.weight * 0.75, r.weight >= 2 {
             return (Finding(top.name, .unsure, evidence: top.labels), [Question(.band, "Is this \(top.name) or \(r.name)? The \(top.labels[0]) and the \(r.labels[0]) disagree.", choices: [top.name, r.name])])
         }
+        if top.weight < 1.5, let r = rival, r.weight >= 1 { return (Finding(top.name, .unsure, evidence: top.labels), [Question(.band, "Is this \(top.name) or \(r.name)?", choices: [top.name, r.name])]) }
         if top.weight < 1.5 { return (Finding(top.name, .unsure, evidence: top.labels), [Question(.band, "Is this band “\(top.name)”?", choices: [top.name])]) }
         return (Finding(top.name, rival == nil && (top.weight >= 5 || (top.solid && top.weight >= 3)) ? .sure : .likely, evidence: top.labels), [])
     }
@@ -143,7 +146,10 @@ enum Facts {
             func style(_ d: ShowDate) -> DateStyle? { for v in votes { if let i = v.dates.firstIndex(of: d), v.isAmbiguous { return v.styles[i] } }; return nil }
             let us = ties.first { style($0) == .monthFirst }, eu = ties.first { style($0) == .dayFirst }
             var pick: ShowDate?, why = ""
-            if let us, let eu {
+            let yy = ties.first { style($0) == .shortYearFirst }
+            if let yy, habit.yearFirst > 0, habit.monthFirst + habit.dayFirst == 0 { pick = yy; why = "how the other folders write dates" }
+            else if let eu, us == nil, let c = place?.country, c != "USA", c != "Canada", c != "Japan" { pick = eu; why = "the country it was played in" }
+            else if let us, let eu {
                 if habit.monthFirst > 0, habit.dayFirst == 0 { pick = us; why = "how the other folders write dates" }
                 else if habit.dayFirst > 0, habit.monthFirst == 0 { pick = eu; why = "how the other folders write dates" }
                 else if let c = place?.country ?? (place?.region != nil || place?.city.map { Gazetteer.isCity($0) && Gazetteer.foreignCountry($0) == nil } ?? false ? "USA" : nil) {

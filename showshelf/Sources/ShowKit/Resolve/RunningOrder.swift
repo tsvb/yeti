@@ -6,7 +6,7 @@ enum RunningOrder {
     }
 
     private static func setRank(_ s: SetName) -> Int {
-        switch s { case .soundcheck: 0; case .set(let n): n; case .encore(let n): 50 + n }
+        switch s { case .soundcheck: -1; case .set(let n): n; case .encore(let n): 50 + n }
     }
 
     /// Slots from file names, or from tags; nil unless they place every file and no two alike.
