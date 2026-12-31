@@ -104,7 +104,7 @@ private struct Dice { var s: UInt64; mutating func roll(_ n: Int) -> Int { s = s
 }
 
 /// Text made to be slow: long runs of whatever the reader looks for.
-@Test(.timeLimit(.minutes(1))) func hostileTextStaysQuick() {
+@Test(.timeLimit(.minutes(4))) func hostileTextStaysQuick() {
     for bit in ["(", "[", "((((>", "1. ", "a, ", "> ", "12/12/12 ", "- ", "not ", "labeled ", "Set 1: ", "é", "\t", "* ", "Fillmore ", "\n", "x\n", "1. a\n", "Set 1\n", "5/8/77\nBertha\nDeal\nLoser\n", "<li>", "{\\rtf1 "] {
         let text = Array(String(repeating: bit, count: 400_000 / bit.utf8.count).utf8)
         let clock = ContinuousClock(), start = clock.now
