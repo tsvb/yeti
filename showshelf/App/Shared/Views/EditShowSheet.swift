@@ -4,7 +4,7 @@ import SwiftUI
 /// Holds on to the show as it was when the sheet opened, so a scan that finishes meanwhile can't take the
 /// typing away.
 struct EditSheetHost: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     var id: String
     @State private var item: ShelfShow?
 
@@ -18,7 +18,7 @@ struct EditSheetHost: View {
 
 /// Every detail of a show, open to correction. The recordings themselves are never changed.
 struct EditShowSheet: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     @Environment(\.dismiss) private var dismiss
     let item: ShelfShow
     @State private var original: EditDraft

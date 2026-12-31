@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The first screen, once: what the app does, and the one thing to do next.
 struct FirstRunView: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
 
     var body: some View {
         ScrollView {

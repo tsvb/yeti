@@ -2,11 +2,11 @@ import SwiftUI
 
 @main
 struct ShelfApp: App {
-    @State private var app = ShelfModel()
+    private var app: ShelfModel { .main }
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
-        WindowGroup { ShelfRootView().environment(app) }
+        WindowGroup { ShelfRootView() }
             .onChange(of: phase) { _, phase in
                 switch phase {
                 case .background: app.player.didEnterBackground()

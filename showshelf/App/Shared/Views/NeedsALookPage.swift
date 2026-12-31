@@ -4,7 +4,7 @@ import SwiftUI
 /// One show and one question at a time. Each answer is saved as it is given; the next
 /// question is whatever is still open.
 struct NeedsALookPage: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     @State private var skipped: Set<String> = []
     /// Questions answered with "it's right", per show. The show is settled once nothing else is open.
     @State private var passed: [String: Set<Question.Topic>] = [:]

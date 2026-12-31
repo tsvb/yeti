@@ -7,6 +7,10 @@ import SwiftUI
 /// screen, and is the only place that decides whether a show may play.
 @MainActor @Observable
 final class ShelfModel {
+    /// The app's one model. Views read it from here, not from the environment: the menu bar, toolbars and pushed pages do not
+    /// all get the window's environment, and a view that misses it there stops the whole app. `-demo YES` and tests set `demo`.
+    static let main = ShelfModel()
+
     enum Section: Hashable { case shows, needsALook, favorites, band(String), folders, phone }
     enum Route: Hashable { case show(String), band(String), needsALook, folders, copyFromMac }
     enum PhoneTab: Hashable { case shows, bands, search, settings }
@@ -41,11 +45,9 @@ final class ShelfModel {
     #if DEBUG
     /// Only tests change this while the app is running.
     var demo: DemoShelf?
-    /// The model behind the window, for tests that run inside the app.
-    static weak var current: ShelfModel?
     #endif
 
-    init() {
+    private init() {
         library = LibraryStore()
         unlock = UnlockStore()
         sync = SyncModel()
@@ -67,7 +69,6 @@ final class ShelfModel {
     func start() async {
         guard !isReady else { return }
         #if DEBUG
-        Self.current = self
         if let demo {
             isReady = true
             demo.open(in: self)

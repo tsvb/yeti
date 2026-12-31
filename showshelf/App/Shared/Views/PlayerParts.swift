@@ -112,7 +112,7 @@ struct SignalLine: View {
 }
 
 struct QueueList: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     @State private var isClearing = false
 
     var body: some View {

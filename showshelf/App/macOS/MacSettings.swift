@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MacSettings: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
 
     var body: some View {
         @Bindable var app = app

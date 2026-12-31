@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Shown when the free shows are used up. Says what it costs, what it gives, and what stays free.
 struct UnlockSheet: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -46,7 +46,7 @@ struct UnlockSheet: View {
 
 /// Buy and Restore, with every state the App Store can leave them in.
 struct PurchaseButtons: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -77,7 +77,7 @@ struct PurchaseButtons: View {
 
 /// For Settings: where the listener stands.
 struct PurchaseStatus: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     /// Its own sheet, because the Mac's Settings is a window of its own.
     @State private var isUnlocking = false
 
@@ -88,7 +88,7 @@ struct PurchaseStatus: View {
             LabeledContent("Free shows left") { Text("\(app.freeShowsLeft) of \(UnlockStore.freeShows)").monospacedDigit() }
             Button("Unlock Everything…") { isUnlocking = true }
                 .accessibilityIdentifier("unlock-from-settings")
-                .sheet(isPresented: $isUnlocking) { UnlockSheet().environment(app) }
+                .sheet(isPresented: $isUnlocking) { UnlockSheet() }
             Button("Restore Purchase") { app.restore() }.disabled(app.unlock.isWorking).accessibilityIdentifier("restore")
             if let error = app.unlock.errorText { Label(error, systemImage: "exclamationmark.triangle").font(.callout) }
         }

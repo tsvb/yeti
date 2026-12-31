@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Everything about one show: its songs in order, where it came from, and why the app thinks so.
 struct ShowPage: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     var showID: String
 
     var body: some View {
@@ -17,7 +17,7 @@ struct ShowPage: View {
 }
 
 private struct ShowDetail: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     var item: ShelfShow
     @State private var selection: Int?
     @State private var isRemoving = false
@@ -37,7 +37,7 @@ private struct ShowDetail: View {
                     }
                     .accessibilityIdentifier("favorite")
                     Menu("More", systemImage: "ellipsis.circle") {
-                        ShowActions(item: item).environment(app)
+                        ShowActions(item: item)
                         #if os(iOS)
                         if isOnThisPhoneOnly {
                             Divider()
@@ -231,7 +231,7 @@ private struct ShowDetail: View {
 }
 
 struct TrackRow: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     var showID: String
     var track: SortedTrack
 

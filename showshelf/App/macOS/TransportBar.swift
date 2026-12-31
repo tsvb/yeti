@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The player along the bottom of the window.
 struct TransportBar: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
 
     var body: some View {
         @Bindable var player = app.player

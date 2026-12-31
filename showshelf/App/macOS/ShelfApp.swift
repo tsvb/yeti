@@ -3,19 +3,18 @@ import SwiftUI
 @main
 struct ShelfApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @State private var app = ShelfModel()
+    private var app: ShelfModel { .main }
 
     var body: some Scene {
         Window(AppInfo.name, id: "shelf") {
             ShelfRootView()
-                .environment(app)
                 .onAppear { delegate.app = app }
                 .frame(minWidth: 760, minHeight: 480)
         }
         .defaultSize(width: 1180, height: 760)
         .commands { ShelfCommands(app: app) }
 
-        Settings { MacSettings().environment(app) }
+        Settings { MacSettings() }
     }
 }
 

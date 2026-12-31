@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SyncStatusRow: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
 
     var body: some View {
         switch app.syncState {
@@ -26,7 +26,7 @@ struct SyncStatusRow: View {
 }
 
 struct PairedDevices: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     @State private var forgetting: String?
 
     var body: some View {

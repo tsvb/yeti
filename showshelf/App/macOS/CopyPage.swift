@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Pair an iPhone and choose which shows go to it.
 struct CopyPage: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
 
     /// The samples stay out: the iPhone app has its own.
     private var shows: [ShelfShow] {

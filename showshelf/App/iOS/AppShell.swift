@@ -2,7 +2,7 @@ import ShowKit
 import SwiftUI
 
 struct AppShell: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
 
     var body: some View {
         @Bindable var app = app
@@ -27,7 +27,7 @@ struct AppShell: View {
 
 /// iOS 26.1 and later: the system's own slot above the tab bar.
 private struct SystemMiniPlayer: ViewModifier {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     func body(content: Content) -> some View {
         if #available(iOS 26.1, *) {
             content
@@ -41,7 +41,7 @@ private struct SystemMiniPlayer: ViewModifier {
 
 /// Earlier systems: a plain bar that sits on the tab bar, one per tab so it never covers it.
 private struct PlainMiniPlayer: ViewModifier {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     func body(content: Content) -> some View {
         if #available(iOS 26.1, *) {
             content
@@ -56,7 +56,7 @@ private struct PlainMiniPlayer: ViewModifier {
 }
 
 struct MiniPlayer: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
 
     var body: some View {
         HStack(spacing: 4) {
@@ -86,7 +86,7 @@ struct MiniPlayer: View {
 }
 
 private struct ShowsTab: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     @State private var onlyFavorites = false
 
     var body: some View {
@@ -132,7 +132,7 @@ private struct ShowsTab: View {
 }
 
 private struct BandsTab: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     var body: some View {
         Group {
             if app.bands.isEmpty {
@@ -151,7 +151,7 @@ private struct BandsTab: View {
 }
 
 private struct SearchTab: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     @State private var text = ""
     var body: some View {
         Group {
@@ -168,7 +168,7 @@ private struct SearchTab: View {
 }
 
 private struct SettingsTab: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     var body: some View {
         Form {
             Section("Library") {

@@ -3,7 +3,7 @@ import MediaPlayer
 import SwiftUI
 
 struct NowPlayingSheet: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     @Environment(\.dismiss) private var dismiss
     @State private var isQueueShown = false
 

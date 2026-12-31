@@ -40,7 +40,7 @@ jobs:
           set -o pipefail
           xcodebuild ${{ matrix.action }} -project ShowShelf.xcodeproj -scheme ${{ matrix.scheme }} \
             -destination '${{ matrix.dest }}' -derivedDataPath build -resultBundlePath result.xcresult \
-            CODE_SIGN_IDENTITY=- | tee build.log | grep -E 'MEASURE:|error|warning:|passed|failed|Test |\*\*|✘|✔' || { tail -60 build.log; exit 1; }
+            CODE_SIGN_IDENTITY=- | tee build.log | grep -E 'MEASURE:|PAGE:|error|warning:|passed|failed|Test |\*\*|✘|✔' || { tail -60 build.log; exit 1; }
       - name: Say where the app crashed, if it did
         if: failure()
         run: |

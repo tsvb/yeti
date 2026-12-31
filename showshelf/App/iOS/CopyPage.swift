@@ -4,7 +4,7 @@ import VisionKit
 
 /// Pair with the Mac by scanning its code, or typing it, and watch shows arrive.
 struct CopyPage: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     @Environment(\.openURL) private var openURL
     @State private var camera = AVCaptureDevice.authorizationStatus(for: .video)
     @State private var isScanning = false

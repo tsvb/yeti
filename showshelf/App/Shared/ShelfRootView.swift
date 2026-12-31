@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 /// The root of both apps: decides between the first-run screen and the shelf, and owns everything that
 /// can appear on top.
 struct ShelfRootView: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
 
     var body: some View {
         @Bindable var app = app
@@ -43,7 +43,6 @@ struct ShelfRootView: View {
                     #endif
                 }
             }
-            .environment(app)
         }
         .alert("Something Went Wrong", isPresented: Binding { app.problem != nil } set: { if !$0 { app.problem = nil } }) {
             Button("OK") {}
@@ -54,26 +53,16 @@ struct ShelfRootView: View {
     }
 }
 
-/// On the Mac, a pushed page and its toolbar are not given the window's environment, so they get the model by hand.
-private struct ShelfDestinations: ViewModifier {
-    @Environment(ShelfModel.self) private var app
-
-    func body(content: Content) -> some View {
-        content.navigationDestination(for: ShelfModel.Route.self) { [app] route in
-            Group {
-                switch route {
-                case .show(let id): ShowPage(showID: id)
-                case .band(let name): BandPage(band: name)
-                case .needsALook: NeedsALookPage()
-                case .folders: FoldersPage()
-                case .copyFromMac: CopyPage()
-                }
+extension View {
+    func shelfDestinations() -> some View {
+        navigationDestination(for: ShelfModel.Route.self) { route in
+            switch route {
+            case .show(let id): ShowPage(showID: id)
+            case .band(let name): BandPage(band: name)
+            case .needsALook: NeedsALookPage()
+            case .folders: FoldersPage()
+            case .copyFromMac: CopyPage()
             }
-            .environment(app)
         }
     }
-}
-
-extension View {
-    func shelfDestinations() -> some View { modifier(ShelfDestinations()) }
 }

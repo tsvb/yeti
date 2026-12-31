@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct FoldersPage: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     @State private var removing: LibraryFolder?
 
     var body: some View {

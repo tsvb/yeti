@@ -2,7 +2,7 @@ import ShowKit
 import SwiftUI
 
 struct AppShell: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     @AppStorage("shelfLayout") private var layout: ShelfLayout = .cards
     @State private var search = ""
     @State private var isDropTarget = false
@@ -25,7 +25,7 @@ struct AppShell: View {
                 if app.player.current != nil || app.player.errorText != nil { TransportBar() }
             }
             .inspector(isPresented: $app.isQueueShown) {
-                QueueList().environment(app).padding(.top, 8).inspectorColumnWidth(min: 240, ideal: 300, max: 420)
+                QueueList().padding(.top, 8).inspectorColumnWidth(min: 240, ideal: 300, max: 420)
             }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -118,7 +118,7 @@ struct AppShell: View {
 
 /// Search covers the whole shelf, so it lives on the Shows page only.
 private struct ShelfSearch: ViewModifier {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     var isOn: Bool
     @Binding var text: String
     @Binding var isPresented: Bool
@@ -150,7 +150,7 @@ enum ShelfLayout: String, CaseIterable, Identifiable {
 
 /// The shelf as a sortable table.
 struct ShowTable: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     var shows: [ShelfShow]
     @State private var selection: Set<String> = []
     @State private var order = [KeyPathComparator(\Row.band), KeyPathComparator(\Row.date)]
@@ -185,10 +185,10 @@ struct ShowTable: View {
             TableColumn("City", value: \.city) { Text($0.city) }
             TableColumn("Length", value: \.length) { Text(ShelfText.length($0.item.show) ?? "") }.width(min: 70, ideal: 90)
             TableColumn("Source", value: \.source) { Text($0.source) }.width(min: 80, ideal: 100)
-            TableColumn("") { ShowMarks(item: $0.item).environment(app) }.width(60)
+            TableColumn("") { ShowMarks(item: $0.item) }.width(60)
         }
         .contextMenu(forSelectionType: String.self) { ids in
-            if ids.count == 1, let id = ids.first, let item = app.show(id) { ShowActions(item: item).environment(app) }
+            if ids.count == 1, let id = ids.first, let item = app.show(id) { ShowActions(item: item) }
         } primaryAction: { ids in
             if let id = ids.first { app.open(show: id) }
         }

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The shelf: shows under headings. Rows where it is narrow, labeled cards where it is wide.
 struct ShelfPage: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     var shows: [ShelfShow]
     /// Off on a band's own page, where the band is the title.
     var showsBand = true
@@ -37,7 +37,7 @@ struct ShelfPage: View {
                         NavigationLink(value: ShelfModel.Route.show(item.id)) {
                             ShowLabel(item: item, showsBand: showsBand && grouping != .band)
                         }
-                        .contextMenu { ShowActions(item: item).environment(app) }
+                        .contextMenu { ShowActions(item: item) }
                         .swipeActions(edge: .leading) {
                             Button("Favorite", systemImage: item.isFavorite ? "star.slash" : "star") { app.setFavorite(!item.isFavorite, item.id) }
                                 .tint(.accentColor)
@@ -96,7 +96,7 @@ struct ShelfPage: View {
             app.open(show: item.id)
             return .handled
         }
-        .contextMenu { ShowActions(item: item).environment(app) }
+        .contextMenu { ShowActions(item: item) }
         .id(item.id)
         .accessibilityIdentifier("show-\(item.id)")
     }
@@ -151,7 +151,7 @@ struct SortMenu: View {
 
 /// One band's shows.
 struct BandPage: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     var band: String
 
     var body: some View {

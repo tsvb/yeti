@@ -25,7 +25,7 @@ struct ShowLabel: View {
     var showsBand = true
     var isRuled = false
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
 
     private var show: SortedShow { item.show }
     private var lines: Int? { typeSize.isAccessibilitySize ? nil : 1 }
@@ -81,7 +81,7 @@ private extension String {
 }
 
 struct ShowMarks: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     var item: ShelfShow
     var body: some View {
         HStack(spacing: 6) {
@@ -97,7 +97,7 @@ struct ShowMarks: View {
 
 /// The show's own picture when it has one; otherwise its label, set like the front of a tape.
 struct ShowCover: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     var showID: String
     @State private var picture: CGImage?
 
@@ -150,7 +150,7 @@ struct ShowCover: View {
 
 /// The commands for one show, the same in every menu.
 struct ShowActions: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
     var item: ShelfShow
 
     var body: some View {
@@ -170,7 +170,7 @@ struct ShowActions: View {
 
 /// While the only shows are the samples, says so, and offers the way on.
 struct SampleBanner: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
 
     var body: some View {
         if app.sampleFolder != nil, app.folders.count == 1 {
@@ -190,7 +190,7 @@ struct SampleBanner: View {
 }
 
 struct ScanBanner: View {
-    @Environment(ShelfModel.self) private var app
+    private var app: ShelfModel { .main }
 
     var body: some View {
         switch app.scan {

@@ -9,7 +9,7 @@ import Testing
 @MainActor @Suite(.serialized) struct InterfaceWindowTests {
     private func window() async throws -> NSWindow {
         for _ in 0..<100 {
-            if let found = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }), ShelfModel.current?.isReady == true { return found }
+            if let found = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }), ShelfModel.main.isReady { return found }
             try await Task.sleep(for: .milliseconds(100))
         }
         let seen = NSApp.windows.map { "\(type(of: $0)) visible: \($0.isVisible)" }
@@ -22,7 +22,7 @@ import Testing
 
     @Test func everyPageOpens() async throws {
         let window = try await window()
-        let app = try #require(ShelfModel.current)
+        let app = ShelfModel.main
         app.demo = DemoShelf()
         defer { app.demo = nil; app.sheet = nil; app.section = .shows }
         let show = try #require(app.shows.first), band = try #require(app.bands.first?.name)
