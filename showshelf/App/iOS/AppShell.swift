@@ -70,7 +70,6 @@ struct MiniPlayer: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
             .accessibilityHint("Opens Now Playing")
             .accessibilityIdentifier("mini-player")
             PlayPauseButton(player: app.player)

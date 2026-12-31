@@ -14,7 +14,12 @@ final class PathTests: XCTestCase {
         demo.expect("queue")
         demo.press("toggle-queue")
         #else
-        demo.press("mini-player")
+        demo.touch("mini-player")
+        Thread.sleep(forTimeInterval: 2)
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = "iphone-player-opened-\(Int(demo.app.frame.width))"
+        picture.lifetime = .keepAlways
+        add(picture)
         demo.press("toggle-queue")
         demo.expect("queue")
         demo.press("close-player")
@@ -79,7 +84,7 @@ final class SampleTests: XCTestCase {
         #endif
         demo.press("play-show")
         #if os(iOS)
-        demo.press("mini-player")
+        demo.touch("mini-player")
         #endif
         let elapsed = demo.expect("elapsed")
         func clock() -> String { elapsed.label.isEmpty ? elapsed.value as? String ?? "" : elapsed.label }
