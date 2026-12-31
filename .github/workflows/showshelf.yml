@@ -23,7 +23,7 @@ jobs:
 
   mac:
     name: ${{ matrix.name }}
-    runs-on: xcode-27
+    runs-on: macos-26
     strategy:
       fail-fast: false
       matrix:
@@ -31,7 +31,7 @@ jobs:
           - { name: "Mac app and tests", scheme: ShowShelf, dest: "platform=macOS", action: test }
           - { name: "iPhone app", scheme: ShowShelf-iOS, dest: "generic/platform=iOS Simulator", action: build }
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     defaults: { run: { working-directory: showshelf/App } }
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +51,7 @@ jobs:
   screens:
     needs: mac  # no pictures of an app that does not compile
     name: ${{ matrix.name }}
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -60,7 +60,7 @@ jobs:
           - { name: "Mac screens", scheme: ShowShelfUITests, platform: mac }
           - { name: "iPhone screens", scheme: ShowShelfUITests-iOS, platform: iphone }
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     defaults: { run: { working-directory: showshelf/App } }
     steps:
       - uses: actions/checkout@v4
@@ -94,3 +94,27 @@ jobs:
           path: |
             showshelf/App/screens
             showshelf/App/build.log
+
+  # The release toolchain. Its runners are scarce, so it confirms what the jobs above already passed.
+  release-toolchain:
+    needs: mac
+    name: Xcode 27 (${{ matrix.scheme }})
+    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { scheme: ShowShelf, dest: "platform=macOS", action: test }
+          - { scheme: ShowShelf-iOS, dest: "generic/platform=iOS Simulator", action: build }
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+    defaults: { run: { working-directory: showshelf/App } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version && brew install xcodegen && xcodegen generate
+      - name: ${{ matrix.action }}
+        run: |
+          set -o pipefail
+          xcodebuild ${{ matrix.action }} -project ShowShelf.xcodeproj -scheme ${{ matrix.scheme }} \
+            -destination '${{ matrix.dest }}' -derivedDataPath build CODE_SIGN_IDENTITY=- \
+            | tee build.log | grep -E 'MEASURE:|error|warning:|passed|failed|Test |\*\*|✘|✔' || { tail -60 build.log; exit 1; }
