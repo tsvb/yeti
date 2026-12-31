@@ -45,7 +45,13 @@ struct DateVote { var dates: [ShowDate]; var styles: [DateStyle]; var weight: Do
 struct PlaceVote { var place: ParsedPlace; var weight: Double; var label: String }
 
 /// Which way a pile of numeric dates is written, learned from the ones that can only be read one way.
-struct DateHabit { var monthFirst = 0, dayFirst = 0, yearFirst = 0 }
+struct DateHabit {
+    var monthFirst = 0, dayFirst = 0, yearFirst = 0
+    /// "111308": month first with nothing between
+    var monthInRow = 0
+    /// One folder that breaks the habit, among six that keep it, is a tape somebody else named.
+    func leans(_ a: Int, _ b: Int) -> Bool { a > 0 && (b == 0 || a >= b * 6) }
+}
 
 enum Facts {
     // MARK: Date
@@ -78,10 +84,11 @@ enum Facts {
             var pick: ShowDate?, why = ""
             let yy = ties.first { style($0) == .shortYearFirst }
             if let yy, habit.yearFirst > 0, habit.monthFirst + habit.dayFirst == 0 { pick = yy; why = "how the other folders write dates" }
+            else if let us, yy != nil, eu == nil, habit.monthInRow > 0, habit.yearFirst == 0 { pick = us; why = "how the other folders write dates" }
             else if let eu, us == nil, let c = place?.country, c != "USA", c != "Canada", c != "Japan" { pick = eu; why = "the country it was played in" }
             else if let us, let eu {
-                if habit.monthFirst > 0, habit.dayFirst == 0 { pick = us; why = "how the other folders write dates" }
-                else if habit.dayFirst > 0, habit.monthFirst == 0 { pick = eu; why = "how the other folders write dates" }
+                if habit.leans(habit.monthFirst, habit.dayFirst) { pick = us; why = "how the other folders write dates" }
+                else if habit.leans(habit.dayFirst, habit.monthFirst) { pick = eu; why = "how the other folders write dates" }
                 else if let c = place?.country ?? (place?.region != nil || place?.city.map { Gazetteer.isCity($0) && Gazetteer.foreignCountry($0) == nil } ?? false ? "USA" : nil) {
                     if c == "USA" { pick = us; why = "an American venue" } else if c != "Canada" { pick = eu; why = "the country it was played in" }
                 }

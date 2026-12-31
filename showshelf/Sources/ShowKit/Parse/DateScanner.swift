@@ -211,6 +211,7 @@ enum DateScanner {
 
     static func scan(_ b: Bytes, ranges: Bool = true) -> [DateHit] {
         let hits = scanFigures(b, ranges)
+        if b.count > 8, b.count < 300, !hits.contains(where: \.isComplete), let d = namedDay(b) { return [DateHit(range: 0..<b.count, readings: [.init(date: d, style: .named)])] }
         if b.count > 12, b.count < 300, !hits.contains(where: \.isComplete), let s = inFigures(b), let h = scanFigures(s, ranges).first(where: \.isComplete) {
             var whole = h; whole.range = 0..<b.count
             return [whole]
@@ -264,6 +265,43 @@ enum DateScanner {
         guard k > from, let y = number(b, k), boundary(b, y.end), y.digits == 4 || y.digits == 2 && (b[k - 1] == 39 || y.end >= b.count), y.end >= b.count || !b[y.end].isLetter, let d = make(fullYear(y.value, digits: y.digits), day.0, day.1) else { return nil }
         return DateHit(range: i..<y.end, readings: [.init(date: d, style: .named)])
     }
+
+    /// The `n`th `day` of a month; `n` = 9 for the last one.
+    static func nth(_ n: Int, _ day: Int, _ m: Int, _ y: Int) -> ShowDate? {
+        guard let first = make(y, m, 1), let w = weekday(first) else { return nil }
+        let d = 1 + (day - w + 7) % 7
+        return n == 9 ? make(y, m, d + 28) ?? make(y, m, d + 21) : make(y, m, d + (n - 1) * 7)
+    }
+
+    /// "the second Sunday in May 1977", "Christmas Eve 1994", "Labor Day '82", "March the 9th, 2007"
+    private static func namedDay(_ b: Bytes) -> ShowDate? {
+        let w = foldKey(string(b)).split(separator: " ").map(String.init)
+        func year(from i: Int, within: Int) -> Int? {
+            for k in i..<min(w.count, i + within) where w[k].utf8.count == 4 || w[k].utf8.count == 2 && k == i {
+                if let v = Int(w[k]), let y = fullYear(v, digits: w[k].utf8.count), years.contains(y) { return y }
+            }
+            return nil
+        }
+        func count(_ s: String) -> Int? {
+            if let i = ["first", "second", "third", "fourth", "fifth"].firstIndex(of: s) ?? ["1st", "2nd", "3rd", "4th", "5th"].firstIndex(of: s) { return i + 1 }
+            return s == "last" ? 9 : nil
+        }
+        for i in w.indices {
+            if i + 3 < w.count, let n = count(w[i]), let day = dayNames[w[i + 1]], case let k = ["of", "in"].contains(w[i + 2]) ? i + 3 : i + 2, let m = monthNumber(w[k]), let y = year(from: k + 1, within: 1) { return nth(n, day, m, y) }
+            if i + 3 < w.count, let m = monthNumber(w[i]), w[i + 1] == "the", let d = ordinalValue(w[i + 2]), let y = year(from: i + 3, within: 1) { return make(y, m, d) }
+            for (name, m, d) in feasts { let n = name.count; if i + n < w.count, Array(w[i..<(i + n)]) == name, let y = year(from: i + n, within: 1) { return d > 0 ? make(y, m, d) : nth(-d / 10, -d % 10, m, y) } }
+        }
+        return nil
+    }
+    static func ordinalValue(_ s: String) -> Int? {
+        let d = s.utf8.prefix(while: \.isDigit).count
+        if d > 0, d < 3, ["st", "nd", "rd", "th"].contains(String(s.dropFirst(d))) { return Int(s.prefix(d)).flatMap { (1...31).contains($0) ? $0 : nil } }
+        return d == 0 && (s.hasSuffix("th") || s.hasSuffix("st") || s == "second" || s == "third") ? numberWords[s] : nil
+    }
+    /// A negative day is a count and a weekday: -44 is the fourth Thursday, -91 the last Monday.
+    private static let feasts: [([String], Int, Int)] = [(["christmas", "eve"], 12, 24), (["xmas", "eve"], 12, 24), (["christmas", "day"], 12, 25), (["xmas", "day"], 12, 25), (["boxing", "day"], 12, 26), (["new", "year", "s", "day"], 1, 1), (["new", "years", "day"], 1, 1),
+        (["valentine", "s", "day"], 2, 14), (["valentines", "day"], 2, 14), (["st", "patrick", "s", "day"], 3, 17), (["st", "patricks", "day"], 3, 17), (["st", "paddy", "s", "day"], 3, 17), (["groundhog", "day"], 2, 2),
+        (["thanksgiving"], 11, -44), (["thanksgiving", "day"], 11, -44), (["labor", "day"], 9, -11), (["memorial", "day"], 5, -91)]
 
     /// A day without a year, given the year it must be: "Fri 8/5" in 2011
     static func withYear(_ s: String, _ y: Int) -> String {

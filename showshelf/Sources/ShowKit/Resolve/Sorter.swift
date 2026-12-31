@@ -34,10 +34,16 @@ public enum Sorter {
         }
         let signers = Set(tagged.filter { !$0.value.isNamed && $0.value.names.count > 1 }.keys)
         var drafts: [Draft] = [], loose: [String] = []
+        let known = Draft.nights(units)
+        func festival(_ folder: String) -> Set<ShowDate> {
+            if known.isEmpty { return [] }
+            let up = Grouping.dirName(folder).0
+            return known[up] ?? known[Grouping.dirName(up).0] ?? []
+        }
         for u in units {
             let d = Draft(u)
             for d in d.partition().map({ $0.map { Draft($0) } }) ?? [d] {
-                if d.isShow { if let a = d.tags.artist, signers.contains(Gazetteer.bandKey(a)) { d.signer = true }; d.decide(habits, neighbors: neighbors, siblings: BandResolver.shelfMark(d.unit.folder).flatMap { beside[$0] } ?? []); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
+                if d.isShow { if let a = d.tags.artist, signers.contains(Gazetteer.bandKey(a)) { d.signer = true }; d.decide(habits, neighbors: neighbors, siblings: BandResolver.shelfMark(d.unit.folder).flatMap { beside[$0] } ?? [], nights: festival(d.unit.folder)); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
             }
         }
         let slots = Slots.proved(drafts.map(\.slotEntry))
@@ -67,11 +73,25 @@ public enum Sorter {
         var out: [String: DateHabit] = [:]
         for u in units {
             let c = splitPath(u.folder)
+            // "live 8-15-95" on one song says how the "4-1-95" on the next is meant.
+            var said = Set<ShowDate>()
+            for h in u.files.prefix(400).compactMap(\.name.date) + (TagSummary(u.files).album.map { DateScanner.scan(tidy($0)) } ?? []) where h.isComplete && !h.isRange && h.dates.count == 1 && said.insert(h.dates[0]).inserted {
+                let parent = c.dropLast().joined(separator: "/")
+                switch h.readings[0].style {
+                case .monthFirst: out[parent, default: DateHabit()].monthFirst += 1; if !u.files.contains(where: { $0.stem.utf8.contains(where: { [45, 46, 47, 95].contains($0) }) }) { out[parent, default: DateHabit()].monthInRow += 1 }
+                case .dayFirst: out[parent, default: DateHabit()].dayFirst += 1
+                case .shortYearFirst: out[parent, default: DateHabit()].yearFirst += 1
+                default: break
+                }
+            }
+            let spelled = c.last.flatMap { n in DateScanner.scan(tidy(n)).first { $0.isComplete }.flatMap { $0.dates.count == 1 ? $0.dates[0] : nil } }
             // The pages show how their writer puts dates, most of all when they aren't in English.
             for t in u.texts.prefix(3) where !t.isSidecar && t.bytes.count < 100_000 {
                 var h = DateHabit()
                 for l in splitLines(t.string).prefix(25) where l.utf8.count < 200 && l.utf8.contains(where: \.isDigit) {
                     for d in DateScanner.scan(l) where d.isComplete {
+                        // The folder writes the day out, and the note gives it in figures.
+                        if d.dates.count > 1, let spelled { if let s = d.readings.first(where: { $0.date == spelled })?.style { if s == .monthFirst { h.monthFirst += 1 } else if s == .dayFirst { h.dayFirst += 1 } }; continue }
                         guard d.dates.count == 1, let s = d.readings.first?.style else { if let c = l.utf8.firstIndex(of: 58), dayFirstWords.contains(foldKey(String(l[..<c]))) { h.dayFirst += 1 }; continue }
                         if s == .monthFirst { h.monthFirst += 1 } else if s == .dayFirst { h.dayFirst += 1 }
                     }
@@ -85,7 +105,7 @@ public enum Sorter {
         }
         // A folder with nothing to go by takes after the rest of the collection.
         var all = DateHabit()
-        for h in out.values { all.monthFirst += h.monthFirst; all.dayFirst += h.dayFirst; all.yearFirst += h.yearFirst }
+        for h in out.values { all.monthFirst += h.monthFirst; all.dayFirst += h.dayFirst; all.yearFirst += h.yearFirst; all.monthInRow += h.monthInRow }
         out["\u{1}"] = all
         return out
     }
@@ -666,7 +686,7 @@ final class Draft {
         return (votes, partial)
     }
 
-    func decide(_ habits: [String: DateHabit], neighbors: Set<String> = [], siblings: Set<String> = []) {
+    func decide(_ habits: [String: DateHabit], neighbors: Set<String> = [], siblings: Set<String> = [], nights: Set<ShowDate> = []) {
         var questions: [Question] = []
         // Leave out a text file that is plainly about another night.
         let fromNames = Set((unit.sliceDate ?? own?.date).flatMap { $0.isComplete ? $0.dates : nil } ?? unit.files.first?.name.date?.dates ?? [])
@@ -779,6 +799,7 @@ final class Draft {
         }
         // Date
         var (dv, partial) = dateVotes()
+        workOut(&dv, partial, nights: nights)
         // "The real date is 3/12/71. I left the folder name alone."
         let fixed = texts.prefix(2).first { $0.corrected != nil }
         if fixed == nil, let t = texts.first(where: { $0.overrulesNames && $0.date?.isComplete == true && $0.date?.dates.contains(where: fromNames.contains) == false }) {
@@ -832,6 +853,11 @@ final class Draft {
         var (date, dateQ) = Facts.date(dv, partial: partial, habit: habits[parent].flatMap { $0.monthFirst + $0.dayFirst + $0.yearFirst > 0 ? $0 : nil } ?? habits["\u{1}"] ?? DateHabit(), place: place.value)
         // Only the day it went out on the air is known.
         if dv.isEmpty, partial.isEmpty, let a = texts.lazy.flatMap(\.aired).first?.dates.first { dateQ = [Question(.date, "The notes only say when this was broadcast (\(Facts.spoken(a))). When was it played?")] }
+        // "File date is when it was on the air here."
+        if date.certainty > .unsure, let d = date.value, !dv.contains(where: { $0.dates.contains(d) && !["file names", "folder name", "folder names"].contains($0.label) }), datesAreAirings {
+            date.certainty = .unsure
+            dateQ = [Question(.date, "The notes say these dates are broadcasts. Was it played on \(Facts.spoken(d))?", choices: [d.text])]
+        }
         if fixed != nil, date.certainty == .sure { date.certainty = .likely }
         // The person who had the tape says they don't know.
         if date.certainty > .unsure, let d = date.value, fixed == nil, texts.contains(where: \.doubtsDate) || Self.asksDate(unit.folder) {
