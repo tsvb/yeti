@@ -41,13 +41,17 @@ final class PathTests: XCTestCase {
     #if os(macOS)
     @MainActor func testKeyboardAndMenus() {
         continueAfterFailure = false
-        let demo = DemoApp()
-        demo.expect("shelf")
+        // With a song loaded, because then the space key also means play and pause.
+        let demo = DemoApp(screen: "nowplaying")
+        demo.expect("elapsed")
         demo.app.typeKey("2", modifierFlags: .command)
         demo.expect("question")
         demo.app.typeKey("5", modifierFlags: .command)
         demo.expect("pair")
         demo.app.typeKey("f", modifierFlags: .command)
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        expectation(for: focused, evaluatedWith: demo.app.searchFields.firstMatch)
+        waitForExpectations(timeout: 5)
         demo.app.typeText("slow canal")
         XCTAssertEqual(demo.app.searchFields.firstMatch.value as? String, "slow canal", "The space key must reach the search field")
         demo.app.typeKey(",", modifierFlags: .command)

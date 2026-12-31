@@ -118,12 +118,23 @@ struct AppShell: View {
 
 /// Search covers the whole shelf, so it lives on the Shows page only.
 private struct ShelfSearch: ViewModifier {
+    @Environment(ShelfModel.self) private var app
     var isOn: Bool
     @Binding var text: String
     @Binding var isPresented: Bool
     func body(content: Content) -> some View {
         if isOn {
             content.searchable(text: $text, isPresented: $isPresented, prompt: "Band, date, venue or song")
+                .onChange(of: app.wantsSearch, initial: true) { _, wanted in
+                    guard wanted else { return }
+                    app.wantsSearch = false
+                    // Off and on again, so asking twice puts the cursor back in a field that is already open.
+                    isPresented = false
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(50))
+                        isPresented = true
+                    }
+                }
         } else {
             content
         }

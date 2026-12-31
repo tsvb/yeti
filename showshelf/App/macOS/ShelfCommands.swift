@@ -13,7 +13,7 @@ struct ShelfCommands: Commands {
             Button("Find a Show") {
                 app.section = .shows
                 app.path = []
-                app.isSearching = true
+                app.wantsSearch = true
             }
             .keyboardShortcut("f")
         }

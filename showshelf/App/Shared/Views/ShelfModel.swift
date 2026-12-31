@@ -31,6 +31,8 @@ final class ShelfModel {
     var path: [Route] = []
     var isQueueShown = false
     var isSearching = false
+    /// Set by Find a Show. The Shows page answers once its search field is there, which may be after a change of page.
+    var wantsSearch = false
 
     // iPhone and iPad
     var tab: PhoneTab = .shows
