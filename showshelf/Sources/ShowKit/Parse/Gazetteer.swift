@@ -62,15 +62,24 @@ enum Gazetteer {
     }()
     static func isSideProject(_ a: String, of b: String) -> Bool { relatives[bandKey(b)]?.contains(bandKey(a)) ?? false }
 
-    private static let spellings: [(words: [Bytes], band: Band)] = bands.names.filter { $0.key.utf8.count >= 6 && !$0.value.isCommonWord }.sorted { $0.key < $1.key }
-        .map { ($0.key.split(separator: " ").map { Bytes($0.utf8) }, $0.value) }
+    /// By number of words and letters: at most two words are off, by a letter each, so only names about as long can match.
+    private static let spellings: [Int: [(words: [Bytes], band: Band)]] = {
+        var out: [Int: [(words: [Bytes], band: Band)]] = [:]
+        for (k, b) in bands.names where k.utf8.count >= 6 && !b.isCommonWord {
+            let w = k.split(separator: " ").map { Bytes($0.utf8) }
+            out[w.count * 256 + k.utf8.count, default: []].append((w, b))
+        }
+        return out
+    }()
     /// The band somebody meant by "Greatful Dead" or "Alman Brothers Band"; nil when two could be meant.
     static func misspelled(_ s: String) -> Band? {
         let k = bandKey(s)
         guard k.utf8.count >= 6, k.utf8.count < 60, bands.names[k] == nil else { return nil }
         let w = k.split(separator: " ").map { Bytes($0.utf8) }
         var hit: Band?
-        for (n, b) in spellings where n.count == w.count {
+        for size in (k.utf8.count - 2)...(k.utf8.count + 2) { for (n, b) in spellings[w.count * 256 + size] ?? [] {
+            // A single word has to start right.
+            if n.count == 1, n[0][0] != w[0][0] { continue }
             var off = 0
             // One odd letter is a slip when the rest of a long name is right.
             let right = zip(w, n).reduce(0) { $0 + ($1.0 == $1.1 ? $1.0.count : 0) }
@@ -81,7 +90,7 @@ enum Gazetteer {
                 if off > 2 || !(isSlip(x, y) || n.count > 1 && s.count == 3 && l.count == 4 && l.starts(with: s) && l[3] == l[2] || plural || right >= 12 && s.count >= 4 && Facts.editDistance(string(x), string(y), limit: 1) == 1) { off = 9; break }
             }
             if off > 0, off < 9 { if let h = hit, h.name != b.name { return nil }; hit = b }
-        }
+        } }
         return hit
     }
 
