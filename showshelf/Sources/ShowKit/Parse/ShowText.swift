@@ -190,7 +190,7 @@ enum ShowTextParser {
         func hasSongs(_ a: Int, _ b: Int) -> Bool {
             var n = 0
             for l in lines[(a + 1)..<b] where !l.blank {
-                if numberedTrack(l, stems) != nil { n += 1 } else if let (_, rest) = marks(l), splitSongs(rest).count > 2 { n += 3 } else if isSongLike(l), !isChat(l) { n += 1 }
+                if numberedTrack(l, stems) != nil { n += 1 } else if let (_, rest) = marks(l), splitSongs(rest).count > 2 { n += 3 } else if isSongLike(l), !isChat(l) { n += l.bytes.contains(44) || l.bytes.contains(62) ? splitSongs(l.text).count : 1 }
             }
             return n >= 3
         }

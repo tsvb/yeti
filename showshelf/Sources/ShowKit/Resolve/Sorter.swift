@@ -85,7 +85,7 @@ final class Draft {
         tags = TagSummary(u.files)
         if let a = tags.artist { context[Gazetteer.bandKey(a)] = Gazetteer.band(a)?.name ?? a }
         for t in unit.files.prefix(200) { if let a = t.info.tags.artist, context.count < 4 { let k = Gazetteer.bandKey(a); if context[k] == nil, Gazetteer.band(a) != nil { context[k] = Gazetteer.band(a)!.name } } }
-        let comps = splitPath(u.folder)
+        let comps = u.title.map { [$0] } ?? splitPath(u.folder)
         // "Davis, Miles" is a drawer in somebody's cabinet: that much is certain about who.
         for c in comps.dropLast().suffix(3) { let n = NameParser.unturned(c); if n != c, Gazetteer.region(n) == nil { context[Gazetteer.bandKey(n)] = Gazetteer.band(n)?.name ?? n; drawer = n } }
         func learn(_ f: NameFacts) {
@@ -101,6 +101,11 @@ final class Draft {
             }
         }
         var parts = comps.reversed().prefix(5).map { NameParser.part($0).flatMap { $0.stem.isEmpty ? nil : $0.stem } ?? $0 }
+        // "… 1979 Mar 23 E", "… L", "… E+L": the early show, the late one, both
+        if !parts.isEmpty, let g = parts[0].split(separator: " ").last.map(String.init), ["E", "L", "E+L", "E&L", "E/L"].contains(g), let h = DateScanner.scan(parts[0]).last(where: \.isComplete), h.range.upperBound + g.utf8.count + 1 >= parts[0].utf8.count {
+            parts[0] = trim(String(parts[0].dropLast(g.count)))
+            if g.utf8.count == 1, u.showOfDay == nil { u.showOfDay = g == "E" ? "early" : "late" }
+        }
         if u.isNumbered, !parts.isEmpty, DateScanner.scan(parts[0]).first?.range.lowerBound != 0 { parts[0] = trim(String(parts[0].drop { $0.isNumber }), " .-_") }
         // A folder above that is nothing but the band's name settles who played.
         let above = parts.dropFirst().first { p in Gazetteer.band(p).map { !$0.isCommonWord || comps.count > 2 } ?? false || tags.artist.map { Gazetteer.bandKey($0) == Gazetteer.bandKey(p) } ?? false || NameParser.unturned(p) != p }
@@ -226,6 +231,7 @@ final class Draft {
     /// One folder, several shows, told apart only by the text file's sections: "Filler:", or night after night.
     func partition() -> [Unit]? {
         guard unit.section == nil, unit.bill == nil, unit.files.count > 3 else { return nil }
+        if !unit.isSlice, let b = byPages() { return b }
         if let b = byBill() { return b }
         for t in unit.texts where !t.isSidecar {
             let parts = texts.filter { $0.path == t.path }
@@ -249,6 +255,29 @@ final class Draft {
                 out.append(u)
             }
             return out
+        }
+        return nil
+    }
+
+    /// The text itself says which files are whose, or which side, or which of the day's two shows.
+    private func byPages() -> [Unit]? {
+        for t in unit.texts where !t.isSidecar && t.bytes.count < 100_000 {
+            let n = unit.files.count
+            var parts = Pages.ranges(t.string, files: n), counts = parts.compactMap { $0.files?.count }
+            if parts.isEmpty { parts = Pages.sides(t.string); counts = parts.map { p in unit.files.count { ($0.name.code?.disc ?? $0.part?.disc) == p.side } } }
+            if parts.isEmpty, unit.showOfDay == nil { parts = Pages.twoShows(t.string); counts = parts.map { p in ShowTextParser.parseAll(p.page, path: t.path, context: context, files: n).first?.lists.first?.tracks.count ?? 0 } }
+            guard parts.count > 1, !counts.contains(0), counts.reduce(0, +) == n else { continue }
+            let order = RunningOrder.find(unit.files, sidecars: [], lists: [], titles: unit.files.map(\.name.title))
+            guard order.certainty > .unsure else { return nil }
+            var at = 0
+            let name = " " + foldKey(splitPath(unit.folder).last ?? "") + " "
+            return zip(parts, counts).map { p, c in
+                let u = Unit(folder: unit.folder)
+                u.files = order.order[at..<(at + c)].map { unit.files[$0] }; at += c
+                u.texts = [t.with(p.page)]; u.images = unit.images; u.lists = unit.lists; u.isSlice = true; u.showOfDay = p.showOfDay
+                u.isElsewhere = p.showOfDay == nil && !name.contains(" " + foldKey(splitLines(p.page).first ?? "") + " ")
+                return u
+            }
         }
         return nil
     }

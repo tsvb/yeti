@@ -114,6 +114,9 @@ enum RunningOrder {
             let o = coded.sorted { natural(files[$0].path, files[$1].path) } + all.filter { files[$0].name.code == nil }
             return (o, .unsure, Question(.order, "Where does “\(files[o.last!].stem)” belong in this show?"))
         }
+        // "IMG_4410 audio", "IMG_4412 audio": a camera or phone counts up, with gaps.
+        let shapes = all.map { i in Bytes(files[i].stem.utf8).split(whereSeparator: \.isDigit).map { Array($0) } }, runs = all.compactMap { i in Bytes(files[i].stem.utf8).split { !$0.isDigit }.map { string($0) }.max { $0.utf8.count < $1.utf8.count } }
+        if files.count > 2, Set(shapes).count == 1, runs.count == files.count, Set(runs).count == runs.count, runs.allSatisfy({ (3...7).contains($0.utf8.count) && $0.utf8.count == runs[0].utf8.count }) { return (byPath, .likely, nil) }
         return (byPath, .unsure, Question(.order, "These files aren't numbered. What order were the songs played in?"))
     }
 

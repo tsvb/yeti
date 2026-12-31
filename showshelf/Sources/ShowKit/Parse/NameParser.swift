@@ -66,7 +66,7 @@ enum NameParser {
             if discWords.contains(t), let n = smallNumber(next), n > 0, n < 40 { return (PartName(stem: "", disc: n), 2) }
             if ["part", "disc", "disk", "cd", "side"].contains(t), next.utf8.count == 1, let c = next.utf8.first, (97...100).contains(c) { return (PartName(stem: "", disc: Int(c - 96)), 2) }
             if t == "set", let n = smallNumber(next), n > 0, n < 9 { return (PartName(stem: "", set: .set(n)), 2) }
-            if next == "set", let n = smallNumber(t), n > 0, n < 9 { return (PartName(stem: "", set: .set(n)), 2) }
+            if next == "set" || next == "half", let n = smallNumber(t), n > 0, n < (next == "half" ? 3 : 9) { return (PartName(stem: "", set: .set(n)), 2) }
             if t == "encore" || t == "encores" { return (PartName(stem: "", set: .encore(1)), 1) }
             if t == "soundcheck" { return (PartName(stem: "", set: .soundcheck), 1) }
             return nil
@@ -136,7 +136,7 @@ enum NameParser {
         for (i, t) in w.enumerated() where t == "early" || t == "late" || t == "matinee" {
             let next = i + 1 < w.count ? w[i + 1] : ""
             if next == "show" || next == "set" || next == "performance" || w.count == 1 { return t == "late" ? "late" : "early" }
-            if t == "matinee" { return "early" }
+            if t == "matinee", i == 0 || w[i - 1] != "a" { return "early" }
         }
         return nil
     }

@@ -124,7 +124,36 @@ struct ParsedFileName: Sendable {
 
 /// Reads all the names in one folder together: what they share is not a title.
 enum FileNames {
+    /// "20190614 211512": a phone names a recording after the moment it began, so the clock gives the order, and a night runs past midnight.
+    private static func stamped(_ names: [String]) -> [ParsedFileName]? {
+        guard names.count > 1 else { return nil }
+        var at: [(day: Int, clock: Int, date: DateHit)] = []
+        for n in names {
+            let b = Bytes(n.utf8), d = b.filter(\.isDigit)
+            guard d.count >= 14, b.count <= 26, b.count(where: \.isLetter) < 5, let date = DateScanner.scan(d[..<8].map { $0 }).first(where: { $0.readings.first?.style == .iso })?.dates.first, let y = date.month, let k = date.day,
+                  case let v = d[8..<14].reduce(0, { $0 * 10 + Int($1 - 48) }), v < 240_000, v / 100 % 100 < 60 else { return nil }
+            let days = date.year * 372 + y * 31 + k
+            at.append((days, v / 10000 * 60 + v / 100 % 100, DateHit(range: 0..<8, readings: [.init(date: date, style: .iso)])))
+        }
+        let order = names.indices.sorted { (at[$0].day, at[$0].clock, names[$0]) < (at[$1].day, at[$1].clock, names[$1]) }
+        var out = names.map { _ in ParsedFileName() }, track = 0, night = at[order[0]].date, last = at[order[0]]
+        for i in order {
+            // Past midnight and still the same evening
+            if at[i].day != last.day, !(at[i].clock < 360 && last.clock > 1080 && at[i].day - last.day <= 344) { night = at[i].date; track = 0 }
+            track += 1; last = at[i]
+            out[i].code = TrackCode(track: track, explicit: true, firm: true); out[i].date = night
+        }
+        return out
+    }
+
     static func parse(_ names: [String], bandKeys: Set<String> = []) -> [ParsedFileName] {
+        if let r = stamped(names) { return r }
+        var names = names
+        // "Fleetwood", "Fleetwood 2" … "Fleetwood 6": the first has no number.
+        if names.count > 2, let one = names.min(by: { $0.utf8.count < $1.utf8.count }), one.utf8.last?.isDigit == false, let at = names.firstIndex(of: one),
+           case let rest = names.compactMap({ n -> Int? in n.hasPrefix(one) && n != one ? Int(trim(String(n.dropFirst(one.count)), " _-()")) : nil }), rest.count == names.count - 1, Set(rest) == Set(2...names.count) || Set(rest) == Set(1..<names.count) {
+            names[at] = one + (rest.contains(1) ? " 0" : " 1")
+        }
         var out = names.map { _ in ParsedFileName() }
         var body: [String] = [], heads = [String](repeating: "", count: names.count)
         // "03 December 1963" among "02 Blue Dog" and "04 Kite" is song three, not a day.
@@ -194,6 +223,10 @@ enum FileNames {
         if names.count >= 3, let run = encored(body) { for n in out.indices { out[n].code = TrackCode(set: run[n].1 ? .encore(1) : nil, track: run[n].0, explicit: true, firm: true); out[n].label = foldKey(body[n]); body[n] = "" } }
         // "pf_1_08", "pf_e_09": the set between the band's letters and a number that runs through
         if let run = setLettered(body) { for n in out.indices { out[n].code = TrackCode(set: run[n].0, track: run[n].1, explicit: true, firm: true); out[n].label = foldKey(body[n]); body[n] = "" } }
+        // "1ROCKSTE", "2THINK": a counted name cut to eight letters tells the order and no title.
+        if names.count >= 3, case let g = body.map({ s -> Int? in let b = Bytes(s.utf8), d = b.prefix(while: \.isDigit); return (1...2).contains(d.count) && b.count > d.count && b.count < 9 && b[d.count...].allSatisfy({ $0.isUpper }) ? Int(string(d)) : nil }), Set(g.compactMap { $0 }) == Set(1...names.count) {
+            for n in out.indices { out[n].code = TrackCode(track: g[n]!, explicit: true, firm: true); body[n] = "" }
+        }
         // "01dontlookdown", "02harvestsong"
         if names.count >= 3 {
             let g = body.map { s -> Int? in let b = Bytes(s.utf8); return b.count > 4 && b[0].isDigit && b[1].isDigit && b[2].isLower ? Int(string(b[..<2])) : nil }
@@ -333,7 +366,7 @@ enum FileNames {
             let b = Bytes(s.utf8), a = b.prefix { $0.isLetter }.map(\.lower)
             var j = a.count
             while j < b.count, b[j].isDigit { j += 1 }
-            guard (2...6).contains(a.count), front == nil || front! == a, (1...3).contains(j - a.count), j + 2 < b.count, !b[j].isWord, b[j...].contains(where: \.isLetter), let n = Int(string(b[a.count..<j])), seen.insert(n).inserted else { return nil }
+            guard (2...9).contains(a.count), front == nil || front! == a, (1...3).contains(j - a.count), j + 2 < b.count, !b[j].isWord, b[j...].contains(where: \.isLetter), let n = Int(string(b[a.count..<j])), seen.insert(n).inserted else { return nil }
             front = a; out.append((n, j))
         }
         return ["cd", "disc", "disk", "set", "side", "tape", "reel", "dvd", "part", "track", "trk"].contains(string(front!)) ? nil : out

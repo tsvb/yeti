@@ -9,9 +9,23 @@ enum AirDates {
     private static let within: Set<String> = ["at", "in", "from", "im", "au", "a", "aus", "en"]
 
     static func settle(_ source: [String]) -> (lines: [String], aired: [DateHit]) {
-        var out: [String] = [], aired: [DateHit] = []
+        var out: [String] = [], aired: [DateHit] = [], underFiller = false, source = corrected(mail(source))
+        let all = Bytes(source.prefix(60).joined(separator: " ").utf8.prefix(6000)).map(\.lower)
+        // "folder is right, txt is wrong"
+        if ["folder is right", "folder is correct", "folder name is right", "folder name is correct", "txt is wrong", "text file is wrong"].contains(where: { find($0, in: all) != nil }), let i = source.firstIndex(where: { DateScanner.scan($0).contains(where: \.isComplete) }), let h = DateScanner.scan(source[i]).first(where: \.isComplete) {
+            var b = Bytes(source[i].utf8); b.removeSubrange(h.range); source[i] = string(b)
+        }
         for l in source {
             let b = l.utf8
+            if b.count < 240, let f = filler(l) { out += ["", f]; underFiller = true; continue }
+            if underFiller, b.contains(where: { $0 > 32 }) {
+                underFiller = false
+                let s = trim(l)
+                if splitOn(",", s).count > 1 || splitOn(" > ", s).count > 1, foldKey(s).hasPrefix("setlist") == false { out.append("Setlist: " + s); continue }
+            }
+            // "Saturday June 3 2006     my DAT, ORTF pair at the sound tent": the day stands apart from the gear.
+            if out.count < 12, b.count < 240, let gap = find("   ", in: Bytes(b)), gap > 5, case let day = String(l[..<b.index(b.startIndex, offsetBy: gap)]), let h = DateScanner.scan(day).first, h.isComplete, words(day).count < 6, h.range.lowerBound < 13, h.range.upperBound + 2 > trim(day).utf8.count,
+               case let rest = trim(String(l[b.index(b.startIndex, offsetBy: gap)...])), Bytes(rest.utf8).contains(where: \.isLetter), PlaceParser.parse(rest).strength == 0, DateScanner.scan(rest).isEmpty { out += [day, rest]; continue }
             guard b.count > 5, b.count < 240, let c = b.firstIndex(where: { $0 == 58 || $0.isDigit }) else { out.append(l); continue }
             if b[c] == 58 {
                 let k = foldKey(String(l[..<c])), v = trim(String(l[b.index(after: c)...]))
@@ -23,6 +37,62 @@ enum AirDates {
             out += one(l, &aired)
         }
         return (out, aired)
+    }
+
+    /// A remark whose date isn't about broadcasting or copying
+    static func isPlain(_ s: String) -> Bool { let w = Set(words(s)); return w.isDisjoint(with: air) && w.isDisjoint(with: copied.subtracting(["of"])) }
+
+    /// "this one isnt bonnaroo like the folder says, its the Louisville Palace": what comes after the correction, a line for each point
+    private static func corrected(_ source: [String]) -> [String] {
+        for (n, l) in source.prefix(12).enumerated() {
+            let b = Bytes(l.utf8), low = b.map(\.lower)
+            guard b.count < 600, let said = ["folder says", "folder name says", "filename says", "label says", "labeled", "tagged as"].compactMap({ find($0, in: low) }).min(),
+                  let turn = [" its ", " it's ", " it’s ", " it is ", " this is ", " really ", " actually "].compactMap({ w in find(w, in: low, from: said).map { $0 + w.utf8.count } }).min() else { continue }
+            var rest = string(b[turn...])
+            for w in ["the ", "really ", "actually "] where rest.lowercased().hasPrefix(w) { rest = String(rest.dropFirst(w.count)) }
+            var points = splitOn(". ", rest)
+            // "BURN THE PRIEST, before they were lamb of god"
+            if let c = points[0].utf8.firstIndex(of: 44), ["before", "back", "when", "not", "i", "you", "with"].contains(words(String(points[0][c...])).first ?? "") { points[0] = String(points[0][..<c]) }
+            return Array(source[..<n]) + points.map { trim($0, " .") } + source[(n + 1)...]
+        }
+        return source
+    }
+
+    /// "filler d3t04-06, uptown theatre, chicago 2/1/78:" is a heading; which tracks it covers can be counted.
+    private static func filler(_ l: String) -> String? {
+        let w = l.split(separator: " ")
+        guard w.count > 2, w.count < 24, w.prefix(3).contains(where: { let k = foldKey(String($0)); return k == "filler" || k == "fillers" }),
+              let k = w.prefix(6).firstIndex(where: { t in let b = Bytes(t.utf8); return b.contains(where: \.isDigit) && b[0].lower == 100 && b.count > 3 && b[1].isDigit && b[2].lower == 116 && b[3].isDigit }) else { return nil }
+        let rest = w[(k + 1)...].joined(separator: " ")
+        return DateScanner.scan(rest).contains(where: \.isComplete) ? "Filler: " + trim(rest, " :,-") : nil
+    }
+
+    /// A page that is an email: its heading is no show's, and "last night" counts from the day it was sent.
+    private static func mail(_ source: [String]) -> [String] {
+        let heads = ["from:", "to:", "date:", "subject:", "sent:", "cc:", "reply-to:"]
+        func isHead(_ l: String) -> Bool { let k = trim(l).lowercased(); return heads.contains { k.hasPrefix($0) } }
+        let n = source.prefix(12).filter(isHead), subject = n.contains { trim($0).lowercased().hasPrefix("subject:") }
+        guard subject else { return source }
+        let sent = n.first { let k = trim($0).lowercased(); return k.hasPrefix("date:") || k.hasPrefix("sent:") }.flatMap { DateScanner.scan($0).first(where: \.isComplete)?.dates.first }
+        var out: [String] = [], placed = false
+        for (i, l) in source.enumerated() {
+            if i < 12, isHead(l) { continue }
+            if l.utf8.first == 62 { continue }
+            out.append(l)
+            guard let sent, !placed, i < 40 else { continue }
+            let w = words(l)
+            func night(_ back: Int) -> ShowDate? { DateScanner.before(sent, back) }
+            var day: ShowDate?
+            if zip(w, w.dropFirst()).contains(where: { $0 == "last" && $1 == "night" }) { day = night(1) }
+            // "This was Friday (the 9th)"
+            else if let k = w.firstIndex(where: { DateScanner.dayNumber($0) != nil }), !DateScanner.scan(l).contains(where: \.isComplete) {
+                let on = DateScanner.dayNumber(w[k])!, of = w[(k + 1)...].prefix(3).compactMap { t in ["st", "nd", "rd", "th"].contains { t.hasSuffix($0) } ? Int(t.dropLast(2)) : nil }.first
+                let fit = (0..<(of == nil ? 7 : 31)).compactMap(night).filter { DateScanner.weekday($0) == on && (of == nil || $0.day == of) }
+                if fit.count == 1, w.contains("was") || w.contains("from") || w.contains("on") { day = fit[0] }
+            }
+            if let day { out.insert("Date: " + day.text, at: 0); placed = true }
+        }
+        return out
     }
 
     private static func dropThe(_ s: String) -> String { s.hasPrefix("the ") ? String(s.dropFirst(4)) : s }

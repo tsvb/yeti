@@ -26,6 +26,10 @@ final class Unit {
     /// Extra songs from another night at the end of a folder.
     /// "1 Doc Watson", "2 Tim O'Brien": the number is only the folder's place in line.
     var isNumbered = false
+    /// A play list's name, when the play list and not the folder says what these files are
+    var title: String?
+    /// The label its files carry: "JD" in "JD1.wav"
+    var family = ""
     var isFiller = false, isElsewhere = false
     init(folder: String) { self.folder = folder }
     var dirs: [String] {
@@ -56,7 +60,15 @@ final class TextFile {
     lazy var string: String = TextFileDecoding.decode(bytes, ext: ext)
     lazy var nameDate: DateHit? = DateScanner.scan(stem).first(where: \.isComplete)
     lazy var isShelfList: Bool = !isSidecar && ShowTextParser.shelfList(string, [:]).count > 1
-    lazy var catalog: [Int: String] = isSidecar || bytes.count > 1_000_000 ? [:] : Catalog.pages(string)
+    func with(_ page: String) -> TextFile { TextFile(path: path, dir: dir, stem: stem, ext: "txt", bytes: Bytes(page.utf8)) }
+    private var catalogs: [Set<String>: [String: String]] = [:]
+    /// By a tape's number or a folder's name
+    func catalog(_ names: Set<String>) -> [String: String] {
+        if let c = catalogs[names] { return c }
+        let c = isSidecar || bytes.count > 1_000_000 ? [:] : Catalog.pages(string, names)
+        catalogs[names] = c
+        return c
+    }
     lazy var hashList = ShowTextParser.parseHashList(string)
     lazy var cue = CueSheet.parse(string)
     lazy var playlist = PlayList.parse(string)
@@ -147,13 +159,21 @@ enum Grouping {
         // "Tape 29", "Tape 30" under a list that gives each number a night of its own
         let folders = Set(files.lazy.filter { $0.audio != nil }.map { dirName($0.path).0 })
         var above: [String: [String]] = [:]
-        for d in folders { let (p, name) = dirName(d); if Catalog.number(ofFolder: name) != nil { above[p, default: []].append(d) } }
+        for d in folders { above[dirName(d).0, default: []].append(d) }
         if !above.isEmpty { for f in files { if let t = f.text, !t.isEmpty, t.count < 1_000_000 {
             let (dir, name) = dirName(f.path), (st, ext) = stem(name)
             guard let below = above[dir], below.count > 1 else { continue }
-            let list = TextFile(path: f.path, dir: dir, stem: st, ext: ext, bytes: t).catalog
-            let hit = below.filter { list[Catalog.number(ofFolder: dirName($0).1)!] != nil }
-            if hit.count > 1 { for d in hit { homes[d] = Home(folder: d, key: d, format: "", part: nil) } }
+            let list = TextFile(path: f.path, dir: dir, stem: st, ext: ext, bytes: t).catalog(Set(below.map { foldKey(dirName($0).1) }))
+            let hit = below.sorted().compactMap { d in Catalog.page(list, dirName(d).1).map { (d, $0) } }
+            guard hit.count > 1 else { continue }
+            // "SSJ_78_1" and "SSJ_78_2" with the same night on both lines are its two discs.
+            var first: [String: (dir: String, disc: Int)] = [:]
+            for (d, page) in hit {
+                let root = String(d.reversed().drop { $0.isNumber }.reversed()), k = root + "\n" + page
+                let n = root != d ? (first[k]?.disc ?? 0) + 1 : 1, to = first[k]?.dir ?? d
+                first[k] = (to, n)
+                homes[d] = Home(folder: to, key: to, format: "", part: root != d ? PartName(stem: "", disc: n) : nil)
+            }
         } } }
         var groups: [String: [AudioFile]] = [:], order: [String] = []
         var texts: [String: [TextFile]] = [:], images: [String: [String]] = [:]
@@ -171,7 +191,8 @@ enum Grouping {
             } else if ["jpg", "jpeg", "png", "gif", "webp", "tif", "tiff"].contains(ext) { images[home(dir).key, default: []].append(f.path) }
         }
 
-        var units: [Unit] = []
+        var units: [Unit] = playListed(files, homes: home, &groups)
+        order.removeAll { groups[$0]!.isEmpty }
         for key in order {
             var members = groups[key]!
             // Names are read a folder at a time.
@@ -189,7 +210,12 @@ enum Grouping {
             takeNamesFromChecksums(u)
             dropRepeats(u)
             u.labels = Set(members.flatMap { [$0.stem.lowercased(), $0.name.label] }.filter { !$0.isEmpty })
-            units.append(contentsOf: split(u))
+            let parts = split(u)
+            if parts.count > 1, !parts.contains(where: { $0.family.isEmpty }) { for t in u.texts where !t.isSidecar {
+                let cut = Pages.cut(t.string, labels: parts.map(\.family))
+                for (p, page) in zip(parts, cut) { if let page { p.texts = p.texts.filter { $0 !== t } + [t.with(page)] } }
+            } }
+            units.append(contentsOf: parts)
         }
 
         // Neighbors that all begin with a number of their own
@@ -207,14 +233,17 @@ enum Grouping {
         for (key, list) in texts where !own.contains(key) {
             guard let below = byFolder[key.hasSuffix("\u{1}") ? "" : key], below.count < 5000 else { continue }
             for t in list {
-                if below.count > 1, t.isShelfList { for u in below { u.lists.append(t) }; continue }
-                if !t.catalog.isEmpty {
-                    let mine = below.map { u in splitPath(u.folder).dropFirst(splitPath(key).count).first.flatMap(Catalog.number(ofFolder:)).flatMap { t.catalog[$0] } }
+                let kids = below.map { u in splitPath(u.folder).dropFirst(splitPath(key).count).first ?? "" }
+                if case let list = t.catalog(Set(kids.map { foldKey($0) })), !list.isEmpty {
+                    let mine = kids.map { Catalog.page(list, $0) }
                     if mine.contains(where: { $0 != nil }) {
-                        for (u, p) in zip(below, mine) { if let p { u.texts.append(TextFile(path: t.path, dir: t.dir, stem: t.stem, ext: "txt", bytes: Bytes(p.utf8))) } }
+                        for (u, p) in zip(below, mine) { if let p { u.texts.append(t.with(p)) } }
                         continue
                     }
                 }
+                if below.count > 1, t.isShelfList { for u in below { u.lists.append(t) }; continue }
+                let cut = t.isSidecar ? [] : Pages.cut(t.string, kids)
+                if cut.contains(where: { $0 != nil }) { for (u, p) in zip(below, cut) { if let p { u.texts.append(t.with(p)) } }; continue }
                 if below.count == 1 { below[0].texts.append(t); continue }
                 var taken = false
                 let k = foldKey(t.stem), compact = k.split(separator: " ").joined()
@@ -232,6 +261,51 @@ enum Grouping {
 
     // MARK: One folder, several shows
 
+    /// "Playlists/Little Feat - Ebbets Field Denver 7-19-73.m3u" over files that iTunes keeps somewhere else under any name.
+    private static func playListed(_ files: [InputFile], homes: (String) -> Home, _ groups: inout [String: [AudioFile]]) -> [Unit] {
+        let lists = files.filter { let p = $0.path.lowercased(); return $0.text != nil && (p.hasSuffix(".m3u") || p.hasSuffix(".m3u8")) }
+        guard !lists.isEmpty, lists.count < 5000 else { return [] }
+        func tail(_ p: String) -> String { splitPath(p.lowercased()).suffix(3).joined(separator: "/") }
+        var at: [String: AudioFile] = [:]
+        for g in groups.values { for f in g { at[tail(f.path)] = f } }
+        var out: [Unit] = [], taken = Set<Int>()
+        for f in lists {
+            let (dir, name) = dirName(f.path), (st, ext) = stem(name)
+            guard st.utf8.contains(where: \.isLetter), DateScanner.scan(tidy(st)).contains(where: \.isComplete) else { continue }
+            let t = TextFile(path: f.path, dir: dir, stem: st, ext: ext, bytes: f.text!)
+            var mine: [AudioFile] = [], titles: [String] = [], title = "", entries = 0
+            for raw in splitLines(t.string).prefix(5000) {
+                let l = trim(raw)
+                if l.hasPrefix("#") { if let c = l.utf8.firstIndex(of: 44), l.uppercased().hasPrefix("#EXTINF") { title = trim(String(l[l.utf8.index(after: c)...])) }; continue }
+                if l.isEmpty { continue }
+                entries += 1
+                let p = splitOn("\\", l).joined(separator: "/")
+                if p.utf8.contains(47), let a = at[tail(p)], a.dir != dir, !taken.contains(a.index) { mine.append(a); titles.append(title) }
+                title = ""
+            }
+            guard mine.count > 1, mine.count == entries, Set(mine.map(\.index)).count == entries else { continue }
+            taken.formUnion(mine.map(\.index))
+            let wrong = words(st).contains("wrong") || words(st).first == "not"
+            let u = Unit(folder: homes(mine[0].dir).folder)
+            // "NOT Pine Valley, iTunes got it wrong - New Riders - …"
+            u.title = splitOn(" - ", st).filter { let w = words($0); return !w.contains("wrong") && w.first != "not" }.joined(separator: " - ")
+            u.files = mine
+            let named = FileNames.parse(mine.map(\.stem))
+            if wrong { for i in u.files.indices { u.files[i].info.tags = RawTags() } }
+            for i in u.files.indices {
+                u.files[i].part = nil; u.files[i].dir = homes(mine[0].dir).folder
+                u.files[i].name.code = TrackCode(track: i + 1, explicit: true, firm: true)
+                if !titles[i].isEmpty { u.files[i].name.title = TitleCleaner.clean(titles[i]) }
+                else if let c = named[i].title { u.files[i].name.title = c }
+                if wrong || u.files[i].info.tags.track != nil { u.files[i].info.tags.track = i + 1; u.files[i].info.tags.disc = nil }
+            }
+            u.isSlice = true
+            out.append(u)
+        }
+        if !taken.isEmpty { for k in groups.keys { groups[k]!.removeAll { taken.contains($0.index) } } }
+        return out
+    }
+
     private static func split(_ u: Unit) -> [Unit] {
         var out: [Unit] = []
         for a in byFormat(u) { for b in byDate(a) { out.append(contentsOf: byTimeOfDay(b).flatMap(byFamily)) } }
@@ -240,7 +314,7 @@ enum Grouping {
 
     private static func slice(_ u: Unit, _ files: [AudioFile]) -> Unit {
         let s = Unit(folder: u.folder)
-        s.files = files; s.texts = u.texts; s.images = u.images; s.showOfDay = u.showOfDay; s.isSlice = true; s.sliceDate = u.sliceDate; s.isFiller = u.isFiller; s.isNumbered = u.isNumbered; s.isElsewhere = u.isElsewhere; s.labels = u.labels; s.repeats = u.repeats.filter { r in files.contains { $0.dir == r.dir } }
+        s.files = files; s.texts = u.texts; s.images = u.images; s.showOfDay = u.showOfDay; s.isSlice = true; s.sliceDate = u.sliceDate; s.isFiller = u.isFiller; s.isNumbered = u.isNumbered; s.title = u.title; s.isElsewhere = u.isElsewhere; s.labels = u.labels; s.repeats = u.repeats.filter { r in files.contains { $0.dir == r.dir } }
         return s
     }
 
@@ -269,8 +343,13 @@ enum Grouping {
     private static func byDate(_ u: Unit) -> [Unit] {
         guard u.files.count > 1 else { return [u] }
         var keys: [String] = [], first: [String: DateHit] = [:]
-        for f in u.files {
-            var hit = f.name.date
+        // "Southpaw, Brooklyn NY, 7/22/05" in the comment of six files and "Black Cat, …, 12/7/07" in the other seven
+        let notes = u.files.map { f in f.name.date != nil || f.info.tags.album.map { DateScanner.scan(tidy($0)).contains(where: \.isComplete) } ?? false ? nil : (f.info.tags.comment ?? f.info.tags.other["COMMENT"]).flatMap { $0.utf8.count < 200 && AirDates.isPlain($0) ? DateScanner.scan(tidy($0)).first(where: \.isComplete) : nil } }
+        var often: [String: Int] = [:]
+        for n in notes { if let n { often[n.dates[0].text, default: 0] += 1 } }
+        let noted = !notes.contains { $0 == nil } && often.count < 5 && often.values.allSatisfy { $0 > 1 }
+        for (n, f) in u.files.enumerated() {
+            var hit = noted ? notes[n] : f.name.date
             if hit == nil, let a = f.info.tags.album { hit = DateScanner.scan(tidy(a)).first(where: \.isComplete) }
             let who = f.name.date != nil ? (f.name.initials ?? "").lowercased() : ""
             let k = hit.map { "\($0.dates[0].text)|\(who)" } ?? ""
@@ -317,7 +396,7 @@ enum Grouping {
             if groups.count > 1, groups.values.allSatisfy({ g in
                 let t = Set(g.compactMap { $0.name.code?.track })
                 return g.count >= 3 && t.count == g.count && t.contains(1)
-            }), Set(u.files.compactMap { f in f.name.code.map { "\($0.disc ?? 0).\($0.track)" } }).count < u.files.count { return order.map { slice(u, groups[$0]!) } }
+            }), Set(u.files.compactMap { f in f.name.code.map { "\($0.disc ?? 0).\($0.track)" } }).count < u.files.count { return order.map { k in let s = slice(u, groups[k]!); s.family = trim(String(k.split(separator: "|").last ?? "")); return s } }
         }
         // Several albums dumped in one place
         groups = [:]; order = []

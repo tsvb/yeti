@@ -1,12 +1,21 @@
 /// "029  Kriegel, Volker   Fabrik, Hamburg   22.04.1978": a collector's list of numbered tapes, kept above folders that bear the numbers.
 enum Catalog {
-    /// Number → that tape's own little page, or nothing when the text is no such list.
-    static func pages(_ text: String) -> [Int: String] {
-        var rows: [(Int, [(Int, String)], String)] = [], head: [(Int, String)] = [], numbered = 0
+    /// Number or folder name → that tape's own little page, or nothing when the text is no such list.
+    static func pages(_ text: String, _ names: Set<String> = []) -> [String: String] {
+        var rows: [(String, [(Int, String)], String)] = [], head: [(Int, String)] = [], numbered = 0
         for l in splitLines(text).prefix(4000) {
             var b = Bytes(l.utf8)
             guard b.count > 8, b.count < 400 else { continue }
-            guard let s = b.firstIndex(where: { $0 > 32 }), let (n, end) = number(b, s) else {
+            guard let s = b.firstIndex(where: { $0 > 32 }) else { continue }
+            // "DAVMAS74  DAVE MASON   CAPITOL THEATRE PASSAIC NJ   10-26-74"
+            var named: (String, Int)?
+            if !names.isEmpty {
+                for e in b.indices[s...].prefix(60) where e > s && !b[e].isWord && b[e] != 126 {
+                    if case let k = foldKey(string(b[s..<e])), !k.isEmpty, names.contains(k) { named = (k, e) }
+                }
+            }
+            if let (k, at) = named { var e = at; while e < b.count, b[e] == 32 || b[e] == 61 || b[e] == 58 || b[e] == 9 { e += 1 }; named = (k, e) }
+            guard let (n, end) = named ?? number(b, s).map({ ("#\($0.0)", $0.1) }) else {
                 if rows.isEmpty { let c = cells(b, 0); if c.count > 1, c.contains(where: { ShowTextParser.labelKind($0.1) != nil }) { head = c } }
                 continue
             }
@@ -18,8 +27,10 @@ enum Catalog {
         }
         guard rows.count > 1, rows.count * 2 >= numbered, Set(rows.map(\.0)).count == rows.count else { return [:] }
         let kinds = head.map { (at: $0.0, kind: ShowTextParser.labelKind($0.1)) }
-        var out: [Int: String] = [:]
+        var out: [String: String] = [:]
         for (n, all, day) in rows {
+            // One sentence rather than columns: read it as any heading.
+            if all.count < 2 { out[n] = trim(all.map(\.1).joined().split(separator: "\u{1}", omittingEmptySubsequences: true).joined(separator: day), " -,;|"); continue }
             var band: [String] = [], place: [String] = []
             for (k, c) in all.enumerated() {
                 let t = trim(string(Bytes(c.1.utf8).map { $0 == 1 ? 32 : $0 }), " -,;|")
@@ -37,6 +48,8 @@ enum Catalog {
         }
         return out
     }
+
+    static func page(_ list: [String: String], _ folder: String) -> String? { list[foldKey(folder)] ?? number(ofFolder: folder).flatMap { list["#\($0)"] } }
 
     /// The number a folder goes by: "029 Kriegel - Hamburg 1978", "Tape 29", "#29".
     static func number(ofFolder name: String) -> Int? {
@@ -79,6 +92,20 @@ enum Catalog {
 /// "1 = Thursday evening", "Friday: Marlow Pines" on the page of a festival: which day of the weekend a folder is.
 enum Weekend {
     static func day(folder: String, page: String, _ span: DateHit) -> ShowDate? {
+        let named = Set(words(folder).compactMap { DateScanner.dayNumber($0) })
+        // "Thurs = 4/24  Fri = 4/25" over "Fri - Creekside - …"
+        if named.count == 1, let y = span.dates.first?.year {
+            for l in splitLines(page).prefix(60) where l.utf8.count < 300 && l.utf8.contains(where: \.isDigit) {
+                for p in splitOn("  ", splitOn(",", l).joined(separator: "  ")) {
+                    guard let d = words(p).first.flatMap({ DateScanner.dayNumber($0) }), named.contains(d), let h = DateScanner.scan(p).first, !h.monthDay.isEmpty else { continue }
+                    if let x = h.monthDay.compactMap({ DateScanner.make(y, $0.0, $0.1) }).first(where: { DateScanner.weekday($0) == d }) { return x }
+                }
+            }
+            if span.isRange, let a = span.dates.first, let m = a.month, let d = a.day, let z = span.lastDay, z >= d {
+                let fit = (d...z).compactMap { DateScanner.make(y, m, $0) }.filter { DateScanner.weekday($0) == named.first }
+                if fit.count == 1 { return fit[0] }
+            }
+        }
         guard span.isRange, let last = span.lastDay, let first = span.dates.first, let m = first.month, let d = first.day, last > d, last - d < 14 else { return nil }
         let name = foldKey(folder), number = Int(name.prefix { $0.isNumber })
         let act = number == nil ? name : name.split(separator: " ").dropFirst().joined(separator: " ")

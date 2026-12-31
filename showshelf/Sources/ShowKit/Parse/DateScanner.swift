@@ -47,6 +47,13 @@ enum DateScanner {
         return ShowDate(y, m, d)
     }
 
+    static func before(_ d: ShowDate, _ days: Int) -> ShowDate? {
+        guard var m = d.month, var k = d.day else { return nil }
+        var y = d.year
+        for _ in 0..<days { k -= 1; if k < 1 { m -= 1; if m < 1 { m = 12; y -= 1 }; k = daysIn(m, y) } }
+        return make(y, m, k)
+    }
+
     /// 0 = Sunday.
     static func weekday(_ date: ShowDate) -> Int? {
         guard let m = date.month, let d = date.day, m >= 1, m <= 12 else { return nil }
@@ -212,6 +219,7 @@ enum DateScanner {
             }
             if c.isLetter {
                 if let (w, end) = word(b, i) {
+                    if let hit = holiday(b, i, w, end) { hits.append(hit); i = hit.range.upperBound; continue }
                     if let m = monthNames[w] ?? misspelled(w, b, end), let hit = fromMonth(b, i, end, m) { hits.append(hit); i = hit.range.upperBound; continue }
                     if let d = dayNames[w] { days.append((i, d)) }
                     i = end
@@ -219,6 +227,10 @@ enum DateScanner {
                 continue
             }
             i += 1
+        }
+        // "Labor Day weekend 1999, Sunday Sept 5"
+        if b.count < 200, hits.count < 5, !hits.contains(where: \.isComplete), case let y = hits.filter(\.isYearOnly), y.count == 1, case let m = hits.indices.filter({ !hits[$0].monthDay.isEmpty }), m.count == 1, b[hits[m[0]].range].contains(where: \.isLetter) {
+            hits[m[0]].readings = hits[m[0]].monthDay.compactMap { md in make(y[0].readings[0].date.year, md.0, md.1).map { DateReading(date: $0, style: .named) } }
         }
         for h in hits.indices {
             guard let near = days.filter({ $0.at <= hits[h].range.lowerBound ? hits[h].range.lowerBound - $0.at < 14 : $0.at - hits[h].range.upperBound < 5 })
@@ -228,6 +240,30 @@ enum DateScanner {
             if fits.isEmpty { hits[h].weekdayConflict = true } else { hits[h].readings = fits; hits[h].weekdayAgreed = true }
         }
         return hits
+    }
+
+    /// "Halloween 2003", "New Year's Eve '99", "NYE 2002"
+    private static func holiday(_ b: Bytes, _ i: Int, _ w: String, _ end: Int) -> DateHit? {
+        let day: (Int, Int), from: Int
+        if w == "halloween" { day = (10, 31); from = end }
+        else if w == "nye" { day = (12, 31); from = end }
+        else if w == "new", case let l = b[i..<min(b.count, i + 16)].map(\.lower), let e = find("eve", in: l), e < 12, find("year", in: l) == 4 { day = (12, 31); from = i + e + 3 }
+        else { return nil }
+        let k = gap(b, from)
+        guard k > from, let y = number(b, k), boundary(b, y.end), y.digits == 4 || y.digits == 2 && b[k - 1] == 39, y.end >= b.count || !b[y.end].isLetter, let d = make(fullYear(y.value, digits: y.digits), day.0, day.1) else { return nil }
+        return DateHit(range: i..<y.end, readings: [.init(date: d, style: .named)])
+    }
+
+    /// A day without a year, given the year it must be: "Fri 8/5" in 2011
+    static func withYear(_ s: String, _ y: Int) -> String {
+        let b = Bytes(s.utf8), hits = scan(b)
+        guard !hits.contains(where: \.isComplete), let h = hits.first(where: { !$0.monthDay.isEmpty }) else { return s }
+        var days = h.monthDay.compactMap { make(y, $0.0, $0.1) }
+        let named = words(string(b[..<h.range.lowerBound])).suffix(2).compactMap { dayNumber($0) }.last
+        if let named, case let fit = days.filter({ weekday($0) == named }), !fit.isEmpty { days = fit }
+        guard let d = days.first else { return s }
+        let text = days.count == 1 ? "\(d.year)-\(d.month! < 10 ? "0" : "")\(d.month!)-\(d.day! < 10 ? "0" : "")\(d.day!)" : string(b[h.range]) + "/\(y)"
+        return string(b[..<h.range.lowerBound]) + text + string(b[h.range.upperBound...])
     }
 
     private static func boundary(_ b: Bytes, _ i: Int) -> Bool { i >= b.count || !b[i].isDigit }
@@ -247,6 +283,17 @@ enum DateScanner {
             // "HL 061309 Atlanta": month first, when no other reading is a date
             if i == 0 || b[i - 1] == 32, a.end >= b.count || b[a.end] == 32, b.count > 9, make(fullYear(a.value / 10000, digits: 2), a.value / 100 % 100, a.value % 100) == nil, let d = make(fullYear(a.value % 100, digits: 2), a.value / 10000, a.value / 100 % 100), !string(b[..<i].map(\.lower)).contains("shnid"), !b[..<i].contains(35) {
                 return DateHit(range: i..<a.end, readings: [.init(date: d, style: .monthFirst)])
+            }
+            // "030816-leftover-ogden", "leftover salmon 030816": figures at either end, read every way that makes a date
+            let next = a.end < b.count ? b[a.end] : 32, starts = i == 0 && b.count > a.end && (next == 45 || next == 32 || next == 95 || next.lower == 116 && a.end + 1 < b.count && b[a.end + 1].isDigit)
+            if starts || i > 3 && b[i - 1] == 32 && a.end == b.count || i == 0 && a.end == b.count {
+                let x = a.value / 10000, m = a.value / 100 % 100, z = a.value % 100
+                var out: [DateReading] = []
+                if let d = make(fullYear(x, digits: 2), m, z) { out.append(.init(date: d, style: .shortYearFirst)) }
+                if let d = make(fullYear(z, digits: 2), x, m), !out.contains(where: { $0.date == d }) { out.append(.init(date: d, style: .monthFirst)) }
+                // "030816t01": a date with a track stuck to it is written year first.
+                if next.lower == 116, out.count > 1 { out.removeLast() }
+                if out.count > 1 || !out.isEmpty && (x != 0 || next.lower == 116) { return DateHit(range: i..<a.end, readings: out) }
             }
             // Alone it could be any number, so only years that can't be mistaken count.
             guard (i > 0 && b[i - 1].isLetter) || (a.value >= 600_000 && (a.end >= b.count || !b[a.end].isLetter)), let d = make(fullYear(a.value / 10000, digits: 2), a.value / 100 % 100, a.value % 100) else { return nil }
