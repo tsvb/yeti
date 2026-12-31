@@ -25,11 +25,16 @@ struct AppShell: View {
     }
 }
 
-/// iOS 26.1 and later: the system's own slot above the tab bar.
+/// The system's own slot above the tab bar, on iPhone with iOS 26.1 and later. Not on iPad, where the tabs are at the top:
+/// there most touches on the slot never reached the button in it (9 of 12 lost, then 6 of 12, on iPadOS 26).
+private let usesSystemSlot: Bool = {
+    if #available(iOS 26.1, *) { UIDevice.current.userInterfaceIdiom == .phone } else { false }
+}()
+
 private struct SystemMiniPlayer: ViewModifier {
     private var app: ShelfModel { .main }
     func body(content: Content) -> some View {
-        if #available(iOS 26.1, *) {
+        if #available(iOS 26.1, *), usesSystemSlot {
             content
                 .tabViewBottomAccessory(isEnabled: app.player.current != nil) { MiniPlayer() }
                 .tabBarMinimizeBehavior(.onScrollDown)
@@ -39,11 +44,11 @@ private struct SystemMiniPlayer: ViewModifier {
     }
 }
 
-/// Earlier systems: a plain bar that sits on the tab bar, one per tab so it never covers it.
+/// Everywhere else: a plain bar at the bottom of each tab, so it never covers the tab bar.
 private struct PlainMiniPlayer: ViewModifier {
     private var app: ShelfModel { .main }
     func body(content: Content) -> some View {
-        if #available(iOS 26.1, *) {
+        if usesSystemSlot {
             content
         } else {
             content.safeAreaInset(edge: .bottom, spacing: 0) {
