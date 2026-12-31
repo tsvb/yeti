@@ -92,7 +92,9 @@ private struct ShowsTab: View {
     var body: some View {
         let shows = onlyFavorites ? app.favorites : app.shows
         Group {
-            if shows.isEmpty {
+            if app.isEmpty {
+                FirstRunView()
+            } else if shows.isEmpty {
                 ContentUnavailableView {
                     Label(onlyFavorites ? "No Favorites Yet" : "No Shows Yet", systemImage: onlyFavorites ? "star" : "books.vertical")
                 } description: {

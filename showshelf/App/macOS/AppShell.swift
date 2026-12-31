@@ -92,6 +92,8 @@ struct AppShell: View {
         return Group {
             if shows.isEmpty, !search.isEmpty {
                 ContentUnavailableView.search(text: search)
+            } else if app.isEmpty {
+                FirstRunView()
             } else if shows.isEmpty {
                 ContentUnavailableView("No Shows Yet", systemImage: "books.vertical",
                                        description: Text(app.scan == .idle ? "No live recordings were found in your folders." : "They’ll appear here as they’re sorted."))

@@ -5,20 +5,23 @@ import UniformTypeIdentifiers
 /// can appear on top.
 struct ShelfRootView: View {
     private var app: ShelfModel { .main }
+    /// Once the shelf has been on screen it stays, even with nothing left on it. Taking the whole split view, toolbar and search
+    /// field away at once makes SwiftUI update parts that are gone, which crashes on the Mac (see InterfaceSwapTests).
+    @State private var hasShownShelf = false
 
     var body: some View {
         @Bindable var app = app
         Group {
             if !app.isReady {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if app.isEmpty {
+            } else if app.isEmpty, !hasShownShelf {
                 #if os(iOS)
                 NavigationStack { FirstRunView().shelfDestinations() }
                 #else
                 FirstRunView()
                 #endif
             } else {
-                AppShell()
+                AppShell().onAppear { hasShownShelf = true }
             }
         }
         .task { await app.start() }
