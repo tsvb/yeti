@@ -160,16 +160,19 @@ enum Gazetteer {
     static func withoutTown(_ p: Place) -> String? {
         guard let v = p.venue, let c = p.city else { return p.venue }
         let w = v.split(separator: " "), n = c.split(separator: " ").count
+        // "Milton Keynes National Bowl": big outdoor sites carry the town in front, for people coming from elsewhere.
+        if w.count > n + 1, let kind = words(v).last, ["bowl", "stadium", "park", "racecourse", "showground", "showgrounds", "speedway"].contains(kind),
+           foldKey(w[..<n].joined(separator: " ")) == foldKey(c), !["county", "state", "city", "municipal", "university", "memorial", "international"].contains(foldKey(String(w[n]))) { return w[n...].joined(separator: " ") }
         guard w.count > n, foldKey(cityName(w.suffix(n).joined(separator: " "))) == foldKey(cityName(c)), !v.utf8.contains(40) else { return v }
         return w.dropLast(n).joined(separator: " ")
     }
     /// "First Ave" for First Avenue: a cut-off word nobody would put on a poster.
     static func isNickname(_ s: String) -> Bool { ["first ave", "1st ave", "1st avenue", "the cap", "cap theatre"].contains(foldKey(s)) || !s.utf8.contains(32) && venues[venueKey(s)] == nil && venue(s) != nil }
-    private static let venuesByCity: [String: [Venue]] = {
-        var out: [String: [Venue]] = [:]
+    private static let venuesByCity: [String: [(venue: Venue, key: String)]] = {
+        var out: [String: [(venue: Venue, key: String)]] = [:]
         for row in venueRows.split(separator: "\n") {
             let p = row.split(separator: "|", omittingEmptySubsequences: false)
-            if p.count == 5, let v = venue(String(p[0])) { out[foldKey(String(p[1])), default: []].append(v) }
+            if p.count == 5, let v = venue(String(p[0])) { out[foldKey(String(p[1])), default: []].append((v, venueKey(withoutTown(v.place) ?? "") + " ")) }
         }
         return out
     }()
@@ -178,8 +181,8 @@ enum Gazetteer {
         let k = venueKey(s) + " "
         guard k.utf8.count > 5, let all = venuesByCity[foldKey(cityName(city))] else { return nil }
         // Only the kind of building may be missing: "World Cafe" isn't short for "World Cafe Live".
-        let hits = all.filter { let full = venueKey(withoutTown($0.place) ?? "") + " "; return full == k || full.hasPrefix(k) && hasVenueWord([String(full.split(separator: " ").last!)]) }
-        return hits.count == 1 ? hits[0] : nil
+        let hits = all.filter { $0.key == k || $0.key.hasPrefix(k) && hasVenueWord([String($0.key.split(separator: " ").last!)]) }
+        return hits.count == 1 ? hits[0].venue : nil
     }
 
     /// The well-known room somebody meant by "Wembly Areena, London"; nil when two could be meant. Without a town only a long name will do.

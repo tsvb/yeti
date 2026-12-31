@@ -176,6 +176,24 @@ Palacio Verde, México DF => Palacio Verde | Mexico City | - | Mexico
 Kupferkeller Bremen => Kupferkeller | Bremen | - | Germany
 Venue not stated, Lyon => - | Lyon | - | France
 Jan's Living Room, Goes, Holland => Jan's Living Room | Goes | - | Netherlands
+n2 = Rusty Hinge, Chattanooga TN => Rusty Hinge | Chattanooga | TN
+Academy, Brixton London => Academy | London | - | England
+Hinge Hall, Bethnal Green London => Hinge Hall | London | - | England
+Copper Sunfest, Greenvale Jamaica => Copper Sunfest | Greenvale | - | Jamaica
+Old Hinge Kaffeehaus, Westborough Mass => Old Hinge Kaffeehaus | Westborough | MA
+Ao Vivo Teatro Azul, Brasília => Teatro Azul | Brasília | - | Brazil
+En vivo Teatro Azul, Madrid => Teatro Azul | Madrid | - | Spain
+Rusty Hinge, Hollywood CA, Maxell XLII-90, only side A used => Rusty Hinge | Hollywood | CA
+Elm St basement, Richmond VA. Four bands, one light bulb, in order => Elm St basement | Richmond | VA
+Rusty Hinge, St. Louis MO => Rusty Hinge | St. Louis | MO
+St. John's Hall, Ft. Worth TX => St. John's Hall | Fort Worth | TX
+Copper Pop Festival, Lewisville TX, Labor Day Wknd => Copper Pop Festival | Lewisville | TX
+Memorial Hall, Raleigh NC => Memorial Hall | Raleigh | NC
+Rusty Hinge, Greenvale Vermont => Rusty Hinge | Greenvale | VT
+Milton Keynes National Bowl, England => National Bowl | Milton Keynes | - | England
+Riviera Chicago => The Riviera Theatre | Chicago | IL
+於:大阪フェスティバルホール => Osaka Festival Hall | Osaka | - | Japan
+Pine St something or other, it was the Hinge Zone, five bucks, Boise ID => Hinge Zone | Boise | ID
 Uptown Theater KC MO => Uptown Theater | Kansas City | MO
 Rosebud Pittsburgh PA => Rosebud | Pittsburgh | PA
 The Channel Boston MA => The Channel | Boston | MA
@@ -209,6 +227,14 @@ Mt. Tam Theater, Mill Valley, Calif. => Mt. Tam Theater | Mill Valley | CA
 
 /// Lines that hold no place at all.
 private let nowhere = """
+ten dollars
+Subject
+To
+Channel
+Maxell XLII-90
+and she was in wonderful voice
+in order
+Memorial Day Weekend
 hall not listed on the tape, no idea where
 no idea where this is from
 Orange Was The Color Of Her Dress 14:20

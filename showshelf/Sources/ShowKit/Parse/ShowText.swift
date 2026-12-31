@@ -1023,6 +1023,11 @@ enum ShowTextParser {
             case "date":
                 guard let h = DateScanner.scan(value).first(where: \.isComplete) ?? DateScanner.scan(value).first(where: { !$0.readings.isEmpty }) else { return }
                 takeDate(h, strong: true); if h.isComplete { labelled.insert("date") }
+                // "Recorded: 5 June 2004 at the Thomaskirche, Leipzig"
+                if labelVenue.isEmpty, let i = find(" at ", in: Bytes(value.utf8)) ?? find(" @ ", in: Bytes(value.utf8)), i >= h.range.upperBound - 1 {
+                    let room = trim(string(value.utf8.dropFirst(i + 3))), p = PlaceParser.parse(room)
+                    if p.place.venue != nil, p.knownCity || p.knownVenue || p.place.region != nil { labelVenue.append(room) }
+                }
                 if let d = f.showOfDay { out.showOfDay = d }
             case "venue": if labelVenue.isEmpty { labelVenue.append(value) }; if let d = f.showOfDay { out.showOfDay = d }
             case "city": if !labelVenue.contains(value), labelCity.count < 3 { labelCity.append(value) }

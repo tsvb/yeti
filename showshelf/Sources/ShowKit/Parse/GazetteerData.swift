@@ -1310,7 +1310,7 @@ Nice Jazz Festival|Nice||France|Arènes de Cimiez,Arenes de Cimiez,Jardins de Ci
 Jazz à Juan|Antibes||France|Antibes Jazz Festival,Juan-les-Pins Jazz Festival,Pinède Gould,Pinede Gould
 Jazz à Vienne|Vienne||France|Théâtre Antique de Vienne
 Festival de Marciac|Marciac||France|Jazz in Marciac
-Eurockéennes|Belfort||France|Eurockeennes,Les Eurockéennes de Belfort
+Eurockéennes|Belfort||France|Eurockeennes,Les Eurockéennes,Eurockéennes de Belfort,Les Eurockéennes de Belfort
 Vieilles Charrues|Carhaix||France|Festival des Vieilles Charrues
 Rock en Seine|Saint-Cloud||France|
 Amougies Festival|Amougies||Belgium|Festival d'Amougies
@@ -1727,7 +1727,7 @@ Chicago,Boston,Seattle,Denver,Detroit,Cleveland,Pittsburgh,Philadelphia,Baltimor
 
 /// Parts of a big town. They say nothing about the room, and the town is what counts.
 let neighborhoodRows = """
-公館,西門町,信義,Greenwich Village,East Village,West Village,Lower East Side,Upper West Side,Upper East Side,SoHo,Tribeca,Harlem,Midtown,Chelsea,Hell's Kitchen,Bushwick,Greenpoint,Red Hook,Haight-Ashbury,Haight,Mission District,North Beach,Tenderloin,South of Market,SoMa,Capitol Hill,Wicker Park,Lincoln Park,Lakeview,Wrigleyville,Logan Square,Camden Town,Kentish Town,Islington,Shoreditch,Hammersmith,Kreuzberg,Neukölln,Friedrichshain,Prenzlauer Berg,St. Pauli,Allston,Jamaica Plain,Northern Liberties,Fishtown,South Philly,Deep Ellum,French Quarter,Little Five Points,Silver Lake,Echo Park,Queen Street West,Gastown,Downtown,Shibuya,Shinjuku,渋谷,新宿
+公館,西門町,信義,Bethnal Green,Shoreditch,Dalston,Stoke Newington,Whitechapel,Shepherds Bush,Kentish Town,Finsbury Park,Deptford,Peckham,Friedrichshain,Prenzlauer Berg,Neukölln,Pigalle,Montmartre,Greenwich Village,East Village,West Village,Lower East Side,Upper West Side,Upper East Side,SoHo,Tribeca,Harlem,Midtown,Chelsea,Hell's Kitchen,Bushwick,Greenpoint,Red Hook,Haight-Ashbury,Haight,Mission District,North Beach,Tenderloin,South of Market,SoMa,Capitol Hill,Wicker Park,Lincoln Park,Lakeview,Wrigleyville,Logan Square,Camden Town,Kentish Town,Islington,Shoreditch,Hammersmith,Kreuzberg,Neukölln,Friedrichshain,Prenzlauer Berg,St. Pauli,Allston,Jamaica Plain,Northern Liberties,Fishtown,South Philly,Deep Ellum,French Quarter,Little Five Points,Silver Lake,Echo Park,Queen Street West,Gastown,Downtown,Shibuya,Shinjuku,渋谷,新宿
 """
 
 /// Still more towns that turn up on tapes.
