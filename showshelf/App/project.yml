@@ -1,0 +1,76 @@
+name: ShowShelf
+options:
+  bundleIdPrefix: com.timvbs
+  deploymentTarget: { macOS: "14.0", iOS: "18.0" }
+  createIntermediateGroups: true
+
+settings:
+  base:
+    # The ONE place the product name lives. Placeholder until the owner picks a name.
+    APP_DISPLAY_NAME: "Show Shelf"
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: "YES"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    PRODUCT_BUNDLE_IDENTIFIER: com.timvbs.showshelf
+    PRODUCT_NAME: ShowShelf
+    PRODUCT_MODULE_NAME: ShowShelf
+
+packages:
+  ShowKit: { path: .. }
+
+targetTemplates:
+  App:
+    type: application
+    dependencies: [{ package: ShowKit }]
+    info:
+      properties: &info
+        CFBundleName: $(APP_DISPLAY_NAME)
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.music
+        ITSAppUsesNonExemptEncryption: false
+        NSBonjourServices: ["_showshelf._tcp"]
+        NSLocalNetworkUsageDescription: "Used to copy shows between your Mac and iPhone. Nothing goes to the internet."
+
+targets:
+  ShowShelf:
+    templates: [App]
+    platform: macOS
+    sources: [Shared, macOS]
+    info: { path: macOS-Info.plist }
+    entitlements:
+      path: macOS.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-only: true
+        com.apple.security.files.bookmarks.app-scope: true
+        com.apple.security.network.client: true
+        com.apple.security.network.server: true
+    scheme: { testTargets: [ShowShelfTests] }
+
+  ShowShelf-iOS:
+    templates: [App]
+    platform: iOS
+    sources: [Shared, iOS]
+    settings: { TARGETED_DEVICE_FAMILY: "1,2" }
+    info:
+      path: iOS-Info.plist
+      properties:
+        UIBackgroundModes: [audio]
+        UILaunchScreen: {}
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSCameraUsageDescription: "Used once, to scan the pairing code on your Mac."
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+    scheme: {}
+
+  ShowShelfTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests]
+    dependencies: [{ target: ShowShelf }, { package: ShowKit }]
+    settings: { GENERATE_INFOPLIST_FILE: "YES", PRODUCT_BUNDLE_IDENTIFIER: com.timvbs.showshelf.tests, PRODUCT_NAME: ShowShelfTests, PRODUCT_MODULE_NAME: ShowShelfTests }

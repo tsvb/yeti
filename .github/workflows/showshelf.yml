@@ -1,0 +1,44 @@
+name: Show Shelf
+
+on:
+  push:
+    paths: ["showshelf/**", ".github/workflows/showshelf.yml"]
+  workflow_dispatch:
+
+jobs:
+  engine:
+    name: Engine (Linux)
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    defaults: { run: { working-directory: showshelf } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/check-clean.sh
+      - run: swift test
+
+  mac:
+    name: ${{ matrix.name }}
+    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Mac app and tests", scheme: ShowShelf, dest: "platform=macOS", action: test }
+          - { name: "iPhone app", scheme: ShowShelf-iOS, dest: "generic/platform=iOS Simulator", action: build }
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+    defaults: { run: { working-directory: showshelf/App } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - name: ${{ matrix.action }}
+        run: |
+          set -o pipefail
+          xcodebuild ${{ matrix.action }} -project ShowShelf.xcodeproj -scheme ${{ matrix.scheme }} \
+            -destination '${{ matrix.dest }}' -derivedDataPath build -resultBundlePath result.xcresult \
+            CODE_SIGN_IDENTITY=- | tee build.log | grep -E 'error|warning:|passed|failed|Test |\*\*|✘|✔' || { tail -60 build.log; exit 1; }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.scheme }}-log
+          path: showshelf/App/build.log
