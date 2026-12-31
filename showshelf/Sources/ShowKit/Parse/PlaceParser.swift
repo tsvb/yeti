@@ -1,6 +1,8 @@
 struct ParsedPlace: Sendable {
     var place = Place()
     var knownVenue = false, venueWord = false, knownCity = false
+    /// The writer wasn't sure: "Mountain Park?? unsure".
+    var hedged = false
     /// City came from the room's name, not from what was written.
     var cityFilled = false
     /// How much this looks like a place rather than any other words.
@@ -18,6 +20,8 @@ enum PlaceParser {
             s = string(s.utf8.dropFirst(l.utf8.count)); break
         }
         s = afterCorrection(s)
+        if let p = hedge(s) { return p }
+        s = NameParser.withoutGear(s)
         // "Le Transbordeur, Villeurbanne (Lyon)": the big town nearby
         if s.hasSuffix(")"), let o = s.utf8.lastIndex(of: 40) {
             let inner = String(decoding: s.utf8[s.utf8.index(after: o)...].dropLast(), as: UTF8.self), before = trim(String(decoding: s.utf8[..<o], as: UTF8.self))
@@ -146,6 +150,23 @@ enum PlaceParser {
         return parse(short)
     }
 
+    /// Guesswork written down as such keeps its town, if one is named, and loses its certainty.
+    private static func hedge(_ s: String) -> ParsedPlace? {
+        let l = Bytes(s.utf8).map(\.lower)
+        guard find("??", in: l) != nil || find("(?)", in: l) != nil || ["unsure", "not sure", "maybe ", "i think", "probably", "possibly", "i guess", "unknown venue", "venue unknown", "could be "].contains(where: { find($0, in: l) != nil }) else { return nil }
+        var out = ParsedPlace(); out.hedged = true
+        let w = trim(s).split(whereSeparator: { " ,;.?!()".contains($0) }).map(String.init)
+        for n in [3, 2, 1] { for i in w.indices where i + n <= w.count {
+            let t = w[i..<(i + n)].joined(separator: " ")
+            if t.utf8.first?.isUpper == true, Gazetteer.isCity(t) {
+                out.place.city = Gazetteer.cityName(t); out.knownCity = true
+                if i + n < w.count, Gazetteer.isRegionCode(w[i + n]) { out.place.region = Gazetteer.region(w[i + n])?.code }
+                return out
+            }
+        } }
+        return out
+    }
+
     static func isSession(_ s: String) -> Bool { let k = foldKey(s); return k.hasSuffix("session") || k.hasSuffix("sessions") }
 
     /// "KEXP session", "KEXP 90.3 Seattle": a radio station's call letters
@@ -194,6 +215,7 @@ enum PlaceParser {
         var hit = Gazetteer.venue(venue)
         if hit == nil, let first = splitOn(",", venue).first, first.utf8.count < venue.utf8.count { hit = Gazetteer.venue(first) }
         if hit == nil, let c = p.place.city { hit = Gazetteer.venue(venue + " " + c) }
+        if hit == nil, let c = p.place.city, let full = Gazetteer.venue(startingWith: venue, in: c) { hit = full; p.place.venue = full.place.venue }
         guard let known = hit?.place else { return }
         p.knownVenue = true
         if p.place.city == nil, p.place.region == nil || p.place.region == known.region {
@@ -211,7 +233,15 @@ enum PlaceParser {
             let c = b[i]
             // 東京・オーチャードホール
             if c == 0xE3, i + 2 < b.count, b[i + 1] == 0x83, b[i + 2] == 0xBB, Gazetteer.isCity(string(cur)) { flush(); i += 3; continue }
-            if c == 40 || c == 91 { flush(); i += 1; continue }
+            if c == 40 || c == 91 {
+                // "Levon Helm Studios (the barn)": a nickname in brackets, unless it's the town
+                let close: UInt8 = c == 40 ? 41 : 93
+                if let e = b[i...].firstIndex(of: close), !cur.isEmpty || !out.isEmpty {
+                    let inner = string(b[(i + 1)..<e])
+                    if !Gazetteer.isCity(inner), Gazetteer.region(inner) == nil, Gazetteer.country(inner) == nil, !inner.utf8.contains(44), trim(string(cur), " ").utf8.count > 2 || !out.isEmpty, trim(string(b[(e + 1)...]), " ,.;-").isEmpty || Gazetteer.hasVenueWord(words(string(cur))) || !inner.utf8.contains(where: \.isUpper) { i = e + 1; continue }
+                }
+                flush(); i += 1; continue
+            }
             if c == 41 || c == 93 { flush(); i += 1; continue }
             if c == 44 || c == 59 || c == 124 { flush(); i += 1; continue }
             if c == 32, i + 2 < b.count, b[i + 1] == 45 || b[i + 1] == 47 || b[i + 1] == 42, b[i + 2] == 32 { flush(); i += 3; continue }
@@ -219,7 +249,7 @@ enum PlaceParser {
         }
         flush()
         // "Washington, D.C." loses its last dot above.
-        return out.map { $0 == "D.C" ? "DC" : $0 == "N.Y" ? "NY" : $0 == "St" ? "St." : $0 }
+        return out.map { $0 == "D.C" ? "DC" : $0 == "N.Y" ? "NY" : $0 == "St" ? "St." : $0.hasSuffix(" S.F") ? String($0.dropLast(3)) + "SF" : $0 == "S.F" ? "SF" : $0 }
     }
 
     private static func isLowerWord(_ s: String) -> Bool { s.utf8.allSatisfy(\.isLower) }

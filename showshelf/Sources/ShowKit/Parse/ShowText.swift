@@ -46,6 +46,11 @@ struct ShowText: Sendable {
     /// A shelf list: one line per show, date first.
     var index: [NameFacts] = []
 
+    /// Where these words came from, as the listener would call it.
+    var label = "text file"
+    /// Written about a whole weekend or shelf, so only its place holds for every show there.
+    var isGeneral = false
+
     var isShowInfo: Bool { date != nil || !lists.isEmpty || !bands.isEmpty }
 }
 
@@ -69,7 +74,9 @@ enum ShowTextParser {
         }
         let shared = Array(lines[..<cuts[0]])
         return cuts.indices.map { n in
-            let part = Array(lines[cuts[n]..<(n + 1 < cuts.count ? cuts[n + 1] : lines.count)])
+            var part = Array(lines[cuts[n]..<(n + 1 < cuts.count ? cuts[n + 1] : lines.count)])
+            // "FILLER (disc 2)" opens the section; what follows is a heading, not songs yet.
+            if let f = part.first, let (m, rest) = marks(f), rest.isEmpty, m.contains(where: { if case .filler = $0 { true } else { false } }) { part.removeFirst() }
             // What stands above every show (the band, usually) holds for the ones that don't say.
             var t = parse(shared + part, path: path, context: context, stems: stems, hashes)
             if n > 0, shared.allSatisfy(\.blank) {
@@ -155,16 +162,51 @@ enum ShowTextParser {
         if full.count > 3, full.filter({ $0.utf8.first == 62 }).count * 10 >= full.count * 4 {
             source = source.map { l in string(l.utf8.drop { $0 == 62 || $0 == 32 }) }
         }
+        // Songs set in columns read down each column, which their numbers show.
+        var table: [(Int, [String])] = []
+        func flushTable() {
+            guard !table.isEmpty else { return }
+            let cells = table.flatMap(\.1).map { c in (Int(c.prefix { $0.isNumber }) ?? 0, c) }
+            for (_, c) in Set(cells.map(\.0)).count == cells.count ? cells.sorted(by: { $0.0 < $1.0 }) : cells { lines.append(Line(text: c, bytes: Bytes(c.utf8), key: foldKey(c), blank: false)) }
+            table.removeAll()
+        }
         for l in source {
             // Tabs separate columns; keep one so "Title<tab>5:32" and "Band<tab>Venue" survive.
-            let t = tidy(l.utf8.count > 600 ? string(l.utf8.prefix(600)) : l)
+            let short = l.utf8.count > 600 ? string(l.utf8.prefix(600)) : l
+            if let cells = columns(short) {
+                if let first = Int(cells[0].prefix { $0.isNumber }), cells.allSatisfy({ $0.utf8.first?.isDigit == true && $0.utf8.contains(where: \.isLetter) }) { table.append((first, cells)); continue }
+                flushTable()
+                let p = cells.joined(separator: " | ")
+                lines.append(Line(text: p, bytes: Bytes(p.utf8), key: foldKey(p), blank: false)); continue
+            }
+            flushTable()
+            let t = tidy(short)
             if let (hash, name) = checksum(t) {
                 if let hash { out.hashes[hash] = name }
                 out.fileOrder.append(name); continue
             }
             for p in unrollNumbers(t) { lines.append(Line(text: p, bytes: Bytes(p.utf8), key: foldKey(p), blank: !p.utf8.contains(where: \.isWord))) }
         }
+        flushTable()
         return lines
+    }
+
+    /// Cells of a line laid out with runs of blanks; nil for an ordinary line, "title     5:32" included.
+    private static func columns(_ l: String) -> [String]? {
+        var cells: [String] = [], cur = Bytes(), blanks = 0, widest = 0
+        for c in l.utf8 {
+            if c == 9 || c == 32 { blanks += c == 9 ? 3 : 1; continue }
+            if blanks >= 2, !cur.isEmpty { cells.append(tidy(string(cur))); cur = []; widest = max(widest, blanks) } else if blanks > 0, !cur.isEmpty { cur.append(32) }
+            blanks = 0; cur.append(c)
+        }
+        if !cur.isEmpty { cells.append(tidy(string(cur))) }
+        guard cells.count >= 2, cells.count < 9, !cells.contains(where: { !$0.utf8.contains(where: \.isLetter) || $0.utf8.count > 70 || $0.utf8.contains(62) && cells.count == 2 }) else { return nil }
+        // A label, a file name or a position in front of its value
+        let a = cells[0]
+        if a.hasSuffix(":") || a.hasSuffix(".") || a.hasSuffix(")") || !a.utf8.contains(32) && a.utf8.contains(where: \.isDigit) || a.utf8.contains(where: { $0 == 58 }) { return nil }
+        if cells.dropFirst().contains(where: { TitleCleaner.time(Bytes($0.utf8), 0) != nil }) { return nil }
+        if cells.count == 2 { return widest >= 3 && cells.contains { c in DateScanner.scan(c).contains(where: \.isComplete) || Gazetteer.band(c) != nil } ? cells : nil }
+        return cells
     }
 
     /// "1: Bertha 2: Deal 3: Loser" on one line becomes three lines.
@@ -176,12 +218,15 @@ enum ShowTextParser {
             if b[i].isDigit, i == 0 || b[i - 1] == 32 || b[i - 1] == 40 || b[i - 1] == 44 {
                 var j = i, v = 0
                 while j < b.count, b[j].isDigit, j - i < 3 { v = v * 10 + Int(b[j] - 48); j += 1 }
+                if at.isEmpty, i == 0, v > 1, v < 40, j < b.count, b[j] == 46 || b[j] == 58 || b[j] == 41 { want = v }
+                // "DISC 1: 1.Shocktime 2.Almost": the list starts at the second 1.
+                if v == 1, at.count == 1, want == 2, j + 1 < b.count, b[j] == 46 || b[j] == 58 || b[j] == 41 { at.removeAll(); want = 1 }
                 if v == want, j + 1 < b.count, b[j] == 46 || b[j] == 58 || b[j] == 41, b[j + 1] == 32 || b[j + 1].isLetter { at.append(b[max(0, i - 1)] == 40 ? i - 1 : i); want += 1 }
                 i = max(j, i + 1); continue
             }
             i += 1
         }
-        guard at.count >= 3 else { return [t] }
+        guard at.count >= 3 || (at.count == 2 && at[0] == 0 && b[0] != 49 && t.utf8.count < 200) else { return [t] }
         var out: [String] = []
         if at[0] > 0 { out.append(trim(string(b[..<at[0]]), ",;")) }
         for (n, s) in at.enumerated() { out.append(trim(string(b[s..<(n + 1 < at.count ? at[n + 1] : b.count)]), ",;")) }
@@ -310,6 +355,8 @@ enum ShowTextParser {
         case "setlist", "tracklist", "tracklisting", "tracks", "songs": return done(.list, t0.1)
         case "track" where t1.0 == "list" || t1.0 == "listing": return done(.list, t1.1)
         case "song" where t1.0 == "list": return done(.list, t1.1)
+        case "a", "b", "c": // "A: Enter Sandman, Creeping Death, …": sides of a tape
+            if t0.1 < b.count, b[t0.1] == 58, b[(t0.1 + 1)...].contains(44) || b[(t0.1 + 1)...].contains(62) { return (.list, t0.1 + 1, true) }
         case "s": if let n = Int(t1.0), n > 0, n < 6 { return done(.set(.set(n)), t1.1, needs: true) }
         case "encore", "encores", "enc", "zugabe", "zugaben", "rappel", "bis", "toegift", "アンコール":
             if let n = smallNumber(t1.0), n < 9, n > 0 { return done(.set(.encore(n)), t1.1) }
@@ -411,10 +458,22 @@ enum ShowTextParser {
                     }
                 }
             }
-            if let c = TrackCode.parse(l.bytes[...]), c.track <= 1 || c.track == 101 || c.explicit, c.end < l.bytes.count, c.firm || isSongLike(l),
+            if let c = TrackCode.parse(l.bytes[...]), c.track <= 1 || c.track == 101 || c.explicit || runsOn(lines, n, c), c.end < l.bytes.count, c.firm || isSongLike(l),
                !DateScanner.scan(l.bytes).contains(where: { $0.range.lowerBound == 0 }), looksLikeListStart(lines, n) { return n }
         }
         return lines.count
+    }
+
+    /// 7, 8, 9: a list that carries on from an earlier one.
+    private static func runsOn(_ lines: [Line], _ n: Int, _ c: TrackCode) -> Bool {
+        guard c.track < 60, c.firm || lines[n].bytes.first == 48 else { return false }
+        var want = c.track + 1, hits = 0
+        for l in lines[(n + 1)...].prefix(6) where !l.blank {
+            guard let d = TrackCode.parse(l.bytes[...]), d.track == want else { break }
+            hits += 1; want += 1
+            if hits == 2 { return true }
+        }
+        return hits == 1 && !lines[(n + 2)...].contains { !$0.blank }
     }
 
     private static func looksLikeListStart(_ lines: [Line], _ n: Int) -> Bool {
@@ -472,10 +531,18 @@ enum ShowTextParser {
             if let d = NameParser.showOfDay(l.key), l.key.split(separator: " ").count <= 3 { out.showOfDay = d; continue }
             // A long gap, or the tale of the tape, ends the header.
             if out.date != nil, !placeLines.isEmpty, blankRun > 0, unlabelled >= 3 { continue }
-            let f = NameParser.parse(l.text, context: context)
+            let gearless = l.bytes.contains(62) ? NameParser.withoutGear(l.text) : l.text
+            var f = NameParser.parse(gearless, context: context)
             let plain = f.date?.isComplete != true && f.bands.isEmpty
             if plain, isChat(l) || isTapeTalk(l) { continue }
-            if f.date?.isComplete == true, isTapeTalk(l) { continue }
+            if f.date?.isComplete == true, isTapeTalk(gearless == l.text ? l : Line(text: gearless, bytes: Bytes(gearless.utf8), key: foldKey(gearless), blank: false)), !["taped ", "recorded "].contains(where: { l.key.hasPrefix($0) }) { continue }
+            // A name before this line's town and date is the room when the band already stood above.
+            if f.date != nil, f.bands.isEmpty, let g = f.bandGuess, let p = f.place, p.place.venue == nil || !p.knownVenue, !out.bands.isEmpty || out.bandGuess != nil || !out.loose.isEmpty {
+                f.bandGuess = nil
+                var q = PlaceParser.parse([g, p.place.venue, p.place.city, p.place.region, p.place.country].compactMap { $0 }.joined(separator: ", "))
+                if q.place.venue == nil { q.place.venue = g }
+                f.place = q
+            }
             unlabelled += 1
             if f.saysLive { out.saysLive = true }
             if let s = f.showOfDay { out.showOfDay = s }
@@ -501,6 +568,7 @@ enum ShowTextParser {
             case "band":
                 guard !labelled.contains("band") else { return }
                 labelled.insert("band")
+                let value = NameParser.afterCorrection(value)
                 if let b = Gazetteer.band(value) { out.bands = [b.name]; out.bandGuess = nil }
                 else if let c = context[Gazetteer.bandKey(value)] { out.bands = []; out.bandGuess = c }
                 else { out.bands = f.date == nil ? [] : f.bands; out.bandGuess = f.date == nil ? value : f.bandGuess ?? value }
@@ -522,6 +590,11 @@ enum ShowTextParser {
             }
         }
 
+        // "Café Tacvba" sounds like a room, but the room comes next.
+        if out.bands.isEmpty, out.bandGuess == nil, out.loose.isEmpty, placeLines.count > 1 {
+            let a = PlaceParser.parse(placeLines[0]), b = PlaceParser.parse(placeLines[1])
+            if a.strength <= 2, !a.knownVenue, !a.knownCity, a.place.region == nil, b.place.venue != nil, b.strength >= a.strength { out.bandGuess = placeLines.removeFirst() }
+        }
         if placeLines.isEmpty, labelVenue.isEmpty, out.loose.count < 2, let w = weak.first { placeLines.append(w) }
         // An unknown band stands on the first line; an unknown room follows it.
         if out.bands.isEmpty, out.bandGuess == nil, !out.loose.isEmpty { out.bandGuess = out.loose.removeFirst() }
@@ -617,6 +690,12 @@ enum ShowTextParser {
             if c.segueBefore, !split.isEmpty { split[split.count - 1].segue = true; if !whole.isEmpty { whole[whole.count - 1].segue = true } }
             let items = splitSongs(text)
             for (n, i) in items.enumerated() {
+                // "Uncle John's Band, e: Touch of Grey"
+                if n > 0, i.utf8.prefix(9).contains(58), let (ms, rest) = marks(Line(text: i, bytes: Bytes(i.utf8), key: foldKey(i), blank: false)), !rest.isEmpty, case .set(let s)? = ms.first {
+                    set = s
+                    if let t = track(rest) { split.append(t) }
+                    continue
+                }
                 if let t = track(i) { split.append(t) } else if n == 0, i.utf8.contains(62), !split.isEmpty { split[split.count - 1].segue = true }
             }
             if items.count > 1, text.utf8.contains(44) { for i in splitCommas(text) { if let t = track(i) { whole.append(t) } } }
@@ -624,14 +703,16 @@ enum ShowTextParser {
         }
 
         if let bare { for l in lines[bare] { addSplit(l.text) } }
-        for l in bare != nil ? [] : lines[min(from, lines.count)...] {
+        // The name right above the first list, set off by a gap, may be the band's own block.
+        if from > 1, from < lines.count, !lines[from - 1].blank, lines[from - 2].blank, marks(lines[from - 1]) == nil, lines[from - 1].key.split(separator: " ").count <= 6 { heading = lines[from - 1].text }
+        for (at, l) in bare != nil ? [] : Array(lines.enumerated())[min(from, lines.count)...] {
             if l.blank { gap = true; if inline { inline = false }; continue }
             defer { gap = false }
             if gap || heading == nil, numberedTrack(l, stems) == nil, marks(l) == nil, l.key.split(separator: " ").count <= 6 { heading = l.text }
             // A position and a title
-            if let (t, code, file) = numberedTrack(l, stems) {
+            if let (t, code, file) = numberedTrack(l, stems), !isNumberedRemark(l, lines) {
                 let follows: Bool = {
-                    guard let p = previous else { return code.track <= 1 || code.track == 101 || code.explicit }
+                    guard let p = previous else { return code.track <= 1 || code.track == 101 || code.explicit || (split.isEmpty && runsOn(lines, at, code)) }
                     if code.explicit { return true }
                     if code.track == p.track + 1 || (code.track == p.track && code.sub == p.sub + 1) { return true }
                     if code.track == 1 || (code.track % 100 == 1 && code.track > 100 && code.track > p.track) { return true }
@@ -692,6 +773,8 @@ enum ShowTextParser {
             if !active { continue }
             if isFootnoteLine(l, keys, split) { if gap { active = false }; continue }
             if inline {
+                // The name of the next band or the next night's place
+                if gap, !l.bytes.contains(44), !l.bytes.contains(62), lines[(at + 1)...].first(where: { !$0.blank }).flatMap({ numberedTrack($0, stems) }) != nil { inline = false; continue }
                 // A wrapped line of a comma-separated set
                 if split.last != nil, l.bytes.contains(44) || l.bytes.contains(62) || true, isSongLike(l) || l.bytes.contains(44) { addSplit(l.text) } else { inline = false; active = false }
                 continue
@@ -735,9 +818,26 @@ enum ShowTextParser {
         }
     }
 
+    /// The numbered songs cut wherever a new heading stands or the numbers start again.
+    static func blocks(_ t: ShowText) -> [[TextTrack]] {
+        guard let l = t.lists.filter(\.numbered).max(by: { $0.tracks.count < $1.tracks.count }) else { return [] }
+        var out: [[TextTrack]] = []
+        for x in l.tracks {
+            if let p = out.last?.last, x.heading == p.heading, !((x.number ?? 2) == 1 && x.disc == p.disc) { out[out.count - 1].append(x) } else { out.append([x]) }
+        }
+        return out
+    }
+
     private static func averageWords(_ s: String) -> Int {
         let p = splitSongs(s)
         return p.isEmpty ? 99 : words(s).count / p.count
+    }
+
+    /// "So Ready (1), All I Need" somewhere above makes "(1) unfinished" a remark, not song number one.
+    private static func isNumberedRemark(_ l: Line, _ lines: [Line]) -> Bool {
+        guard let c = l.bytes.first, c == 40 || c == 91, let e = l.bytes.prefix(5).firstIndex(of: c == 40 ? 41 : 93), e > 1, l.bytes[1..<e].allSatisfy(\.isDigit) else { return false }
+        let mark = string(l.bytes[...e])
+        return lines.prefix(1500).contains { m in guard let i = find(mark, in: m.bytes), i > 0 else { return false }; return m.bytes[..<i].contains(where: \.isLetter) }
     }
 
     private static func isFootnoteLine(_ l: Line, _ keys: [String: String], _ sofar: [TextTrack]) -> Bool {
@@ -757,7 +857,7 @@ enum ShowTextParser {
         let word = b.firstIndex(of: 32) ?? b.count
         // The first word is the name of one of the files here.
         if word < b.count, !stems.isEmpty {
-            let token = string(b[..<word]), name = stem(token).0
+            let token = trim(string(b[..<word]), ".:)-"), name = stem(token).0
             if stems.contains(name.lowercased()), name.utf8.contains(where: \.isLetter) || name.utf8.count > 3 {
                 var c = FileNames.parse([name]).first?.code ?? TrackCode(track: 1)
                 c.explicit = true
@@ -787,8 +887,18 @@ enum ShowTextParser {
     }
 
     /// Splits "A, B > C -> D" at commas and segues outside brackets, leaving ">" on the song it follows.
-    static func splitSongs(_ s: String) -> [String] { cut(s, commas: true, segues: true) }
-    static func splitCommas(_ s: String) -> [String] { cut(s, commas: true, segues: false) }
+    static func splitSongs(_ s: String) -> [String] { cut(slashes(s), commas: true, segues: true) }
+    static func splitCommas(_ s: String) -> [String] { cut(slashes(s), commas: true, segues: false) }
+
+    /// "Speak // Smoothie Song // Reasons Why" and "Lover Man / Fire / Red House" when nothing else parts the songs
+    private static func slashes(_ s: String) -> String {
+        guard s.utf8.contains(47) || s.utf8.contains(124) else { return s }
+        for m in [" // ", " | ", " / "] {
+            let p = splitOn(m, s)
+            if p.count >= (m == " / " ? 4 : 3), m != " / " || (!s.utf8.contains(44) && !s.utf8.contains(62)) { return p.joined(separator: ", ") }
+        }
+        return s
+    }
 
     private static func cut(_ s: String, commas: Bool, segues: Bool) -> [String] {
         let b = Bytes(tidy(s).utf8)
@@ -799,7 +909,9 @@ enum ShowTextParser {
             if c == 40 || c == 91 { depth += 1 } else if c == 41 || c == 93 { depth = max(0, depth - 1) }
             if depth == 0, commas, c == 44 || c == 59 {
                 // "10,000" and "Crosby, Stills" can't be told apart; numbers can.
-                if !(c == 44 && i + 1 < b.count && b[i + 1].isDigit && i > 0 && b[i - 1].isDigit) { flush(); i += 1; continue }
+                let next = string(b[(i + 1)..<min(b.count, i + 7)].map(\.lower))
+                let sameTitle = c == 44 && (i + 1 < b.count && b[i + 1].isDigit && i > 0 && b[i - 1].isDigit || next.hasPrefix(" pt. ") || next.hasPrefix(" pt ") || next.hasPrefix(" part ") || next.hasPrefix(" vol. "))
+                if !sameTitle { flush(); i += 1; continue }
             }
             if depth == 0, segues, c == 62 || (c == 45 && i + 1 < b.count && b[i + 1] == 62) {
                 var j = i

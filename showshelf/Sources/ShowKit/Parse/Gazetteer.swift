@@ -71,6 +71,21 @@ enum Gazetteer {
         return (w.first == "the" && w.count > 1 ? w.dropFirst() : w[...]).joined(separator: " ")
     }
     static func venue(_ s: String) -> Venue? { venues[venueKey(s)] }
+    private static let venuesByCity: [String: [Venue]] = {
+        var out: [String: [Venue]] = [:]
+        for row in venueRows.split(separator: "\n") {
+            let p = row.split(separator: "|", omittingEmptySubsequences: false)
+            if p.count == 5, let v = venue(String(p[0])) { out[foldKey(String(p[1])), default: []].append(v) }
+        }
+        return out
+    }()
+    /// "Great American" in San Francisco: a known room cut short, when only one there begins that way.
+    static func venue(startingWith s: String, in city: String) -> Venue? {
+        let k = venueKey(s) + " "
+        guard k.utf8.count > 5, let all = venuesByCity[foldKey(cityName(city))] else { return nil }
+        let hits = all.filter { venueKey($0.place.venue ?? "").hasPrefix(k) }
+        return hits.count == 1 ? hits[0] : nil
+    }
 
     private static let regions: [String: Region] = {
         var out: [String: Region] = [:]

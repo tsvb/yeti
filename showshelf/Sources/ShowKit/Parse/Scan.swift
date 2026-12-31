@@ -112,7 +112,7 @@ func words(_ s: String) -> [String] { foldKey(s).split(separator: " ").map(Strin
 
 /// Straight quotes, plain dashes, one space at a time, "→" as "->". Keeps letters and case.
 func tidy(_ raw: String) -> String {
-    let s = repairDoubleEncoding(raw)
+    let s = TextFileDecoding.repairAlphabet(repairDoubleEncoding(raw))
     var out = Bytes(); out.reserveCapacity(s.utf8.count)
     var gap = false
     for u in s.unicodeScalars {
@@ -147,16 +147,25 @@ func tidy(_ raw: String) -> String {
 /// "CafÃ©" → "Café": UTF-8 that was once read as Windows-1252.
 func repairDoubleEncoding(_ s: String) -> String {
     guard s.unicodeScalars.contains(where: { $0.value == 0xC3 || $0.value == 0xE2 || $0.value == 0xC2 }) else { return s }
-    var b = Bytes(), high = 0
-    for u in s.unicodeScalars {
-        let v = u.value
-        if v < 0x80 { b.append(UInt8(v)) }
-        else if v < 0x100 { b.append(UInt8(v)); high += 1 }
-        else if let k = cp1252High.firstIndex(of: UInt16(truncatingIfNeeded: v)), v < 0x10000 { b.append(UInt8(0x80 + k)); high += 1 }
-        else { return s }
+    let u = Array(s.unicodeScalars)
+    func byte(_ i: Int) -> UInt8? {
+        let v = u[i].value
+        if v < 0x100 { return UInt8(v) }
+        return v < 0x10000 ? cp1252High.firstIndex(of: UInt16(v)).map { UInt8(0x80 + $0) } : nil
     }
-    guard high >= 2, let fixed = validUTF8(b) else { return s }
-    return fixed
+    // Piece by piece, since a sound "ó" may stand next to a broken one.
+    var out = String.UnicodeScalarView(), i = 0
+    while i < u.count {
+        if u[i].value >= 0x80, let a = byte(i), a >= 0xC2, a < 0xF5 {
+            let n = a < 0xE0 ? 2 : a < 0xF0 ? 3 : 4
+            if i + n <= u.count {
+                let rest = (1..<n).compactMap { byte(i + $0) }
+                if rest.count == n - 1, rest.allSatisfy({ $0 >= 0x80 && $0 < 0xC0 }), let t = validUTF8([a] + rest) { out.append(contentsOf: t.unicodeScalars); i += n; continue }
+            }
+        }
+        out.append(u[i]); i += 1
+    }
+    return String(out)
 }
 
 func validUTF8(_ b: Bytes) -> String? {
@@ -204,7 +213,7 @@ func presentable(_ s: String, short: Bool = false) -> String {
     for (n, w) in s.lowercased().split(separator: " ", omittingEmptySubsequences: false).enumerated() {
         if n > 0, smallWords.contains(String(w)) { out.append(String(w)); continue }
         var u = Bytes(w.utf8)
-        if let i = u.firstIndex(where: \.isLetter) { if u[i].isLower { u[i] -= 32 } }
+        if let i = u.firstIndex(where: \.isLetter), i == 0 || !u[i - 1].isDigit { if u[i].isLower { u[i] -= 32 } }
         for i in u.indices.dropFirst() where u[i - 1] == 45 || u[i - 1] == 47 || u[i - 1] == 46 { if u[i].isLower { u[i] -= 32 } }
         out.append(string(u))
     }

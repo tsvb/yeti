@@ -6,6 +6,12 @@ final class Unit {
     var texts: [TextFile] = []
     /// Lists of many shows found above this folder.
     var lists: [TextFile] = []
+    /// Text files above this folder that may be about it and its neighbors.
+    var shared: [TextFile] = []
+    /// Labels and names of every file in the folder this was cut from.
+    var labels: Set<String> = []
+    /// Second copies of a file inside the folder.
+    var repeats: [AudioFile] = []
     /// Which section of which text file this slice is.
     var section: (path: String, date: ShowDate?)?
     var images: [String] = []
@@ -151,6 +157,9 @@ enum Grouping {
             let homeKey = String(key.split(separator: "\u{2}", omittingEmptySubsequences: false)[0])
             u.texts = texts[homeKey] ?? []
             u.images = (images[homeKey] ?? []).sorted()
+            takeNamesFromChecksums(u)
+            dropRepeats(u)
+            u.labels = Set(members.flatMap { [$0.stem.lowercased(), $0.name.label] }.filter { !$0.isEmpty })
             units.append(contentsOf: split(u))
         }
 
@@ -166,13 +175,15 @@ enum Grouping {
             for t in list {
                 if below.count > 1, t.isShelfList { for u in below { u.lists.append(t) }; continue }
                 if below.count == 1 { below[0].texts.append(t); continue }
+                var taken = false
                 let k = foldKey(t.stem), compact = k.split(separator: " ").joined()
                 for u in below {
                     let name = splitPath(u.folder).last ?? ""
                     let uk = foldKey(name)
-                    if uk == k || (compact.utf8.count > 5 && uk.split(separator: " ").joined().hasPrefix(compact)) { u.texts.append(t); continue }
-                    if let d = t.nameDate, let e = DateScanner.scan(name).first(where: \.isComplete) ?? u.files.first?.name.date, !Set(d.dates).isDisjoint(with: e.dates) { u.texts.append(t) }
+                    if uk == k || (compact.utf8.count > 5 && uk.split(separator: " ").joined().hasPrefix(compact)) { u.texts.append(t); taken = true; continue }
+                    if let d = t.nameDate, let e = DateScanner.scan(name).first(where: \.isComplete) ?? u.files.first?.name.date, !Set(d.dates).isDisjoint(with: e.dates) { u.texts.append(t); taken = true }
                 }
+                if !taken, below.count <= 40, !t.isSidecar, t.bytes.count < 200_000 { for u in below { u.shared.append(t) } }
             }
         }
         return units
@@ -188,7 +199,7 @@ enum Grouping {
 
     private static func slice(_ u: Unit, _ files: [AudioFile]) -> Unit {
         let s = Unit(folder: u.folder)
-        s.files = files; s.texts = u.texts; s.images = u.images; s.showOfDay = u.showOfDay; s.isSlice = true; s.sliceDate = u.sliceDate; s.isFiller = u.isFiller
+        s.files = files; s.texts = u.texts; s.images = u.images; s.showOfDay = u.showOfDay; s.isSlice = true; s.sliceDate = u.sliceDate; s.isFiller = u.isFiller; s.labels = u.labels; s.repeats = u.repeats.filter { r in files.contains { $0.dir == r.dir } }
         return s
     }
 
@@ -264,6 +275,52 @@ enum Grouping {
         for f in u.files { let k = album(f); if groups[k] == nil { order.append(k) }; groups[k, default: []].append(f) }
         if groups.count > 1, groups.values.allSatisfy({ $0.count >= 3 && Set($0.compactMap { $0.info.tags.track }).count == $0.count }), !groups.keys.contains(""), repeatsTracks(u.files) { return order.map { slice(u, groups[$0]!) } }
         return [u]
+    }
+
+    /// "Track01.flac" says nothing, but the checksum list made before the renaming may: matched by audio, else by position.
+    private static func takeNamesFromChecksums(_ u: Unit) {
+        guard u.files.allSatisfy({ $0.name.title == nil && $0.name.date == nil }) else { return }
+        for t in u.texts {
+            let list = t.hashList
+            guard list.order.count >= u.files.count, u.files.count > 1 else { continue }
+            let mine = Set(u.files.map { $0.stem.lowercased() }), stems = list.order.map { stem($0).0 }
+            if stems.contains(where: { mine.contains($0.lowercased()) }) { continue }
+            var names = u.files.map { f in f.info.audioHash.flatMap { list.hashes[$0.lowercased()] }.map { stem($0).0 } }
+            if names.contains(where: { $0 == nil }) {
+                guard list.order.count == u.files.count, Set(u.files.map(\.dir)).count == 1 else { continue }
+                let slots = u.files.map { $0.name.code?.track }
+                guard !slots.contains(where: { $0 == nil }), Set(slots).count == slots.count else { continue }
+                let at = u.files.indices.sorted { slots[$0]! < slots[$1]! }
+                for (k, i) in at.enumerated() { names[i] = stems[k] }
+            }
+            let parsed = FileNames.parse(names.map { $0! })
+            guard parsed.contains(where: { $0.title != nil || $0.date != nil }) else { continue }
+            for i in u.files.indices { let own = u.files[i].name.code; u.files[i].name = parsed[i]; if u.files[i].name.code == nil { u.files[i].name.code = own } }
+            return
+        }
+    }
+
+    /// "03 Song (1).mp3" beside "03 Song.mp3", or the same audio twice.
+    private static func dropRepeats(_ u: Unit) {
+        guard u.files.count > 1 else { return }
+        var byHash: [String: Int] = [:], byName: [String: [Int]] = [:], gone = Set<Int>()
+        func plain(_ f: AudioFile) -> String {
+            var s = f.stem
+            for t in [" copy", " - Copy"] where s.hasSuffix(t) { s = String(s.dropLast(t.count)) }
+            if s.hasSuffix(")"), let o = s.utf8.lastIndex(of: 40) { let n = s.utf8[s.utf8.index(after: o)...].dropLast(); if n.count == 1, n.allSatisfy(\.isDigit) { s = String(decoding: s.utf8[..<o], as: UTF8.self) } }
+            return f.dir + "|" + f.ext + "|" + foldKey(s)
+        }
+        for i in u.files.indices { byName[plain(u.files[i]), default: []].append(i) }
+        for (i, f) in u.files.enumerated() {
+            if let h = f.info.audioHash { if let k = byHash[h + f.dir + f.ext] { gone.insert(f.stem.utf8.count >= u.files[k].stem.utf8.count ? i : k) } else { byHash[h + f.dir + f.ext] = i } }
+        }
+        for (_, g) in byName where g.count > 1 {
+            let first = g.min { (u.files[$0].stem.utf8.count, $0) < (u.files[$1].stem.utf8.count, $1) }!
+            for i in g where i != first { if let a = u.files[i].seconds, let b = u.files[first].seconds, abs(a - b) < 0.5 { gone.insert(i) } }
+        }
+        guard !gone.isEmpty, gone.count * 2 <= u.files.count else { return }
+        u.repeats = gone.sorted().map { u.files[$0] }
+        u.files = u.files.indices.filter { !gone.contains($0) }.map { u.files[$0] }
     }
 
     private static func repeatsTracks(_ files: [AudioFile]) -> Bool {

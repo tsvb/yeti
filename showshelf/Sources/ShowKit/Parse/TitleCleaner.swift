@@ -16,6 +16,11 @@ enum TitleCleaner {
         func set(_ s: ArraySlice<UInt8>) { b = Bytes(trimmed(s)) }
 
         // Front: segue, time, stray punctuation
+        // "crowd / Tube", "instrumental > Pretty Polly": the talk before a song isn't its name
+        for m in [" / ", " > ", " -> ", "/"] {
+            guard let i = find(m, in: b), i < 24, let k = Optional(foldKey(string(b[..<i]))), beforeSong.contains(k), b[(i + m.utf8.count)...].contains(where: \.isLetter) else { continue }
+            notes.append(k); set(b[(i + m.utf8.count)...]); break
+        }
         var again = true
         while again, !b.isEmpty {
             again = false
@@ -173,11 +178,12 @@ enum TitleCleaner {
         return c == 42 || c == 94 || c == 126 || c == 64 || (c == 35 && b[k - 1] != 32) || (c == 43 && b[k - 1] != 32) ? (run, k) : nil
     }
 
-    private static let noteStarts = ["with ", "w/", "w ", "feat", "ft.", "ft ", "featuring", "cut", "fade", "tape ", "first ", "last ", "false start", "abort", "incomplete", "partial",
+    private static let beforeSong: Set<String> = ["crowd", "crowd noise", "tuning", "intro", "introduction", "introductions", "band intros", "band introductions", "banter", "stage banter", "applause", "talk", "instrumental", "noodling", "tape flip", "announcements", "crowd tuning", "tuning crowd"]
+    private static let noteStarts = ["take ", "instrumental ", "with ", "w/", "w ", "feat", "ft.", "ft ", "featuring", "cut", "fade", "tape ", "first ", "last ", "false start", "abort", "incomplete", "partial",
         "missing", "unfinished", "tease", "debut", "cover", "aud ", "sbd ", "patched", "patch", "encore", "continued", "cont", "end ", "start", "beginning", "fades", "from ", "acapella", "a capella",
         "no ", "only ", "dedicated", "filler", "bust", "new song", "tour debut", "skip", "splice", "clip", "breakdown", "e:", "1st", "original", "for ", "not ", "digi", "flip", "joined", "in "]
     private static let noteEnds = [" cover", " debut", " tease", " teases", " cut", " missing", " only", " on vocals", " on guitar", " on sax", " on drums", " on keys", " on harmonica", " on fiddle", " on bass",
-        " song", " played", " fade", " fades", " version", " sits in", " out", " flip", " patch", " quote", " solo"]
+        " new song", " played", " fade", " fades", " version", " sits in", " flip", " fades out", " cuts out", " rap", " patch", " quote", " solo"]
     private static let titleWords: Set<String> = ["reprise", "jam", "part", "pt", "intro", "outro", "instrumental", "acoustic", "electric", "slow", "fast", "medley", "interlude", "coda", "live", "remix", "reggae"]
 
     /// "(yes, really)", "(sorry about the cut)", "(!)"
@@ -192,6 +198,10 @@ enum TitleCleaner {
         let k = string(inner.utf8.map(\.lower))
         if isPartOfTitle(inner) { return false }
         if isChatter(inner) { return true }
+        // "(The Song)", "(Fade Out)", "(Power Went Out)": capitals like a title's
+        let w = inner.split(separator: " ")
+        if w.count > 1, w.allSatisfy({ $0.utf8.first?.isUpper == true || ["the", "a", "of", "and", "in", "to", "on", "for", "at"].contains($0) }), w[0].utf8.first?.isUpper == true, !inner.utf8.contains(where: \.isDigit),
+           !["with", "w/", "feat", "featuring", "tape", "false", "first", "tour", "new", "guest", "cover"].contains(where: { k.hasPrefix($0) }), ![" cover", " debut", " tease", " jam"].contains(where: { k.hasSuffix($0) }) { return false }
         for s in noteStarts where k.hasPrefix(s) {
             // "(In the Midnight Hour)", "(For the Love…)" are more likely titles.
             if ["in ", "for ", "no ", "not ", "from ", "only ", "first ", "last ", "w "].contains(s) {
@@ -222,6 +232,7 @@ enum TitleCleaner {
     static func isGeneric(_ s: String) -> Bool {
         let w = foldKey(s).split(separator: " ")
         if w.isEmpty { return true }
+        if isRecorderName(w) { return true }
         if w.count <= 4, genericWords.contains(where: { w[0].hasPrefix($0) && w[0].dropFirst($0.count).allSatisfy(\.isNumber) }),
            w.dropFirst().allSatisfy({ genericWords.contains(String($0)) || $0.allSatisfy(\.isNumber) }) {
             // "Song 2" is a song; "Song 02" is not worth the risk either way.
@@ -231,6 +242,20 @@ enum TitleCleaner {
         if !b.contains(32), let c = TrackCode.parse(b[...]), c.explicit, c.end >= b.count { return true }
         if !b.contains(32), DateScanner.scan(b, ranges: false).contains(where: \.isComplete) { return true }
         return false
+    }
+
+    /// "ZOOM0004", "R05 0031", "0007": what a recorder calls its files. "1999" and "46 Days" are songs.
+    private static func isRecorderName(_ w: [Substring]) -> Bool {
+        guard w.count <= 4 else { return false }
+        var long = false
+        for t in w {
+            let b = Bytes(t.utf8), digits = b.drop { !$0.isDigit }
+            guard !digits.isEmpty, digits.allSatisfy(\.isDigit), b.count - digits.count <= 8 else { return false }
+            if digits.count >= 3 || digits.first == 48 { long = true }
+        }
+        let b = Bytes(w[0].utf8)
+        if w.count == 1, b[0].isDigit { return b[0] == 48 && b.count > 2 }
+        return long && !(w.count == 1 && b.filter(\.isDigit).count < 3) && !(b[0].isDigit && b[0] != 48)
     }
 
     /// Numbers a tagger left in the title: "03 - Bertha" with track 3.

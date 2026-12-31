@@ -38,8 +38,11 @@ enum Facts {
         let x = Gazetteer.bandKey(a), y = Gazetteer.bandKey(b)
         if x == y || x.isEmpty || y.isEmpty { return x == y }
         let (s, l) = x.utf8.count < y.utf8.count ? (x, y) : (y, x)
-        // "Bob Dylan" / "Bob Dylan and His Band"; "Phish" / "Phish (USA)"
+        // "Bob Dylan" / "Bob Dylan and His Band"; "Phish" / "Phish (USA)"; "Stańko Quartet" / "Tomasz Stańko Quartet"
         if l.hasPrefix(s + " ") { return true }
+        if s.utf8.contains(32) || s.utf8.count >= 9, l.hasSuffix(" " + s) { return true }
+        // "deathcab" / "Death Cab for Cutie"
+        if s.utf8.count >= 6, l.split(separator: " ").joined().hasPrefix(s.split(separator: " ").joined()) { return true }
         if s.utf8.count >= 6, editDistance(s, l, limit: 2) <= (s.utf8.count >= 10 ? 2 : 1) { return true }
         return s.split(separator: " ").joined() == l.split(separator: " ").joined()
     }
@@ -55,9 +58,16 @@ enum Facts {
             if let f = full.first(where: { NameParser.initialsMatch(short, Gazetteer.bandKey($0.name)) }) { w.name = f.name; w.weight = min(v.weight, 1.8); w.isGuess = false }
             else if !full.isEmpty, v.initials != nil { w.weight = 0.8 }
             return w
+        }).map({ v -> BandVote in
+            // Words nobody knows as a band give way to a name everybody does.
+            guard v.isGuess, Gazetteer.band(v.name) == nil, votes.contains(where: { !$0.isGuess && $0.initials == nil && $0.weight >= 2.5 && Gazetteer.band($0.name) != nil }) else { return v }
+            // Another script is the same name written at home.
+            let latin = v.name.utf8.contains { $0.isUpper || $0.isLower }
+            var w = v; w.weight *= latin ? 0.6 : 0.3; return w
         }).sorted(by: { $0.weight > $1.weight }) {
             if let i = piles.firstIndex(where: { related($0.name, v.name) }) {
                 piles[i].weight += v.weight
+                piles[i].name = fuller(piles[i].name, v.name)
                 if !piles[i].labels.contains(v.label) { piles[i].labels.append(v.label) }
                 piles[i].solid = piles[i].solid || !v.isGuess
             } else { piles.append((v.name, v.weight, [v.label], !v.isGuess)) }
@@ -75,6 +85,15 @@ enum Facts {
         }
         if top.weight < 1.5 { return (Finding(top.name, .unsure, evidence: top.labels), [Question(.band, "Is this band “\(top.name)”?", choices: [top.name])]) }
         return (Finding(top.name, rival == nil && (top.weight >= 5 || (top.solid && top.weight >= 3)) ? .sure : .likely, evidence: top.labels), [])
+    }
+
+    /// Of two ways to write one band, the complete one: "Nick Cave" and "Nick Cave & the Bad Seeds".
+    private static func fuller(_ a: String, _ b: String) -> String {
+        let x = Gazetteer.band(a), y = Gazetteer.band(b)
+        if x != nil, y == nil { let k = Gazetteer.bandKey(b), l = Gazetteer.bandKey(a); return k.hasPrefix(l + " and ") && !k.hasSuffix(" friends") ? b : a }
+        if y != nil, x == nil { let k = Gazetteer.bandKey(a), l = Gazetteer.bandKey(b); return k.hasPrefix(l + " and ") && !k.hasSuffix(" friends") ? a : b }
+        if x != nil, y != nil { return Gazetteer.bandKey(b).utf8.count > Gazetteer.bandKey(a).utf8.count ? b : a }
+        return Gazetteer.bandKey(b).hasSuffix(Gazetteer.bandKey(a)) || Gazetteer.bandKey(b).split(separator: " ").count > Gazetteer.bandKey(a).split(separator: " ").count + 1 && editDistance(Gazetteer.bandKey(a), Gazetteer.bandKey(b), limit: 2) > 2 && b.utf8.count < 40 ? b : a
     }
 
     private static func isShort(_ s: String) -> Bool { s.utf8.count <= 6 && !s.utf8.contains(32) && Gazetteer.band(s) == nil }
@@ -170,16 +189,27 @@ enum Facts {
         return x.utf8.count > 4 && editDistance(x, y, limit: 2) <= 2
     }
 
+    /// Not a room: tape talk, arrows, question marks, or no words at all.
+    static func isDoubtful(_ v: String) -> Bool {
+        let w = words(v)
+        return v.utf8.contains(62) || v.utf8.contains(63) || !v.utf8.contains(where: \.isLetter) || w.count > 9 || NameParser.isAboutCopy(w) && !Gazetteer.hasVenueWord(w)
+    }
+
     static func place(_ votes: [PlaceVote]) -> (Finding<Place>, [Question]) {
         guard !votes.isEmpty else { return (.unknown, [Question(.venue, "Where was this show?")]) }
         var out = Place(), labels: [String] = [], questions: [Question] = [], certainty = Certainty.likely
 
         var venues: [(name: String, weight: Double, labels: [String])] = []
         for v in votes.sorted(by: { $0.weight > $1.weight }) {
-            guard let name = v.place.place.venue else { continue }
+            guard let name = v.place.place.venue, !v.place.hedged else { continue }
             // "Peel Session" names a program; any room beats it.
             let v = PlaceParser.isSession(name) ? PlaceVote(place: v.place, weight: v.weight * 0.3, label: v.label) : v
-            if let i = venues.firstIndex(where: { sameVenue($0.name, name) }) { venues[i].weight += v.weight; venues[i].labels.append(v.label) }
+            if let i = venues.firstIndex(where: { sameVenue($0.name, name) }) {
+                venues[i].weight += v.weight; if !venues[i].labels.contains(v.label) { venues[i].labels.append(v.label) }
+                // "Bluebird" and "Bluebird Nightclub"
+                let a = Gazetteer.venueKey(venues[i].name), b = Gazetteer.venueKey(name), extra = b.split(separator: " ").count - a.split(separator: " ").count
+                if b.hasPrefix(a + " "), extra <= 2, Gazetteer.hasVenueWord([String(b.split(separator: " ").last!)]) { venues[i].name = name }
+            }
             else { venues.append((name, v.weight, [v.label])) }
         }
         venues.sort { $0.weight > $1.weight }
@@ -188,6 +218,9 @@ enum Facts {
             if venues.count > 1, venues[1].weight >= top.weight * 0.75, venues[1].weight >= 2 {
                 certainty = .unsure
                 questions.append(Question(.venue, "Was this at \(top.name) or \(venues[1].name)?", choices: [top.name, venues[1].name]))
+            } else if isDoubtful(top.name) {
+                certainty = .unsure
+                questions.append(Question(.venue, "Is “\(top.name)” where this show was?", choices: [top.name]))
             } else if top.weight >= 3 { certainty = .sure }
         }
 

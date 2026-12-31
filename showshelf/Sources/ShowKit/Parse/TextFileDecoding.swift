@@ -24,7 +24,123 @@ enum TextFileDecoding {
             if even * 10 > n * 3, odd * 10 < n { return utf16(b[...], little: false) }
         }
         if let s = validUTF8(b) { return s }
-        return singleByte(b)
+        return otherScript(b) ?? singleByte(b)
+    }
+
+    // MARK: Scripts other than Latin
+
+    private static let japanese = Array(CharsetData.japanese.unicodeScalars), chinese = Array(CharsetData.chinese.unicodeScalars)
+    private static let taiwanese = Array(CharsetData.taiwanese.unicodeScalars), korean = Array(CharsetData.korean.unicodeScalars)
+
+    /// "ÊÈÍÎ" → "КИНО": tags written in Cyrillic or Greek and read as Latin letters.
+    static func repairAlphabet(_ s: String) -> String {
+        var run = 0, found = false
+        for u in s.unicodeScalars { if u.value >= 0xC0, u.value <= 0xFF { run += 1; if run >= 3 { found = true; break } } else { run = 0 } }
+        guard found, !s.unicodeScalars.contains(where: { $0.value > 0xFF && $0.value != 0x2116 }) else { return s }
+        let b = s.unicodeScalars.map { UInt8(truncatingIfNeeded: $0.value) }
+        let c = alphabet(b, false, 0xE0...0xFF), g = alphabet(b, true, 0xDC...0xFE)
+        guard max(c, g) > 0.35 else { return s }
+        return read(b, Array((g > c ? CharsetData.greek : CharsetData.cyrillic).unicodeScalars))
+    }
+
+    /// Whole words made of high bytes mean Cyrillic, Greek or East Asian text. The reading with the most ordinary letters wins.
+    private static func otherScript(_ all: Bytes) -> String? {
+        let b = Bytes(all.prefix(20_000))
+        var solid = 0, mixed = 0, i = 0
+        while i < b.count {
+            guard b[i].isLetter || b[i] >= 0x80 else { i += 1; continue }
+            var high = 0, low = 0
+            while i < b.count, b[i].isLetter || b[i] >= 0x80 { if b[i] >= 0x80 { high += 1 } else { low += 1 }; i += 1 }
+            if high >= 3, high >= low { solid += high } else if high > 0 { mixed += high }
+        }
+        guard solid >= 6, solid > mixed * 2 else { return nil }
+        var best: (score: Double, make: (Bytes) -> String)?
+        func offer(_ score: Double, _ make: @escaping (Bytes) -> String) { if score > (best?.score ?? 0.35) { best = (score, make) } }
+        for (table, wide) in [(CharsetData.cyrillic, 0xE0...0xFF), (CharsetData.koi, 0xC0...0xDF), (CharsetData.greek, 0xDC...0xFE)] as [(String, ClosedRange<Int>)] {
+            offer(alphabet(b, table == CharsetData.greek, wide)) { read($0, Array(table.unicodeScalars)) }
+        }
+        for set in DoubleByte.allCases { offer(set.score(b)) { decode($0, set) } }
+        return best?.make(all)
+    }
+
+    /// How well the bytes read as words with small letters after the first; per letter, at most 1.
+    private static func alphabet(_ b: Bytes, _ greek: Bool, _ small: ClosedRange<Int>) -> Double {
+        var good = 0, n = 0
+        for i in b.indices where b[i] >= 0x80 {
+            n += 1
+            let v = Int(b[i]), before = i > 0 ? Int(b[i - 1]) : 32
+            guard v >= 0xA1 else { good -= 1; continue }
+            if v < 0xC0, !(greek && [0xA2, 0xB8, 0xB9, 0xBA, 0xBC, 0xBE, 0xBF].contains(v)), v != 0xB8, v != 0xA8 { good -= 1; continue }
+            let isSmall = small.contains(v), afterSmall = small.contains(before)
+            if greek, v == 0xE0 || v == 0xC0 || v == 0xD2 { good -= 2; continue }
+            good += isSmall ? 1 : afterSmall ? -2 : (before >= 0xC0 ? 0 : 1)
+        }
+        return n == 0 ? 0 : Double(good) / Double(n)
+    }
+
+    private static func read(_ b: Bytes, _ table: [Unicode.Scalar]) -> String {
+        var out = String.UnicodeScalarView()
+        for c in b { if c < 0x80 { out.append(Unicode.Scalar(c)) } else if table[Int(c) - 0x80] != "\u{3013}" { out.append(table[Int(c) - 0x80]) } }
+        return String(out)
+    }
+
+    private enum DoubleByte: CaseIterable {
+        case shiftJIS, eucJapanese, gb, big5, eucKorean
+
+        /// Position in the table, or nil when these two bytes are not a character.
+        func index(_ a: UInt8, _ b: UInt8) -> Int? {
+            let x = Int(a), y = Int(b)
+            switch self {
+            case .shiftJIS:
+                guard (0x81...0x9F).contains(x) || (0xE0...0xEA).contains(x), y >= 0x40, y != 0x7F, y <= 0xFC else { return nil }
+                let row = (x - (x < 0xA0 ? 0x81 : 0xC1)) * 2
+                return y >= 0x9F ? (row + 1) * 94 + y - 0x9F : row * 94 + y - (y < 0x7F ? 0x40 : 0x41)
+            case .eucJapanese: return x >= 0xA1 && x <= 0xF4 && y >= 0xA1 && y <= 0xFE ? (x - 0xA1) * 94 + y - 0xA1 : nil
+            case .gb: return x >= 0xA1 && x <= 0xF7 && y >= 0xA1 && y <= 0xFE ? (x - 0xA1) * 94 + y - 0xA1 : nil
+            case .eucKorean: return x >= 0xB0 && x <= 0xC8 && y >= 0xA1 && y <= 0xFE ? (x - 0xB0) * 94 + y - 0xA1 : nil
+            case .big5:
+                guard x >= 0xA1, x <= 0xF9, (0x40...0x7E).contains(y) || (0xA1...0xFE).contains(y) else { return nil }
+                return (x - 0xA1) * 157 + (y < 0x7F ? y - 0x40 : y - 0xA1 + 63)
+            }
+        }
+        var table: [Unicode.Scalar] {
+            switch self { case .shiftJIS, .eucJapanese: japanese; case .gb: chinese; case .big5: taiwanese; case .eucKorean: korean }
+        }
+        /// Everyday characters sit in the first half of each set.
+        private func worth(_ i: Int) -> Double {
+            let row = switch self { case .big5: i / 157; default: i / 94 }
+            switch self {
+            case .shiftJIS, .eucJapanese: return row == 3 || row == 4 ? 1.6 : row < 8 ? 0.4 : row < 47 ? 1 : -1
+            case .gb: return row < 9 ? 0.2 : row < 55 ? 1 : -1
+            case .big5: return row < 3 ? 0.2 : row < 38 ? 1 : -1
+            case .eucKorean: return 1.05
+            }
+        }
+        func score(_ b: Bytes) -> Double {
+            var i = 0, n = 0, total = 0.0
+            while i < b.count {
+                guard b[i] >= 0x80 else { i += 1; continue }
+                n += 1
+                if i + 1 < b.count, let k = index(b[i], b[i + 1]), k < table.count, table[k] != "\u{3013}" { total += worth(k); i += 2 }
+                else { total -= self == .shiftJIS && (0xA1...0xDF).contains(b[i]) ? 0 : 1.5; i += 1 }
+            }
+            return n < 3 ? 0 : total / Double(n)
+        }
+    }
+
+    private static func decode(_ b: Bytes, _ set: DoubleByte) -> String {
+        var out = String.UnicodeScalarView(), i = 0
+        let table = set.table
+        while i < b.count {
+            if b[i] < 0x80 { out.append(Unicode.Scalar(b[i])); i += 1; continue }
+            if i + 1 < b.count, let k = set.index(b[i], b[i + 1]), k < table.count {
+                if table[k] != "\u{3013}" { out.append(table[k]) } else { out.append(" ") }
+                i += 2; continue
+            }
+            if set == .shiftJIS, (0xA1...0xDF).contains(b[i]) { out.append(Unicode.Scalar(0xFF61 + UInt32(b[i]) - 0xA1)!) }
+            i += 1
+        }
+        return String(out)
     }
 
     private static func utf16(_ b: ArraySlice<UInt8>, little: Bool) -> String {
@@ -39,14 +155,14 @@ enum TextFileDecoding {
 
     /// Picks the old 8-bit character set whose reading looks most like words.
     private static func singleByte(_ b: Bytes) -> String {
-        let tables = [cp1252High, macRomanHigh, cp437High]
-        var score = [2, 0, -2]
+        let tables = [cp1252High, macRomanHigh, cp437High, CharsetData.central.unicodeScalars.map { UInt16(truncatingIfNeeded: $0.value) }]
+        var score = [2, 0, -2, -1]
         if b.contains(13), !b.contains(10) { score[1] += 3 }
         for i in b.indices where b[i] >= 0x80 {
             let before = i > 0 ? b[i - 1] : 32, after = i + 1 < b.count ? b[i + 1] : 32
             // The same odd byte in a row is a box drawn in DOS.
             if b[i] == before, b[i] == after, b[i] >= 0xB0, b[i] <= 0xDF { score[2] += 4; continue }
-            for t in 0..<3 { score[t] += fit(tables[t][Int(b[i]) - 0x80], before, after) }
+            for t in 0..<4 { score[t] += fit(tables[t][Int(b[i]) - 0x80], before, after) }
         }
         let best = score.indices.max { score[$0] < score[$1] || (score[$0] == score[$1] && $0 > $1) } ?? 0
         var out = String.UnicodeScalarView()
@@ -69,6 +185,8 @@ enum TextFileDecoding {
         case 0xDF...0xFF where v != 0xF7: return inWord || after.isLower ? 3 : 0
         case 0xC0...0xDE where v != 0xD7: return before.isLower ? -3 : (after.isLower ? 2 : 0)
         case 0x161, 0x17E, 0x153: return inWord ? 1 : 0
+        case 0x104...0x130, 0x132...0x151, 0x154...0x177, 0x179...0x17C: return after.isLetter || after >= 0x80 ? 3 : 0
+        case 0xB2, 0xB3, 0xB9: return after.isLetter && before.isLetter ? -3 : 0
         case 0x2192, 0xA0, 0xB0, 0xA9, 0xAE, 0xBD, 0xBC: return 0
         case 0x2500: return 0
         default: return -2
