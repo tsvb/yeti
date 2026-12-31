@@ -70,7 +70,8 @@ extension Draft {
     func doubt(_ strange: [ShowText]) {
         guard !strange.isEmpty else { return }
         let paths = Set(strange.map(\.path)), labels = Set(strange.map(\.label)).subtracting(texts.filter { !paths.contains($0.path) }.map(\.label))
-        func only(_ e: [String]) -> Bool { !e.isEmpty && e.allSatisfy(labels.contains) }
+        // Custom tells how a date is read, not whose it is.
+        func only(_ all: [String]) -> Bool { let e = all.filter { !Rival.isCustom($0) }; return !e.isEmpty && e.allSatisfy(labels.contains) }
         func mark(_ t: Question.Topic) { if signals[t]?.isEmpty == false, !signals[t]!.contains(where: { $0.name == "stray" }) { signals[t]!.append(("stray", "y")) } }
         if only(show.band.evidence) { mark(.band) }
         if only(show.date.evidence) { mark(.date) }

@@ -47,7 +47,7 @@ extension Lookup {
     /// The reader found nothing. What the sorter was sure of stands; a doubt on each side is a question.
     /// Nor does what only a note says stand, when the note may be about another show.
     private static func deserves<V>(_ f: Finding<V>, _ rival: Rival) -> Bool {
-        f.certainty == .sure && !(rival.isShaky && !f.evidence.isEmpty && f.evidence.allSatisfy { ["text file", "cue sheet", "text file's name", "checksum file's name"].contains($0) })
+        f.certainty == .sure && !(rival.isShaky && !f.evidence.isEmpty && f.evidence.filter { !Rival.isCustom($0) }.allSatisfy { ["text file", "cue sheet", "text file's name", "checksum file's name"].contains($0) })
     }
     /// Several shows here, or a note that lies above this folder and its neighbors
     private static func isShaky(_ s: SortedShow, _ reply: LookupReply, _ request: LookupRequest) -> Bool {
