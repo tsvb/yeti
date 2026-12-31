@@ -11,6 +11,11 @@ extension Draft {
                 return true
             } }
         }
+        // Nobody tags a tape with a year before it was made.
+        if let d = t.date, d.isComplete, let y = d.dates.map(\.year).min() {
+            let years = Set(unit.files.map { $0.info.tags.date.flatMap { Int($0.prefix(4)) } ?? 0 })
+            if years.count == 1, let tagged = years.first, DateScanner.years.contains(tagged), tagged < y { return true }
+        }
         // "kreator_live_84" beside a page about 1997
         if let d = t.date, d.isComplete, let h = own?.date ?? parents.first?.date, !h.isComplete, !h.isRange, h.monthDay.isEmpty, let mine = h.readings.first?.date, !d.dates.contains(where: { $0.year == mine.year && (mine.month == nil || $0.month == mine.month) }) { return true }
         let isNear = namesPlace(t)
@@ -20,7 +25,7 @@ extension Draft {
             if !mine.isEmpty, !mine.contains(where: { Facts.related($0, t.bands[0]) || Facts.related(t.bands[0], $0) }) { return true }
         }
         if !isNear, clashes(t) { return true }
-        if lengthsClash(t) { return true }
+        if lengthsClash(t) || discsClash(t) { return true }
         let n = unit.files.count, counts = t.lists.map(\.tracks.count).filter { $0 > 2 }
         if n > 3, !counts.isEmpty, !counts.contains(where: { abs($0 - n) <= 1 }) { return true }
         if counts.isEmpty, n > 3 {
@@ -105,6 +110,49 @@ extension Draft {
         guard files.count == unit.files.count, files.count > 2 else { return false }
         let lists = t.lists.map { $0.tracks.compactMap(\.seconds) }.filter { $0.count > 2 }
         return !lists.isEmpty && !lists.contains { l in l.count { s in files.contains { abs($0 - s) <= 5 } } * 2 > min(l.count, files.count) }
+    }
+
+    /// "d1t01" … "d2t09" beside a page whose discs hold other numbers of songs.
+    private func discsClash(_ t: ShowText) -> Bool {
+        func sizes(_ discs: [Int?]) -> [Int: Int]? { discs.contains(nil) ? nil : discs.reduce(into: [:]) { $0[$1!, default: 0] += 1 } }
+        guard let mine = sizes(unit.files.map { $0.name.code?.disc ?? $0.part?.disc }), mine.count > 1 else { return false }
+        let said = t.lists.compactMap { l in sizes(l.tracks.map(\.disc)) }.filter { $0.count > 1 }
+        return !said.isEmpty && !said.contains { d in d.count == mine.count && d.allSatisfy { abs((mine[$0.key] ?? 0) - $0.value) <= 1 } }
+    }
+
+    /// A folder whose name says nothing holds the page of a show that lies elsewhere in the collection, and its files don't run as long as that show.
+    /// Another source or copy of one night does; two parts of it add up to the page's list.
+    static func neighbors(_ drafts: [Draft]) {
+        let blank = drafts.indices.filter { i in let d = drafts[i]; return d.isNameless && d.texts.contains { !$0.isGeneral && !$0.page.isEmpty } }
+        if blank.isEmpty { return }
+        var byPage: [[String]: [Int]] = [:], byNight: [ShowDate: [Int]] = [:]
+        for (i, d) in drafts.enumerated() {
+            for t in d.texts where !t.isGeneral && t.page.count > 2 { byPage[t.page, default: []].append(i) }
+            if let day = d.show.date.value, day.isComplete { byNight[day, default: []].append(i) }
+        }
+        func length(_ d: Draft) -> Double? {
+            let l = d.unit.files.compactMap(\.seconds).filter { $0 > 0 && $0 < 1e6 }
+            return l.count == d.unit.files.count ? l.reduce(0, +) : nil
+        }
+        for i in blank {
+            let d = drafts[i]
+            guard let mine = length(d) else { continue }
+            for t in d.texts where !t.isGeneral {
+                let same = (byPage[t.page] ?? []).filter { drafts[$0].unit.folder != d.unit.folder }
+                // The night in the other folder's own name, not only in a page there
+                let named = (d.show.date.value.flatMap { byNight[$0] } ?? []).filter { j in
+                    let o = drafts[j]
+                    guard o.unit.folder != d.unit.folder, let h = o.own?.date, h.isComplete, let p = d.show.band.value, let q = o.show.band.value else { return false }
+                    return h.dates.contains(d.show.date.value!) && Facts.related(p, q)
+                }
+                let isElsewhere = Set(same + named).contains { j in
+                    let o = drafts[j], n = d.unit.files.count + o.unit.files.count
+                    guard let theirs = length(o), abs(mine - theirs) > 0.15 * max(mine, theirs) else { return false }
+                    return !t.lists.contains { abs($0.tracks.count - n) <= 1 }
+                }
+                if isElsewhere { d.doubt([t]) }
+            }
+        }
     }
 
     /// Marks each fact that rests on nothing but the strange pages.

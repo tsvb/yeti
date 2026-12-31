@@ -62,6 +62,7 @@ public enum Sorter {
             else if d.unit.mayBePart, !d.show.questions.contains(where: { $0.topic == .grouping }) { d.show.questions.append(Question(.grouping, "The folder beside this one has the same name but for a number or letter. Are they parts of one show?")) }
         }
         Draft.shared(drafts)
+        Draft.neighbors(drafts)
         for d in drafts { Trust.settle(&d.show, d.signals) }
         Draft.consult(ListLines(files), drafts)
         return (drafts, loose)

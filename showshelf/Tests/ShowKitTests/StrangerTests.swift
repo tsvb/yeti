@@ -34,6 +34,46 @@ struct StrangerTests {
         #expect(stated(try #require(sort(tracks("Box/disc a", 6), ["Box/disc a/info.txt": page]).first)).contains("Little Feat"))
     }
 
+    @Test func customIsNoSecondWitness() throws {
+        // Only custom tells that 5/6/04 has the month first.
+        let us = page.split(separator: "1973-07-19", omittingEmptySubsequences: false).joined(separator: "5/6/04")
+        #expect(stated(try #require(sort(tracks("Box/disc a", 9), ["Box/disc a/info.txt": us]).first)).isEmpty)
+    }
+
+    @Test func aLayoutNothingCanRead() throws {
+        let head = "Little Feat\nEbbets Field\nDenver, CO\n1973-07-19\n\n"
+        let run = head + "I. Willin' -- II. Two Trains -- III. Dixie Chicken -- IV. Tripe Face Boogie -- V. Fat Man in the Bathtub\n"
+        #expect(stated(try #require(sort(tracks("Box/disc a", 5), ["Box/disc a/info.txt": run]).first)).contains("Little Feat"))
+        #expect(stated(try #require(sort(tracks("Box/disc a", 9), ["Box/disc a/info.txt": run]).first)).isEmpty)
+    }
+
+    @Test func theDiscsAreOtherwise() throws {
+        let two = "Little Feat\nEbbets Field\nDenver, CO\n1973-07-19\n\nDisc 1\n1. Willin'\n2. Two Trains\n3. Dixie Chicken\n4. Tripe Face Boogie\n5. Fat Man in the Bathtub\n\nDisc 2\n1. Apolitical Blues\n2. Teenage Nervous Breakdown\n3. Cold Cold Cold\n"
+        func go(_ a: Int, _ b: Int) throws -> [String] {
+            stated(try #require(sort(tracks("Box/x", a, "d1t0") + tracks("Box/x", b, "d2t0", seconds: 260), ["Box/x/info.txt": two]).first))
+        }
+        #expect(try go(5, 3).contains("Little Feat") && go(2, 6).isEmpty)
+    }
+
+    @Test func taggedBeforeItWasPlayed() throws {
+        func go(_ year: String) throws -> [String] {
+            let files = tracks("Box/disc a", 5).map { n, s in var a = AudioInfo(); a.sampleRate = 44100; a.frames = Int64(s) * 44100; a.tags.date = year; return InputFile(path: n, size: 1000, audio: a) }
+            return stated(try #require(Sorter.sort(files + [InputFile(path: "Box/disc a/info.txt", size: 9, text: Array(page.utf8))]).shows.first))
+        }
+        #expect(try go("1969").isEmpty && go("2004").contains("Little Feat"))
+    }
+
+    /// The page belongs to the folder beside this one, whose files run much longer.
+    @Test func theSamePageElsewhere() throws {
+        func go(_ other: String, _ texts: [String: String], seconds: Double) throws -> [String] {
+            stated(try #require(sort(tracks("Box/New Folder", 5) + tracks(other, 5, seconds: seconds), texts.merging(["Box/New Folder/info.txt": page]) { a, _ in a }).first { $0.folders == ["Box/New Folder"] }))
+        }
+        let home = "Box/Little Feat 1973-07-19"
+        #expect(try go(home, ["\(home)/info.txt": page], seconds: 500).isEmpty)
+        #expect(try go(home, [:], seconds: 500).isEmpty)
+        #expect(try go(home, [:], seconds: 206).contains("Little Feat"), "another source of that night")
+    }
+
     @Test func theLengthsAreOthers() throws {
         let timed = "Little Feat\nEbbets Field\nDenver, CO\n1973-07-19\n\n1. Willin' 3:57\n2. Two Trains 4:34\n3. Dixie Chicken 5:11\n4. Tripe Face Boogie 5:48\n5. Fat Man in the Bathtub 6:25\n"
         #expect(stated(try #require(sort(tracks("Box/disc a", 5), ["Box/disc a/info.txt": timed]).first)).count == 8)
