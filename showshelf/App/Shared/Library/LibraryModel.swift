@@ -12,9 +12,8 @@ struct LibraryFolder: Identifiable, Hashable, Codable, Sendable {
 
 /// A show on the shelf: the engine's answer plus the listener's corrections, already applied.
 ///
-/// `show.tracks` is in the order to display and play. After the listener reorders a show, each track KEEPS the
-/// number the engine gave it, because that number is what `ShowEdit.titles` and `ShowEdit.order` refer to.
-/// Number rows by position, not by `number`.
+/// `show.tracks` is in the order to display and play, numbered from 1. `ShowEdit` speaks of the engine's own
+/// numbers instead: once a show is reordered, `edit(for:).order[i]` is the engine's number for `show.tracks[i]`.
 struct ShelfShow: Identifiable, Hashable, Sendable {
     var id: String { show.id }
     var folderID: UUID

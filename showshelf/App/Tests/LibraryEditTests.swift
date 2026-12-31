@@ -30,7 +30,7 @@ import Testing
         #expect(store.needsALook.count == 1 && store.edit(for: "s1") == nil)
     }
 
-    @Test func aNewOrderKeepsTrackNumbersSoLaterCorrectionsLand() async throws {
+    @Test func correctionsAfterANewOrderLandOnTheRightSong() async throws {
         let folder = try TestFolder()
         try folder.addShow("A", songs: ["One", "Two", "Three"])
         let store = folder.store()
@@ -38,13 +38,14 @@ import Testing
         let id = store.shows[0].id
         store.apply(ShowEdit(order: [3, 1]), to: id)
         #expect(store.shows[0].show.tracks.map(\.title.value) == ["Three", "One", "Two"])
-        #expect(store.shows[0].show.tracks.map(\.number) == [3, 1, 2])
+        #expect(store.shows[0].show.tracks.map(\.number) == [1, 2, 3])
+        #expect(store.edit(for: id)?.order == [3, 1, 2])
         var edit = try #require(store.edit(for: id))
         edit.titles[3] = "Third"
         store.apply(edit, to: id)
         #expect(store.shows[0].show.tracks.map(\.title.value) == ["Third", "One", "Two"])
         #expect(store.queueItems(for: store.shows[0]).map(\.title) == ["Third", "One", "Two"])
-        #expect(store.queueItems(for: store.shows[0], from: 1).map(\.title) == ["One", "Two"])
+        #expect(store.queueItems(for: store.shows[0], from: 2).map(\.title) == ["One", "Two"])
     }
 
     @Test func correctionsFollowAShowWhoseFilesChanged() async throws {

@@ -85,7 +85,8 @@ struct ListenerEntry: Codable, Hashable, Sendable {
         }
         if let order {
             let numbers = TrackKey.positions(of: order, in: now).compactMap { $0.map { show.tracks[$0].number } }
-            if !numbers.isEmpty { edit.order = numbers }
+            // Songs added since go last, so the order always names every track.
+            if !numbers.isEmpty { edit.order = numbers + show.tracks.map(\.number).filter { !numbers.contains($0) } }
         }
         return edit
     }
@@ -145,6 +146,7 @@ extension ShowEdit {
                 if let index = left.firstIndex(where: { $0.number == number }) { sorted.append(left.remove(at: index)) }
             }
             show.tracks = sorted + left
+            for index in show.tracks.indices { show.tracks[index].number = index + 1 }
             show.order = .sure
             drop(.order)
         }

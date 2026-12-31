@@ -417,7 +417,7 @@ final class LibraryStore {
     /// From the track with this number to the end.
     func queueItems(for show: ShelfShow, from track: Int) -> [QueueItem] {
         let items = queueItems(for: show)
-        return Array(items[(items.firstIndex { $0.trackNumber == track } ?? 0)...])
+        return Array(items.drop { $0.trackNumber < track })
     }
 
     private static let loosePrefix = "loose:"
