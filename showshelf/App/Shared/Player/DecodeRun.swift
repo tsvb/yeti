@@ -33,7 +33,7 @@ struct Chunk: @unchecked Sendable {
     /// Position on the run's output timeline.
     var start: Int64
     var frames: Int
-    /// Never written to once the chunk leaves the decoder.
+    /// Written to after decoding only to ease out what is about to be stopped.
     var buffer: AVAudioPCMBuffer?
     var problem: PlaybackProblem?
     var end: Int64 { start + Int64(frames) }

@@ -13,6 +13,16 @@ protocol PCMReader: AnyObject {
     func read(_ count: Int, into left: inout [Float], _ right: inout [Float]) throws -> Int
 }
 
+extension PCMReader {
+    /// MP3 and AAC frames build on the ones before them, so a decoder dropped in the middle needs a run-up.
+    static var runUp: Int64 { 4_608 }
+
+    func skip(to frame: Int64) throws {
+        var l: [Float] = [], r: [Float] = []
+        while position < frame, try read(Int(frame - position), into: &l, &r) > 0 {}
+    }
+}
+
 enum PlaybackProblem: Error, Equatable {
     case missingFile, missingFolder, unsupported(String), damaged
 
@@ -64,7 +74,11 @@ final class AppleReader: PCMReader {
         signal = Self.describe(file.fileFormat)
     }
 
-    func seek(to frame: Int64) throws { file.framePosition = min(max(frame, 0), length) }
+    func seek(to frame: Int64) throws {
+        let frame = min(max(frame, 0), length)
+        file.framePosition = signal.bitDepth == nil ? max(0, frame - Self.runUp) : frame
+        try skip(to: frame)
+    }
 
     func read(_ count: Int, into left: inout [Float], _ right: inout [Float]) throws -> Int {
         // At the end AVAudioFile throws rather than returning nothing.

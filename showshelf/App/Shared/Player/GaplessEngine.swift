@@ -51,10 +51,7 @@ final class GaplessEngine: @unchecked Sendable {
 
     // Graph
     private var engine = AVAudioEngine()
-    /// Two, taking turns after a fade: the mixer eases every volume change, so a node just turned back up would soften
-    /// the first notes of what follows.
-    private var nodes = [AVAudioPlayerNode(), AVAudioPlayerNode()]
-    private var node: AVAudioPlayerNode { nodes[0] }
+    private var node = AVAudioPlayerNode()
     private var connected: AVAudioFormat?
     private var volume: Float = 1
     private var configObserver: (any NSObjectProtocol)?
@@ -88,7 +85,7 @@ final class GaplessEngine: @unchecked Sendable {
     private var isWaiting = false
 
     /// The node is being eased to silence before it is stopped.
-    private struct Fade { var id: Int; var resumeAt: Int64; var discard: Bool; var rendered = 0 }
+    private struct Fade { var id: Int; var resumeAt: Int64; var discard: Bool; var frames: Int64; var rendered: Int64 = 0 }
     private var fade: Fade?
     private var fadeCount = 0
 
@@ -209,7 +206,7 @@ final class GaplessEngine: @unchecked Sendable {
             readPlayhead()
             dropNode()
             engine = AVAudioEngine()
-            nodes = [AVAudioPlayerNode(), AVAudioPlayerNode()]
+            node = AVAudioPlayerNode()
             connected = nil
             pump()
         }
@@ -381,15 +378,33 @@ final class GaplessEngine: @unchecked Sendable {
         }
         readPlayhead()
         sendPosition()
-        node.volume = 0
+        // Far enough ahead that the output can't have reached it yet.
+        let from = playhead + max(3 * outputQuantum, Int64(rate * 0.01)), length = Int64(rate * Self.fadeSeconds)
+        let resumeAt = min(from + length, scheduled.last { isPlanned($0) }?.end ?? 0)
+        scheduled = scheduled.compactMap { easeOut($0, from: from, length: length, keepingFrom: resumeAt) }
         fadeCount += 1
         let id = fadeCount
-        // The next buffer the output asks for is the one that fades; go on after it, so that nothing is heard twice.
-        let resumeAt = min(playhead + outputQuantum, scheduled.last { isPlanned($0) }?.end ?? playhead)
-        fade = Fade(id: id, resumeAt: resumeAt, discard: discard)
+        fade = Fade(id: id, resumeAt: resumeAt, discard: discard, frames: from + length - playhead)
         if mode == .live {
-            queue.asyncAfter(deadline: .now() + 0.04) { [self] in if fade?.id == id { endFade() } }
+            let wait = Double(from + length + 2 * outputQuantum - playhead) / rate
+            queue.asyncAfter(deadline: .now() + wait) { [self] in if fade?.id == id { endFade() } }
         }
+    }
+
+    /// Eases the chunk to silence inside the very buffer the node is about to play. That makes the fade exact and always
+    /// the same, where the mixer's own easing of volume changes comes and goes. Returns an untouched copy of what
+    /// follows the fade, for going on later.
+    private func easeOut(_ chunk: Chunk, from: Int64, length: Int64, keepingFrom resumeAt: Int64) -> Chunk? {
+        // The node is stopped long before the end of this stretch.
+        let until = from + length + Int64(rate / 2)
+        guard let data = chunk.buffer?.floatChannelData, let channels = chunk.buffer?.format.channelCount,
+              chunk.end > from, chunk.start < until else { return chunk }
+        let rest = chunk.tail(from: resumeAt)
+        for frame in max(from, chunk.start)..<min(until, chunk.end) {
+            let gain = max(0, 1 - Float(frame - from) / Float(length))
+            for channel in 0..<Int(channels) { data[channel][Int(frame - chunk.start)] *= gain }
+        }
+        return rest
     }
 
     private func endFade() {
@@ -403,10 +418,7 @@ final class GaplessEngine: @unchecked Sendable {
     private func dropNode(keep: Bool = true, from: Int64? = nil) {
         let isDiscarding = !keep || fade?.discard == true
         epoch += 1
-        if connected != nil {
-            node.stop()
-            if fade != nil { node.volume = 1; nodes.swapAt(0, 1) }
-        }
+        if connected != nil { node.stop() }
         isNodeActive = false
         fade = nil
         stopTimer()
@@ -432,10 +444,8 @@ final class GaplessEngine: @unchecked Sendable {
         case .offline:
             do { try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4096) } catch { return false }
         }
-        for node in nodes {
-            if node.engine == nil { engine.attach(node) }
-            engine.connect(node, to: engine.mainMixerNode, format: format)
-        }
+        if node.engine == nil { engine.attach(node) }
+        engine.connect(node, to: engine.mainMixerNode, format: format)
         engine.mainMixerNode.outputVolume = volume
         connected = format
         return true
@@ -591,8 +601,8 @@ final class GaplessEngine: @unchecked Sendable {
                           let data = buffer.floatChannelData else { return nil }
                     offlineQuantum = Int64(frames)
                     if fade != nil {
-                        fade?.rendered += frames
-                        if fade!.rendered >= 2048 { endFade() }
+                        fade?.rendered += Int64(frames)
+                        if fade!.rendered >= fade!.frames { endFade() }
                     } else {
                         sendPosition()
                     }

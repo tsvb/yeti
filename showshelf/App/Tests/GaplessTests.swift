@@ -100,25 +100,33 @@ import Testing
     }
 
     private func checkLossy(_ name: String, _ urls: [URL], _ signal: Stereo, _ cuts: [Int]) throws {
+        var parts: Stereo = []
         for (n, url) in urls.enumerated() {
             let raw = try AVAudioFile(forReading: url)
             let alone = try Fixture.read(url)
             let part = Array(signal[0][cuts[n]..<cuts[n + 1]])
             measure("\(name) file \(n + 1): Core Audio length \(raw.length), true length \(part.count), our length \(alone[0].count), starts \(Compare.lag(alone[0], part, at: 4_000)) samples late")
+            parts.append(alone[0])
         }
         let rig = Rig()
         rig.load(urls.map { track($0) })
         let heard = rig.render()
         let inside = Compare.worst(heard[0][5_000..<cuts[1] - 5_000], signal[0][5_000..<cuts[1] - 5_000])
-        for join in cuts.dropFirst().dropLast() {
+        // The engine adds nothing of its own: what is heard is the decoded files end to end, sample for sample.
+        #expect(Compare.worst(heard[0][...], parts.flatMap { $0 }[...]) == 0)
+        for (n, join) in cuts.enumerated().dropFirst().dropLast() {
             let before = Compare.lag(heard[0], signal[0], at: join - 6_000), after = Compare.lag(heard[0], signal[0], at: join + 3_000)
             let around = join - 1_200..<join + 1_200
             let jump = Compare.steepest(heard[0][around]), natural = Compare.steepest(signal[0][around])
             measure("\(name) join at \(join): gap \(after - before) samples, offset \(after), steepest step \(jump) (original \(natural)), worst error at join \(Compare.worst(heard[0][around], signal[0][around])), inside a file \(inside)")
             #expect(before == 0)
             #expect(after == 0)
-            // Two decoded edges can each be off by the codec's own error, no more.
-            #expect(jump <= natural + 2 * max(inside, 0.02))
+            // An encoder has nothing before the first sample or after the last to work with, so it errs more at the edges
+            // of a file than inside. Measured on each file alone, so a fault in the join can't widen its own allowance.
+            let edge = max(Compare.worst(parts[n - 1].suffix(1_200), signal[0][(join - 1_200)...]),
+                           Compare.worst(parts[n].prefix(1_200), signal[0][join...]))
+            measure("\(name) join at \(join): error at the edges of the files themselves \(edge)")
+            #expect(jump <= natural + 2 * edge)
         }
         let end = heard[0].lastIndex { $0 != 0 }.map { $0 + 1 } ?? 0
         #expect(abs(end - signal[0].count) <= 2)

@@ -185,8 +185,10 @@ final class MovieFileReader: PCMReader {
     }
 
     func seek(to frame: Int64) throws {
-        guard let decoder, ExtAudioFileSeek(decoder, min(max(frame, 0), length)) == noErr else { throw PlaybackProblem.damaged }
-        position = min(max(frame, 0), length)
+        let frame = min(max(frame, 0), length), start = signal.bitDepth == nil ? max(0, frame - Self.runUp) : frame
+        guard let decoder, ExtAudioFileSeek(decoder, start) == noErr else { throw PlaybackProblem.damaged }
+        position = start
+        try skip(to: frame)
     }
 
     func read(_ count: Int, into left: inout [Float], _ right: inout [Float]) throws -> Int {
