@@ -8,6 +8,8 @@ struct ShelfPage: View {
     /// Off on a band's own page, where the band is the title.
     var showsBand = true
     var header: AnyView?
+    /// Shown in place of the cards when there are none. It shares their scrolling view, which must stay; see ShowPage.
+    var empty: AnyView?
 
     @AppStorage("shelfSort") private var sort: ShelfSort = .band
     @AppStorage("shelfNewestFirst") private var newestFirst = false
@@ -31,6 +33,7 @@ struct ShelfPage: View {
         List {
             SampleBanner().listRowSeparator(.hidden)
             if let header { header }
+            if shows.isEmpty, let empty { empty.listRowSeparator(.hidden) }
             ForEach(sections) { section in
                 Section {
                     ForEach(section.shows) { item in
@@ -57,19 +60,23 @@ struct ShelfPage: View {
             let columns = max(1, Int((frame.size.width - 40 + 14) / (230 + 14)))
             ScrollViewReader { scroller in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 14) {
-                        SampleBanner()
-                        if let header { header }
-                        ForEach(sections) { section in
-                            Section {
-                                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: columns), spacing: 14) {
-                                    ForEach(section.shows) { item in card(item) }
-                                }
-                                .padding(.bottom, 14)
-                            } header: { heading(section).padding(.top, 6) }
+                    if shows.isEmpty, let empty {
+                        empty.frame(maxWidth: .infinity, minHeight: frame.size.height)
+                    } else {
+                        LazyVStack(alignment: .leading, spacing: 14) {
+                            SampleBanner()
+                            if let header { header }
+                            ForEach(sections) { section in
+                                Section {
+                                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: columns), spacing: 14) {
+                                        ForEach(section.shows) { item in card(item) }
+                                    }
+                                    .padding(.bottom, 14)
+                                } header: { heading(section).padding(.top, 6) }
+                            }
                         }
+                        .padding(20)
                     }
-                    .padding(20)
                 }
                 .onMoveCommandIfMac { step in
                     guard let next = ShelfOrder.neighbor(of: focused, step: step, in: sections.map { $0.shows.map(\.id) }, columns: columns) else { return }
@@ -156,13 +163,8 @@ struct BandPage: View {
 
     var body: some View {
         let shows = app.shows(by: band)
-        Group {
-            if shows.isEmpty {
-                ContentUnavailableView("No Shows", systemImage: "music.mic", description: Text("Nothing on the shelf by \(band)."))
-            } else {
-                ShelfPage(shows: shows, showsBand: false)
-            }
-        }
+        ShelfPage(shows: shows, showsBand: false, empty: AnyView(
+            ContentUnavailableView("No Shows", systemImage: "music.mic", description: Text("Nothing on the shelf by \(band)."))))
         .navigationTitle(band)
     }
 }

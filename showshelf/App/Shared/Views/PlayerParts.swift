@@ -132,17 +132,19 @@ struct QueueList: View {
                     } message: { Text("The music stops. Your shows stay on the shelf.") }
             }
             .padding(.horizontal)
-            if player.queue.isEmpty {
-                ContentUnavailableView("Nothing in the Queue", systemImage: "list.bullet", description: Text("Play a show to fill it."))
-            } else {
-                ScrollViewReader { scroller in
-                    List {
-                        ForEach(Array(player.queue.enumerated()), id: \.element.id) { index, entry in row(entry, at: index) }
-                            .onMove { player.move(from: $0, to: $1) }
-                            .onDelete { offsets in for index in offsets.sorted(by: >) { player.remove(at: index) } }
-                    }
-                    .listStyle(.plain)
-                    .onAppear { if let id = player.current?.id { scroller.scrollTo(id, anchor: .center) } }
+            // The list stays even when empty; see ShowPage.
+            ScrollViewReader { scroller in
+                List {
+                    ForEach(Array(player.queue.enumerated()), id: \.element.id) { index, entry in row(entry, at: index) }
+                        .onMove { player.move(from: $0, to: $1) }
+                        .onDelete { offsets in for index in offsets.sorted(by: >) { player.remove(at: index) } }
+                }
+                .listStyle(.plain)
+                .onAppear { if let id = player.current?.id { scroller.scrollTo(id, anchor: .center) } }
+            }
+            .overlay {
+                if player.queue.isEmpty {
+                    ContentUnavailableView("Nothing in the Queue", systemImage: "list.bullet", description: Text("Play a show to fill it."))
                 }
             }
         }

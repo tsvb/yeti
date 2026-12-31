@@ -74,12 +74,7 @@ struct AppShell: View {
         switch app.section ?? .shows {
         case .shows: shelf(app.search(search), title: String(localized: "Shows"))
         case .favorites:
-            if app.favorites.isEmpty {
-                ContentUnavailableView("No Favorites Yet", systemImage: "star", description: Text("Open a show and choose the star to keep it here."))
-                    .navigationTitle("Favorites")
-            } else {
-                shelf(app.favorites, title: String(localized: "Favorites"))
-            }
+            shelf(app.favorites, title: String(localized: "Favorites"))
         case .band(let name): shelf(app.shows(by: name), title: name, showsBand: false)
         case .needsALook: NeedsALookPage()
         case .folders: FoldersPage()
@@ -87,21 +82,26 @@ struct AppShell: View {
         }
     }
 
+    @ViewBuilder private var emptyShelf: some View {
+        if app.isEmpty {
+            FirstRunOffer()
+        } else if app.section == .favorites {
+            ContentUnavailableView("No Favorites Yet", systemImage: "star", description: Text("Open a show and choose the star to keep it here."))
+        } else if app.section == .shows, !search.isEmpty {
+            ContentUnavailableView.search(text: search)
+        } else {
+            ContentUnavailableView("No Shows Yet", systemImage: "books.vertical",
+                                   description: Text(app.scan == .idle ? "No live recordings were found in your folders." : "They’ll appear here as they’re sorted."))
+        }
+    }
+
     private func shelf(_ shows: [ShelfShow], title: String, showsBand: Bool = true) -> some View {
         @Bindable var app = app
         return Group {
-            if shows.isEmpty, !search.isEmpty {
-                ContentUnavailableView.search(text: search)
-            } else if app.isEmpty {
-                FirstRunView()
-            } else if shows.isEmpty {
-                ContentUnavailableView("No Shows Yet", systemImage: "books.vertical",
-                                       description: Text(app.scan == .idle ? "No live recordings were found in your folders." : "They’ll appear here as they’re sorted."))
+            if layout == .table, !shows.isEmpty {
+                ShowTable(shows: shows)
             } else {
-                switch layout {
-                case .cards: ShelfPage(shows: shows, showsBand: showsBand)
-                case .table: ShowTable(shows: shows)
-                }
+                ShelfPage(shows: shows, showsBand: showsBand, empty: AnyView(emptyShelf))
             }
         }
         .navigationTitle(title)

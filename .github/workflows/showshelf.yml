@@ -194,3 +194,38 @@ jobs:
             tail -n +2 "$f" | jq -r '"CRASH: \(.exception.type) \(.termination.indicator) \(.asi // {} | tostring)",
               (.threads[.faultingThread].frames[:24][] | "CRASH:   \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")")'
           done
+
+  # Temporary: how often one crash happens on macOS 27, before and after a change. Runs only for commits that ask for it.
+  swap-count:
+    if: contains(github.event.head_commit.message, '[count swaps]')
+    name: Count swap crashes
+    runs-on: xcode-27
+    timeout-minutes: 75
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: after }
+      - uses: actions/checkout@v4
+        with: { path: before, ref: d04e9812e904877c93bca478b79a3fee17c6f867 }
+      - run: brew install xcodegen
+      - name: Count
+        run: |
+          for side in before after; do
+            cd "$GITHUB_WORKSPACE/$side/showshelf/App" && xcodegen generate >/dev/null
+            xcodebuild build-for-testing -project ShowShelf.xcodeproj -scheme ShowShelf -destination platform=macOS -derivedDataPath build \
+              CODE_SIGN_IDENTITY=- > build.log 2>&1 || { grep error: build.log; exit 1; }
+          done
+          # Turn about, so a slow or busy spell on the machine touches both.
+          for turn in $(seq 15); do
+            for side in before after; do
+              cd "$GITHUB_WORKSPACE/$side/showshelf/App"
+              xcodebuild test-without-building -project ShowShelf.xcodeproj -scheme ShowShelf -destination platform=macOS -derivedDataPath build \
+                '-only-testing:ShowShelfTests/InterfaceSwapTests/swapUnderAShowAndTheQueue()' > run.log 2>&1 || true
+              if grep -q 'precondition failure' run.log; then result=CRASHED
+              elif grep -q '✔ Test swapUnderAShowAndTheQueue() passed' run.log; then result=passed
+              else result=unclear; tail -5 run.log; fi
+              echo "COUNT: $side $turn $result" | tee -a "$RUNNER_TEMP/count"
+            done
+          done
+          cut -d' ' -f2,4 "$RUNNER_TEMP/count" | sort | uniq -c | sed 's/^/TOTAL: /'

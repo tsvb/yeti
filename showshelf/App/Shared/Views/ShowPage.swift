@@ -5,10 +5,15 @@ import SwiftUI
 struct ShowPage: View {
     private var app: ShelfModel { .main }
     var showID: String
+    /// The show as last seen. When it leaves the shelf the page keeps its list and changes what is in it: taking away a
+    /// scrolling view while the queue is open beside it can crash macOS 27 (see InterfaceSwapTests).
+    @State private var last: ShelfShow?
 
     var body: some View {
-        if let item = app.show(showID) {
-            ShowDetail(item: item)
+        let found = app.show(showID)
+        if let item = found ?? last {
+            ShowDetail(item: item, isGone: found == nil)
+                .onChange(of: found, initial: true) { _, new in if let new { last = new } }
         } else {
             ContentUnavailableView("Show Not Found", systemImage: "questionmark.folder",
                                    description: Text("It may have been in a folder you removed."))
@@ -19,6 +24,7 @@ struct ShowPage: View {
 private struct ShowDetail: View {
     private var app: ShelfModel { .main }
     var item: ShelfShow
+    var isGone: Bool
     @State private var selection: Int?
     @State private var isRemoving = false
 
@@ -47,6 +53,7 @@ private struct ShowDetail: View {
                     }
                     .accessibilityIdentifier("more")
                 }
+                .disabled(isGone)
             }
             .confirmationDialog("Remove this show from this iPhone?", isPresented: $isRemoving, titleVisibility: .visible) {
                 Button("Remove", role: .destructive) { app.sync.removeFromPhone(showID: item.id) }
@@ -73,6 +80,16 @@ private struct ShowDetail: View {
     }
 
     @ViewBuilder private var content: some View {
+        if isGone {
+            ContentUnavailableView("Show Not Found", systemImage: "questionmark.folder",
+                                   description: Text("It may have been in a folder you removed."))
+                .listRowSeparator(.hidden)
+        } else {
+            details
+        }
+    }
+
+    @ViewBuilder private var details: some View {
         Section { header }
             #if os(iOS)
             .listRowBackground(Color.clear)
