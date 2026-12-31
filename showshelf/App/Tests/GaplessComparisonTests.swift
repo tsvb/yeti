@@ -1,67 +1,41 @@
 import AVFoundation
 import Foundation
-import MediaToolbox
 import os
 import Testing
 @testable import ShowShelf
 
-/// Numbers beside the engine's own, from the usual way of playing files in a row. Nothing here is asserted about
-/// `AVQueuePlayer`: it can't be rendered offline, so this is what a tap inside each item and a clock can tell.
+/// Numbers beside the engine's own, from the usual way of playing files in a row. `AVQueuePlayer` can't be rendered
+/// offline, so this reads its clocks: when each song's time zero fell, against when the join says it should have.
+/// Nothing is asserted about it.
 @Suite(.serialized) struct GaplessComparisonTests {
-    private final class Tally: Sendable {
-        struct Item: Sendable { var frames = 0, first = 0.0, last = 0.0, rate = 0.0 }
-        let items = OSAllocatedUnfairLock<[Int: Item]>(initialState: [:])
-        let number: Int
-        let total: Tally?
-        init(number: Int = 0, total: Tally? = nil) { self.number = number; self.total = total }
-        func add(_ frames: Int) {
-            let now = ProcessInfo.processInfo.systemUptime, n = number
-            total?.items.withLock {
-                var item = $0[n] ?? Item(first: now)
-                item.frames += frames
-                item.last = now
-                $0[n] = item
-            }
+    @MainActor @Test func queuePlayerOnTheSameFiles() async throws {
+        let dir = try Fixture.folder(), signal = try Fixture.read(Fixture.bundled("split-reference.flac")), cuts = [0, 40_001, 90_007, 132_300]
+        let flac = try (0..<3).map { n in
+            let url = dir.appending(path: "\(n).flac")
+            try Fixture.write(signal, cuts[n]..<cuts[n + 1], to: url, Fixture.lossless(kAudioFormatFLAC, 16, rate: 44_100))
+            return url
         }
+        await time("FLAC", flac, cuts)
+        await time("AAC (ffmpeg)", try (1...3).map { try Fixture.bundled("split-\($0).m4a") }, cuts)
+        await time("MP3", try (1...3).map { try Fixture.bundled("split-\($0).mp3") }, cuts)
     }
 
-    @MainActor @Test func queuePlayerOnTheSameFiles() async throws {
-        let urls = try (1...3).map { try Fixture.bundled("split-\($0).mp3") }, true_ = 132_300
-        let total = Tally()
-        var items: [AVPlayerItem] = []
-        for (n, url) in urls.enumerated() {
-            let item = AVPlayerItem(asset: AVURLAsset(url: url))
-            let audio = try #require(try await item.asset.loadTracks(withMediaType: .audio).first)
-            let owner = Tally(number: n, total: total)
-            var callbacks = MTAudioProcessingTapCallbacks(
-                version: kMTAudioProcessingTapCallbacksVersion_0, clientInfo: Unmanaged.passRetained(owner).toOpaque(),
-                init: { _, info, storage in storage.pointee = info },
-                finalize: { Unmanaged<Tally>.fromOpaque(MTAudioProcessingTapGetStorage($0)).release() },
-                prepare: nil, unprepare: nil,
-                process: { tap, frames, _, buffers, got, flags in
-                    guard MTAudioProcessingTapGetSourceAudio(tap, frames, buffers, flags, nil, got) == noErr else { return }
-                    Unmanaged<Tally>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue().add(got.pointee)
-                })
-            var tap: MTAudioProcessingTap?
-            #expect(MTAudioProcessingTapCreate(kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PostEffects, &tap) == noErr)
-            let input = AVMutableAudioMixInputParameters(track: audio)
-            input.audioTapProcessor = tap
-            let mix = AVMutableAudioMix()
-            mix.inputParameters = [input]
-            item.audioMix = mix
-            items.append(item)
-        }
-        let player = AVQueuePlayer(items: items)
+    @MainActor private func time(_ name: String, _ urls: [URL], _ cuts: [Int]) async {
+        let items = urls.map { AVPlayerItem(asset: AVURLAsset(url: $0)) }, player = AVQueuePlayer(items: items)
         player.volume = 0
         player.play()
-        for _ in 0..<80 where player.currentItem != nil { try await Task.sleep(for: .milliseconds(100)) }
-        let heard = total.items.withLock { $0 }
-        guard player.currentItem == nil, heard.count == 3 else {
-            measure("AVQueuePlayer comparison: not captured on this machine (items seen \(heard.count), finished \(player.currentItem == nil))")
-            return player.removeAllItems()
+        var zeros: [[Double]] = [[], [], []]
+        for _ in 0..<800 {
+            try? await Task.sleep(for: .milliseconds(10))
+            guard let item = player.currentItem, let n = items.firstIndex(of: item) else { break }
+            guard let clock = item.timebase, clock.rate == 1, item.currentTime().seconds > 0.1 else { continue }
+            zeros[n].append(clock.convertTime(.zero, to: CMClock.hostTimeClock).seconds)
         }
-        let frames = (0..<3).map { heard[$0]!.frames }
-        measure("AVQueuePlayer on the same MP3 files: its items delivered \(frames) frames, \(frames.reduce(0, +)) in all; the recording has \(true_)")
+        player.removeAllItems()
+        let starts = zeros.compactMap { $0.isEmpty ? nil : $0.sorted()[$0.count / 2] }
+        guard starts.count == 3 else { return measure("AVQueuePlayer on \(name): its clocks could not be read on this machine") }
+        let late = (1...2).map { ((starts[$0] - starts[$0 - 1] - Double(cuts[$0] - cuts[$0 - 1]) / 44_100) * 100_000).rounded() / 100 }
+        measure("AVQueuePlayer on \(name), by its own clocks: the next song starts \(late) ms after the exact join")
     }
 
     /// Only that the live graph starts, moves and stops on real hardware, where there is any.

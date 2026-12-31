@@ -493,9 +493,16 @@ final class GaplessEngine: @unchecked Sendable {
     // MARK: - Reporting
 
     private func readPlayhead() {
-        guard isNodeActive, fade == nil, let now = node.lastRenderTime, now.isSampleTimeValid,
-              let time = node.playerTime(forNodeTime: now), let end = scheduled.last?.end else { return }
-        playhead = max(playhead, min(base + max(0, time.sampleTime), end))
+        guard isNodeActive, fade == nil, let at = nodeFrame, let end = scheduled.last?.end else { return }
+        playhead = max(playhead, min(base + at, end))
+    }
+
+    /// Frames the node has played since it started; nil while it has no valid clock (before its first render, or once
+    /// the system stopped it), when asking would raise an exception. `playhead` then keeps its last known value.
+    private var nodeFrame: Int64? {
+        guard engine.isRunning, let now = node.lastRenderTime, now.isSampleTimeValid,
+              let time = node.playerTime(forNodeTime: now), time.isSampleTimeValid else { return nil }
+        return max(0, time.sampleTime)
     }
 
     private func afterLatency(_ work: @escaping @Sendable () -> Void) {
@@ -550,7 +557,7 @@ final class GaplessEngine: @unchecked Sendable {
             let (isReady, isDone) = queue.sync { () -> (Bool, Bool) in
                 if fade != nil { return (true, false) }
                 guard isNodeActive else { return (false, isFinished || !wantsPlay) }
-                let left = (scheduled.last?.end ?? 0) - base - offlineRendered
+                let left = (scheduled.last?.end ?? 0) - base - (nodeFrame.map { $0 + 4096 } ?? 0)
                 return (left >= Int64(frames) || (runState == .ended && ready.isEmpty), false)
             }
             if isDone { return nil }
@@ -571,12 +578,6 @@ final class GaplessEngine: @unchecked Sendable {
             Thread.sleep(forTimeInterval: 0.0005)
         }
         return nil
-    }
-
-    /// Frames rendered since the node last started.
-    private var offlineRendered: Int64 {
-        guard let now = node.lastRenderTime, now.isSampleTimeValid, let time = node.playerTime(forNodeTime: now) else { return 0 }
-        return max(0, time.sampleTime) + 4096
     }
 }
 
