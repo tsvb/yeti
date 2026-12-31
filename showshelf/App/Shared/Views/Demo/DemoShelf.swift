@@ -33,9 +33,10 @@ final class DemoShelf {
         let drive = LibraryFolder(name: "Live Tapes", bookmark: Data()), old = LibraryFolder(name: "Old Drive", bookmark: Data())
         folders = [drive, old]
         loose = ["Unsorted/tape hiss test.wav", "Unsorted/untitled 04.mp3", "Unsorted/voice memo.m4a"].map { LooseFile(folderID: drive.id, path: $0) }
-        shows = Self.invent(drive: drive.id, old: old.id)
-        found = Dictionary(shows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        freeShowIDs = Set(shows.prefix(1).map(\.id))
+        let invented = Self.invent(drive: drive.id, old: old.id)
+        found = Dictionary(invented.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        shows = invented
+        freeShowIDs = Set(invented.prefix(1).map(\.id))
         if Self.screen == "firstrun" { shows = []; folders = [] }
     }
 
