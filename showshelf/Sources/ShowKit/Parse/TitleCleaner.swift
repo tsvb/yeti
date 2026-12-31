@@ -284,11 +284,12 @@ enum TitleCleaner {
         return nil
     }
 
-    private static let genericWords: Set<String> = ["track", "titel", "title", "piste", "audiotrack", "audio", "untitled", "unknown", "traccia", "pista", "spur", "trk", "song", "tr", "t", "no", "nr", "number", "トラック", "трек", "дорожка", "sang", "spår", "lied", "utwor", "utwór"]
+    private static let genericWords: Set<String> = ["track", "faixa", "titel", "title", "piste", "audiotrack", "audio", "untitled", "unknown", "traccia", "pista", "spur", "trk", "song", "tr", "t", "no", "nr", "number", "トラック", "трек", "дорожка", "sang", "spår", "lied", "utwor", "utwór"]
     /// "Track 01", "Unknown", "gd77-05-08d1t01": names that say nothing.
     static func isGeneric(_ s: String) -> Bool {
         let w = foldKey(s).split(separator: " ")
-        if w.isEmpty || w.count == 1 && w[0].utf8.count == 1 && w[0].utf8.first!.isLower { return true }
+        if w.isEmpty || w.count == 1 && w[0].utf8.count == 1 && w[0].utf8.first!.isLower { return trim(s) != "I" }
+        if w.count == 1, w[0].utf8.first == 48, w[0].utf8.allSatisfy(\.isDigit) { return true }
         if isRecorderName(w) { return true }
         if w.count <= 4, genericWords.contains(where: { w[0].hasPrefix($0) && w[0].dropFirst($0.count).allSatisfy(\.isNumber) }),
            w.dropFirst().allSatisfy({ genericWords.contains(String($0)) || $0.allSatisfy(\.isNumber) }) {

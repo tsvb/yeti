@@ -40,7 +40,7 @@ struct TrackCode: Hashable, Sendable {
 
         if b[i].isLetter {
             let (w, j0) = word(i)
-            let isTrackWord = w == "t" || w == "tr" || w == "trk" || w == "track" || w == "tk"
+            let isTrackWord = w == "t" || w == "tr" || w == "trk" || w == "track" || w == "tk" || ["pista", "piste", "spur", "titel", "traccia", "faixa", "nummer", "numero", "stück"].contains(w)
             if isTrackWord {
                 let j = w.utf8.count == 1 ? j0 : skipSeps(j0)
                 guard let (n, k) = number(j), n < 400 else { return nil }
@@ -130,6 +130,9 @@ enum FileNames {
         // "03 December 1963" among "02 Blue Dog" and "04 Kite" is song three, not a day.
         let fronts = names.map { TrackCode.parse(Bytes(tidy($0).utf8)[...]).map { $0.explicit ? nil : $0.track } ?? nil }
         let counts = names.count >= 3 && Set(fronts.compactMap { $0 }).count == names.count && fronts.compactMap { $0 }.max()! <= names.count + 2
+        // "vdgg-01-Lemmings" beside "vdgg-02-Still_Life": hyphens part the cells on every name or on none.
+        let cells = names.map { $0.split(separator: "-", omittingEmptySubsequences: false) }
+        let hyphenated = names.count >= 2 && !names.contains { $0.utf8.contains(32) } && cells.allSatisfy { $0.count >= 3 } && (0...1).contains { k in cells.allSatisfy { (1...3).contains($0[k].utf8.count) && $0[k].utf8.allSatisfy(\.isDigit) } && (k == 1 || Set(cells.map { $0[1].lowercased() }).count == 1) && cells.allSatisfy { $0[2].utf8.contains(where: \.isLetter) } }
         for (n, raw) in names.enumerated() {
             // "03%20Blue%20Dog", "03+Blue+Dog"
             let name = raw.utf8.contains(32) ? raw : unescaped(raw)
@@ -141,7 +144,7 @@ enum FileNames {
                 s = string(t)
             }
             // "01-some_band-some_song-group"
-            if !s.utf8.contains(32), s.utf8.contains(95), s.utf8.filter({ $0 == 45 }).count >= 2 { s = NameParser.partHyphens(s) }
+            if hyphenated || !s.utf8.contains(32) && s.utf8.contains(95) && s.utf8.filter({ $0 == 45 }).count >= 2 { s = NameParser.partHyphens(s) }
             if !s.utf8.contains(32) || s.utf8.contains(95) { s = tidy(splitOn("_", s).joined(separator: " ")) }
             for tail in [" copy", " - Copy", " (1)", " (2)"] where s.hasSuffix(tail) && s.utf8.count > tail.utf8.count + 2 { s = String(s.dropLast(tail.count)); out[n].isCopyName = true }
             if let d = NameParser.showOfDay(foldKey(s)), names.count > 1 || true { out[n].showOfDay = d }
@@ -300,12 +303,26 @@ enum FileNames {
         if names.count > 2, !raw.contains(where: { $0 == nil }), Set(out.map { $0.code!.track }).count < names.count, Set(zip(out, raw).map { $0.code!.track * 1000 + $1! }).count == names.count {
             for n in out.indices { out[n].code!.disc = out[n].code!.track; out[n].code!.track = raw[n]! }
         }
+        // "fugazi 01", "Part 1", "Part 2": nothing but a count
+        if onlyCounts(out.map { $0.title?.title }) { for n in out.indices { out[n].title = nil } }
         // What most names repeat is not a song.
         var same: [String: Int] = [:]
         for f in out { if let t = f.title { same[foldKey(t.title), default: 0] += 1 } }
         if out.count >= 3 { for n in out.indices { if let t = out[n].title, same[foldKey(t.title)]! * 10 >= out.count * 6 { out[n].title = nil } } }
         fixHundreds(&out)
         return out
+    }
+
+    /// Titles that differ only by the number behind them.
+    static func onlyCounts(_ titles: [String?]) -> Bool {
+        var front: String?, seen = Set<Int>()
+        for t in titles {
+            guard let t else { return false }
+            var w = t.split(separator: " ").map { $0.lowercased() }
+            guard w.count > 1, let l = w.popLast(), let n = Int(l) ?? smallNumber(l), seen.insert(n).inserted, front == nil || front! == w.joined(separator: " ") else { return false }
+            front = w.joined(separator: " ")
+        }
+        return seen.count > 1 && seen.min()! < 2 && seen.max()! <= seen.count + 2
     }
 
     /// The same letters, a number of its own and a title on every name: (number, where the title starts).
@@ -417,7 +434,7 @@ enum FileNames {
     /// "Audio Track 2" → 2; no number at all is the first one.
     private static func trailing(_ s: String) -> Int? {
         let w = words(s)
-        guard let l = w.last, w.count > 1 || Int(l) == nil else { return nil }
+        guard let l = w.last, w.count > 1 || Int(l) == nil || l.utf8.count == 2 else { return nil }
         return Int(l).map { $0 < 100 ? $0 : nil } ?? (w.contains { $0.utf8.contains(where: \.isDigit) } ? nil : 1)
     }
 

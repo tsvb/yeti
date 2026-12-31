@@ -25,7 +25,7 @@ struct TagSummary {
         venue = most { $0.venue ?? $0.other["VENUE"] }?.0
         location = most { $0.location ?? $0.other["LOCATION"] ?? $0.other["CITY"] }?.0
         date = most(\.date)?.0
-        comment = most { $0.comment ?? $0.other["DESCRIPTION"] }?.0
+        comment = most { $0.comment ?? $0.other["COMMENT"] ?? $0.other["DESCRIPTION"] }?.0
     }
 }
 

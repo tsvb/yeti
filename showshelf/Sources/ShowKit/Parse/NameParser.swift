@@ -340,7 +340,7 @@ enum NameParser {
                 let close: UInt8 = c == 40 ? 41 : c == 91 ? 93 : 125
                 if let e = b[i...].firstIndex(of: close) {
                     let inner = string(b[(i + 1)..<e]), k = foldKey(inner), w = k.split(separator: " ").map(String.init)
-                    if let d = showOfDay(k) { f.showOfDay = d; out.append(32); i = e + 1; continue }
+                    if let d = showOfDay(k) { f.showOfDay = d; if w.count < 5 { out.append(32); i = e + 1; continue } }
                     let hasDate = DateScanner.scan(inner).contains { $0.isComplete || $0.isYearOnly }
                     // "(no audience)", "(3rd gen)", "(w/ opener)": a remark in small letters about anything but the place
                     let sure = PlaceParser.parse(inner)

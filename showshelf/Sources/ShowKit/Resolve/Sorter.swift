@@ -165,11 +165,13 @@ final class Draft {
         if all.count > 1 {
             let day = foldKey(splitPath(unit.folder).last ?? "")
             let byDate = all.filter { t in t.date.map { !here.isDisjoint(with: $0.dates) } ?? false }
+            let today = unit.sliceDate == nil ? splitPath(unit.folder).last.flatMap { DateScanner.scan($0).first?.monthDay } ?? [] : []
+            let byNight = byDate.isEmpty ? all.filter { t in t.monthDays.contains { m in today.contains { $0 == m } || here.contains { $0.month == m.0 && $0.day == m.1 } } } : []
             let byFile = all.filter(mine)
             let byDay = DateScanner.isDayName(day) ? all.filter { t in t.date?.dates.first.flatMap(DateScanner.weekday) == DateScanner.dayNumber(day) } : []
             let byCount = all.filter { $0.lists.contains { $0.tracks.count == n } }
             let byName = all.filter { $0.folderName != nil && $0.folderName == day }
-            for pick in [byFile, byName, byDate, byDay, byCount] where pick.count == 1 { texts.append(pick[0]); return }
+            for pick in [byFile, byName, byDate, byNight, byDay, byCount] where pick.count == 1 { texts.append(pick[0]); return }
             return
         }
         guard var t = all.first else { return }
@@ -387,6 +389,18 @@ final class Draft {
             }
             break
         }
+        // The page spells out a day that the figures leave open.
+        if votes.contains(where: \.isAmbiguous) {
+            for t in texts where t.date?.isComplete != true && t.monthDays.isEmpty { if let d = votes.flatMap(\.dates).first(where: t.allDates.contains) { votes.append(DateVote(dates: [d], styles: [.named], weight: 2, label: t.label)); break } }
+        }
+        // "Recorded 16 November 2023, Sydney" in the comment
+        if let c = tags.comment {
+            let b = Bytes(c.utf8.prefix(2000))
+            if let h = DateScanner.scan(b).first(where: \.isComplete) {
+                let before = words(string(b[..<h.range.lowerBound])).suffix(4)
+                if before.contains(where: { ["recorded", "live", "performed", "played", "concert", "show", "aufgenommen", "grabado", "grabada", "enregistre", "opgenomen", "registrato"].contains($0) }), !before.contains("transferred") { add(h, 2, "tags") }
+            }
+        }
         if let d = tags.date { let h = DateScanner.scan(d).first; if h?.isComplete == true { add(h, 1.5, "tags") } else { add(h, 1, "tags") } }
         return (votes, partial)
     }
@@ -420,7 +434,7 @@ final class Draft {
 
         // Band
         // Songs from another night: the folder's own name is about the rest of it.
-        let elsewhere = unit.section?.date.map { d in own?.date.map { $0.isComplete && !$0.dates.contains(d) } ?? false } ?? false
+        let elsewhere = unit.isElsewhere ? true : unit.section?.date.map { d in own?.date.map { $0.isComplete && !$0.dates.contains(d) } ?? false } ?? false
         let who = BandResolver.resolve(bandEvidence(elsewhere, neighbors, siblings))
         var band = who.band
         let rivals = who.rivals, bandQ = who.questions
@@ -555,7 +569,7 @@ final class Draft {
         for f in [own, album].compactMap({ $0 }) { if source.kind == .unknown { source.kind = f.kind }; if source.shnid == nil { source.shnid = f.shnid } }
         hashes = files.map(\.info.audioHash)
         let art = unit.images.first { let k = foldKey($0); return k.contains("cover") || k.contains("folder") || k.contains("front") } ?? unit.images.first
-        show = SortedShow(id: identity(files), band: band, date: date, showOfDay: unit.showOfDay ?? own?.showOfDay ?? texts.first?.showOfDay ?? parents.first?.showOfDay,
+        show = SortedShow(id: identity(files), band: band, date: date, showOfDay: unit.showOfDay ?? own?.showOfDay ?? texts.first?.showOfDay ?? parents.first?.showOfDay ?? album?.showOfDay,
                           place: tidyPlace(place), tracks: tracks, order: order.certainty, source: source, folders: unit.dirs, textFile: texts.first.flatMap { $0.path.isEmpty ? nil : $0.path }, artwork: art, questions: questions)
         show.duplicates = repeated
     }

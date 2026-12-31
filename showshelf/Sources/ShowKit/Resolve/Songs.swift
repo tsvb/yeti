@@ -65,6 +65,10 @@ enum Songs {
             else if let l = some[0].last, some.allSatisfy({ $0.count > 1 && $0.last == l }) { titles = split.map { $0.map { $0.dropLast().joined(separator: " - ") } } }
             else { break }
         }
+        // "Copper Kettle (Live at The Earl)" on every file
+        func tail(_ s: String?) -> String? { s.flatMap { s in guard s.hasSuffix(")") || s.hasSuffix("]"), let o = s.lastIndex(where: { $0 == "(" || $0 == "[" }), o > s.startIndex else { return nil }; return String(s[o...]) } }
+        if present >= 3, let t = tail(titles.compactMap { $0 }.first), words(t).count > 1, titles.compactMap({ $0 }).filter({ $0.hasSuffix(t) && $0.count > t.count + 1 }).count * 10 >= present * 7 { titles = titles.map { $0.map { $0.hasSuffix(t) ? trim(String($0.dropLast(t.count))) : $0 } } }
+        if FileNames.onlyCounts(titles) { return raw.map { _ in nil } }
         return titles.map { t in
             guard let t else { return nil }
             let c = TitleCleaner.clean(t)
@@ -169,7 +173,7 @@ enum Songs {
         }
         let certainty: Certainty = b.how >= 3 ? .sure : .likely
         func m(_ l: TrackList) -> Int { l.tracks.count }
-        var missing = 0
+        var missing = 0, unnamed = 0
         let tracks = result { i in
             guard let j = b.pairs[i] else {
                 if let o = own[i] { return (Finding(o.title, .likely, evidence: [ownLabel]), nil, o) }
@@ -177,12 +181,13 @@ enum Songs {
                 return (.unknown, nil, nil)
             }
             let t = b.list.tracks[j]
+            if isUnnamed(t.title) { if let o = own[i] { return (Finding(o.title, .likely, evidence: [ownLabel]), t, o) }; unnamed += 1; return (.unknown, t, nil) }
             // "lil wing" stands where the text has "Little Wing": one word shared and the same place in line.
             let near = own[i].map { similar(foldKey($0.title), foldKey(t.title)) } ?? 1
             if let o = own[i], near < 0.6, near < 0.34 || m(b.list) != n { return (Finding(o.title, .likely, evidence: [ownLabel]), t, o) }
             return (Finding(own[i].map { better(t.title, $0.title) } ?? t.title, certainty, evidence: own[i] == nil ? ["text file"] : ["text file", ownLabel]), t, own[i])
         }
-        let q = missing > 0 ? Question(.songs, missing == 1 ? "One file here isn't in the text file's list of songs. What is it?" : "\(missing) files here aren't in the text file's list of songs. What are they?") : nil
+        let q = missing == 0 && unnamed > 0 ? Question(.songs, unnamed == 1 ? "The text file has no name for one of these songs. What is it?" : "The text file has no names for \(unnamed) of these songs. What are they?") : missing > 0 ? Question(.songs, missing == 1 ? "One file here isn't in the text file's list of songs. What is it?" : "\(missing) files here aren't in the text file's list of songs. What are they?") : nil
         return (tracks, q, true)
     }
 
@@ -198,6 +203,9 @@ enum Songs {
             i = e
         }
     }
+
+    /// "?", "Unknown": the writer didn't know either.
+    static func isUnnamed(_ s: String) -> Bool { ["unknown", "unknown song", "unknown title", "unidentified", "unknown tune", "untitled", "title unknown", "song unknown"].contains(foldKey(s)) }
 
     private static let betweenSongs: Set<String> = ["tuning", "banter", "crowd", "intro", "introduction", "introductions", "band introductions", "band intros", "stage banter", "applause", "encore break", "crowd noise", "talk", "talking", "stage announcements", "announcements", "announcer", "tape flip", "noise", "dead air", "band intro"]
     static func isBetweenSongs(_ s: String) -> Bool {
@@ -401,7 +409,7 @@ enum Songs {
                 let end = i + 1 < songs.count ? starts[i + 1] : total
                 // Without times only the first song has a known start; the rest are listed, not guessed at.
                 let start = known ? starts[i] : (i == 0 ? 0 : nil)
-                out.append(SortedTrack(number: out.count + 1, set: s.set, title: Finding(s.title, known ? .sure : .likely, evidence: ["text file"]), segue: s.segue, file: f.path,
+                out.append(SortedTrack(number: out.count + 1, set: s.set, title: isUnnamed(s.title) ? .unknown : Finding(s.title, known ? .sure : .likely, evidence: ["text file"]), segue: s.segue, file: f.path,
                                        startSeconds: start, seconds: known ? end.map { max(0, $0 - start!) } : (i == 0 ? total : nil), note: s.note))
             }
         }

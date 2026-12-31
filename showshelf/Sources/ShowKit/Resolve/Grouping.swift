@@ -24,7 +24,7 @@ final class Unit {
     /// Date carried by this slice's own file names or tags.
     var sliceDate: DateHit?
     /// Extra songs from another night at the end of a folder.
-    var isFiller = false
+    var isFiller = false, isElsewhere = false
     init(folder: String) { self.folder = folder }
     var dirs: [String] {
         var out: [String] = []
@@ -214,7 +214,7 @@ enum Grouping {
 
     private static func slice(_ u: Unit, _ files: [AudioFile]) -> Unit {
         let s = Unit(folder: u.folder)
-        s.files = files; s.texts = u.texts; s.images = u.images; s.showOfDay = u.showOfDay; s.isSlice = true; s.sliceDate = u.sliceDate; s.isFiller = u.isFiller; s.labels = u.labels; s.repeats = u.repeats.filter { r in files.contains { $0.dir == r.dir } }
+        s.files = files; s.texts = u.texts; s.images = u.images; s.showOfDay = u.showOfDay; s.isSlice = true; s.sliceDate = u.sliceDate; s.isFiller = u.isFiller; s.isElsewhere = u.isElsewhere; s.labels = u.labels; s.repeats = u.repeats.filter { r in files.contains { $0.dir == r.dir } }
         return s
     }
 
@@ -252,6 +252,14 @@ enum Grouping {
         }
         let distinct = Set(keys)
         guard distinct.count > 1 else { return [u] }
+        // "07 Paper Town (2016-02-23).flac" at the end of a folder about the 22nd: filler from another night.
+        let home = splitPath(u.folder).last.flatMap { DateScanner.scan($0).first { $0.isComplete && !$0.isRange } }
+        if distinct.count == 2, distinct.contains(""), let home, let other = first.first(where: { $0.key != "" })?.value, Set(other.dates).isDisjoint(with: home.dates),
+           case let n = u.files.count(where: { $0.name.date != nil }), n > 1, n == keys.count(where: { $0 != "" }), n * 2 < u.files.count, let order = u.files.sorted(by: { ($0.name.code?.track ?? 0) < ($1.name.code?.track ?? 0) }).firstIndex(where: { $0.name.date != nil }), order == u.files.count - n {
+            let main = slice(u, u.files.filter { $0.name.date == nil }), rest = slice(u, u.files.filter { $0.name.date != nil })
+            main.sliceDate = home; rest.sliceDate = other; rest.isElsewhere = true
+            return [main, rest]
+        }
         if distinct.count == 2, distinct.contains(""), u.folder != "" {
             // Some files just don't say; they stay with the rest unless they are most of the folder.
             return [u]
