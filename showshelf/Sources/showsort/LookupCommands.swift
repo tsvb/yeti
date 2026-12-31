@@ -42,8 +42,8 @@ extension CLI {
     static func lookupMerge(_ path: String, replies: URL, every: Bool, detail: Bool, out: (String) -> Void) -> Int32 {
         guard let corpus = corpus(path, out: out) else { return 1 }
         struct Rule { var name: String, disagreement: Lookup.Disagreement, after = ScoreReport(), nowWrong = 0, nowAsked = 0 }
-        var rules = [Rule(name: every ? "A: ask" : "AFTER", disagreement: .ask)]
-        if every { rules += [Rule(name: "B: replace", disagreement: .replaceWeaker), Rule(name: "C: reader leads", disagreement: .readerLeads)] }
+        var rules = [Rule(name: "A: ask", disagreement: .ask), Rule(name: "C: reader leads", disagreement: .readerLeads)]
+        if every { rules.insert(Rule(name: "B: replace", disagreement: .replaceWeaker), at: 1) }
         let tally = LookupTally()
         var before = ScoreReport(), wanted = 0, merged = 0, unanswered = 0, unreadable = 0
         for (i, c) in corpus.cases.enumerated() {
@@ -53,7 +53,7 @@ extension CLI {
                 wanted += 1
                 let file = replies.appendingPathComponent(fileName(path, i, show))
                 guard FileManager.default.fileExists(atPath: file.path) else { unanswered += 1; continue }
-                guard let request = Lookup.anyRequest(for: show, in: files), let data = try? Data(contentsOf: file),
+                guard let request = every ? Lookup.anyRequest(for: show, in: files) : Lookup.request(for: show, in: files), let data = try? Data(contentsOf: file),
                       let reply = try? JSONDecoder().decode(LookupReply.self, from: data) else { unreadable += 1; continue }
                 pairs.append((k, reply, request))
                 merged += 1
@@ -77,7 +77,7 @@ extension CLI {
                         if y.outcome == .confidentlyWrong { rules[r].nowWrong += 1 } else if y.outcome == .askedForHelp { rules[r].nowAsked += 1 }
                     }
                     if detail {
-                        out("\(every ? rules[r].name + ": " : "")\(x.outcome) -> \(y.outcome) \(c.name) #\(answer + 1)")
+                        out("\(rules[r].name): \(x.outcome) -> \(y.outcome) \(c.name) #\(answer + 1)")
                         for p in y.problems { out("    \(p.topic.rawValue)\(p.confident ? "" : " (unsure)"): \(p.detail)") }
                     }
                 }
@@ -92,7 +92,6 @@ extension CLI {
             _ = totals(r.after, unreadable: 0, out: out)
             out("Right or rightly unknown before, now WRONG: \(r.nowWrong), now asked: \(r.nowAsked)")
         }
-        guard every else { return 0 }
         let columns = [("before", before)] + rules.map { (String($0.name.prefix(1)), $0.after) }
         func row(_ name: String, _ values: [String]) { out(name.padding(toLength: 34, withPad: " ", startingAt: 0) + values.map { String(repeating: " ", count: max(0, 8 - $0.count)) + $0 }.joined()) }
         out("")
@@ -102,7 +101,7 @@ extension CLI {
         }
         row("Was right, now wrong", ["-"] + rules.map { "\($0.nowWrong)" })
         row("Was right, now asked", ["-"] + rules.map { "\($0.nowAsked)" })
-        tally.tell(out)
+        if every { tally.tell(out) }
         return 0
     }
 }

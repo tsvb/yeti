@@ -48,7 +48,7 @@ extension Lookup {
         merge(reply, into: show, request: request, disagreement: .ask)
     }
 
-    /// What a checked statement does to a likely fact it disagrees with. The app asks; the other is there to be measured.
+    /// What a checked statement does to a likely fact it disagrees with. The app asks; the others are there to be measured.
     package enum Disagreement: Sendable { case ask, replaceWeaker, readerLeads }
 
     package static func merge(_ reply: LookupReply, into show: SortedShow, request: LookupRequest, disagreement: Disagreement) -> SortedShow {

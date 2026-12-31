@@ -3,7 +3,7 @@
 An optional reader for shows the sorter is unsure about. The owner approved it on 12/31/2026 on these terms, which are not a builder's to change:
 
 - **Off until the customer turns it on.** A plain sheet says what is sent, to whom and for how long it is kept, and takes a clear yes first. It can be turned off at any time.
-- **Only shows with an open question** (`!isSorted`) are sent. Shows the app is sure of are not.
+- **Only shows with an open question** (`!isSorted`) are sent, for good: the owner's decision, 12/31/2026. Shows the app is sure of are not. `--every` in the two commands below is a measuring tool for made-up shows only; the app has no such setting.
 - **Only text is sent:** file and folder names below the chosen folder, song lengths, tags and text notes. Never audio, artwork, the path above the chosen folder, account names, device names or the customer's own corrections.
 - **No other lookup.** The service reads only what it was sent. It has no web access and no catalog, and calls no setlist or archive site.
 - **Nothing is live until the owner puts it live.** The address is the build setting `LOOKUP_URL`. While that is empty, which is how it is committed, the app shows no trace of the feature and sends nothing.
@@ -68,6 +68,8 @@ A confident wrong answer is still the worst result, so the reply is evidence to 
    A `.likely` fact that rests on tags alone and is `null` in the reply is asked about too.
 5. Songs are used only when every audio file is named exactly once. `severalShows` leaves the show open with a grouping question.
 6. The customer's own corrections always win, and a later lookup never replaces them.
+
+`Lookup.alternatives(before:after:)` gives what the reader replaced: `before` is the sorter's show, `after` the merged one. At most one entry for each of band, date, venue and songs, with `choices` [value now, the sorter's value] and no text. A fact with an open question, or one that was only completed, is not in it.
 
 ## What the service keeps
 Per purchase, a count of shows read this month and a count of calls to the model today. Not the text, the reply, the address or a name. Logs hold sizes, times and status codes only.

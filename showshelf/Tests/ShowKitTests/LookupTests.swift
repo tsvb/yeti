@@ -27,6 +27,12 @@ private func merged(_ r: LookupReply, _ s: SortedShow, sourceLocation: SourceLoc
     #expect(Lookup.merge(r, into: once, request: request) == once, "merging twice", sourceLocation: sourceLocation)
     return once
 }
+/// The rule the app had first. Kept to be measured against.
+private func underA(_ r: LookupReply, _ s: SortedShow) throws -> SortedShow {
+    let request = try #require(Lookup.anyRequest(for: s, in: files())), once = Lookup.merge(r, into: s, request: request, disagreement: .ask)
+    #expect(Lookup.merge(r, into: once, request: request, disagreement: .ask) == once, "merging twice")
+    return once
+}
 private func json(_ r: LookupRequest) throws -> String { String(decoding: try JSONEncoder().encode(r), as: UTF8.self).replacingOccurrences(of: "\\/", with: "/") }
 
 struct LookupRequestTests {
@@ -169,10 +175,10 @@ struct LookupMergeTests {
     }
 
     /// The value stays, but a fact in question isn't known. `merged` merges twice, so the reply can't win the second time either.
-    @Test func aDisagreementAsksAndKeepsTheValue() throws {
+    @Test func underAADisagreementAsksAndKeepsTheValue() throws {
         let old = show(band: Finding("The Paper Lanterns", .sure), date: Finding(ShowDate(1990, 1, 1), .likely), place: Finding(Place(venue: "Harbor Tent", city: "Easton"), .likely))
         for basis in [R.Basis.stated, .guess] {
-            let s = try merged(R(band: .init("Marlow Kites", basis, quote: "Marlow Kites"), date: .init("1991-11-02", basis, quote: "2 Nov 1991"),
+            let s = try underA(R(band: .init("Marlow Kites", basis, quote: "Marlow Kites"), date: .init("1991-11-02", basis, quote: "2 Nov 1991"),
                                  place: .init(venue: "Fennimore Hall", city: "Dunmore", basis, quote: "Fennimore Hall")), old)
             #expect(s.band == Finding(old.band.value, .unsure) && s.date == Finding(old.date.value, .unsure) && s.place == Finding(old.place.value, .unsure))
             #expect(s.questions.map(\.choices) == [["The Paper Lanterns", "Marlow Kites"], ["1990-01-01", "1991-11-02"], ["Harbor Tent, Easton", "Fennimore Hall, Dunmore"]])
@@ -237,6 +243,19 @@ struct LookupMergeTests {
         #expect(s.questions.isEmpty)
         #expect(Lookup.alternatives(before: old, after: s).map(\.choices) == [["Marlow Kites", "The Paper Lanterns"], ["1991-11-02", "1990-01-01"], ["Fennimore Hall, Dunmore", "Harbor Tent, Easton"]])
         #expect(Lookup.alternatives(before: s, after: s).isEmpty)
+    }
+
+    @Test func onlyAReplacedFactHasAnAlternative() throws {
+        func offered(_ before: SortedShow, _ after: SortedShow) -> [[String]] { Lookup.alternatives(before: before, after: after).map(\.choices) }
+        // Completed, not replaced; and a town is no answer to the venue.
+        let full = show(date: Finding(ShowDate(1991, 11, 2), .likely), place: Finding(Place(venue: "Fennimore Hall", city: "Dunmore"), .likely))
+        #expect(offered(show(date: Finding(ShowDate(1991, 11), .unsure), place: Finding(Place(city: "Easton"), .unsure)), full) == [])
+        #expect(offered(show(date: Finding(ShowDate(1990, 11), .unsure)), full) == [["1991-11-02", "1990-11-??"]])
+        // Its question already shows both.
+        #expect(offered(show(band: Finding("The Paper Lanterns", .likely)), show(band: Finding("Marlow Kites", .unsure), questions: [ask])) == [])
+        func songs(_ t: [String?]) -> SortedShow { show(titles: t.map { Finding($0, $0 == nil ? .unsure : .likely) }) }
+        #expect(offered(songs(["A Song", nil, "C Song"]), songs(["B Song", "D Song", "C Song"])) == [])
+        #expect(offered(songs(["A Song", "D Song", "C Song"]), songs(["B Song", "D Song", "C Song"])) == [["B Song / D Song / C Song", "A Song / D Song / C Song"]])
     }
 
     @Test func underCAnAgreementMakesSureAndTheReadersSpellingWins() throws {
@@ -305,10 +324,10 @@ struct LookupMergeTests {
         #expect(try lead(R(contains: .severalShows), show()).questions.map(\.topic) == [.grouping] && lead(R(contains: .notAShow), show()) == show())
     }
 
-    @Test func anAgreementNeverRaisesOrLowersAFact() throws {
+    @Test func underAAnAgreementNeverRaisesOrLowersAFact() throws {
         let old = show(band: Finding("Marlow Kites", .likely, evidence: ["tags"]), questions: [ask])
-        #expect(try merged(R(band: .init("The Marlow Kites", .stated, quote: "Marlow Kites")), old) == show(band: old.band))
-        #expect(try merged(R(band: .init("Marlow Kites", .guess, quote: "")), old).questions.count == 1)
+        #expect(try underA(R(band: .init("The Marlow Kites", .stated, quote: "Marlow Kites")), old) == show(band: old.band))
+        #expect(try underA(R(band: .init("Marlow Kites", .guess, quote: "")), old).questions.count == 1)
     }
 
     @Test func aTownAloneDoesNotAnswerTheVenue() throws {
@@ -340,9 +359,9 @@ struct LookupMergeTests {
         #expect(s.tracks.allSatisfy { $0.title.value == nil } && s.questions[0].choices == ["Copper Wire / Slow Ferry / Tin Roof Waltz"])
     }
 
-    @Test func aListThatDisagreesIsNotUsedAtAll() throws {
+    @Test func underAAListThatDisagreesIsNotUsedAtAll() throws {
         let old = show(titles: [.unknown, Finding("Copper Wire", .likely), .unknown])
-        let s = try merged(songs(), old)
+        let s = try underA(songs(), old)
         #expect(s.tracks.map(\.title.value) == [nil, "Copper Wire", nil] && s.tracks[1].title.certainty == .unsure && s.questions.map(\.topic) == [.songs] && s.questions[0].choices == ["Copper Wire", "Slow Ferry"])
     }
 
@@ -357,13 +376,13 @@ struct LookupMergeTests {
     }
 
     /// "Tin R0of Waltz" was read one letter off by the sorter; the reader quotes the same line.
-    @Test func aMisreadLetterIsCorrectedFromTheSameLine() throws {
+    @Test func underAAMisreadLetterIsCorrectedFromTheSameLine() throws {
         func go(_ old: String, _ new: String, quote: String, _ c: Certainty = .likely, basis: R.Basis = .stated, band: String? = nil) throws -> Finding<String> {
             let s = show(band: Finding(band, .sure), titles: [Finding(old, c, evidence: ["text file"]), .unknown, .unknown])
             let q = try #require(Lookup.request(for: s, in: files() + [note("\(folder)/scan.txt", quote)]))
             let reply = R(songs: [.init(file: 1, new, basis, quote: quote), .init(file: 2, "Slow Ferry", .stated, quote: "Slow Ferry"), .init(file: 3, "Tin Roof Waltz", .stated, quote: "Tin Roof Waltz")])
-            let once = Lookup.merge(reply, into: s, request: q)
-            #expect(Lookup.merge(reply, into: once, request: q) == once)
+            let once = Lookup.merge(reply, into: s, request: q, disagreement: .ask)
+            #expect(Lookup.merge(reply, into: once, request: q, disagreement: .ask) == once)
             return once.tracks[0].title
         }
         #expect(try go("Marrnalade Sky", "Marmalade Sky", quote: "Marrnalade Sky") == Finding("Marmalade Sky", .likely, evidence: ["text file", "online lookup"]))
@@ -377,10 +396,10 @@ struct LookupMergeTests {
         #expect(try go("Truckin'", "Trucking", quote: "Truckin'", band: "Grateful Dead").value == "Truckin'", "a known name stays")
     }
 
-    @Test func theSameWordsWrittenAnotherWayAreNoDisagreement() throws {
+    @Test func underATheSameWordsWrittenAnotherWayAreNoDisagreement() throws {
         func go(_ old: String, _ new: String, quote: String) throws -> SortedShow {
             let s = show(band: Finding(old, .likely, evidence: ["text file"])), q = try #require(Lookup.request(for: s, in: files() + [note("\(folder)/x.txt", quote)]))
-            return Lookup.merge(R(band: .init(new, .stated, quote: quote)), into: s, request: q)
+            return Lookup.merge(R(band: .init(new, .stated, quote: quote)), into: s, request: q, disagreement: .ask)
         }
         for (old, new, quote) in [("マーロウ", "Marlow Kites", "マーロウ 1991"), ("M.K.Q.", "Marlow Kites Quartet", "M.K.Q."), ("LKM", "The Lanterns of the Kites and Moon", "LKM live")] {
             let s = try go(old, new, quote: quote)
@@ -392,29 +411,29 @@ struct LookupMergeTests {
         }
     }
 
-    @Test func tagsTheReaderWouldNotUseAreAskedAbout() throws {
+    @Test func underATagsTheReaderWouldNotUseAreAskedAbout() throws {
         func sorted(_ e: [String], _ c: Certainty = .likely) -> SortedShow { show(band: Finding("X Band", c, evidence: e), titles: ["A Song", "B Song", "C Song"].map { Finding($0, c, evidence: e) }) }
-        let s = try merged(R(), sorted(["tags"]))
+        let s = try underA(R(), sorted(["tags"]))
         #expect(s.questions.map(\.topic) == [.band, .songs] && s.questions.map(\.choices) == [["X Band"], ["A Song / B Song / C Song"]])
         #expect(s.band.value == "X Band" && s.band.certainty == .unsure && s.tracks.allSatisfy { $0.title.value != nil && $0.title.certainty == .unsure })
-        for other in [sorted(["tags"], .sure), sorted(["text file"]), sorted(["tags", "folder name"]), sorted([])] { #expect(try merged(R(), other) == other) }
-        #expect(try merged(songs([1, 2]), sorted(["tags"], .sure)) == sorted(["tags"], .sure))
+        for other in [sorted(["tags"], .sure), sorted(["text file"]), sorted(["tags", "folder name"]), sorted([])] { #expect(try underA(R(), other) == other) }
+        #expect(try underA(songs([1, 2]), sorted(["tags"], .sure)) == sorted(["tags"], .sure))
     }
 
-    @Test func theOrderIsOnlyEverSuggestedOrAsked() throws {
-        let open = try merged(R(order: [2, 1, 3]), show(order: .unsure))
+    @Test func underATheOrderIsOnlyEverSuggestedOrAsked() throws {
+        let open = try underA(R(order: [2, 1, 3]), show(order: .unsure))
         #expect(open.order == .unsure && open.tracks == show().tracks && open.questions[0].choices == ["t02.flac / t01.flac / t03.flac"])
-        #expect(try merged(R(order: [1, 2, 3]), show()) == show())
-        #expect(try merged(R(order: [2, 1, 3]), show()).questions.map(\.topic) == [.order])
-        for bad in [[1, 2], [1, 1, 2], [0, 1, 2], [], [1, 2, 3, 3]] { #expect(try merged(R(order: bad), show(order: .unsure)) == show(order: .unsure)) }
+        #expect(try underA(R(order: [1, 2, 3]), show()) == show())
+        #expect(try underA(R(order: [2, 1, 3]), show()).questions.map(\.topic) == [.order])
+        for bad in [[1, 2], [1, 1, 2], [0, 1, 2], [], [1, 2, 3, 3]] { #expect(try underA(R(order: bad), show(order: .unsure)) == show(order: .unsure)) }
     }
 
     // MARK: The whole reply
 
-    @Test func severalShowsStaysOpenWithAGroupingQuestion() throws {
-        let s = try merged(R(band: .init("Marlow Kites", .stated, quote: "Marlow Kites"), contains: .severalShows), show())
+    @Test func underASeveralShowsStaysOpenWithAGroupingQuestion() throws {
+        let s = try underA(R(band: .init("Marlow Kites", .stated, quote: "Marlow Kites"), contains: .severalShows), show())
         #expect(s.band.value == nil && s.questions.map(\.topic) == [.grouping] && !s.isSorted)
-        #expect(try merged(R(band: .init("Marlow Kites", .stated, quote: "Marlow Kites"), contains: .notAShow), show()) == show())
+        #expect(try underA(R(band: .init("Marlow Kites", .stated, quote: "Marlow Kites"), contains: .notAShow), show()) == show())
     }
 
     @Test func hostileTextIsNotShown() throws {
@@ -456,13 +475,13 @@ struct LookupCommandTests {
         let name = try #require(try FileManager.default.contentsOfDirectory(atPath: box).first)
         #expect(name.hasPrefix("tiny-001-") && name.hasSuffix(".json"))
         let none = run("lookup-merge", corpus, "--replies", dir.path)
-        #expect(none.0 == 0 && none.1.contains("No reply: 1.") && none.1.contains("BEFORE") && none.1.contains("AFTER") && !none.1.contains("SECRET"), "\(none.1)")
+        #expect(none.0 == 0 && none.1.contains("No reply: 1.") && none.1.contains("BEFORE") && none.1.contains("C: reader leads") && !none.1.contains("SECRET"), "\(none.1)")
 
         let reply = LookupReply(band: .init("Wrong Band", .stated, quote: "zq91-11-02"))
         try JSONEncoder().encode(reply).write(to: URL(fileURLWithPath: box).appendingPathComponent(name))
         let after = run("lookup-merge", corpus, "--replies", box, "--detail")
         #expect(after.0 == 0 && after.1.contains("Replies merged: 1.") && after.1.contains("wanted Marlow Kites, got Wrong Band"), "\(after.1)")
-        #expect(!after.1.contains("B: replace") && after.1.contains("now WRONG: 0"))
+        #expect(!after.1.contains("B: replace") && after.1.contains("SIDE BY SIDE") && after.1.contains("now WRONG: 0"))
 
         // The same songs with a page: a show that needs no help.
         let page = "Marlow Kites\\nFennimore Hall, Dunmore, OH\\n1991-11-02\\n\\n1. Copper Wire\\n2. Slow Ferry\\n3. Tin Roof Waltz"
@@ -473,6 +492,7 @@ struct LookupCommandTests {
         let file = try #require(try FileManager.default.contentsOfDirectory(atPath: all).first), sent = URL(fileURLWithPath: all).appendingPathComponent(file)
         #expect(try JSONDecoder().decode(LookupRequest.self, from: Data(contentsOf: sent)).asking == [])
         try JSONEncoder().encode(LookupReply(date: .init("1990-01-01", .guess, quote: ""))).write(to: sent)
+        #expect(run("lookup-merge", sorted, "--replies", all).1.contains("Unsure shows: 0. Replies merged: 0. No reply: 0."), "A reply for a show that isn't sent is ignored")
         let both = run("lookup-merge", sorted, "--replies", all, "--every")
         #expect(both.1.contains("A: ask") && both.1.contains("B: replace") && both.1.contains("now asked: 1") && both.1.contains("THE READER ALONE") && both.1.contains("FACTS THE APP HAD WRONG") && !both.1.contains("SECRET"), "\(both.1)")
 

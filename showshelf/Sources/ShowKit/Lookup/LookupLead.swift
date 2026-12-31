@@ -1,4 +1,4 @@
-/// Rule C, "the reader leads": the sorter's facts are the second opinion. Only `lookup-merge --every` uses it, for measuring.
+/// Rule C, "the reader leads": the sorter's facts are the second opinion. Only `lookup-merge` uses it so far.
 /// A guess still fills nothing by itself, and what the reader can't see stays the sorter's: which files belong together, copies,
 /// early or late, the files' order, and which title goes with which file.
 extension Lookup {
@@ -18,9 +18,17 @@ extension Lookup {
         return s
     }
 
-    /// What the reader replaced, for offering the sorter's answer beside it.
-    package static func alternatives(before: SortedShow, after: SortedShow) -> [Question] {
+    /// What the reader replaced, for offering the sorter's answer beside it: at most one for each topic, `choices` [value now, sorter's value],
+    /// no text. `before` is the sorter's show, `after` what `merge` made of it. Not in it: a fact that has a question, and one the reader only completed.
+    public static func alternatives(before: SortedShow, after: SortedShow) -> [Question] {
         [Question.Topic.band, .date, .venue, .songs].compactMap { t in
+            guard !after.questions.contains(where: { $0.topic == t }) else { return nil }
+            switch t {
+            case .date: if let a = before.date.value, let b = after.date.value, covers(a, b) { return nil }
+            case .venue: if before.place.value?.venue == nil || after.place.value?.venue == nil { return nil }
+            case .songs: if (before.tracks + after.tracks).contains(where: { $0.title.value == nil }) { return nil }
+            default: break
+            }
             let old = value(before, t), new = value(after, t)
             return old.isEmpty || new.isEmpty || foldKey(old) == foldKey(new) ? nil : Question(t, "", choices: [new, old])
         }
@@ -100,13 +108,13 @@ extension Lookup {
             return
         }
         func isTown(_ a: Place, _ b: Place) -> Bool { !differ(Place(city: a.city, region: a.region), Place(city: b.city, region: b.region)) }
-        let isReworded = old.venue.flatMap { x in p.venue.map { isTown(old, p) && Self.isReworded(x, $0, f.quote) } } ?? false
-        let isSame = isReworded || !differ(old, p), isChecked = f.basis == .stated && sent.holds(f.quote)
+        let isRespelled = old.venue.flatMap { x in p.venue.map { isTown(old, p) && Self.isReworded(x, $0, f.quote) } } ?? false
+        let isSame = isRespelled || !differ(old, p), isChecked = f.basis == .stated && sent.holds(f.quote)
         // Rooms move and share names: a town the sorter only supposed isn't inherited, unless the text names it.
         let isTownKnown = p.city != nil || s.place.certainty == .sure || old.city.map(sent.holds) ?? true
         if isSame, isTownKnown {
             p.city = p.city ?? old.city; p.region = p.region ?? old.region; p.country = p.country ?? old.country
-            if isReworded, isForeign(old.venue!), !isForeign(p.venue!) { p.venue = old.venue }
+            if isRespelled, isForeign(old.venue!), !isForeign(p.venue!) { p.venue = old.venue }
         }
         guard p.venue != nil else {
             if isChecked, isSame, old.venue != nil, s.place.certainty > .unsure, deserves(s.place) { s.place.value = Place(venue: old.venue, city: p.city, region: p.region, country: p.country); return }

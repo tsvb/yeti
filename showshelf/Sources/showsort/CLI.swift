@@ -11,8 +11,8 @@ enum CLI {
           showsort score <folder> <sheet>            totals only; never prints a show, song or file name
           showsort score-corpus <cases.json>... [--detail] [--guesses]   made-up cases; --detail names the ones that failed, --guesses accepts every guess first
           showsort lookup-ask <cases.json> --out <dir>                one request file for each show it isn't sure of
-          showsort lookup-merge <cases.json> --replies <dir> [--detail]   the score before and after the replies, which have the requests' names
-          With --every, both take sorted shows too, and lookup-merge compares three rules: A asks about each disagreement, B lets better evidence replace a likely fact, C lets the reply lead.
+          showsort lookup-merge <cases.json> --replies <dir> [--detail]   the score before and after the replies, which have the requests' names: rule A asks about each disagreement, C lets the reply lead
+          With --every, for measuring only, both take sorted shows too, and lookup-merge adds rule B: better evidence replaces a likely fact.
 
         Nothing in the folder is ever changed.
         """
