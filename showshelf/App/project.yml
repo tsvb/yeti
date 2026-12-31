@@ -94,7 +94,9 @@ targets:
     platform: macOS
     sources: [Tests, { path: Unlock.storekit, buildPhase: resources }]
     dependencies: [{ target: ShowShelf }, { package: ShowKit }]
-    settings: { GENERATE_INFOPLIST_FILE: "YES", PRODUCT_BUNDLE_IDENTIFIER: com.timvbs.showshelf.tests, PRODUCT_NAME: ShowShelfTests, PRODUCT_MODULE_NAME: ShowShelfTests }
+    settings: { GENERATE_INFOPLIST_FILE: "YES", PRODUCT_BUNDLE_IDENTIFIER: com.timvbs.showshelf.tests, PRODUCT_NAME: ShowShelfTests, PRODUCT_MODULE_NAME: ShowShelfTests,
+      # StoreKitTest's own headers mention deprecated types; only our code's warnings are errors.
+      OTHER_SWIFT_FLAGS: "$(inherited) -Xcc -Wno-deprecated-declarations" }
 
   # Taps through the main paths in demo mode and photographs each screen. Own schemes, so the quick
   # unit tests never wait for them.
