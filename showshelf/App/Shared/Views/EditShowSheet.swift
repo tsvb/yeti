@@ -77,6 +77,8 @@ struct EditShowSheet: View {
             }
         }
         .interactiveDismissDisabled(isChanged)
+        // The show has left the shelf. Anything typed stays until the listener closes it; Save says what happened.
+        .onChange(of: app.show(item.id) == nil) { _, isGone in if isGone, !isChanged { dismiss() } }
         .alert("Not Saved", isPresented: Binding { trouble != nil } set: { if !$0 { trouble = nil } }) {
             Button("OK") {}
         } message: { Text(trouble ?? "") }

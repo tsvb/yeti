@@ -8,6 +8,9 @@ struct ShelfRootView: View {
     /// Once the shelf has been on screen it stays, even with nothing left on it. Taking the whole split view, toolbar and search
     /// field away at once makes SwiftUI update parts that are gone, which crashes on the Mac (see InterfaceSwapTests).
     @State private var hasShownShelf = false
+    /// The sheet on screen. It follows the model one step later, so it never opens or closes in the same update as a page,
+    /// the queue or the search field. macOS 27 can crash when they all move at once.
+    @State private var sheet: ShelfModel.Sheet?
 
     var body: some View {
         @Bindable var app = app
@@ -33,7 +36,11 @@ struct ShelfRootView: View {
             case .failure(let error): app.problem = error.localizedDescription
             }
         }
-        .sheet(item: $app.sheet) { sheet in
+        .onChange(of: app.sheet, initial: true) { Task { sheet = app.sheet } }
+        .sheet(item: Binding { sheet } set: { next in
+            if next == nil, app.sheet == sheet { app.sheet = nil }
+            sheet = next
+        }) { sheet in
             Group {
                 switch sheet {
                 case .unlock: UnlockSheet()

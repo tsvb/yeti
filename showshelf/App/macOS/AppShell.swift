@@ -136,7 +136,8 @@ private struct ShelfSearch: ViewModifier {
                     isPresented = false
                     Task {
                         try? await Task.sleep(for: .milliseconds(50))
-                        isPresented = true
+                        // Not if a page or a sheet has covered the field meanwhile.
+                        if app.section == .shows, app.path.isEmpty, app.sheet == nil { isPresented = true }
                     }
                 }
         } else {

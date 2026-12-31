@@ -66,6 +66,21 @@ import Testing
             app.section = .shows
         }
     }
+    @Test func swapUnderAShowAndTheQueue() async throws {
+        try await swap("show and queue", times: 12) { app, show in app.open(show: show.id); app.isQueueShown = true }
+    }
+    @Test func swapUnderAShowAndASheet() async throws {
+        try await swap("show and sheet", times: 12) { app, show in app.open(show: show.id); app.sheet = .edit(show.id) }
+    }
+    @Test func swapUnderTheQueueAndASheet() async throws {
+        try await swap("queue and sheet", times: 12) { app, show in app.isQueueShown = true; app.sheet = .edit(show.id) }
+    }
+    @Test func swapUnderSearchAndAShow() async throws {
+        try await swap("search and show", times: 12) { app, show in app.wantsSearch = true; app.open(show: show.id) }
+    }
+    @Test func swapUnderSearchAndASheet() async throws {
+        try await swap("search and sheet", times: 12) { app, show in app.wantsSearch = true; app.sheet = .edit(show.id) }
+    }
     @Test func swapUnderEverything() async throws {
         try await swap("everything") { app, show in
             app.section = .shows

@@ -173,7 +173,15 @@ jobs:
           set -o pipefail
           xcodebuild ${{ matrix.action }} -project ShowShelf.xcodeproj -scheme ${{ matrix.scheme }} \
             -destination '${{ matrix.dest }}' -derivedDataPath build CODE_SIGN_IDENTITY=- \
-            | tee build.log | grep -E 'MEASURE:|error|warning:|passed|failed|Test |\*\*|✘|✔' || { tail -60 build.log; exit 1; }
+            | tee build.log | grep -E 'MEASURE:|PAGE:|error|warning:|passed|failed|Test |\*\*|✘|✔' || { tail -60 build.log; exit 1; }
+      - name: Say where the app crashed, if it did
+        if: failure()
+        run: |
+          sleep 5
+          find ~/Library/Logs/DiagnosticReports -name 'ShowShelf*.ips' | head -4 | while read -r f; do
+            tail -n +2 "$f" | jq -r '"CRASH: \(.exception.type) \(.termination.indicator) \(.asi // {} | tostring)",
+              (.threads[.faultingThread].frames[:24][] | "CRASH:   \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")")'
+          done
       - name: If the practice store stayed empty, try it another way (never changes the result above)
         if: failure() && matrix.action == 'test'
         run: |
