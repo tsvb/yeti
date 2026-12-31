@@ -45,6 +45,8 @@ final class Draft {
     /// This folder's songs are one block of a text that covers its neighbors too.
     private var fromBlock = false
     private var repeated: [DuplicateCopy] = []
+    /// Names taken for the band only because of where they stand in a folder's name.
+    private var guesses: Set<String> = []
 
     init(_ u: Unit) {
         unit = u
@@ -54,13 +56,13 @@ final class Draft {
         let comps = splitPath(u.folder)
         func learn(_ f: NameFacts) {
             for b in f.bands where f.bands.count == 1 { context[Gazetteer.bandKey(b)] = b }
-            if let g = f.bandGuess, f.bands.isEmpty, Gazetteer.bandKey(g).utf8.count > 1 { let k = Gazetteer.bandKey(g); if context[k] == nil { context[k] = g } }
+            if let g = f.bandGuess, f.bands.isEmpty, Gazetteer.bandKey(g).utf8.count > 1 { let k = Gazetteer.bandKey(g); if context[k] == nil { context[k] = g; guesses.insert(k) } }
         }
         let parts = comps.reversed().prefix(5).map { NameParser.part($0).flatMap { $0.stem.isEmpty ? nil : $0.stem } ?? $0 }
         // A folder above that is nothing but the band's name settles who played.
         let above = parts.dropFirst().first { p in Gazetteer.band(p).map { !$0.isCommonWord || comps.count > 2 } ?? false || tags.artist.map { Gazetteer.bandKey($0) == Gazetteer.bandKey(p) } ?? false }
         for (n, c) in parts.enumerated() { let f = NameParser.parse(c, context: context, settled: n == 0 && above != nil); if n == 0 || !f.bands.isEmpty { learn(f) } }
-        if let a = tags.album { album = NameParser.parse(a, context: context) }
+        if let a = tags.album { album = NameParser.parse(a, context: context, settled: tags.artist != nil) }
 
         // A label such as "e1" in "vv_e1" is how the text may call the file.
         let labels = u.files.map(\.name.label), handy = Set(labels).count == labels.count && labels.allSatisfy { $0.utf8.count <= 6 && $0.utf8.first?.isLetter == true && $0.utf8.contains(where: \.isDigit) }
@@ -70,6 +72,7 @@ final class Draft {
             for var s in ShowTextParser.parseAll(Self.asLines(c), path: "", context: context, stems: known) where s.isShowInfo { s.label = "comment tag"; texts.append(s) }
         }
         for t in u.shared { adopt(t, known, stems) }
+        if let b = u.bill { for i in texts.indices { texts[i].lists = [TrackList(tracks: b.tracks, numbered: true)] } }
         if let pick = u.section { texts = texts.filter { $0.path != pick.path || ($0.date?.dates.first) == pick.date } }
         if texts.count > 1 || texts.contains(where: { $0.lists.count > 1 }) {
             func mine(_ t: ShowText) -> [TextTrack] { t.lists.map { $0.tracks.filter { $0.fileName.map { stems.contains(stem($0).0.lowercased()) } ?? false } }.max { $0.count < $1.count } ?? [] }
@@ -86,15 +89,23 @@ final class Draft {
             if shared.utf8.count > 3 { let f = NameParser.parse(shared, context: context); lead = f }
         }
         if let c = u.texts.first(where: { $0.ext == "cue" })?.cue ?? u.files.first?.info.tags.cueSheet.map(CueSheet.parse) {
-            if let t = c.title { cue = NameParser.parse(t, context: context) }
+            if let t = c.title { cue = NameParser.parse(t, context: context, settled: c.performer != nil) }
             if let p = c.performer, !["various", "various artists", "unknown artist"].contains(foldKey(p)) { var f = cue ?? NameFacts(); if let b = Gazetteer.band(p) { f.bands = [b.name]; f.bandGuess = nil } else { f.bands = []; f.bandGuess = p }; cue = f }
         }
-        if let a = tags.album { album = NameParser.parse(a, context: context) }
+        if let a = tags.album { album = NameParser.parse(a, context: context, settled: tags.artist != nil) }
     }
 
     /// A comment holds a whole info file on one line; give each part its own.
     private static func asLines(_ c: String) -> String {
-        var out = splitOn(". ", c).joined(separator: ".\n")
+        var out = "", from = 0
+        let b = Bytes(c.utf8)
+        for i in b.indices where b[i] == 46 && i + 1 < b.count && b[i + 1] == 32 {
+            // "1. Bertha" stays whole; "June 18, 2004. 1. Bertha" does not.
+            var k = i; while k > 0, b[k - 1].isDigit { k -= 1 }
+            if i - k > 0, i - k < 4 { continue }
+            out += string(b[from...i]) + "\n"; from = i + 1
+        }
+        out += string(b[from...])
         for m in ["\r", "; "] { out = splitOn(m, out).joined(separator: "\n") }
         // "1.\nBertha" belongs together
         var lines: [String] = []
@@ -137,7 +148,8 @@ final class Draft {
 
     /// One folder, several shows, told apart only by the text file's sections: "Filler:", or night after night.
     func partition() -> [Unit]? {
-        guard unit.section == nil, unit.files.count > 3 else { return nil }
+        guard unit.section == nil, unit.bill == nil, unit.files.count > 3 else { return nil }
+        if let b = byBill() { return b }
         for t in unit.texts where !t.isSidecar {
             let parts = texts.filter { $0.path == t.path }
             guard parts.count > 1, parts.count < 12 else { continue }
@@ -162,6 +174,30 @@ final class Draft {
             return out
         }
         return nil
+    }
+
+    /// "Disc 1: One Band … Disc 2: Another": every block of songs is headed by a different band and nothing above them names one.
+    private func byBill() -> [Unit]? {
+        guard let t = texts.first, texts.count == 1, t.bands.isEmpty, t.bandGuess == nil, tags.artist == nil, own?.bands.isEmpty != false else { return nil }
+        let blocks = ShowTextParser.blocks(t), names = blocks.compactMap { $0.first?.heading.flatMap(Self.bandHeading) }
+        guard (2...8).contains(blocks.count), names.count == blocks.count, Set(names.map(Gazetteer.bandKey)).count == names.count, blocks.map(\.count).reduce(0, +) == unit.files.count else { return nil }
+        let order = RunningOrder.find(unit.files, sidecars: [], lists: [], titles: unit.files.map(\.name.title))
+        guard order.certainty > .unsure else { return nil }
+        var at = 0
+        return zip(names, blocks).map { name, songs in
+            let u = Unit(folder: unit.folder)
+            u.files = order.order[at..<(at + songs.count)].map { unit.files[$0] }; at += songs.count
+            u.texts = unit.texts; u.images = unit.images; u.lists = unit.lists; u.isSlice = true; u.bill = (name, songs)
+            return u
+        }
+    }
+
+    /// The band a heading over some songs names, if it does.
+    static func bandHeading(_ h: String) -> String? {
+        let name = trim(splitOn(",", splitOn(": ", NameParser.afterCorrection(h)).last ?? h)[0], "\"-")
+        guard name.utf8.contains(where: { $0 >= 0x80 || $0.isLetter }), NameParser.showOfDay(foldKey(name)) == nil, TitleCleaner.time(Bytes(name.utf8), 0) == nil,
+              PlaceParser.parse(name).strength < 2, NameParser.part(name) == nil, !DateScanner.scan(name).contains(where: \.isComplete) else { return nil }
+        return Gazetteer.band(name)?.name ?? name
     }
 
     /// Do the text's songs look like these files? nil when there is nothing to compare.
@@ -258,15 +294,16 @@ final class Draft {
 
         // Band
         var bandVotes: [BandVote] = [], shared: [String] = []
+        if let b = unit.bill { bandVotes.append(BandVote(name: b.band, weight: 9, label: "text file")) }
         let headings = Set(named.compactMap(\.heading))
         if headings.count == 1, let h = headings.first, let t = texts.first, Set(t.lists.flatMap { $0.tracks.map { $0.heading ?? "" } }).count > 1 {
             // Several bands on one bill: each block of songs has its own heading.
-            let name = trim(splitOn(",", splitOn(": ", NameParser.afterCorrection(h)).last ?? h)[0], "\"-")
-            if NameParser.showOfDay(foldKey(name)) == nil, PlaceParser.parse(name).strength < 2, !DateScanner.scan(name).contains(where: \.isComplete) { bandVotes.append(BandVote(name: Gazetteer.band(name)?.name ?? name, weight: 7, label: "text file")) }
+            if let name = Self.bandHeading(h) { bandVotes.append(BandVote(name: name, weight: 7, label: "text file")) }
         }
         func vote(_ f: NameFacts?, _ w: Double, _ label: String) {
             guard let f else { return }
-            if f.bands.count == 1 { bandVotes.append(BandVote(name: f.bands[0], weight: f.fromInitials ? min(w, 1.8) : w, label: label, initials: f.fromInitials ? f.initials : nil)) }
+            if f.bands.count == 1, guesses.contains(Gazetteer.bandKey(f.bands[0])), Gazetteer.band(f.bands[0]) == nil { bandVotes.append(BandVote(name: f.bands[0], weight: w * 0.6, label: label, isGuess: true)) }
+            else if f.bands.count == 1 { bandVotes.append(BandVote(name: f.bands[0], weight: f.fromInitials ? min(w, 1.8) : w, label: label, initials: f.fromInitials ? f.initials : nil)) }
             else if f.bands.count > 1 { shared = f.bands }
             else if let g = f.bandGuess { bandVotes.append(BandVote(name: g, weight: w * 0.6, label: label, isGuess: true)) }
         }
@@ -287,6 +324,12 @@ final class Draft {
         if let a = tags.artist { bandVotes.append(BandVote(name: Gazetteer.band(a)?.name ?? a, weight: 3 * max(0.6, tags.artistShare), label: "tags")) }
         else { vote(album, 1.5, "tags") }
         if bandVotes.isEmpty || !bandVotes.contains(where: { !$0.isGuess }) { for p in parents { if p.bands.count == 1 { vote(p, 2, "folder name"); break } } }
+        // "Fri 7-17/Some Band": a folder with nothing but a name, inside a day of a festival
+        if bandVotes.isEmpty, shared.isEmpty, own?.date == nil, let u = own?.unplaced, u.count == 1, parents.contains(where: { $0.date != nil }) { bandVotes.append(BandVote(name: u[0], weight: 2.5, label: "folder name", isGuess: true)) }
+        // A festival or a hall standing where a band's name might
+        let rooms = ([own, album, cue, lead].compactMap { $0?.place } + texts.compactMap(\.place)).compactMap(\.place.venue)
+        let plain = bandVotes.filter { v in !(v.isGuess && Gazetteer.band(v.name) == nil && (rooms.contains { Facts.related($0, v.name) } || PlaceParser.parse(v.name).venueWord)) }
+        if plain.contains(where: { $0.weight >= 1.5 }) { bandVotes = plain }
         var (band, bandQ) = Facts.band(bandVotes, initials: shared)
         if let b = band.value, let known = Gazetteer.band(b) { band.value = known.name }
         questions += bandQ
@@ -310,6 +353,11 @@ final class Draft {
             for bit in PlaceParser.split(c) where Gazetteer.isCity(bit) { var p = ParsedPlace(); p.place.city = presentable(Gazetteer.cityName(bit)); p.knownCity = true; places.append(PlaceVote(place: p, weight: 1, label: "tags")); break }
         }
         if own?.date?.isComplete != true { for p in parents { if p.date?.isComplete == true || p.date?.monthDay.isEmpty == false, let q = p.place { places.append(PlaceVote(place: q, weight: 2, label: "folder name")); break } } }
+        // "9-30 Club/Son Volt 10-17-95": a shelf kept by room
+        if !places.contains(where: { $0.place.place.venue != nil }), let f = splitPath(unit.folder).dropLast().last {
+            let p = PlaceParser.parse(f)
+            if p.knownVenue || p.venueWord && p.place.venue != nil && !DateScanner.scan(f).contains(where: \.isComplete) && !NameParser.isAboutCopy(words(f)) { places.append(PlaceVote(place: p, weight: p.knownVenue ? 2 : 1, label: "folder name")) }
+        }
         // Date
         let (dv, partial) = dateVotes()
         if places.allSatisfy({ $0.place.place.venue == nil || $0.place.strength < 3 }) {

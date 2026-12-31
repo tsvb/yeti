@@ -103,9 +103,29 @@ func foldKey(_ s: String) -> String {
         else if v == 0x2019 || v == 0x2018 || v == 0xB4 { continue }
         else if let c = plainLetter(v) { put(c.lower) }
         else if v < 0xC0 || (v >= 0x2000 && v < 0x2C00) || v == 0x3000 { gap = true }
-        else { if gap, !out.isEmpty { out.append(32) }; gap = false; out.append(contentsOf: Bytes(String(u).utf8)) }
+        else { if gap, !out.isEmpty { out.append(32) }; gap = false; out.append(contentsOf: Bytes(String(smallLetter(u)).utf8)) }
     }
     return string(out)
+}
+
+/// Greek and Cyrillic capitals, and Greek accents, made plain.
+private func smallLetter(_ u: Unicode.Scalar) -> Unicode.Scalar {
+    let v = u.value
+    guard v >= 0x386, v < 0x430 else { return u }
+    let plain: UInt32 = switch v {
+    case 0x386, 0x3AC: 0x3B1
+    case 0x388, 0x3AD: 0x3B5
+    case 0x389, 0x3AE: 0x3B7
+    case 0x38A, 0x3AF, 0x3AA, 0x3CA: 0x3B9
+    case 0x38C, 0x3CC: 0x3BF
+    case 0x38E, 0x3CD, 0x3AB, 0x3CB: 0x3C5
+    case 0x38F, 0x3CE: 0x3C9
+    case 0x3C2: 0x3C3
+    case 0x391...0x3A9, 0x410...0x42F: v + 32
+    case 0x400...0x40F: v + 80
+    default: v
+    }
+    return Unicode.Scalar(plain) ?? u
 }
 
 func words(_ s: String) -> [String] { foldKey(s).split(separator: " ").map(String.init) }

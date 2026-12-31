@@ -59,16 +59,16 @@ enum DateScanner {
                     "march mar marz mars marzo maart mrz marco marts marca brezna марта Μαρτίου μαρτίου", "april apr avril abril aprile kwietnia dubna апреля Απριλίου απριλίου", "may mai mayo maggio mei maio maj maja kvetna мая Μαΐου μαΐου Μαίου", "june jun juni juin junio giugno junho czerwca cervna июня Ιουνίου ιουνίου",
                     "july jul juli juillet julio luglio julho lipca cervence июля Ιουλίου ιουλίου", "august aug aout agosto augustus augusti sierpnia srpna августа Αυγούστου αυγούστου", "september sep sept septembre septiembre settembre setembro wrzesnia zari сентября Σεπτεμβρίου σεπτεμβρίου",
                     "october oct okt oktober octobre octubre ottobre outubro pazdziernika rijna октября Οκτωβρίου οκτωβρίου", "november nov novembre noviembre novembro listopada listopadu ноября Νοεμβρίου νοεμβρίου", "december dec dez dezember decembre diciembre dicembre dezembro grudnia prosince декабря Δεκεμβρίου δεκεμβρίου"]
-        for (i, row) in rows.enumerated() { for w in row.split(separator: " ") { t[String(w)] = i + 1 } }
+        for (i, row) in rows.enumerated() { for w in row.split(separator: " ") { t[foldKey(String(w))] = i + 1 } }
         return t
     }()
 
     private static let dayNames: [String: Int] = {
         var t: [String: Int] = [:]
-        let rows = ["sunday sun sonntag dimanche domingo domenica zondag sondag niedziela", "monday mon montag lundi lunes lunedi maandag mandag poniedzialek", "tuesday tue tues dienstag mardi martes martedi dinsdag tirsdag tisdag wtorek",
-                    "wednesday wed weds mittwoch mercredi miercoles mercoledi woensdag onsdag sroda", "thursday thu thur thurs donnerstag jeudi jueves giovedi donderdag torsdag czwartek",
-                    "friday fri freitag vendredi viernes venerdi vrijdag fredag piatek", "saturday sat samstag samedi sabado sabato zaterdag lordag sobota"]
-        for (i, row) in rows.enumerated() { for w in row.split(separator: " ") { t[String(w)] = i } }
+        let rows = ["sunday sun sonntag dimanche domingo domenica zondag sondag niedziela κυριακη воскресенье 日 nedele", "monday mon montag lundi lunes lunedi maandag mandag poniedzialek δευτερα понедельник 月 pondeli", "tuesday tue tues dienstag mardi martes martedi dinsdag tirsdag tisdag wtorek τριτη вторник 火 utery",
+                    "wednesday wed weds mittwoch mercredi miercoles mercoledi woensdag onsdag sroda τεταρτη среда 水 streda", "thursday thu thur thurs donnerstag jeudi jueves giovedi donderdag torsdag czwartek πεμπτη четверг 木 ctvrtek",
+                    "friday fri freitag vendredi viernes venerdi vrijdag fredag piatek παρασκευη пятница 金 patek", "saturday sat samstag samedi sabado sabato zaterdag lordag sobota σαββατο суббота 土"]
+        for (i, row) in rows.enumerated() { for w in row.split(separator: " ") { t[foldKey(String(w))] = i } }
         return t
     }()
 
@@ -139,9 +139,9 @@ enum DateScanner {
 
     private static let numberWords: [String: Int] = {
         var t: [String: Int] = [:]
-        for (i, w) in "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split(separator: " ").enumerated() { t[String(w)] = i + 1 }
-        for (i, w) in "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(separator: " ").enumerated() { t[String(w)] = i + 1 }
-        for (i, w) in "thirty forty fifty sixty seventy eighty ninety".split(separator: " ").enumerated() { t[String(w)] = i * 10 + 30 }
+        for (i, w) in "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split(separator: " ").enumerated() { t[foldKey(String(w))] = i + 1 }
+        for (i, w) in "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(separator: " ").enumerated() { t[foldKey(String(w))] = i + 1 }
+        for (i, w) in "thirty forty fifty sixty seventy eighty ninety".split(separator: " ").enumerated() { t[foldKey(String(w))] = i * 10 + 30 }
         t["thirtieth"] = 30
         return t
     }()

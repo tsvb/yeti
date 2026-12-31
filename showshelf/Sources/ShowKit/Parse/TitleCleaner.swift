@@ -18,7 +18,7 @@ enum TitleCleaner {
         // Front: segue, time, stray punctuation
         // "crowd / Tube", "instrumental > Pretty Polly": the talk before a song isn't its name
         for m in [" / ", " > ", " -> ", "/"] {
-            guard let i = find(m, in: b), i < 24, let k = Optional(foldKey(string(b[..<i]))), beforeSong.contains(k), b[(i + m.utf8.count)...].contains(where: \.isLetter) else { continue }
+            guard let i = find(m, in: b), i < 24, let k = Optional(foldKey(string(b[..<i]))), beforeSong.contains(k), b[(i + m.utf8.count)...].first(where: { $0.isWord })?.isLower == false else { continue }
             notes.append(k); set(b[(i + m.utf8.count)...]); break
         }
         var again = true
@@ -196,6 +196,9 @@ enum TitleCleaner {
 
     static func isNote(_ inner: String) -> Bool {
         let k = string(inner.utf8.map(\.lower))
+        // "(instrumental, take 2)"
+        let parts = splitOn(", ", inner)
+        if parts.count > 1, parts.allSatisfy({ let p = foldKey($0); return p == "instrumental" || p == "acoustic" || isNote($0) }) { return true }
         if isPartOfTitle(inner) { return false }
         if isChatter(inner) { return true }
         // "(The Song)", "(Fade Out)", "(Power Went Out)": capitals like a title's
@@ -227,11 +230,11 @@ enum TitleCleaner {
         return nil
     }
 
-    private static let genericWords: Set<String> = ["track", "titel", "title", "piste", "audiotrack", "audio", "untitled", "unknown", "traccia", "pista", "spur", "trk", "song", "tr", "t", "no", "nr", "number"]
+    private static let genericWords: Set<String> = ["track", "titel", "title", "piste", "audiotrack", "audio", "untitled", "unknown", "traccia", "pista", "spur", "trk", "song", "tr", "t", "no", "nr", "number", "トラック", "трек", "дорожка", "sang", "spår", "lied", "utwor", "utwór"]
     /// "Track 01", "Unknown", "gd77-05-08d1t01": names that say nothing.
     static func isGeneric(_ s: String) -> Bool {
         let w = foldKey(s).split(separator: " ")
-        if w.isEmpty { return true }
+        if w.isEmpty || w.count == 1 && w[0].utf8.count == 1 && w[0].utf8.first!.isLower { return true }
         if isRecorderName(w) { return true }
         if w.count <= 4, genericWords.contains(where: { w[0].hasPrefix($0) && w[0].dropFirst($0.count).allSatisfy(\.isNumber) }),
            w.dropFirst().allSatisfy({ genericWords.contains(String($0)) || $0.allSatisfy(\.isNumber) }) {

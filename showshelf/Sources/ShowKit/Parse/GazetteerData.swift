@@ -16,7 +16,7 @@ Reconstruction||recon
 Dead & Company|Dead and Co,Dead & Co|dac,deadco,deadandco,dc
 The Dead||
 The Other Ones||too,toos
-Furthur||furthur
+Furthur|Further|furthur,further
 Phil Lesh & Friends|Phil Lesh and Friends,Phil & Friends|paf,plf,phil,plq
 RatDog|Bob Weir & RatDog,Ratdog,Bob Weir and Ratdog|rd,ratdog,rdog
 Bob Weir|Bobby Weir|bw

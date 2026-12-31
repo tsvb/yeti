@@ -53,7 +53,11 @@ enum TextFileDecoding {
             while i < b.count, b[i].isLetter || b[i] >= 0x80 { if b[i] >= 0x80 { high += 1 } else { low += 1 }; i += 1 }
             if high >= 3, high >= low { solid += high } else if high > 0 { mixed += high }
         }
-        guard solid >= 6, solid > mixed * 2 else { return nil }
+        guard solid >= 6, solid > mixed * 2 else {
+            // Half of a Big5 or Shift-JIS character may be a plain letter, so the words look broken; only a near-perfect fit counts.
+            guard solid + mixed >= 8, let hit = DoubleByte.allCases.map({ ($0, $0.score(b)) }).max(by: { $0.1 < $1.1 }), hit.1 >= 0.85 else { return nil }
+            return decode(all, hit.0)
+        }
         var best: (score: Double, make: (Bytes) -> String)?
         func offer(_ score: Double, _ make: @escaping (Bytes) -> String) { if score > (best?.score ?? 0.35) { best = (score, make) } }
         for (table, wide) in [(CharsetData.cyrillic, 0xE0...0xFF), (CharsetData.koi, 0xC0...0xDF), (CharsetData.greek, 0xDC...0xFE)] as [(String, ClosedRange<Int>)] {

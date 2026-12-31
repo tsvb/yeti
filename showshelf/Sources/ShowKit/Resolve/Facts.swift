@@ -40,7 +40,7 @@ enum Facts {
         let (s, l) = x.utf8.count < y.utf8.count ? (x, y) : (y, x)
         // "Bob Dylan" / "Bob Dylan and His Band"; "Phish" / "Phish (USA)"; "Stańko Quartet" / "Tomasz Stańko Quartet"
         if l.hasPrefix(s + " ") { return true }
-        if s.utf8.contains(32) || s.utf8.count >= 9, l.hasSuffix(" " + s) { return true }
+        if s.utf8.contains(32) || s.utf8.count >= 9 || (s.utf8.count >= 4 && Gazetteer.band(s) == nil), l.hasSuffix(" " + s) { return true }
         // "deathcab" / "Death Cab for Cutie"
         if s.utf8.count >= 6, l.split(separator: " ").joined().hasPrefix(s.split(separator: " ").joined()) { return true }
         if s.utf8.count >= 6, editDistance(s, l, limit: 2) <= (s.utf8.count >= 10 ? 2 : 1) { return true }
@@ -60,10 +60,11 @@ enum Facts {
             return w
         }).map({ v -> BandVote in
             // Words nobody knows as a band give way to a name everybody does.
-            guard v.isGuess, Gazetteer.band(v.name) == nil, votes.contains(where: { !$0.isGuess && $0.initials == nil && $0.weight >= 2.5 && Gazetteer.band($0.name) != nil }) else { return v }
+            var v = v; v.name = NameParser.dropDoctor(v.name)
             // Another script is the same name written at home.
-            let latin = v.name.utf8.contains { $0.isUpper || $0.isLower }
-            var w = v; w.weight *= latin ? 0.6 : 0.3; return w
+            if !v.name.utf8.contains(where: { $0.isUpper || $0.isLower }), votes.contains(where: { $0.weight >= 1.5 && $0.name.utf8.contains(where: { $0.isUpper || $0.isLower }) }) { v.weight *= 0.3; return v }
+            guard v.isGuess, Gazetteer.band(v.name) == nil, votes.contains(where: { !$0.isGuess && $0.initials == nil && $0.weight >= 2.5 && Gazetteer.band($0.name) != nil }) else { return v }
+            v.weight *= 0.6; return v
         }).sorted(by: { $0.weight > $1.weight }) {
             if let i = piles.firstIndex(where: { related($0.name, v.name) }) {
                 piles[i].weight += v.weight

@@ -15,6 +15,8 @@ final class Unit {
     /// Which section of which text file this slice is.
     var section: (path: String, date: ShowDate?)?
     var images: [String] = []
+    /// The band and songs of this part of a shared bill, when one folder holds several bands.
+    var bill: (band: String, tracks: [TextTrack])?
     /// Early or late, from a folder or file name.
     var showOfDay: String?
     /// Set when one folder held several shows and this is a slice of it.

@@ -127,6 +127,8 @@ enum FileNames {
         var body: [String] = []
         for (n, name) in names.enumerated() {
             var s = tidy(name)
+            // "01-some_band-some_song-group"
+            if !s.utf8.contains(32), s.utf8.contains(95), s.utf8.filter({ $0 == 45 }).count >= 2 { s = NameParser.partHyphens(s) }
             if !s.utf8.contains(32) || s.utf8.contains(95) { s = tidy(splitOn("_", s).joined(separator: " ")) }
             for tail in [" copy", " - Copy", " (1)", " (2)"] where s.hasSuffix(tail) && s.utf8.count > tail.utf8.count + 2 { s = String(s.dropLast(tail.count)); out[n].isCopyName = true }
             if let d = NameParser.showOfDay(foldKey(s)), names.count > 1 || true { out[n].showOfDay = d }
@@ -159,10 +161,13 @@ enum FileNames {
         let bare = body.enumerated().map { n, s -> TrackCode? in let b = Bytes(s.utf8); return TrackCode.parse(b[min(strips[n], b.count)...].map { $0 }[...]) }
         let coded = zip(bare, out).filter { $0 != nil || $1.code != nil }.count
         let trustBare = coded * 10 >= names.count * 6
+        // "01-16 Days" among "02-Route", "03-Drown": a title that starts with a number, not disc 1.
+        func pairs(_ n: Int) -> Bool { bare[n]?.disc != nil && Bytes(body[n].utf8).dropFirst(strips[n]).first { $0 != 32 && $0 != 40 && $0 != 91 }?.isDigit == true }
+        let paired = bare.indices.filter(pairs), odd = paired.count * 2 < coded && coded >= 3
         for n in body.indices {
             var b = Bytes(body[n].utf8)
             let shared = min(strips[n], b.count)
-            if shared > 0 { out[n].family += " " + foldKey(string(b[..<shared])); out[n].lead += " " + string(b[..<shared]); b = Bytes(b[shared...]) }
+            if shared > 0 { out[n].family += " " + foldKey(string(b[..<shared])); out[n].lead += " - " + string(b[..<shared]); b = Bytes(b[shared...]) }
             out[n].label = string(b.prefix { $0.isWord }.map(\.lower))
             if sides.contains(n), out[n].code == nil {
                 // Cassette sides: A1, A2 … B1
@@ -172,7 +177,11 @@ enum FileNames {
                 b = Bytes(trimmed(b[k...], "-_.,:)"))
             }
             if out[n].code == nil {
-                if let c = TrackCode.parse(b[...]), trustBare || c.explicit || (c.firm && c.end >= b.count) { out[n].code = c; b = c.end <= b.count ? Bytes(b[c.end...]) : [] }
+                if odd, pairs(n), let c = bare[n], let cut = b.firstIndex(where: { !$0.isDigit && $0 != 32 && $0 != 40 && $0 != 91 }) {
+                    out[n].code = TrackCode(track: c.disc!, end: cut + 1, firm: true); b = Bytes(b[(cut + 1)...])
+                } else if let (d, t) = shortPair(b) {
+                    out[n].code = TrackCode(disc: d, track: t, end: b.count, explicit: true, firm: true); b = []
+                } else if let c = TrackCode.parse(b[...]), trustBare || c.explicit || (c.firm && c.end >= b.count) { out[n].code = c; b = c.end <= b.count ? Bytes(b[c.end...]) : [] }
                 else if let (at, c) = buriedCode(b) {
                     out[n].code = c
                     let before = trimmed(b[..<at], "-._[("), after = c.end <= b.count ? trimmed(b[c.end...], "-._])") : []
@@ -202,8 +211,15 @@ enum FileNames {
                 out[n].code = c; text = pieces[n].dropFirst().joined(separator: " - ")
             }
             if out[n].showOfDay != nil, foldKey(text).split(separator: " ").count <= 2, NameParser.showOfDay(foldKey(text)) != nil { text = "" }
+            // "R05 0031 set 1": one file per set
+            if out[n].code == nil, let p = NameParser.part(text), let s = p.set { out[n].code = TrackCode(set: s, track: 1, explicit: true, firm: true); text = p.stem }
             let t = TitleCleaner.clean(text)
             if !t.title.isEmpty, !TitleCleaner.isGeneric(t.title) { out[n].title = t }
+        }
+        // "1 Audio Track 2.aiff": the first number is the disc.
+        let raw = zip(out, body).map { f, s in f.code.map { $0.disc == nil && $0.set == nil && f.title == nil } ?? false ? trailing(s) : nil }
+        if names.count > 2, !raw.contains(where: { $0 == nil }), Set(out.map { $0.code!.track }).count < names.count, Set(zip(out, raw).map { $0.code!.track * 1000 + $1! }).count == names.count {
+            for n in out.indices { out[n].code!.disc = out[n].code!.track; out[n].code!.track = raw[n]! }
         }
         // What most names repeat is not a song.
         var same: [String: Int] = [:]
@@ -211,6 +227,20 @@ enum FileNames {
         if out.count >= 3 { for n in out.indices { if let t = out[n].title, same[foldKey(t.title)]! * 10 >= out.count * 6 { out[n].title = nil } } }
         fixHundreds(&out)
         return out
+    }
+
+    /// "Audio Track 2" → 2; no number at all is the first one.
+    private static func trailing(_ s: String) -> Int? {
+        let w = words(s)
+        guard let l = w.last, w.count > 1 || Int(l) == nil else { return nil }
+        return Int(l).map { $0 < 100 ? $0 : nil } ?? (w.contains { $0.utf8.contains(where: \.isDigit) } ? nil : 1)
+    }
+
+    /// "1-3" and nothing else: tape or disc one, song three
+    private static func shortPair(_ b: Bytes) -> (Int, Int)? {
+        let p = string(b).split(separator: "-", omittingEmptySubsequences: false)
+        guard p.count == 2, p[0].utf8.count == 1, (1...2).contains(p[1].utf8.count), let d = Int(p[0]), let t = Int(p[1]), d > 0, t > 0 else { return nil }
+        return (d, t)
     }
 
     private static func isSides(_ names: [Bytes]) -> Bool {

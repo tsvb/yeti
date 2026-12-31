@@ -200,7 +200,7 @@ enum ShowTextParser {
             blanks = 0; cur.append(c)
         }
         if !cur.isEmpty { cells.append(tidy(string(cur))) }
-        guard cells.count >= 2, cells.count < 9, !cells.contains(where: { !$0.utf8.contains(where: \.isLetter) || $0.utf8.count > 70 || $0.utf8.contains(62) && cells.count == 2 }) else { return nil }
+        guard cells.count >= 2, cells.count < 9, !cells.contains(where: { (cells.count < 4 && !$0.utf8.contains(where: \.isLetter)) || $0.utf8.count > 70 || $0.utf8.contains(62) && cells.count == 2 }) else { return nil }
         // A label, a file name or a position in front of its value
         let a = cells[0]
         if a.hasSuffix(":") || a.hasSuffix(".") || a.hasSuffix(")") || !a.utf8.contains(32) && a.utf8.contains(where: \.isDigit) || a.utf8.contains(where: { $0 == 58 }) { return nil }
@@ -294,7 +294,7 @@ enum ShowTextParser {
         var found: [Mark] = []
         var b = Bytes(trimmed(l.bytes[...], "-=*~_[]#+<>.{}|"))
         while true {
-            b = Bytes(trimmed(b[...], "-=*~_[#+<.{|/,("))
+            b = Bytes(trimmed(b[...], "-=*~_[#+<.{|/,(&"))
             guard let (m, used, colon) = oneMark(b) else { break }
             found.append(m)
             b = Bytes(b[used...])
@@ -308,6 +308,8 @@ enum ShowTextParser {
         guard !found.isEmpty else { return nil }
         var rest = string(trimmed(b[...], "-:.=~_|,*"))
         if rest.first == ")" || rest.first == "]" { rest = trim(rest, ")]:-.") }
+        // "Songs: Ohia at Second Story, Bloomington, Indiana" is a band, not a list.
+        if case .list = found[0], found.count == 1, l.key.hasPrefix("songs"), !rest.isEmpty, PlaceParser.parse(rest).strength >= 3 { return nil }
         let k = foldKey(rest)
         if k.isEmpty || k == "cont" || k == "continued" || k.hasPrefix("total") || k.hasPrefix("cont ") || k.hasPrefix("continued ") { return (found, "") }
         if let (_, e) = TitleCleaner.time(Bytes(rest.utf8), 0), e == rest.utf8.count { return (found, "") }
@@ -334,7 +336,7 @@ enum ShowTextParser {
             if k >= b.count { return (m, b.count, true) }
             if b[k] == 58 || b[k] == 61 { return (m, k + 1, true) }
             if b[k] == 45 || b[k] == 46 && end == k || b[k] == 45 || b[k] == 124 { return (m, k + 1, true) }
-            if b[k] == 40 || b[k] == 91 || b[k] == 47 || b[k] == 44 || b[k] == 62 && false { return (m, k, false) }
+            if b[k] == 40 || b[k] == 91 || b[k] == 47 || b[k] == 44 || (b[k] == 43 || b[k] == 38) && oneMark(Bytes(trimmed(b[(k + 1)...]))) != nil { return (m, k, false) }
             if needs { return nil }
             let tail = Bytes(b[k...]), key = foldKey(string(tail))
             if key.hasPrefix("cont") || key.hasPrefix("total") || key.hasPrefix("of ") || key.isEmpty || oneMark(tail) != nil { return (m, k, false) }
@@ -348,7 +350,8 @@ enum ShowTextParser {
             if t1.0 == "list" { return done(.list, t1.1) }
             if let n = smallNumber(t1.0), n < 9 { return done(.set(.set(max(n, 1))), t1.1) }
         case "main" where t1.0 == "set": return done(.set(.set(1)), t1.1)
-        case "side", "face", "seite", "lato", "kant", "sida": if whole, toks.count == 2, t1.0.utf8.count == 1 { return (.list, b.count, true) }
+        case "tape" where t1.0 == "side", "cassette" where t1.0 == "side": return (.list, b.count, true)
+        case "side", "face", "seite", "lato", "kant", "sida": if whole, toks.count == 2, t1.0.utf8.count == 1 || smallNumber(t1.0) != nil { return (.list, b.count, true) }
         case "primo" where t1.0 == "tempo" || t1.0 == "set", "prima" where t1.0 == "parte", "erstes" where t1.0 == "set", "erster" where t1.0 == "teil", "primera" where t1.0 == "parte", "premiere" where t1.0 == "partie", "eerste" where t1.0 == "set": return done(.set(.set(1)), t1.1)
         case "secondo" where t1.0 == "tempo" || t1.0 == "set", "seconda" where t1.0 == "parte", "zweites" where t1.0 == "set", "zweiter" where t1.0 == "teil", "segunda" where t1.0 == "parte", "deuxieme" where t1.0 == "partie", "tweede" where t1.0 == "set": return done(.set(.set(2)), t1.1)
         case "teil", "parte", "partie": if whole, let n = smallNumber(t1.0), n < 9 { return (.set(.set(n)), b.count, true) }
@@ -416,6 +419,12 @@ enum ShowTextParser {
         "file info", "info", "lineup", "line up", "personnel", "extraction", "tracked by", "tracking", "remaster", "patched", "mix", "mixed by", "taper location", "mic location", "location of mics", "thanks", "artwork", "md5", "shntool", "quality", "sound quality", "rating", "genre", "format", "length", "total time", "total", "duration", "tour", "website", "www", "url", "etree", "torrent", "produced by", "engineer"]
 
     private static func label(_ l: Line) -> (String, String)? {
+        // "artist ..... Some Band"
+        if let i = find(" ..", in: l.bytes), i > 2, i < 24, let e = l.bytes[(i + 1)...].firstIndex(where: { $0 != 46 && $0 != 58 && $0 != 32 }), e - i >= 4 {
+            let k = foldKey(string(l.bytes[..<i])), v = string(l.bytes[e...])
+            if let kind = labels[k] ?? (k == "rec date" ? "date" : nil) { return (kind, v) }
+            if notShowLabels.contains(k) || ["aired", "tracks", "size", "songs", "encoder", "bitrate", "ripper", "store date"].contains(k) { return ("skip", v) }
+        }
         guard let c = l.bytes.prefix(40).firstIndex(of: 58), c > 1, c + 1 >= l.bytes.count || !(l.bytes[c - 1].isDigit && l.bytes[c + 1].isDigit) else {
             // "Venue - Barton Hall"
             for k in ["venue", "date", "band", "artist", "city", "location"] where l.key.hasPrefix(k + " ") {
@@ -450,6 +459,8 @@ enum ShowTextParser {
     private static func firstListLine(_ lines: [Line], _ stems: Set<String>) -> Int {
         for (n, l) in lines.enumerated() where !l.blank {
             if numberedTrack(l, stems)?.2 != nil { return n }
+            // Four or more cells side by side under a heading are songs.
+            if n > 0, l.text.utf8.filter({ $0 == 124 }).count >= 3, splitOn(" | ", l.text).count >= 4, !DateScanner.scan(l.bytes).contains(where: \.isComplete), PlaceParser.parse(l.text).place.region == nil { return n }
             if let (m, _) = marks(l) {
                 for one in m {
                     switch one {
@@ -534,7 +545,9 @@ enum ShowTextParser {
             let gearless = l.bytes.contains(62) ? NameParser.withoutGear(l.text) : l.text
             var f = NameParser.parse(gearless, context: context)
             let plain = f.date?.isComplete != true && f.bands.isEmpty
-            if plain, isChat(l) || isTapeTalk(l) { continue }
+            // All in small letters, but a room, a town and a state: that's no chatter.
+            let placed = (f.place?.strength ?? 0) >= 4 && l.bytes.count <= 110 && !l.key.split(separator: " ").contains { chatWords.contains(String($0)) }
+            if plain, !placed && isChat(l) || isTapeTalk(l) { continue }
             if f.date?.isComplete == true, isTapeTalk(gearless == l.text ? l : Line(text: gearless, bytes: Bytes(gearless.utf8), key: foldKey(gearless), blank: false)), !["taped ", "recorded "].contains(where: { l.key.hasPrefix($0) }) { continue }
             // A name before this line's town and date is the room when the band already stood above.
             if f.date != nil, f.bands.isEmpty, let g = f.bandGuess, let p = f.place, p.place.venue == nil || !p.knownVenue, !out.bands.isEmpty || out.bandGuess != nil || !out.loose.isEmpty {
@@ -631,12 +644,13 @@ enum ShowTextParser {
     // MARK: Songs
 
     private static func isSongLike(_ l: Line) -> Bool {
-        guard !l.blank, l.bytes.count <= 90, label(l) == nil else { return false }
-        let w = l.key.split(separator: " ")
-        guard w.count <= 13 else { return false }
+        guard !l.blank, l.bytes.count <= 90 || l.bytes.count < 400 && splitSongs(l.text).count >= 4, label(l) == nil else { return false }
+        let w = l.key.split(separator: " "), spoken = l.text.split(separator: " ").count
+        // A set written on one line has as many words as it likes.
+        guard spoken <= 13 || (l.bytes.contains(44) || l.bytes.contains(62)) && splitSongs(l.text).count * 6 >= spoken else { return false }
         if w.contains(where: { ["http", "https", "www", "thanks", "enjoy", "please", "recorded", "transferred", "lineage", "transfer", "taper", "taped", "khz", "seeded", "uploaded", "md5", "shntool", "mastered", "remastered", "fileset", "mics", "microphones"].contains($0) }) { return false }
         if w.first == "total" || w.first == "source" || (w.first == "running" && w.contains("time")) || w.first == "notes" { return false }
-        if l.bytes.last == 46, w.count > 5 { return false }
+        if l.bytes.last == 46, spoken > 5 { return false }
         if DateScanner.scan(l.bytes).contains(where: \.isComplete) { return false }
         let lowers = l.text.split(separator: " ").filter { $0.utf8.first?.isLower ?? false }.count
         return !(w.count >= 7 && lowers * 10 > w.count * 7 && l.bytes.first?.isUpper == true)
@@ -674,7 +688,7 @@ enum ShowTextParser {
 
     private static func lists(_ lines: [Line], from: Int, _ keys: [String: String], _ stems: Set<String>, _ bare: Range<Int>?, _ out: inout ShowText) {
         var heading: String?
-        var numbered: [TextTrack] = [], withLoose: [TextTrack] = [], whole: [TextTrack] = [], split: [TextTrack] = []
+        var numbered: [TextTrack] = [], withLoose: [TextTrack] = [], whole: [TextTrack] = [], split: [TextTrack] = [], perLine: [TextTrack] = []
         var set: SetName?, disc: Int?, day: String?, filler = false
         var narrativeSet = false, previous: (disc: Int?, track: Int, sub: Int)?
         var active = from > 0, sawMark = false, gap = false, inline = false, sinceSong = 0
@@ -689,6 +703,7 @@ enum ShowTextParser {
             let c = TitleCleaner.clean(text, footnotes: keys)
             if c.segueBefore, !split.isEmpty { split[split.count - 1].segue = true; if !whole.isEmpty { whole[whole.count - 1].segue = true } }
             let items = splitSongs(text)
+            if let t = track(text) { perLine.append(t) }
             for (n, i) in items.enumerated() {
                 // "Uncle John's Band, e: Touch of Grey"
                 if n > 0, i.utf8.prefix(9).contains(58), let (ms, rest) = marks(Line(text: i, bytes: Bytes(i.utf8), key: foldKey(i), blank: false)), !rest.isEmpty, case .set(let s)? = ms.first {
@@ -708,7 +723,11 @@ enum ShowTextParser {
         for (at, l) in bare != nil ? [] : Array(lines.enumerated())[min(from, lines.count)...] {
             if l.blank { gap = true; if inline { inline = false }; continue }
             defer { gap = false }
-            if gap || heading == nil, numberedTrack(l, stems) == nil, marks(l) == nil, l.key.split(separator: " ").count <= 6 { heading = l.text }
+            if gap || heading == nil, numberedTrack(l, stems) == nil, marks(l) == nil {
+                let w = l.key.split(separator: " ").count
+                // A longer line heads a block when its numbers follow at once.
+                if w <= 6 || w <= 12 && at + 1 < lines.count && numberedTrack(lines[at + 1], stems)?.1.track == 1 { heading = l.text }
+            }
             // A position and a title
             if let (t, code, file) = numberedTrack(l, stems), !isNumberedRemark(l, lines) {
                 let follows: Bool = {
@@ -741,7 +760,7 @@ enum ShowTextParser {
                 var isSet = false, stop = false
                 for m in ms {
                     switch m {
-                    case .set(let s): set = s; isSet = true; filler = false
+                    case .set(let s): if !isSet { set = s }; isSet = true; filler = false
                     case .disc(let d): if d != disc { disc = d }; if previous != nil, !ms.contains(where: { if case .set = $0 { true } else { false } }) { filler = false }
                     case .list: isSet = true
                     case .filler: filler = true; isSet = true
@@ -752,6 +771,8 @@ enum ShowTextParser {
                 if stop { active = false; continue }
                 active = true; sawMark = true; inline = false; narrativeSet = false
                 if rest.isEmpty { continue }
+                // "Disc 2: Another Band" over numbered songs names who is on it.
+                if !isSet, splitSongs(NameParser.afterCorrection(rest)).count == 1, rest.utf8.count < 90, let next = lines[(at + 1)...].first(where: { !$0.blank }), let c = numberedTrack(next, stems)?.1, c.track == 1 { heading = NameParser.afterCorrection(rest); continue }
                 // "e: s2t07. Hot Tea"
                 if let (t, code, file) = numberedTrack(Line(text: rest, bytes: Bytes(rest.utf8), key: foldKey(rest), blank: false), stems), code.explicit || code.firm {
                     if var item = track(t, number: code.track, file: file) {
@@ -766,7 +787,7 @@ enum ShowTextParser {
                         addSplit(rest); inline = true; narrativeSet = true
                         if case .encore? = set, !numbered.isEmpty, let t = track(rest) { withLoose.append(t) }
                     }
-                }
+                } else if case .disc = ms[0], splitSongs(rest).count > 1 { addSplit(rest); inline = true }
                 continue
             }
             if active, label(l) != nil { active = false; continue }
@@ -802,6 +823,8 @@ enum ShowTextParser {
         if withLoose.count > numbered.count, numbered.count >= 2 { out.lists.append(TrackList(tracks: withLoose, numbered: true)) }
         if !split.isEmpty, split.count >= 2 || numbered.isEmpty { out.lists.append(TrackList(tracks: split, numbered: false)) }
         if !whole.isEmpty, whole.count != split.count { out.lists.append(TrackList(tracks: whole, numbered: false)) }
+        // One song a line, and a few have commas of their own: "What's the Frequency, Kenneth?"
+        if perLine.count >= 4, perLine.count < split.count, perLine.count * 3 >= split.count * 2, perLine.count != whole.count { out.lists.append(TrackList(tracks: perLine, numbered: false)) }
         // "Scarlet > Fire" written as one numbered entry though the files are two
         if numbered.contains(where: { splitSongs($0.title).count > 1 }) {
             var more: [TextTrack] = []
@@ -882,7 +905,7 @@ enum ShowTextParser {
         let rest = Bytes(b[c.end...])
         guard rest.contains(where: \.isWord) else { return nil }
         let w = foldKey(string(rest)).split(separator: " ")
-        if let u = w.first, ["bit", "khz", "hz", "kbps", "tracks", "discs", "cds", "cdrs", "minutes", "mins", "min", "th", "gb", "mb", "db", "songs", "channel", "ch", "hours", "sets", "disc", "cd"].contains(u) || (!c.firm && w.count > 10) { return nil }
+        if let u = w.first, ["bit", "khz", "hz", "kbps", "tracks", "discs", "cds", "cdrs", "minutes", "mins", "min", "th", "gb", "mb", "db", "songs", "channel", "ch", "hours", "sets", "disc", "cd"].contains(u) || (!c.firm && foldKey(string(rest.prefix { $0 != 40 })).split(separator: " ").count > 10) { return nil }
         return (string(rest), c, nil)
     }
 
