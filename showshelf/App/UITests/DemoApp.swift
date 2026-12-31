@@ -27,16 +27,24 @@ struct DemoApp {
         return found
     }
 
+    /// Where an element is once it has stopped moving. A bar sliding in reports an endless frame at first.
+    private func settled(_ element: XCUIElement) -> CGRect {
+        var frame = element.frame
+        for _ in 0..<40 {
+            Thread.sleep(forTimeInterval: 0.25)
+            let next = element.frame
+            if next == frame, !next.isEmpty, next.midX.isFinite, next.midY.isFinite { return next }
+            frame = next
+        }
+        return frame
+    }
+
     #if os(iOS)
     /// One touch on the glass where the element is, as a finger does it. `tap()` may quietly try twice, and on iPad a second
     /// touch outside a sheet closes it.
     func touch(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
         let target = expect(id, file: file, line: line)
-        var frame = target.frame
-        for _ in 0..<20 where frame.isInfinite || frame.isEmpty || frame != target.frame {
-            Thread.sleep(forTimeInterval: 0.25)
-            frame = target.frame
-        }
+        let frame = settled(target)
         print("TOUCH: \(id) at \(frame)")
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
     }
@@ -47,6 +55,7 @@ struct DemoApp {
         // Something still sliding into place has no point to tap.
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: target)
         _ = XCTWaiter.wait(for: [ready], timeout: 10)
+        _ = settled(target)
         #if os(macOS)
         target.click()
         #else
