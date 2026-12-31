@@ -884,6 +884,10 @@ final class Draft {
 
         var source = texts.first?.source ?? SourceInfo()
         polish(&band, &tracks)
+        for i in tracks.indices {
+            guard let t = tracks[i].title.value, Songs.isStandIn(t, place: [i + 1] + [files.indices.contains(i) ? files[i].name.code?.track : nil, files.indices.contains(i) ? files[i].info.tags.track : nil].compactMap { $0 }, band: band.value) else { continue }
+            tracks[i].title = .unknown
+        }
         if !unit.repeats.isEmpty {
             repeated = [DuplicateCopy(folder: unit.repeats[0].dir, files: unit.repeats.map(\.path), match: .partialCopy, reason: unit.repeats.count == 1 ? "One song is here twice." : "\(unit.repeats.count) songs are here twice.")]
         }

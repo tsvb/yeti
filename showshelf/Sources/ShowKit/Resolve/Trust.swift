@@ -213,7 +213,8 @@ enum Trust {
     // MARK: What a value looks like
 
     private static let talk: Set<String> = ["from", "live", "show", "shows", "night", "nights", "set", "tape", "tapes", "disc", "disk", "cd", "this", "is", "was", "filler", "tour", "run", "recorded", "recording", "source", "folder", "list", "unknown", "not", "my", "our", "his", "last", "first", "songs", "tracks", "weekend", "at", "are", "it", "i", "festival", "fest", "concert", "bootleg", "music", "stuff", "misc"]
-    private static let roomTalk: Set<String> = ["from", "live", "show", "tape", "disc", "this", "is", "was", "filler", "recorded", "folder", "unknown", "not", "my", "last", "first", "it", "with", "same", "set"]
+    private static let givenNames: Set<String> = ["aaron", "adam", "al", "alan", "alex", "alice", "allen", "amy", "andrew", "andy", "ann", "anna", "anne", "anthony", "art", "barb", "barbara", "barry", "ben", "bernie", "beth", "bill", "billy", "bob", "bobby", "brad", "brandon", "brent", "brett", "brian", "bruce", "bryan", "carl", "carol", "charles", "charlie", "chris", "chuck", "cindy", "craig", "dale", "dan", "daniel", "danny", "dave", "david", "debbie", "dennis", "derek", "diane", "dick", "don", "donna", "doug", "ed", "eddie", "ellen", "eric", "erik", "frank", "fred", "gary", "gene", "george", "glenn", "greg", "hank", "harry", "heather", "henry", "howard", "ian", "jack", "james", "jamie", "jason", "jay", "jeff", "jen", "jennifer", "jeremy", "jerry", "jesse", "jessica", "jim", "jimmy", "joe", "joel", "john", "johnny", "jon", "jonathan", "josh", "judy", "julie", "justin", "karen", "kate", "kathy", "keith", "ken", "kenny", "kevin", "kim", "kyle", "larry", "laura", "lee", "linda", "lisa", "lou", "marc", "maria", "mark", "marty", "mary", "matt", "matthew", "michael", "mike", "mitch", "nancy", "nate", "neil", "nick", "norm", "pam", "pat", "patrick", "paul", "pete", "peter", "phil", "ralph", "randy", "ray", "rich", "richard", "rick", "rob", "robert", "rod", "roger", "ron", "russ", "ryan", "sam", "sandy", "sara", "sarah", "scott", "sean", "seth", "shawn", "stan", "steve", "steven", "stu", "sue", "susan", "ted", "terry", "tim", "todd", "tom", "tony", "travis", "vic", "vince", "walt", "walter", "wayne", "zach"]
+    private static let roomTalk: Set<String> = ["home", "natives", "native", "record", "blanks", "from", "live", "show", "tape", "disc", "this", "is", "was", "filler", "recorded", "folder", "unknown", "not", "my", "last", "first", "it", "with", "same", "set"]
     private static let joiners: Set<String> = ["the", "at", "and", "in", "of", "live", "with", "on", "to", "disc", "disk", "cd", "set", "from", "show", "early", "late", "vol", "part", "usa", "uk", "tour", "side"]
 
     /// The page itself says that something here isn't as it looks: "NOT the felt forum!!", "wrong text file", "folder is mislabeled".
@@ -257,8 +258,15 @@ enum Trust {
         return !w.dropLast().contains { $0.utf8.contains(where: \.isDigit) }
     }
     static func oddRoom(_ s: String) -> Bool {
-        if Gazetteer.venue(s) != nil { return false }
         let w = words(s)
+        if w.count == 1, givenNames.contains(w[0]) { return true }
+        if Gazetteer.venue(s) != nil { return false }
+        // "Rob Hanley", "JW": who taped or traded it. "Kim's Place" and any room on the big list are rooms.
+        if !Gazetteer.hasVenueWord(w), NameTables.rooms(key: Gazetteer.venueKey(s)).isEmpty {
+            if w.count < 4, let f = w.first, givenNames.contains(f) { return true }
+            let letters = s.unicodeScalars.filter { $0 != "." }
+            if letters.count < 4, letters.allSatisfy(\.properties.isUppercase) { return true }
+        }
         return w.count > 5 || isMarked(s) || isGarbled(s) || s.utf8.contains { $0 == 44 || $0 == 40 } || w.contains { $0.utf8.contains(where: \.isDigit) } && !endsInOwnNumber(w) || s.split(separator: " ").contains("I") || !roomTalk.isDisjoint(with: w)
     }
     /// Most of them begin with the same word or with the count: a label nobody read ("slayer - …", "Pista 1: …", "One: …").
@@ -290,7 +298,8 @@ enum Trust {
         for i in 1..<(c.count - 1) where c[i - 1].properties.isAlphabetic && (c[i + 1].properties.isAlphabetic || c[i] == "#" || c[i] == "¿") {
             if !c[i].properties.isAlphabetic, !"0123456789 '’‘`´-‐‑–.,&/+:_~*!()".unicodeScalars.contains(c[i]), !c[i].properties.isGraphemeExtend { return true }
         }
-        return s.unicodeScalars.contains("\u{FFFD}")
+        // What a web page, a link or a broken conversion leaves behind
+        return s.unicodeScalars.contains("\u{FFFD}") || ["&#", "%20", "%2", "¿½", "=?"].contains { find($0, in: Bytes(s.utf8)) != nil }
     }
 
     /// "Shootin' fo", "Congo Squar": the longest names all end at the same length.
@@ -308,6 +317,7 @@ enum Trust {
 
     /// A number, a label or a remark still stuck to it
     static func oddTitle(_ s: String) -> Bool {
+        if Songs.isDoubted(s) || isGarbled(s) { return true }
         // "B1g River", "Peop1e Say"; "4U" and "2night" are writers' own
         for w in s.split(separator: " ") { let u = Array(w.utf8); if u.count > 2 { for i in 1..<(u.count - 1) where u[i].isDigit && u[i - 1].isLetter && u[i + 1].isLetter { return true } } }
         // "#41", "1348", "7-11", "2 + 2 = 5" are songs.
@@ -315,7 +325,7 @@ enum Trust {
         if s.hasSuffix("..") && !s.hasSuffix("...") || !talkInTitle.isDisjoint(with: words(s)) { return true }
         // "SpiritualizeÜ": a stray capital behind small letters
         if let z = s.unicodeScalars.last, z.value > 127, z.properties.isUppercase, let y = s.unicodeScalars.dropLast().last, y.properties.isLowercase { return true }
-        if isGarbled(s) || hasRemark(s) || s.split(separator: ">").count > 4 || splitOn(" / ", s).count > 2 { return true }
+        if hasRemark(s) || s.split(separator: ">").count > 4 || splitOn(" / ", s).count > 2 { return true }
         let b = Bytes(s.utf8), n = b.prefix(while: \.isDigit).count
         if n > 4 || n > 0 && n < b.count && [46, 41, 58, 45, 61].contains(b[n]) && !(n + 1 < b.count && b[n + 1].isDigit) { return true }
         return b.contains { [61, 58, 59, 95, 124, 91, 42, 64].contains($0) } || !b.contains { $0.isLetter || $0 > 127 }

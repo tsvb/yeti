@@ -165,7 +165,9 @@ func tidy(_ raw: String) -> String {
             gap = true; continue
         }
         if v >= 0x2500, v < 0x25A0 { gap = true; continue }
-        if (v >= 0x200B && v <= 0x200F) || v == 0xFEFF || v == 0xAD || v == 0xFFFD || (v >= 0x80 && v < 0xA0) { continue }
+        if (v >= 0x200B && v <= 0x200F) || v == 0xFEFF || v == 0xAD || (v >= 0x80 && v < 0xA0) { continue }
+        // A lost letter inside a word stays to be seen, or "S\u{FFFD}ng" would read "Sng".
+        if v == 0xFFFD, gap || !(out.last.map { $0.isLetter || $0 > 127 } ?? false) { continue }
         if gap { if !out.isEmpty { out.append(32) }; gap = false }
         switch v {
         case 0x2010...0x2015, 0x2212, 0xFE58, 0xFF0D: out.append(45)

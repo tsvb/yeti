@@ -311,6 +311,36 @@ enum Songs {
             || ["new song", "new", "new one", "new tune", "instrumental", "jam", "song", "title", "cover"].contains(k) && (s.utf8.contains(63) || s.utf8.first == 40 || s.utf8.first == 91)
     }
 
+    /// "Track 04" in fourth place, "XXX", "N/A", "Song Title", "null": something had to stand there, and it names nothing.
+    /// `place`: every number the song goes by. A song of that name by this very band stays.
+    static func isStandIn(_ s: String, place: [Int], band: String?) -> Bool {
+        let k = foldKey(s), w = k.split(separator: " ")
+        guard let first = w.first, NameTables.title(key: k, band: band.map(Gazetteer.bandKey)) != .theirs else { return false }
+        if chatter.contains(k) { return s.split(separator: " ").last?.first?.isLowercase ?? false }
+        if isUnnamed(s) && !["untitled", "id"].contains(k) || standIns.contains(k) || k.utf8.count > 2 && k.utf8.allSatisfy({ $0 == 120 }) { return true }
+        if w.count > 1, w.allSatisfy({ $0 == "id" }) { return true }
+        // "Untitled Track 4", "New Recording 4", "Track04.cda", but not "Track 29" in fifth place
+        let digits = k.utf8.filter(\.isDigit), letters = string(k.utf8.filter { !$0.isDigit && $0 != 32 })
+        if letters.isEmpty, digits.count > 1, digits[0] == 48, w.count == 1 { return Int(string(digits)).map(place.contains) ?? false }
+        guard counted.contains(letters), w.count < 5 else { return false }
+        if digits.isEmpty { return !["take", "voice", "song", "untitled", "track", "titel", "t", "no", "recording"].contains(letters) && first != "take" }
+        return Int(string(digits)).map(place.contains) ?? false
+    }
+    /// "no idea" is a remark, "No Idea" a song.
+    private static let chatter: Set<String> = ["no idea", "not sure", "dont know", "dont know this one", "don t know", "don t know this one", "who knows", "any ideas", "anyone know this", "anybody know this", "can t read this", "cant read this"]
+    private static let standIns: Set<String> = ["n a", "null", "nil", "undefined", "nan", "none", "blank", "blank track", "empty", "empty track", "unnamed", "noname", "no name", "name", "song name", "song title", "track title", "track name", "title here", "song name here", "need title", "title needed", "name needed", "need name", "dunno", "mystery song", "mystery tune", "unidentified instrumental", "unidentified tune", "unidentified track", "lorem ipsum", "asdf", "asdfasdf", "missing title", "title missing", "ref"]
+    private static let counted: Set<String> = ["track", "trackcda", "song", "title", "titel", "piste", "pista", "traccia", "spår", "spar", "spur", "faixa", "utwor", "utwór", "trk", "audiotrack", "untitled", "untitledtrack", "untitledsong", "unknown", "unknowntrack", "unknownsong", "recording", "newrecording", "voice", "voicememo", "take", "t", "no"]
+
+    /// "Bertha??", "blues in G?", "some slow one", "new one": the writer's best guess.
+    static func isDoubted(_ s: String) -> Bool {
+        let k = foldKey(s), w = k.split(separator: " ").map(String.init)
+        if ["something", "new one", "newer one", "old one", "slow one", "cover tune", "cover song", "a cover", "some cover", "new tune", "another new one", "some instrumental", "help me with this one"].contains(k) || w.count > 2 && w[0] == "some" && w[w.count - 1] == "one" { return true }
+        guard s.hasSuffix("?") || s.hasSuffix("?)") else { return false }
+        if s.hasSuffix("??") || s.hasSuffix("(?)") { return true }
+        // "Who Are You?", "Is It Like Today?", "Remember?": songs do ask.
+        return w.count < 5 && NameTables.title(key: k, band: nil) == .unknown && (["jam", "instrumental", "blues", "reel", "medley", "drums", "song", "tune", "cover"].contains { w.contains($0) })
+    }
+
     private static let betweenSongs: Set<String> = ["tuning", "banter", "crowd", "intro", "introduction", "introductions", "band introductions", "band intros", "stage banter", "applause", "encore break", "crowd noise", "talk", "talking", "stage announcements", "announcements", "announcer", "tape flip", "noise", "dead air", "band intro"]
     static func isBetweenSongs(_ s: String) -> Bool {
         let k = foldKey(s)
