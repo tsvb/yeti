@@ -923,7 +923,9 @@ enum ShowTextParser {
             let names = !placed && n + 1 < first && !lines[n + 1].blank && !lines[..<n].contains(where: { !$0.blank }) && l.bytes.count < 60 && l.bytes.last != 46
                 && !l.key.split(separator: " ").contains { chatWords.contains(String($0)) || ["i", "is", "it", "this", "my", "was", "were", "that", "from", "for", "you", "here", "one", "not", "have", "has", "got", "me", "we"].contains(String($0)) }
                 && (!DateScanner.scan(lines[n + 1].bytes).isEmpty || PlaceParser.parse(lines[n + 1].text).strength >= 3)
-            if plain, !placed && !names && isChat(l) || isTapeTalk(l) && !(f.place.map { $0.knownCity && $0.place.region != nil && $0.place.venue != nil } ?? false) { continue }
+            // "Memorial Aud., Burlington, VT", "Recorded at Lincoln Theatre, Raleigh, NC"
+            let spelledOut = l.bytes.count <= 110 && (f.place.map { $0.knownCity && $0.place.region != nil && $0.place.venue != nil && ($0.venueWord || $0.knownVenue) } ?? false)
+            if plain, !placed && !names && !spelledOut && isChat(l) || isTapeTalk(l) && !(f.place.map { $0.knownCity && $0.place.region != nil && $0.place.venue != nil } ?? false) { continue }
             // "The date should be 5/23/17": a word about the date, not who and when
             let low = l.bytes.map(\.lower)
             if setsRight.contains(where: { find($0, in: low) != nil }) || unsureOf.contains(where: { find($0, in: low) != nil }) || find("mislabel", in: low) != nil {

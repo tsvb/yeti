@@ -79,6 +79,8 @@ enum PlaceResolver {
         var v = v
         // "hartford_oct_1977" is John Hartford's tape, not a night in Hartford.
         if let b = band, v.place.place.venue == nil, v.place.place.region == nil, let c = v.place.place.city, words(b).contains(foldKey(c)) || foldKey(b) == foldKey(c) { v.place = ParsedPlace(); return v }
+        // The band Beirut at the Fillmore wasn't in Lebanon.
+        if let b = band, let c = v.place.place.city, foldKey(b) == foldKey(c), v.place.place.region == nil, !v.place.cityFilled { v.place.place.city = nil; v.place.place.country = nil; v.place.knownCity = false; PlaceParser.fill(&v.place) }
         guard var name = v.place.place.venue else { return v }
         if let b = band, name.utf8.contains(44) {
             let bits = splitOn(", ", name), other = bits.filter { !isBand(foldKey($0), b) || Gazetteer.venue($0) != nil }
@@ -90,9 +92,11 @@ enum PlaceResolver {
             // "Josh Ritter on The World Cafe", "rre Fillmore"
             var w = name.split(separator: " ").map(String.init)
             let n = b.split(separator: " ").count
-            if w.count > n, foldKey(w[..<n].joined(separator: " ")) == foldKey(b) { w.removeFirst(n) }
+            let one = foldKey(b).split(separator: " ").joined()
+            var led = false
+            if let c = (1...max(n, 1)).first(where: { w.count > $0 && foldKey(w[..<$0].joined(separator: " ")).split(separator: " ").joined() == one }) { w.removeFirst(c); led = true }
             else if w.count > 1, w[0].utf8.count <= 5, w[0].utf8.allSatisfy(\.isLower), w[1].utf8.first?.isUpper == true, NameParser.initialsMatch(w[0], Gazetteer.bandKey(b)) { w.removeFirst() }
-            while w.count > 1, ["on", "at", "live", "from"].contains(foldKey(w[0])) { w.removeFirst() }
+            while w.count > 1, ["on", "at", "live", "from"].contains(foldKey(w[0])) || led && ["en", "el", "la", "ao", "vivo", "em", "no", "na", "im", "in", "au", "a", "dal", "i", "directo", "concierto", "concert"].contains(foldKey(w[0])) { w.removeFirst() }
             name = w.joined(separator: " ")
         }
         let towns = all.compactMap(\.place.place.city)

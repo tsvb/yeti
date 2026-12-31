@@ -596,7 +596,7 @@ Barton Hall|Ithaca|NY|USA|Barton Hall Cornell University,Cornell University
 Madison Square Garden|New York|NY|USA|MSG
 Fillmore East|New York|NY|USA|
 Fillmore West|San Francisco|CA|USA|
-Fillmore Auditorium San Francisco|San Francisco|CA|USA|
+Fillmore Auditorium San Francisco|San Francisco|CA|USA|Fillmore San Francisco
 Winterland|San Francisco|CA|USA|Winterland Arena,Winterland Ballroom
 Avalon Ballroom|San Francisco|CA|USA|
 Carousel Ballroom|San Francisco|CA|USA|
@@ -623,7 +623,7 @@ The Catalyst|Santa Cruz|CA|USA|Catalyst
 Hollywood Bowl|Los Angeles|CA|USA|
 Hollywood Palladium|Los Angeles|CA|USA|
 The Forum|Inglewood|CA|USA|Great Western Forum,LA Forum,Los Angeles Forum
-Whisky a Go Go|West Hollywood|CA|USA|Whisky A Go-Go,The Whisky
+Whisky a Go Go|West Hollywood|CA|USA|Whisky A Go-Go,The Whisky,Whiskey a Go Go
 The Roxy|West Hollywood|CA|USA|Roxy Theatre West Hollywood
 The Troubadour|West Hollywood|CA|USA|Troubadour
 The Wiltern|Los Angeles|CA|USA|Wiltern Theatre,Wiltern Theater
@@ -645,7 +645,7 @@ Mishawaka Amphitheatre|Bellvue|CO|USA|Mishawaka Amphitheater
 Dick's Sporting Goods Park|Commerce City|CO|USA|Dicks Sporting Goods Park
 Fiddler's Green Amphitheatre|Greenwood Village|CO|USA|
 Telluride Town Park|Telluride|CO|USA|
-Capitol Theatre Port Chester|Port Chester|NY|USA|
+Capitol Theatre Port Chester|Port Chester|NY|USA|The Cap Port Chester,Cap Theatre Port Chester
 Capitol Theatre Passaic|Passaic|NJ|USA|
 Beacon Theatre|New York|NY|USA|Beacon Theater
 Radio City Music Hall|New York|NY|USA|
@@ -746,19 +746,19 @@ The Omni|Atlanta|GA|USA|Omni Coliseum
 Variety Playhouse|Atlanta|GA|USA|
 Tabernacle|Atlanta|GA|USA|The Tabernacle
 Georgia Theatre|Athens|GA|USA|Georgia Theater
-40 Watt Club|Athens|GA|USA|40 Watt
+40 Watt Club|Athens|GA|USA|40 Watt,The 40 Watt
 Oak Mountain Amphitheatre|Pelham|AL|USA|Oak Mountain Amphitheater
 Ryman Auditorium|Nashville|TN|USA|The Ryman
 Exit/In|Nashville|TN|USA|Exit In
 Mid-South Coliseum|Memphis|TN|USA|
 Tennessee Theatre|Knoxville|TN|USA|
-Bonnaroo|Manchester|TN|USA|Bonnaroo Music Festival,Bonnaroo Music & Arts Festival
+Bonnaroo|Manchester|TN|USA|Bonnaroo Music Festival,Bonnaroo Music & Arts Festival,Bonnaroo Music and Arts Festival
 Tipitina's|New Orleans|LA|USA|Tipitinas
 Saenger Theatre New Orleans|New Orleans|LA|USA|
 The Warehouse New Orleans|New Orleans|LA|USA|
 Maple Leaf Bar|New Orleans|LA|USA|
 Armadillo World Headquarters|Austin|TX|USA|Armadillo
-Stubb's|Austin|TX|USA|Stubbs,Stubb's Bar-B-Q,Stubbs BBQ
+Stubb's|Austin|TX|USA|Stubbs,Stubb's Bar-B-Q,Stubbs BBQ,Stubb's BBQ
 Antone's|Austin|TX|USA|Antones
 Austin City Limits Studio|Austin|TX|USA|
 Gruene Hall|New Braunfels|TX|USA|
@@ -847,7 +847,7 @@ Royal Albert Hall|London||England|
 Wembley Arena|London||England|Empire Pool,Empire Pool Wembley,Wembley Empire Pool
 Wembley Stadium|London||England|
 Hammersmith Odeon|London||England|Hammersmith Apollo,Labatt's Apollo
-Rainbow Theatre|London||England|Rainbow Theater
+Rainbow Theatre|London||England|Rainbow Theater,The Rainbow,Finsbury Park Astoria
 Lyceum Theatre|London||England|Lyceum Ballroom,The Lyceum
 Shepherd's Bush Empire|London||England|Shepherds Bush Empire
 Brixton Academy|London||England|
@@ -858,11 +858,11 @@ The Roundhouse|London||England|Roundhouse
 Royal Festival Hall|London||England|
 Hyde Park|London||England|
 Bickershaw Festival|Wigan||England|
-Knebworth Park|Stevenage||England|Knebworth
+Knebworth Park|Stevenage||England|Knebworth,Knebworth House,Knebworth Festival
 Free Trade Hall|Manchester||England|Manchester Free Trade Hall
-Newcastle City Hall|Newcastle||England|
+Newcastle City Hall|Newcastle||England|City Hall Newcastle
 Birmingham NEC|Birmingham||England|NEC Arena
-Glastonbury Festival|Pilton||England|Glastonbury
+Glastonbury Festival|Pilton||England|Glastonbury,Glastonbury Fayre
 Usher Hall|Edinburgh||Scotland|
 Playhouse Theatre Edinburgh|Edinburgh||Scotland|Edinburgh Playhouse
 Barrowland Ballroom|Glasgow||Scotland|Barrowlands,Barrowland
@@ -873,7 +873,7 @@ Paradiso|Amsterdam||Netherlands|The Paradiso,Paradiso Grote Zaal
 Melkweg|Amsterdam||Netherlands|
 Concertgebouw|Amsterdam||Netherlands|
 Ahoy|Rotterdam||Netherlands|Ahoy Hal,Sportpaleis Ahoy
-Vredenburg|Utrecht||Netherlands|Muziekcentrum Vredenburg
+Vredenburg|Utrecht||Netherlands|Muziekcentrum Vredenburg,TivoliVredenburg
 Olympia|Paris||France|L'Olympia,Olympia Theatre Paris,Olympia Theater Paris
 Le Zenith|Paris||France|Zenith de Paris
 Bataclan|Paris||France|Le Bataclan
@@ -881,13 +881,13 @@ Tivoli Concert Hall|Copenhagen||Denmark|Tivolis Koncertsal,Tivoli Koncertsal,Tiv
 Vega Copenhagen|Copenhagen||Denmark|Store Vega
 Falkoner Teatret|Copenhagen||Denmark|Falkoner Theatre,Falkoner Centret
 Roskilde Festival|Roskilde||Denmark|
-Jahrhunderthalle|Frankfurt||Germany|Jahrhundert Halle
+Jahrhunderthalle|Frankfurt||Germany|Jahrhundert Halle,Jahrhunderthalle Hoechst
 Alte Oper|Frankfurt||Germany|
 Festhalle Frankfurt|Frankfurt||Germany|
 Musikhalle|Hamburg||Germany|Laeiszhalle
 Grugahalle|Essen||Germany|
 Rheinhalle Dusseldorf|Dusseldorf||Germany|
-Philipshalle|Dusseldorf||Germany|
+Philipshalle|Dusseldorf||Germany|Philips Halle
 Kongress-Saal|Munich||Germany|Kongresssaal Deutsches Museum
 Olympiahalle|Munich||Germany|
 Circus Krone|Munich||Germany|Circus-Krone-Bau
@@ -896,9 +896,9 @@ Deutschlandhalle|Berlin||Germany|
 Tempodrom|Berlin||Germany|
 Hallenstadion|Zurich||Switzerland|
 Montreux Casino|Montreux||Switzerland|
-Montreux Jazz Festival|Montreux||Switzerland|
-Wiener Stadthalle|Vienna||Austria|
-Ancienne Belgique|Brussels||Belgium|
+Montreux Jazz Festival|Montreux||Switzerland|Casino de Montreux
+Wiener Stadthalle|Vienna||Austria|Stadthalle Wien
+Ancienne Belgique|Brussels||Belgium|AB Brussels,L'Ancienne Belgique
 Vorst Nationaal|Brussels||Belgium|Forest National
 Konserthuset Stockholm|Stockholm||Sweden|
 Scandinavium|Gothenburg||Sweden|
@@ -1170,7 +1170,7 @@ Bell Centre|Montreal|QC|Canada|Molson Centre
 Le Spectrum|Montreal|QC|Canada|Spectrum de Montreal
 Place des Nations|Montreal|QC|Canada|
 Colisée de Québec|Quebec City|QC|Canada|Colisee de Quebec
-BBC Maida Vale Studios|London||England|Maida Vale Studios,BBC Maida Vale,Maida Vale
+BBC Maida Vale Studios|London||England|Maida Vale Studios,BBC Maida Vale,Maida Vale,Maida Vale 1,Maida Vale 2,Maida Vale 3,Maida Vale 4,Maida Vale 5,Maida Vale Studio 4,BBC Maida Vale Studio 4
 BBC Paris Theatre|London||England|
 Ronnie Scott's|London||England|Ronnie Scotts,Ronnie Scott's Jazz Club
 100 Club|London||England|The 100 Club
@@ -1285,6 +1285,258 @@ Palais Theatre Melbourne|Melbourne||Australia|
 Corner Hotel|Melbourne||Australia|The Corner Hotel
 Thebarton Theatre|Adelaide||Australia|
 Western Springs|Auckland||New Zealand|Western Springs Stadium
+Keystone Korner|San Francisco|CA|USA|
+Cropredy Festival|Cropredy||England|Fairport's Cropredy Convention,Cropredy Convention,Cropredy,Cropredy Reunion Festival
+Reading Festival|Reading||England|National Jazz and Blues Festival Reading
+Isle of Wight Festival|Isle of Wight||England|
+Cambridge Folk Festival|Cambridge||England|Cherry Hinton Hall
+Bath Festival|Bath||England|Bath Festival of Blues
+Wacken Open Air|Wacken||Germany|
+Rock im Park|Nürnberg||Germany|
+Burg Herzberg Festival|Breitenbach am Herzberg||Germany|
+Moers Festival|Moers||Germany|Moers New Jazz Festival,Moers Jazz Festival
+Haldern Pop|Haldern||Germany|
+Hurricane Festival|Scheeßel||Germany|
+Molde Jazz Festival|Molde||Norway|Moldejazz,Molde International Jazz Festival
+Kongsberg Jazz Festival|Kongsberg||Norway|Kongsberg Jazzfestival
+Pori Jazz|Pori||Finland|Pori Jazz Festival,Kirjurinluoto
+Ruisrock|Turku||Finland|
+Provinssirock|Seinäjoki||Finland|
+Hultsfred Festival|Hultsfred||Sweden|Hultsfredsfestivalen
+Umbria Jazz|Perugia||Italy|Umbria Jazz Festival
+Paléo Festival|Nyon||Switzerland|Paleo Festival,Paléo Festival Nyon
+Willisau Jazz Festival|Willisau||Switzerland|Jazz Festival Willisau,Mohren
+Nice Jazz Festival|Nice||France|Arènes de Cimiez,Arenes de Cimiez,Jardins de Cimiez,Grande Parade du Jazz
+Jazz à Juan|Antibes||France|Antibes Jazz Festival,Juan-les-Pins Jazz Festival,Pinède Gould,Pinede Gould
+Jazz à Vienne|Vienne||France|Théâtre Antique de Vienne
+Festival de Marciac|Marciac||France|Jazz in Marciac
+Eurockéennes|Belfort||France|Eurockeennes,Les Eurockéennes de Belfort
+Vieilles Charrues|Carhaix||France|Festival des Vieilles Charrues
+Rock en Seine|Saint-Cloud||France|
+Amougies Festival|Amougies||Belgium|Festival d'Amougies
+Jazz Bilzen|Bilzen||Belgium|
+Jazz Middelheim|Antwerp||Belgium|
+Dour Festival|Dour||Belgium|
+Holland Pop Festival|Rotterdam||Netherlands|Kralingen,Kralingse Bos,Holland Pop,Kralingen Festival
+Lowlands|Biddinghuizen||Netherlands|Lowlands Festival,A Campingflight to Lowlands Paradise
+Primavera Sound|Barcelona||Spain|Parc del Fòrum,Parc del Forum
+San Sebastián Jazz Festival|San Sebastián||Spain|Jazzaldia,San Sebastian Jazz Festival
+Benicàssim Festival|Benicàssim||Spain|Benicassim,Festival Internacional de Benicàssim
+Jarocin Festival|Jarocin||Poland|
+Sziget Festival|Budapest||Hungary|Sziget
+Exit Festival|Novi Sad||Serbia|Petrovaradin Fortress
+Fuji Rock Festival|Naeba||Japan|Fuji Rock,Naeba Ski Resort
+Rock in Rio|Rio de Janeiro||Brazil|Cidade do Rock
+Coachella|Indio|CA|USA|Coachella Festival,Empire Polo Club,Empire Polo Field
+Monterey Pop Festival|Monterey|CA|USA|Monterey International Pop Festival,Monterey Fairgrounds,Monterey County Fairgrounds
+Monterey Jazz Festival|Monterey|CA|USA|
+Newport Jazz Festival|Newport|RI|USA|
+Newport Folk Festival|Newport|RI|USA|
+Telluride Bluegrass Festival|Telluride|CO|USA|Telluride Bluegrass
+RockyGrass|Lyons|CO|USA|Rockygrass Festival,Planet Bluegrass
+MerleFest|Wilkesboro|NC|USA|Merlefest
+FloydFest|Floyd|VA|USA|Floydfest
+High Sierra Music Festival|Quincy|CA|USA|
+Strawberry Music Festival|Yosemite|CA|USA|Camp Mather
+Philadelphia Folk Festival|Schwenksville|PA|USA|Old Pool Farm
+Grey Fox Bluegrass Festival|Oak Hill|NY|USA|Grey Fox
+Winnipeg Folk Festival|Birds Hill Park|MB|Canada|Birds Hill Park
+Mariposa Folk Festival|Orillia|ON|Canada|
+Edmonton Folk Festival|Edmonton|AB|Canada|Gallagher Park
+Vancouver Folk Festival|Vancouver|BC|Canada|Jericho Beach Park
+Montreal Jazz Festival|Montreal|QC|Canada|Montreal International Jazz Festival,Festival International de Jazz de Montréal
+Chicago Blues Festival|Chicago|IL|USA|
+Pitchfork Music Festival|Chicago|IL|USA|Union Park
+Lollapalooza|Chicago|IL|USA|Grant Park
+Big Ears Festival|Knoxville|TN|USA|Big Ears
+Hardly Strictly Bluegrass|San Francisco|CA|USA|Hardly Strictly Bluegrass Festival
+Pickathon|Happy Valley|OR|USA|Pendarvis Farm
+Farm Aid Champaign|Champaign|IL|USA|
+Canecão|Rio de Janeiro||Brazil|Canecao
+Circo Voador|Rio de Janeiro||Brazil|
+Teatro Castro Alves|Salvador||Brazil|
+Ginásio do Ibirapuera|São Paulo||Brazil|Ginasio do Ibirapuera
+Obras Sanitarias|Buenos Aires||Argentina|Estadio Obras,Estadio Obras Sanitarias
+Estadio River Plate|Buenos Aires||Argentina|River Plate,Estadio Monumental
+Luna Park|Buenos Aires||Argentina|Estadio Luna Park
+Teatro Opera Buenos Aires|Buenos Aires||Argentina|
+Palacio de los Deportes México|Mexico City||Mexico|
+Auditorio Nacional|Mexico City||Mexico|
+Foro Sol|Mexico City||Mexico|
+Estadio Nacional de Chile|Santiago||Chile|
+Teatro Teresa Carreño|Caracas||Venezuela|Teatro Teresa Carreno
+Poliedro de Caracas|Caracas||Venezuela|El Poliedro,Poliedro
+Teatro Karl Marx|Havana||Cuba|Karl Marx Theater
+Shrine Lagos|Lagos||Nigeria|Afrika Shrine,The Shrine Lagos,New Afrika Shrine
+Teatro Monumental|Madrid||Spain|
+Rock-Ola|Madrid||Spain|Rock Ola,Sala Rock-Ola
+Sala El Sol|Madrid||Spain|
+Las Ventas|Madrid||Spain|Plaza de Toros de Las Ventas
+Palau de la Música|Barcelona||Spain|Palau de la Musica,Palau de la Música Catalana
+Sala Zeleste|Barcelona||Spain|Zeleste
+Plaza de Toros Monumental|Barcelona||Spain|La Monumental
+Coliseu dos Recreios|Lisbon||Portugal|Coliseu de Lisboa
+Aula Magna|Lisbon||Portugal|
+Coliseu do Porto|Porto||Portugal|
+Pavilhão de Cascais|Cascais||Portugal|Pavilhao de Cascais,Pavilhão Dramático de Cascais
+Lycabettus Theatre|Athens||Greece|Lycabettus Theater,Lykavittos
+Harbiye Open Air Theatre|Istanbul||Turkey|Harbiye Açıkhava
+Lucerna|Prague||Czech Republic|Lucerna Velký sál,Velký sál Lucerny,Lucerna Hall
+Petőfi Csarnok|Budapest||Hungary|Petofi Csarnok,PeCsa
+Népstadion|Budapest||Hungary|Nepstadion
+Dom Sportova|Zagreb||Croatia|
+Stodoła|Warsaw||Poland|Klub Stodoła,Stodola
+Spodek|Katowice||Poland|Hala Spodek
+Wiener Konzerthaus|Vienna||Austria|
+Arena Wien|Vienna||Austria|
+Szene Wien|Vienna||Austria|
+Porgy & Bess|Vienna||Austria|Porgy and Bess
+Kaufleuten|Zurich||Switzerland|
+Kaserne Basel|Basel||Switzerland|
+Reitschule|Bern||Switzerland|Dachstock Reitschule
+Fri-Son|Fribourg||Switzerland|
+Vortex Jazz Club|London||England|The Vortex
+Cafe Oto|London||England|Café Oto
+Jazz Cafe London|London||England|
+Hammersmith Palais|London||England|
+Roundhouse London|London||England|Roundhouse Chalk Farm,Chalk Farm Roundhouse
+Mean Fiddler London|London||England|
+Half Moon Putney|London||England|The Half Moon Putney
+Troubadour London|London||England|
+Bishopsgate Institute|London||England|
+Leadmill|Sheffield||England|The Leadmill
+Eric's|Liverpool||England|Erics,Eric's Club
+Cavern Club|Liverpool||England|The Cavern
+Rock City Nottingham|Nottingham||England|
+Mothers Club|Birmingham||England|Mothers Erdington
+Barbarella's|Birmingham||England|Barbarellas
+Preston Guildhall|Preston||England|Preston Guild Hall
+Leas Cliff Hall|Folkestone||England|
+De Montfort Hall|Leicester||England|
+Queen's Hall Edinburgh|Edinburgh||Scotland|
+National Stadium Dublin|Dublin||Ireland|
+Tivoli Utrecht|Utrecht||Netherlands|Tivoli Oudegracht
+BIMhuis|Amsterdam||Netherlands|Bimhuis
+De Melkweg|Amsterdam||Netherlands|
+Cirque Royal|Brussels||Belgium|Koninklijk Circus
+Théâtre 140|Brussels||Belgium|Theatre 140
+Palais des Beaux-Arts|Brussels||Belgium|Bozar
+Vooruit|Ghent||Belgium|De Vooruit
+Onkel Pö|Hamburg||Germany|Onkel Pö's Carnegie Hall,Onkel Po,Onkel Pö's,Onkel Po's
+Kant Kino|Berlin||Germany|Kantkino
+Metropol Berlin|Berlin||Germany|
+Zirkus Krone|Munich||Germany|Zirkus-Krone-Bau,Circus Krone Bau
+Rudi-Sedlmayer-Halle|Munich||Germany|Rudi Sedlmayer Halle
+Domicile München|Munich||Germany|
+Jazzhaus Freiburg|Freiburg||Germany|
+Gruga-Halle|Essen||Germany|
+Ratinger Hof|Düsseldorf||Germany|
+Musikhalle Hamburg|Hamburg||Germany|
+Stadtgarten Köln|Cologne||Germany|
+Die Glocke|Bremen||Germany|
+Sala Borsa|Bologna||Italy|
+Palasport Bologna|Bologna||Italy|
+PalaEur|Rome||Italy|Palaeur,Palasport Rome
+Teatro Lirico Milano|Milan||Italy|
+Rolling Stone Milano|Milan||Italy|
+Forum di Assago|Assago||Italy|Mediolanum Forum,FilaForum,Filaforum di Assago
+Théâtre de la Ville|Paris||France|
+Salle Wagram|Paris||France|
+Maison de la Radio|Paris||France|Studio 104,Studio 105
+Théâtre du Châtelet|Paris||France|Theatre du Chatelet
+Hippodrome de Pantin|Paris||France|
+Le Trabendo|Paris||France|Trabendo
+Point Éphémère|Paris||France|Point Ephemere
+Le Palace|Paris||France|
+Rose Bonbon|Paris||France|
+Gibus|Paris||France|Le Gibus
+Studio Davout|Paris||France|
+Trocadéro Bordeaux|Bordeaux||France|
+Pit Inn|Tokyo||Japan|Shinjuku Pit Inn,新宿ピットイン
+Liquidroom|Tokyo||Japan|LIQUIDROOM,Liquid Room Tokyo
+Nippon Seinenkan|Tokyo||Japan|日本青年館
+Yubin Chokin Hall|Tokyo||Japan|Yubin Chokin Kaikan,郵便貯金ホール
+Sun Plaza Hall Osaka|Osaka||Japan|
+Taku Taku|Kyoto||Japan|磔磔
+Queen Elizabeth Stadium|Hong Kong||Hong Kong|
+Capitol Theatre Sydney|Sydney||Australia|
+State Theatre Sydney|Sydney||Australia|
+Selina's|Sydney||Australia|Selinas,Selina's Coogee Bay Hotel,Coogee Bay Hotel
+Forum Theatre Melbourne|Melbourne||Australia|
+Espy|Melbourne||Australia|The Espy,Esplanade Hotel
+Festival Hall Brisbane|Brisbane||Australia|
+Memorial Drive|Adelaide||Australia|Memorial Drive Park
+Powerstation|Auckland||New Zealand|The Powerstation
+Mohawk|Austin|TX|USA|The Mohawk,Mohawk Austin
+Emo's|Austin|TX|USA|Emos
+Raul's|Austin|TX|USA|Rauls
+Hole in the Wall Austin|Austin|TX|USA|
+Union Transfer|Philadelphia|PA|USA|
+Khyber Pass|Philadelphia|PA|USA|The Khyber,Khyber Pass Pub
+Maxwell's|Hoboken|NJ|USA|Maxwells
+City Gardens|Trenton|NJ|USA|
+Fort Reno|Washington|DC|USA|Fort Reno Park
+d.c. space|Washington|DC|USA|DC Space
+Black Cat|Washington|DC|USA|The Black Cat
+Wilson Center|Washington|DC|USA|
+Sin-é|New York|NY|USA|Sin-e
+Tonic New York|New York|NY|USA|
+Knitting Factory|New York|NY|USA|
+The Kitchen New York|New York|NY|USA|
+Mudd Club|New York|NY|USA|
+Danceteria|New York|NY|USA|
+Hurrah New York|New York|NY|USA|
+Peppermint Lounge|New York|NY|USA|
+Five Spot|New York|NY|USA|Five Spot Cafe,The Five Spot
+Half Note|New York|NY|USA|The Half Note
+Slugs' Saloon|New York|NY|USA|Slugs New York
+Sweet Basil|New York|NY|USA|
+Bradley's|New York|NY|USA|
+Fat Tuesday's|New York|NY|USA|Fat Tuesdays
+Village Gate|New York|NY|USA|The Village Gate
+Smalls Jazz Club|New York|NY|USA|Smalls New York
+Silent Barn|Brooklyn|NY|USA|
+Market Hotel|Brooklyn|NY|USA|
+Death by Audio|Brooklyn|NY|USA|
+Music Hall of Williamsburg|Brooklyn|NY|USA|Northsix
+The Rat|Boston|MA|USA|Rathskeller Boston
+Jazz Workshop|Boston|MA|USA|
+Paul's Mall|Boston|MA|USA|Pauls Mall
+T.T. the Bear's|Cambridge|MA|USA|TT the Bear's,T.T. the Bear's Place,TT the Bears
+Great Scott|Allston|MA|USA|
+7th Street Entry|Minneapolis|MN|USA|7th St Entry,7th St. Entry,Seventh Street Entry
+Longhorn Bar|Minneapolis|MN|USA|Jay's Longhorn
+O'Cayz Corral|Madison|WI|USA|Ocayz Corral
+Empty Bottle|Chicago|IL|USA|The Empty Bottle
+Fireside Bowl|Chicago|IL|USA|
+Hideout Chicago|Chicago|IL|USA|
+Jazz Showcase|Chicago|IL|USA|
+The Agora|Cleveland|OH|USA|Cleveland Agora
+Baker's Keyboard Lounge|Detroit|MI|USA|
+Magic Stick|Detroit|MI|USA|
+Starwood|West Hollywood|CA|USA|The Starwood
+Masque Los Angeles|Los Angeles|CA|USA|
+Hong Kong Cafe|Los Angeles|CA|USA|
+Shelly's Manne-Hole|Los Angeles|CA|USA|Shelly's Manne Hole
+Lighthouse Cafe|Hermosa Beach|CA|USA|The Lighthouse Hermosa Beach
+Olympic Auditorium|Los Angeles|CA|USA|
+Country Club Reseda|Reseda|CA|USA|
+Spaceland|Los Angeles|CA|USA|
+The Smell|Los Angeles|CA|USA|
+Jabberjaw|Los Angeles|CA|USA|
+924 Gilman|Berkeley|CA|USA|924 Gilman Street,Gilman Street,Gilman St
+Mabuhay Gardens|San Francisco|CA|USA|The Mabuhay
+Both/And|San Francisco|CA|USA|Both And Club
+Jazz Workshop San Francisco|San Francisco|CA|USA|
+Yoshi's|Oakland|CA|USA|Yoshis
+Crocodile Cafe|Seattle|WA|USA|The Crocodile
+OK Hotel|Seattle|WA|USA|
+Satyricon Portland|Portland|OR|USA|
+Slim's Olde Bar|Raleigh|NC|USA|
+Gerde's Folk City|New York|NY|USA|Gerdes Folk City,Folk City
+Gaslight Cafe|New York|NY|USA|The Gaslight New York
+Club 47|Cambridge|MA|USA|
+Caffe Lena|Saratoga Springs|NY|USA|Caffè Lena
 """
 
 let regionRows = """
@@ -1294,7 +1546,7 @@ let provinceRows = """
 AB Alberta|BC British Columbia|MB Manitoba|NB New Brunswick|NL Newfoundland|NS Nova Scotia|ON Ontario|PE Prince Edward Island|QC Quebec|SK Saskatchewan|NSW New South Wales|QLD Queensland|VIC Victoria
 """
 let countryRows = """
-USA,US,United States,United States of America,U.S.A.|England|Scotland|Wales|Northern Ireland|UK,United Kingdom,Great Britain,GB,U.K.|Ireland,Republic of Ireland|Canada,CAN|Netherlands,The Netherlands,Holland,NL,Nederland|Germany,West Germany,Alemania,Allemagne,Duitsland,Germania,Tyskland,Deutschland,GER,East Germany|France,FR,FRA,Frankreich,Frankrijk,Francia|Belgium,BE,Belgique,Belgie|Luxembourg|Switzerland,CH,Schweiz,Suisse|Austria,AT,Österreich,Oostenrijk|Italy,Italia,IT,ITA,Italien,Italië|Spain,España,Spagna,Spanien,Spanje,ESP|Portugal|Denmark,DK,Danmark|Sweden,SE,Sverige|Norway,Norge|Finland,Suomi|Iceland,Ísland|Poland,Polska|Czech Republic,Czechoslovakia|Hungary|Yugoslavia|Croatia|Slovenia|Greece|Turkey|Israel|Egypt|Russia|Japan,JP,日本|Australia,AUS|New Zealand,NZ|Mexico|Jamaica|Brazil,Brasil|Argentina|Chile|Dominican Republic|Costa Rica|South Africa|India|China|South Korea,Korea|Singapore|Bahamas|Slovakia|Serbia|Romania|Bulgaria|Estonia|Latvia|Lithuania|Ukraine|Taiwan,台灣|Thailand|Philippines|Colombia|Peru|Monaco|Malta|Cuba|Morocco
+USA,US,United States,United States of America,U.S.A.|England|Scotland|Wales|Northern Ireland|UK,United Kingdom,Great Britain,GB,U.K.|Ireland,Republic of Ireland|Canada,CAN|Netherlands,The Netherlands,Holland,NL,Nederland|Germany,West Germany,Alemania,Allemagne,Duitsland,Germania,Tyskland,Deutschland,GER,East Germany|France,FR,FRA,Frankreich,Frankrijk,Francia|Belgium,BE,Belgique,Belgie,Belgien,België,Bélgica,Belgio|Luxembourg|Switzerland,CH,Schweiz,Suisse,Suiza,Svizzera,Zwitserland|Austria,AT,Österreich,Oostenrijk|Italy,Italia,IT,ITA,Italien,Italië|Spain,España,Spagna,Spanien,Spanje,ESP|Portugal|Denmark,DK,Danmark,Dänemark,Danemark,Denemarken|Sweden,SE,Sverige,Schweden,Suède,Svezia,Suecia,Zweden,Ruotsi|Norway,Norge,Norwegen,Norvège,Noorwegen,Noruega|Finland,Suomi|Iceland,Ísland|Poland,Polska,Polen,Pologne,Polonia|Czech Republic,Czechoslovakia,Czechia,Česká republika,Česko,ČR,Tschechien|Hungary,Magyarország,Ungarn,Hongrie|Yugoslavia|Croatia|Slovenia|Greece,Ελλάδα,Griechenland,Grèce|Turkey|Israel|Egypt|Russia|Japan,JP,日本,Japón,Giappone,Japon|Australia,AUS|New Zealand,NZ|Mexico,México,Mexique,Mexiko|Jamaica|Brazil,Brasil,Brasilien,Brésil,Brazilië|Argentina|Chile|Dominican Republic|Costa Rica|South Africa|India|China|South Korea,Korea|Singapore|Bahamas|Slovakia|Serbia|Romania|Bulgaria|Estonia|Latvia|Lithuania|Ukraine|Taiwan,台灣|Thailand|Philippines|Colombia|Peru|Monaco|Malta|Cuba|Morocco|Nigeria|Ghana|Senegal,Sénégal|Mali|Kenya|Zimbabwe|Ethiopia|Tunisia,Tunisie|Algeria,Algérie|Congo,Zaire,Zaïre|Angola|Mozambique|Cameroon,Cameroun|Ivory Coast,Côte d'Ivoire|Liberia|Sierra Leone|Guinea,Guinée|Burkina Faso|Uganda|Tanzania|Zambia|Botswana|Namibia|Madagascar|Lebanon,Liban|Iran|Pakistan|Vietnam|Indonesia|Malaysia|Hong Kong|Trinidad and Tobago,Trinidad & Tobago,Trinidad|Barbados|Haiti,Haïti|Puerto Rico|Venezuela|Uruguay|Paraguay|Ecuador|Bolivia|Guatemala|Panama,Panamá|Nicaragua|El Salvador|Honduras|Belarus,Беларусь|Bosnia,Bosnia and Herzegovina|Macedonia|Montenegro|Albania|Cyprus|Nepal|Fiji|Greenland|Faroe Islands|Isle of Man
 """
 
 /// Towns common enough on tape labels to recognize without a comma or a state.
@@ -1382,6 +1634,64 @@ Slovenia: Ljubljana
 Greece: Thessaloniki
 Turkey: Istanbul
 Israel: Tel Aviv,Jerusalem,Haifa
+Nigeria: Lagos,Ibadan,Kaduna,Abuja,Kano,Enugu
+Ghana: Accra,Kumasi
+Senegal: Dakar,Thiès
+Mali: Bamako,Timbuktu
+Kenya: Nairobi,Mombasa
+Zimbabwe: Harare,Bulawayo
+South Africa: Johannesburg,Cape Town,Durban,Pretoria,Soweto,Grahamstown
+Ethiopia: Addis Ababa
+Egypt: Cairo,Giza,Gizeh
+Morocco: Casablanca,Marrakech,Marrakesh,Essaouira,Fez,Rabat
+Tunisia: Tunis,Carthage
+Algeria: Algiers,Oran
+Congo: Kinshasa,Brazzaville
+Angola: Luanda
+Mozambique: Maputo
+Cameroon: Yaoundé,Douala
+Ivory Coast: Abidjan
+Liberia: Monrovia
+Lebanon: Baalbek
+Israel: Tel Aviv,Jerusalem,Haifa,Caesarea,Eilat
+Turkey: Istanbul,Ankara,Izmir
+Iran: Tehran,Shiraz
+India: Mumbai,Bombay,Calcutta,Kolkata,New Delhi,Delhi,Madras,Chennai,Bangalore,Pune
+Pakistan: Karachi,Lahore,Islamabad
+Thailand: Bangkok
+Indonesia: Jakarta,Bandung,Surabaya
+Philippines: Manila,Quezon City
+Malaysia: Kuala Lumpur
+Singapore: Singapore
+South Korea: Seoul,Busan,Incheon
+China: Beijing,Shanghai,Guangzhou,Wuhan,北京,上海
+Cuba: Havana,La Habana,Santiago de Cuba
+Jamaica: Kingston Jamaica,Montego Bay,Ocho Rios,Negril
+Trinidad and Tobago: Port of Spain
+Colombia: Bogotá,Bogota,Medellín,Medellin
+Venezuela: Caracas,Maracaibo
+Peru: Lima
+Chile: Santiago,Santiago de Chile,Valparaíso,Valparaiso,Viña del Mar
+Uruguay: Montevideo
+Argentina: Mar del Plata,La Plata
+Paraguay: Asunción
+Ecuador: Quito,Guayaquil
+Mexico: Guadalajara,Monterrey,Tijuana,Puebla
+Puerto Rico: San Juan
+Ukraine: Kyiv,Kiev,Kharkiv,Lviv,Odessa Ukraine,Киев,Київ,Харьков
+Belarus: Minsk,Минск
+Latvia: Riga
+Lithuania: Vilnius,Kaunas
+Estonia: Tallinn,Tartu
+Romania: Bucharest,Cluj,Timișoara
+Bulgaria: Plovdiv
+Serbia: Belgrade,Beograd,Novi Sad
+Croatia: Zagreb
+Slovenia: Ljubljana,Maribor
+Slovakia: Bratislava
+Bosnia: Sarajevo
+Iceland: Reykjavík
+Luxembourg: Esch-sur-Alzette
 England: Isle of Wight
 Isle of Man: Douglas
 Hong Kong: 香港
@@ -1406,6 +1716,7 @@ Pomona,Falls Church,Bowling Green,Santa Clara,Santa Ana,San Mateo,San Marcos,San
 
 /// Local and older names for towns: English name, then the others.
 let cityAliasRows = """
+Rio de Janeiro,Rio|Buenos Aires,Bs As,BsAs,Bs. As.|Mexico City,México DF,Mexico DF,México D.F.,Mexico D.F.,Ciudad de México,CDMX|New York,Nueva York,Nova York,Nova Iorque|London,Londres,Londra,Londen|Philadelphia,Filadelfia|Minneapolis,Mpls|Washington,Wash DC,Wash D.C.|Moscow,Moskau,Moscú,Moscou|Copenhagen,Kopenhagen,Köpenhamn,Copenhague|Vienna,Viena,Wenen|Milan,Mailand,Milán|Prague,Prag,Praag|Warsaw,Warschau,Varsovia|Brussels,Brüssel,Bruselas|Berlin,Berlín,Berlino,Berlijn|Paris,París,Parigi,Parijs|Cologne,Keulen,Colonia|Munich,Monaco di Baviera|Venice,Venedig|Florence,Florenz|Naples,Neapel|Lisbon,Lissabon,Lisbonne|Athens,Athen,Atenas|Tokyo,Tokio|Stockholm,Estocolmo,Stoccolma|Strasbourg,Straßburg|Liège,Lüttich,Luik|Antwerp,Anvers,Amberes|Ghent,Gand|New Orleans,Nueva Orleans|
 Milan,Milano|Rome,Roma|Turin,Torino|Florence,Firenze|Genoa,Genova|Naples,Napoli|Venice,Venezia|Munich,München,Muenchen|Cologne,Köln,Koeln|Nuremberg,Nürnberg,Nuernberg|Düsseldorf,Duesseldorf|Vienna,Wien|Geneva,Genève,Genf|Zurich,Zürich,Zuerich|Gothenburg,Göteborg|Malmö,Malmoe|Copenhagen,København,Kobenhavn|Brussels,Bruxelles,Brussel|Antwerp,Antwerpen|Ghent,Gent|The Hague,Den Haag,'s-Gravenhage|Warsaw,Warszawa|Prague,Praha|Lisbon,Lisboa|Seville,Sevilla|Moscow,Moskva,Москва|Taipei,台北|Kaohsiung,高雄|Kobe,神戸|Krakow,Kraków|Wroclaw,Wrocław|Aarhus,Århus|Lucerne,Luzern|Hanover,Hannover|Athens,Αθήνα|New York,NYC,New York City,N.Y.C.|Tokyo,東京|Osaka,大阪|Nagoya,名古屋|Yokohama,横浜|Kyoto,京都|Sapporo,札幌|Fukuoka,福岡|Hiroshima,広島|Sendai,仙台|Montreal,Montréal|San Francisco,SF,S.F.|Los Angeles,L.A.|Philadelphia,Philly|Fort Collins,Ft. Collins|Fort Worth,Ft. Worth|Fort Lauderdale,Ft. Lauderdale|Washington,Washington DC
 """
 

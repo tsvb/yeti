@@ -26,8 +26,18 @@ enum PlaceParser {
         }
         if !s.utf8.contains(44), find(" - ", in: Bytes(s.utf8)) == nil, let p = station(s) { return p }
         var parts = pieces(s)
+        // "Phish-The Fillmore-San Francisco"
+        if !parts.isEmpty, parts[0].text.utf8.contains(45), !parts[0].isWhere, Gazetteer.venue(parts[0].text) == nil {
+            let bits = splitOn("-", parts[0].text).map { Part(trim($0)) }
+            if bits.count > 1, bits.contains(where: \.isCity), let v = bits.first(where: { !$0.isCity && Gazetteer.venue($0.text) != nil }) ?? (bits.count > 2 ? bits.first(where: { !$0.isCity && Gazetteer.hasVenueWord($0.keys) }) : nil) {
+                parts = bits.filter { $0.isWhere || $0.text == v.text } + parts.dropFirst()
+            }
+        }
         // "John Peel Session, BBC Maida Vale Studios": the session isn't the room
         if parts.count > 1 { let k = parts.filter { !isSession($0.text) }; if !k.isEmpty { parts = k } }
+        // "Night Owls (Paradiso, Amsterdam, Holland)": the title of a bootleg, then the place
+        let inside = parts.filter(\.bracketed), outside = parts.filter { !$0.bracketed }
+        if inside.count > 1, inside.contains(where: \.isCity), inside.contains(where: { !$0.isWhere && ($0.isVenueLike || inside.count > 2) }), !outside.contains(where: { $0.isWhere || Gazetteer.venue($0.text) != nil }) { parts = inside.map { Part($0.text) } }
         splitStateSlash(&parts)
         // "Asheville, NC The Orange Peel": the comma that isn't there
         for i in parts.indices.dropFirst() where parts[i - 1].isCity {
@@ -58,12 +68,12 @@ enum PlaceParser {
         var text: String, bracketed = false
         var keys: [String]
         init(_ t: String, bracketed: Bool = false) { text = t; self.bracketed = bracketed; keys = words(t) }
-        var isVenueLike: Bool { Gazetteer.hasVenueWord(keys) || Gazetteer.venue(text) != nil }
+        var isVenueLike: Bool { text.lowercased().hasSuffix("open air") || Gazetteer.hasVenueWord(keys) || Gazetteer.venue(text) != nil }
         var isCity: Bool { Gazetteer.isCity(text) }
         var isWhere: Bool { isCity || Gazetteer.region(text) != nil || Gazetteer.country(text) != nil }
     }
 
-    private static let leadIns = ["ao vivo no ", "ao vivo em ", "ao vivo na ", "en vivo en ", "en directo en ", "live im ", "live in der ", "live aus ", "dal vivo a ", "recorded live at ", "recorded live in ", "recorded live from ", "live in concert at ", "in concert at ", "recorded at ", "recorded in ", "live at ", "live from ", "live in ", "live on ", "live @ ",
+    private static let leadIns = ["en concierto en ", "en vivo en el ", "en directo en el ", "en concert a ", "en concert à ", "en public a ", "en public à ", "live i ", "live på ", "live in de ", "live à ", "live au ", "ao vivo no ", "ao vivo nos ", "ao vivo em ", "ao vivo na ", "en vivo en ", "en directo en ", "live im ", "live in der ", "live aus ", "dal vivo a ", "recorded live at ", "recorded live in ", "recorded live from ", "live in concert at ", "in concert at ", "recorded at ", "recorded in ", "live at ", "live from ", "live in ", "live on ", "live @ ",
         "livestream from ", "live stream from ", "webcast from ", "live webcast from ", "broadcast from ", "live broadcast from ", "fm broadcast from ", "simulcast from ", "it was the ", "it was ", "venue: ", "location: ", "place: ", "from ", "at ", "@ ", "@"]
     private static func withoutLeadIn(_ s: String) -> String {
         var s = s
@@ -129,6 +139,9 @@ enum PlaceParser {
     private static let copyWords: Set<String> = ["sbd", "sbds", "dsbd", "soundboard", "aud", "audience", "matrix", "mtx", "fm", "prefm", "flac", "shn", "mp3", "wav", "dat", "cdr", "eac", "gen", "generation", "khz", "kbps", "bit", "schoeps", "neumann", "akg", "nak", "nakamichi", "sennheiser", "mics", "lineage",
         "filler", "opener", "openers", "remaster", "remastered", "patched", "transfer", "torrent", "taper", "tapers", "taped", "dpa", "mbho", "beyer", "tascam", "dtrpt", "shnid", "seeded", "unedited", "fob", "dfc"]
     private static let talkStarts: Set<String> = ["taped", "recorded", "taper", "source", "transferred", "mixed", "engineered", "opening", "opened", "opener", "opens", "support", "supporting", "featuring", "feat", "with", "w", "label", "labeled", "labelled", "mislabeled", "listed", "aka", "formerly", "lineage", "seeded", "uploaded", "thanks", "courtesy", "filler", "mics", "guest", "guests", "not", "incl", "including", "sold", "show", "disc", "patched"]
+    private static let chatWords: Set<String> = ["keeps", "look", "announced", "announcer", "thanks", "enjoy", "everybody", "says", "said", "wrong", "sorry", "please", "maybe", "probably", "stated", "listed", "given", "idea", "unlisted", "unnamed", "unspecified", "made", "manufactured", "it's", "isn't", "don't", "couldn't", "i'm", "i've", "didn't", "wasn't", "sounds", "sleeve", "somewhere", "somebody", "someone",
+        "desconhecido", "desconhecida", "desconocido", "desconocida", "inconnu", "inconnue", "unbekannt", "unbekannter", "onbekend", "onbekende", "sconosciuto", "sconosciuta", "okand", "ukendt", "ukjent", "tuntematon", "nieznany", "nieznane",
+        "grabacion", "gravacao", "registrazione", "enregistrement", "aufnahme", "aufgenommen", "mitschnitt", "opname", "inspelning", "optagelse", "nagranie", "publico", "pubblico", "publikum", "cinta", "fita", "bande", "kassette", "qualidade", "qualite", "calidad", "qualitat", "kwaliteit"]
     private static let monthWords: Set<String> = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec"]
     private static let dayKanji: Set<String> = ["月", "火", "水", "木", "金", "土", "日", "祝"]
     private static func isNumber(_ k: String) -> Bool {
@@ -149,6 +162,12 @@ enum PlaceParser {
         if talkStarts.contains(first), first == "not" || first == "w" || first == "with" || !wordy || k.contains("by") || k.contains("for") { return true }
         if let t = k.lastIndex(of: "tour"), k[(t + 1)...].allSatisfy({ isNumber($0) }) { return true }
         if k.last == "presents" || k.last == "broadcast" && k.count < 5 || k.last == "anniversary" || k.last == "birthday" || k.last == "recordings" { return true }
+        // "date and hall not announced", "look it up", "14:20", "made in Italy"
+        if k.contains(where: { chatWords.contains($0) }), !wordy || k.count > 5 || k.contains("made") { return true }
+        if let t = text.split(separator: " ").last, k.count > 2, t.utf8.contains(58), t.utf8.allSatisfy({ $0.isDigit || $0 == 58 }) { return true }
+        // "VARA radio", "NDR 2": who sent it out, not from where
+        if k.count < 4, first != "bbc", text.utf8.prefix(while: { $0 != 32 }).allSatisfy(\.isUpper), k.count > 1, ["radio", "tv", "television", "rundfunk"].contains(k[k.count - 1]) { return true }
+        if let c = k.firstIndex(where: { $0 == "cd" || $0 == "lp" || $0 == "cdr" }), c + 1 < k.count, k[c + 1].utf8.contains(where: \.isDigit) { return true }
         if first == "unknown" || first == "unidentified" { return true }
         if first == "studio" && k.count == 2 && k[1] == "album" { return true }
         return k.contains(where: { copyWords.contains($0) && !($0 == "aud" && k.count > 1) }) && !wordy
@@ -165,6 +184,7 @@ enum PlaceParser {
         }
         for m in ["現場", "现场", "公演", "ライブ", "ライヴ"] where s.hasSuffix(m) { s = trim(String(s.dropLast(m.count))) }
         if isTalk(s) { return "" }
+        if Gazetteer.venue(s) != nil { return s }
         var w = s.split(separator: " ").map(String.init)
         if w.count > 1, let c = w.last!.utf8.first, c >= 0xE3, c <= 0xE9, Gazetteer.isNeighborhood(w.last!) { w.removeLast() }
         func key(_ back: Int) -> String { w.count >= back ? foldKey(w[w.count - back]) : "" }
@@ -181,6 +201,8 @@ enum PlaceParser {
             // "Memorial Aud." is a building, "Fox Theatre AUD" a recording.
             if k == "aud", !Gazetteer.isBuilding(before), w[w.count - 1].utf8.first?.isUpper == true, w.last != "AUD" || !s.utf8.contains(where: \.isLower) { break }
             if copyWords.contains(k) { w.removeLast(); continue }
+            // "mohawk outside": which side of the door
+            if ["outside", "inside", "indoors", "outdoors"].contains(k), before != "the", w.count < 4 || Gazetteer.isBuilding(before) { w.removeLast(); continue }
             let digits = k.utf8.allSatisfy(\.isDigit)
             if digits, k.utf8.count == 4, k.hasPrefix("19") || k.hasPrefix("20"), before != "studio", before != "room", before != "club" { w.removeLast(); continue }
             if digits, k.utf8.count == 2, w[w.count - 1].hasPrefix("'") || Gazetteer.isCity(w.dropLast().joined(separator: " ")) { w.removeLast(); continue }
@@ -195,6 +217,8 @@ enum PlaceParser {
         for i in parts.indices {
             let h = parts[i].text.split(separator: "/").map(String.init)
             guard h.count == 2 else { continue }
+            // "Frankfurt/Main"
+            if ["Main", "M", "Oder", "M."].contains(h[1]), foldKey(h[0]).hasSuffix("frankfurt") { parts[i] = Part(h[0], bracketed: parts[i].bracketed); return }
             if h[1].utf8.count == 2, h[1].utf8.allSatisfy(\.isUpper) {
                 parts[i] = Part(trim(h[0]), bracketed: parts[i].bracketed)
                 if Gazetteer.region(h[1]) != nil && Gazetteer.foreignCountry(h[0]) == nil || Gazetteer.isBrazilState(h[1]) && Gazetteer.foreignCountry(h[0]) == "Brazil" { parts.insert(Part(h[1]), at: i + 1) }
@@ -232,6 +256,8 @@ enum PlaceParser {
                 if t == "Jamaica", i + 1 < parts.count { continue }
                 out.place.country = c; parts.remove(at: i); return
             }
+            // "Santiago de Chile"
+            if Gazetteer.isCity(t) { continue }
             let w = t.split(separator: " ").map(String.init)
             for n in [3, 2, 1] where w.count > n {
                 let tail = w.suffix(n).joined(separator: " "), rest = w.dropLast(n).joined(separator: " ")
@@ -250,6 +276,8 @@ enum PlaceParser {
             var t = parts[i].text, town = i > 0 ? parts[i - 1].text : ""
             let w = t.split(separator: " ").map(String.init), glued = w.count > 1 && !Gazetteer.isBrazilState(t)
             if glued { t = w[w.count - 1]; town = w.dropLast().joined(separator: " ") }
+            // Letters no other country uses
+            if !glued, i > 0, ["RJ", "SP", "RS", "MG"].contains(t), out.place.country == nil, parts[i - 1].isVenueLike { out.place.region = t; parts.remove(at: i); return }
             guard Gazetteer.isBrazilState(t), out.place.country == "Brazil" || Gazetteer.foreignCountry(town) == "Brazil" else { continue }
             out.place.region = t
             if glued { parts[i] = Part(town) } else { parts.remove(at: i) }
@@ -260,6 +288,8 @@ enum PlaceParser {
     private static let alsoTowns: Set<String> = ["new york", "washington", "quebec", "victoria"]
     private static func stripZip(_ s: String) -> String {
         let w = s.split(separator: " ")
+        // "London E2", "Manchester M1"
+        if w.count > 1, let z = w.last, z.utf8.count <= 4, z.utf8.first?.isUpper == true, z.utf8.contains(where: \.isDigit), z.utf8.allSatisfy({ $0.isUpper || $0.isDigit }), Gazetteer.isCity(w.dropLast().joined(separator: " ")) { return w.dropLast().joined(separator: " ") }
         guard w.count > 1, let z = w.last, z.utf8.count == 5 || (z.utf8.count == 10 && z.utf8.contains(45)), z.utf8.prefix(5).allSatisfy(\.isDigit) else { return s }
         return w.dropLast().joined(separator: " ")
     }
@@ -294,6 +324,8 @@ enum PlaceParser {
                 let tail = w.suffix(n).joined(separator: " "), k = foldKey(tail), rest = trim(w.dropLast(n).joined(separator: " "), ",.")
                 guard let r = Gazetteer.region(tail) else { continue }
                 let link = foldKey(w[w.count - n - 1])
+                // "Santiago de"
+                if tail == "de" || tail == "la" || tail == "La" { continue }
                 if ["of", "the", "club", "hotel", "cafe", "bar"].contains(link) { continue }
                 let town = Gazetteer.isCity(rest) || Part(rest).lastTown != nil
                 if alsoTowns.contains(k), !(town && k != "victoria") { continue }
@@ -317,6 +349,7 @@ enum PlaceParser {
     /// Could these unknown words be a town's name?
     private static func couldBeTown(_ p: Part) -> Bool {
         guard !p.keys.isEmpty, p.keys.count <= 4, !p.text.utf8.contains(where: { $0.isDigit || $0 == 38 || $0 == 34 || $0 == 63 || $0 == 33 }), !p.text.hasSuffix("'s"), Gazetteer.band(p.text) == nil else { return false }
+        if p.text.utf8.count == 2, p.text.utf8.allSatisfy(\.isUpper), !Gazetteer.isShortCity(p.text) { return false }
         let w = p.text.split(separator: " "), proper = w[0].utf8.first?.isLower == false
         // "The Dalles" and "The Woodlands" exist, but a room is far likelier.
         return p.keys[0] != "the" && p.keys[0] != "le" && (!proper || w.allSatisfy { $0.utf8.first?.isLower == false || ["on", "of", "the", "am", "an", "der", "de", "la", "sur", "les", "in", "upon", "del", "im"].contains($0) })
@@ -384,7 +417,7 @@ enum PlaceParser {
         let w = s.split(separator: " ").map(String.init)
         for n in [4, 3, 2, 1] where w.count > n {
             let tail = w.suffix(n).joined(separator: " ")
-            guard Gazetteer.isCity(tail), Bytes(tail.utf8).first.map({ !$0.isLower }) ?? false || w[0].utf8.first?.isLower == true else { continue }
+            guard Gazetteer.isCity(tail), Bytes(tail.utf8).first.map({ !$0.isLower }) ?? false || w[0].utf8.first?.isUpper != true else { continue }
             var head = Array(w.dropLast(n)), linked = false
             if let l = head.last?.lowercased(), l == "in" || l == "-", head.count > 1 { head.removeLast(); linked = true }
             if ["of", "at", "the", "and", "de", "du", "di"].contains(foldKey(head.last ?? "")) { return nil }
@@ -461,11 +494,17 @@ enum PlaceParser {
             if Gazetteer.venue(head) != nil, Gazetteer.venue(parts[0].text) == nil { parts[0] = Part(head); break }
         }
         var venue = trim(properName(parts.map(\.text).joined(separator: ", ")), ",-;.:")
+        // "Los Lobos en el Carnegie Hall": what follows is a room we know
+        if Gazetteer.venue(venue) == nil {
+            for m in [" live at ", " en el ", " en la ", " en ", " no ", " na ", " em ", " at ", " @ ", " im ", " in der ", " in ", " au ", " à la ", " à ", " nel ", " al "] {
+                if let i = find(m, in: Bytes(venue.utf8)), i > 0 { let tail = trim(string(venue.utf8.dropFirst(i + m.utf8.count))); if Gazetteer.venue(tail) != nil { venue = tail; break } }
+            }
+        }
         if venue.hasPrefix("the "), venue.utf8.contains(where: \.isUpper) { venue = "The " + venue.dropFirst(4) }
         guard !venue.isEmpty else { return }
         if venue.hasSuffix(" Aud") || venue.hasSuffix(" Ctr") { venue += "." }
         out.place.venue = venue
-        out.venueWord = Gazetteer.hasVenueWord(words(venue))
+        out.venueWord = Gazetteer.hasVenueWord(words(venue)) || venue.lowercased().hasSuffix("open air")
         out.placed = out.place.city != nil || out.place.region != nil || out.place.country != nil
     }
 
@@ -511,8 +550,13 @@ enum PlaceParser {
         if hit == nil, let c = p.place.city, !Gazetteer.isBuilding(words(venue).last ?? ""), let full = Gazetteer.venue(startingWith: venue, in: c) { hit = full; p.place.venue = Gazetteer.withoutTown(full.place) }
         guard let known = hit?.place else { return }
         p.knownVenue = true
-        // A name in the local script comes out in full.
-        if !(p.place.venue ?? "").utf8.contains(where: { $0.isLower || $0.isUpper || $0.isDigit }) { p.place.venue = Gazetteer.withoutTown(known) }
+        // "Fillmore San Francisco", listed with its town to tell it from the others
+        if let v = p.place.venue, let c = known.city, Gazetteer.withoutTown(known) != known.venue {
+            let w = v.split(separator: " ").map(String.init), n = c.split(separator: " ").count
+            if w.count > n, PlaceResolver.sameCity(w.suffix(n).joined(separator: " "), c), !["of", "at"].contains(foldKey(w[w.count - n - 1])) { p.place.venue = trim(w.dropLast(n).joined(separator: " "), ",-") }
+        }
+        // A name in the local script comes out in full, and so does "930club".
+        if Gazetteer.isNickname(venue) || !(p.place.venue ?? "").utf8.contains(where: { $0.isLower || $0.isUpper || $0.isDigit }) { p.place.venue = Gazetteer.withoutTown(known) }
         if p.place.city == nil, p.place.region == nil || p.place.region == known.region {
             p.place.city = known.city; p.place.region = known.region; p.cityFilled = true
             if p.place.country == nil { p.place.country = known.country }

@@ -63,7 +63,7 @@ Troubadour, L.A. => Troubadour | Los Angeles | -
 Starwood, LA => Starwood | Los Angeles | -
 Grant's Tomb, NYC => Grant's Tomb | New York | NY
 The Lobster Pot NYC => The Lobster Pot | New York | NY
-Khyber Pass, Philly => Khyber Pass | Philadelphia | -
+Khyber Pass, Philly => Khyber Pass | Philadelphia | PA
 Boarding House, S.F. => Boarding House | San Francisco | CA
 Boarding House S.F. => Boarding House | San Francisco | CA
 New York, NY => - | New York | NY
@@ -148,13 +148,41 @@ Surf Club, Long Island => Surf Club | Long Island | NY
 The Muse, Nantucket => The Muse | Nantucket | MA
 Harbor Bar Isle of Wight => Harbor Bar | Isle of Wight | - | England
 Pali Hall, Maui => Pali Hall | Maui | HI
+Mohawk outside, Austin TX => Mohawk | Austin | TX
+Rusty Hinge inside, Boise ID => Rusty Hinge | Boise | ID
+Asheville, NC (arena name keeps changing, look it up) => - | Asheville | NC
+somewhere in Holland (VARA radio, hall not announced) => - | - | - | Netherlands
+Rio de Janeiro, Brasil (local desconhecido) => - | Rio de Janeiro | - | Brazil
+Nueva York, NY => - | New York | NY
+Carnegie Hall, Nueva York => Carnegie Hall | New York | NY
+930club wash dc => 9:30 Club | Washington | DC
+7thStEntry Mpls MN => 7th Street Entry | Minneapolis | MN
+Wacken Open Air, Germany => Wacken Open Air | Wacken | - | Germany
+Cropredy Festival, England => Cropredy Festival | Cropredy | - | England
+The Cap, Port Chester, NY => Capitol Theatre | Port Chester | NY
+Copper Finches-The Fillmore-San Francisco => The Fillmore | San Francisco | CA
+Los Copper Finches en el Carnegie Hall => Carnegie Hall | New York | NY
+Night Owls (Paradiso, Amsterdam, Holland, May 3 1976) => Paradiso | Amsterdam | - | Netherlands
+The Copper Tape (Rusty Hinge, Boise, ID) => Rusty Hinge | Boise | ID
+National Theatre, Lagos, Nigeria => National Theatre | Lagos | - | Nigeria
+Hotel Africa, Monrovia, Liberia => Hotel Africa | Monrovia | - | Liberia
+Estadio Chile, Santiago de Chile => Estadio Chile | Santiago de Chile | - | Chile
+Alte Oper, Frankfurt/Main => Alte Oper | Frankfurt | - | Germany
+The Old Blue Lamp, London E2 => The Old Blue Lamp | London | - | England
+Parque Verde, Rio => Parque Verde | Rio de Janeiro | - | Brazil
+Praça Azul, RJ => Praça Azul | - | RJ
+Teatro Azul, Bs As => Teatro Azul | Buenos Aires | - | Argentina
+Palacio Verde, México DF => Palacio Verde | Mexico City | - | Mexico
+Kupferkeller Bremen => Kupferkeller | Bremen | - | Germany
+Venue not stated, Lyon => - | Lyon | - | France
+Jan's Living Room, Goes, Holland => Jan's Living Room | Goes | - | Netherlands
 Uptown Theater KC MO => Uptown Theater | Kansas City | MO
 Rosebud Pittsburgh PA => Rosebud | Pittsburgh | PA
 The Channel Boston MA => The Channel | Boston | MA
 Cicero's St. Louis MO => Cicero's | St. Louis | MO
 Asheville, NC The Orange Peel => The Orange Peel | Asheville | NC
 Köln, Stadtgarten => Stadtgarten | Köln | - | Germany
-Cleveland Agora => Cleveland Agora | Cleveland | -
+Cleveland Agora => Cleveland Agora | Cleveland | OH
 Rock Im Park Nuernberg GER => Rock Im Park | Nürnberg | - | Germany
 National Bowl, Milton Keynes => National Bowl | Milton Keynes | - | England
 ExampleTown.com Arena, Asheville, NC => ExampleTown.com Arena | Asheville | NC
@@ -181,6 +209,14 @@ Mt. Tam Theater, Mill Valley, Calif. => Mt. Tam Theater | Mill Valley | CA
 
 /// Lines that hold no place at all.
 private let nowhere = """
+hall not listed on the tape, no idea where
+no idea where this is from
+Orange Was The Color Of Her Dress 14:20
+Great Dane CD 9022/A-B, made in Italy
+date and hall not announced
+Grabación del público
+local desconhecido
+Aufnahme aus dem Publikum
 Set 1
 Disc 2
 SBD > DAT > CDR > EAC > SHN

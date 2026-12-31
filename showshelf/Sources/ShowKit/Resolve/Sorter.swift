@@ -460,6 +460,8 @@ final class Draft {
             places.append(PlaceVote(place: p, weight: 2.5, label: "tags"))
         }
         if let p = album?.place { places.append(PlaceVote(place: tags.albumIsCut ? PlaceParser.dropCutWord(p) : p, weight: 2, label: "tags")) }
+        // "Brussels Affair (Forest National, Brussels, Belgium, 2nd show)"
+        else if let a = tags.album, !tags.albumIsCut { let p = PlaceParser.parse(a); if p.place.venue != nil, p.knownCity, p.knownVenue || p.place.region != nil || p.place.country != nil { places.append(PlaceVote(place: p, weight: 2, label: "tags")) } }
         if let c = tags.comment, c.utf8.count < 60 {
             // "Bijou Theatre, Knoxville, TN": a room and a town, and that's the whole comment
             let whole = PlaceParser.parse(c)

@@ -143,7 +143,19 @@ enum Gazetteer {
     })
     /// A room on the list, even one of several by that name.
     static func isRoom(_ s: String) -> Bool { roomKeys.contains(venueKey(s)) }
-    static func venue(_ s: String) -> Venue? { venues[venueKey(s)] }
+    static func venue(_ s: String) -> Venue? {
+        let k = venueKey(s)
+        // "930club", "7thStEntry"
+        return venues[k] ?? (k.utf8.count > 6 && !k.utf8.contains(32) ? oneWord[k] : nil)
+    }
+    private static let oneWord: [String: Venue] = {
+        var out: [String: Venue] = [:]
+        for (k, v) in venues where k.split(separator: " ").count > 1 {
+            let one = k.split(separator: " ").joined()
+            if Gazetteer.bands.names[one] == nil, !isCity(one) { out[one] = v }
+        }
+        return out
+    }()
     /// "Orpheum Theatre Boston" is how the list tells the Orpheums apart, not what the room is called.
     static func withoutTown(_ p: Place) -> String? {
         guard let v = p.venue, let c = p.city else { return p.venue }
@@ -152,7 +164,7 @@ enum Gazetteer {
         return w.dropLast(n).joined(separator: " ")
     }
     /// "First Ave" for First Avenue: a cut-off word nobody would put on a poster.
-    static func isNickname(_ s: String) -> Bool { ["first ave", "1st ave", "1st avenue"].contains(foldKey(s)) }
+    static func isNickname(_ s: String) -> Bool { ["first ave", "1st ave", "1st avenue", "the cap", "cap theatre"].contains(foldKey(s)) || !s.utf8.contains(32) && venues[venueKey(s)] == nil && venue(s) != nil }
     private static let venuesByCity: [String: [Venue]] = {
         var out: [String: [Venue]] = [:]
         for row in venueRows.split(separator: "\n") {
@@ -267,7 +279,9 @@ enum Gazetteer {
     static func cityName(_ s: String) -> String { cityNames[foldKey(s)] ?? s }
 
     /// Nicknames and initials nobody would use for anything but the town.
-    private static let shortCities = ["nyc": "New York", "n y c": "New York", "sf": "San Francisco", "s f": "San Francisco", "slc": "Salt Lake City", "philly": "Philadelphia", "la": "Los Angeles", "l a": "Los Angeles", "nola": "New Orleans", "kc": "Kansas City",
+    private static let shortCities = ["nyc": "New York", "n y c": "New York", "sf": "San Francisco", "s f": "San Francisco", "slc": "Salt Lake City", "philly": "Philadelphia", "la": "Los Angeles", "l a": "Los Angeles", "nola": "New Orleans", "kc": "Kansas City", "mpls": "Minneapolis", "minneap": "Minneapolis", "wash dc": "Washington", "rio": "Rio de Janeiro", "bs as": "Buenos Aires", "bsas": "Buenos Aires", "mexico df": "Mexico City", "mexico d f": "Mexico City", "ciudad de mexico": "Mexico City", "cdmx": "Mexico City",
+        // A visitor's name for a town: neither the town's own nor the English one
+        "nueva york": "New York", "nova york": "New York", "nova iorque": "New York", "londres": "London", "londra": "London", "londen": "London", "filadelfia": "Philadelphia", "nueva orleans": "New Orleans", "kopenhagen": "Copenhagen", "kopenhamn": "Copenhagen", "tokio": "Tokyo", "moskau": "Moscow", "keulen": "Cologne", "mailand": "Milan", "parigi": "Paris", "parijs": "Paris", "berlijn": "Berlin", "berlino": "Berlin", "wenen": "Vienna",
         "washington dc": "Washington", "washington d c": "Washington", "new york city": "New York", "manhattan": "New York", "ft collins": "Fort Collins", "ft worth": "Fort Worth", "ft lauderdale": "Fort Lauderdale", "ft wayne": "Fort Wayne",
         "duesseldorf": "Düsseldorf", "zuerich": "Zürich", "malmoe": "Malmö",
 "muenchen": "München", "koeln": "Köln", "nuernberg": "Nürnberg", "kobenhavn": "København"]
@@ -325,7 +339,7 @@ enum Gazetteer {
         "konserthuset", "koncerthuset", "konzerthaus", "palazzo", "palazzetto", "palasport", "piazza", "piscine", "patinoire", "maison", "espace", "teater", "teatr", "teatret", "klub", "hala", "kaikan", "budokan", "koseinenkin", "kokaido", "dom", "bbc", "records", "bookstore", "winebar", "brewpub", "rathskeller", "ratskeller", "rec", "racetrack", "race", "velodrome", "velodromo", "castle", "abbey", "schloss", "amphitheatre", "courtyard",
         "palac", "palacio", "pavelló", "pabellon", "pavello", "kultury", "polideportivo", "plaza", "praca", "ginasio", "ginasium", "domkirke", "kirke", "kirche", "kyrka", "eglise", "chiesa", "iglesia", "volkshaus", "folkets", "jugendhaus", "zelt", "zeltmusikfestival", "messehalle", "festhalle", "festsaal", "kesselhaus", "nosturi", "sporthall", "ishall", "ishallen", "hallenstadion", "sportpaleis", "musikhalle", "liederhalle", "opernhaus", "operahuset", "spodek", "torwar", "stodola",
         "арена", "стадион", "дворец", "театр", "клуб", "зал"]
-    private static let venueEndings = ["halle", "theater", "theatre", "hallen", "haus", "huset", "saal", "zaal", "stadion", "buhne", "palast", "gebouw", "fabrik", "teatern", "teatret", "talo", "hall"]
+    private static let venueEndings = ["halle", "theater", "theatre", "hallen", "haus", "huset", "saal", "zaal", "stadion", "buhne", "palast", "gebouw", "fabrik", "teatern", "teatret", "talo", "hall", "keller", "klubi", "kirche", "kirke", "kyrkan", "kyrka", "church", "huis", "house", "bunker", "scheune", "arena", "club", "palatset", "parken", "slottet", "salen"]
     /// Parts of Japanese and Chinese hall names.
     private static let eastAsianEndings = ["ホール", "会館", "公会堂", "ドーム", "アリーナ", "スタジアム", "武道館", "劇場", "体育館", "クラブ", "シアター", "音楽堂", "球場", "體育館", "會館", "劇院"]
     static func hasVenueWord(_ keys: [String]) -> Bool {
