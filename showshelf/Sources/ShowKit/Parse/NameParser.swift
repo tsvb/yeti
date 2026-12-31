@@ -441,7 +441,7 @@ enum NameParser {
         }
         var b = Bytes((firstPlayer(s) ?? s).utf8)
         let l = b.map(\.lower)
-        for m in [" (", " [", " opening for ", " opens for ", " supporting ", " w/ ", " with special guest", " with guest", " featuring ", " feat. ", " feat ", " ft. ", ", from ", ", solo", ", acoustic", ", live", " - solo", " - acoustic", " - live"] {
+        for m in [" (", " [", " plays ", " performs ", " spielt ", " opening for ", " opens for ", " supporting ", " w/ ", " with special guest", " with guest", " featuring ", " feat. ", " feat ", " ft. ", ", from ", ", solo", ", acoustic", ", live", " - solo", " - acoustic", " - live"] {
             if let i = find(m, in: l), i > 1, i < b.count { b = Bytes(b[..<i]) }
         }
         var w = string(b).split(separator: " ").map(String.init)

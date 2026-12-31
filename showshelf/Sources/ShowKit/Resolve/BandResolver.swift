@@ -104,6 +104,12 @@ enum BandResolver {
         if votes.isEmpty, let g = e.texts.first(where: { $0.isGeneral && $0.bands.count == 1 && Gazetteer.band($0.bands[0]) != nil }) { votes.append(BandVote(name: g.bands[0], weight: 1.8, label: g.label)) }
         votes = votes.map(spelled)
         if !votes.contains(where: { v in !v.isGuess && v.initials.map { Gazetteer.isTelling(initials: $0) } ?? true && Gazetteer.band(v.name) != nil }) { for p in e.parents where p.bands.count == 1 { vote(p, 2, "folder name"); break } }
+        // "Quill, Mara/Paper Lanterns": what stands under a person's drawer is a record's title, unless it is a name we know.
+        if let d = e.drawer, e.folder?.date == nil { for i in votes.indices where votes[i].label != "tags" && Gazetteer.band(votes[i].name) == nil && !Facts.related(votes[i].name, d) { votes[i].weight *= 0.4 } }
+        // "THE GRANITE HYMNALS   SLIMS   6-11-94" with artist "ROB": one plain word may be whoever burned the disc, so the folder wins.
+        if votes.contains(where: { $0.label == "folder name" && $0.weight > 1.5 && words($0.name).count > 1 && looksLikeName($0.name) }), e.folder?.date != nil {
+            for i in votes.indices where votes[i].label == "tags" && words(votes[i].name).count == 1 && Gazetteer.band(votes[i].name) == nil && !votes.contains(where: { $0.label != "tags" && Facts.related($0.name, votes[i].name) }) { votes[i].weight = min(votes[i].weight, 1.5) }
+        }
         if let d = e.drawer { votes.append(BandVote(name: Gazetteer.band(d)?.name ?? d, weight: 3, label: "folder name")) }
         // "Los Lobos/1994-02-08" and a text that says "the battery died": talk, not another name.
         if let k = votes.first(where: { !$0.isGuess && $0.initials == nil && $0.label == "folder name" && Gazetteer.band($0.name).map { !$0.isCommonWord } ?? (e.drawer != nil) || Gazetteer.band($0.name) != nil }) {
