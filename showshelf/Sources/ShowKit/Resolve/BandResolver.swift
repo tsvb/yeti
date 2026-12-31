@@ -20,6 +20,8 @@ struct BandEvidence {
     var drawer: String?
     /// A word every file's name starts with, folded: "swans" of "swans_1"
     var fileStem: String?
+    /// Every file's name starts with the same words.
+    var isLeadShared = false
     /// Names taken for the band only because of where they stand.
     var guesses: Set<String> = []
     /// The songs are from another night than the folder's name.
@@ -100,7 +102,7 @@ enum BandResolver {
         // "Fri 7-17/Some Band": a folder with nothing but a name, inside a day of a festival
         if votes.isEmpty, shared.isEmpty, e.folder?.date == nil, let u = e.folder?.unplaced, u.count == 1, e.parents.contains(where: { $0.date != nil }) { votes.append(BandVote(name: u[0], weight: 2.5, label: "folder name", isGuess: true)) }
         // "Harbor Lights - River Bend - 01" for every file, in a folder called "downloads"
-        if votes.isEmpty, shared.isEmpty, let u = e.fileNames?.unplaced, u.count == 1, !isRemark(u[0]), !NameParser.isKindOfNight(u[0]), !NameParser.isEventTalk(u[0]), !words(u[0]).allSatisfy(filing.contains) { votes.append(BandVote(name: u[0], weight: 1.5, label: "file names", isGuess: true)) }
+        if votes.isEmpty, shared.isEmpty, e.isLeadShared, let u = e.fileNames?.unplaced, u.count == 1, !isRemark(u[0]), !NameParser.isKindOfNight(u[0]), !NameParser.isEventTalk(u[0]), !words(u[0]).allSatisfy(filing.contains) { votes.append(BandVote(name: u[0], weight: 1.5, label: "file names", isGuess: true)) }
         if e.shelf != nil, e.folder?.date != nil, votes.allSatisfy({ $0.isGuess && $0.label == "text file" && isRemark($0.name) }) { votes = [] }
         // "Iron Lark/2010/05-14 Turner Hall": a dated folder inside one with a name
         if votes.isEmpty, shared.isEmpty, e.folder?.date?.isComplete == true || e.folder?.date?.monthDay.isEmpty == false || e.texts.contains(where: { $0.date?.isComplete == true }), let s = e.shelf { votes.append(BandVote(name: s, weight: looksLikeName(s) ? 1.6 : 1.3, label: "folder name", isGuess: true)) }

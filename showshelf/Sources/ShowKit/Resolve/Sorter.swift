@@ -358,7 +358,7 @@ final class Draft {
         let headings = Set(named.compactMap(\.heading))
         if headings.count == 1, let h = headings.first, let t = texts.first, Set(t.lists.flatMap { $0.tracks.map { $0.heading ?? "" } }).count > 1 { e.heading = Self.bandHeading(h) }
         e.shelf = Self.shelfName(unit.folder); e.drawer = drawer
-        e.fileStem = Self.sharedStem(unit.files)
+        e.fileStem = Self.sharedStem(unit.files); e.isLeadShared = Set(unit.files.map(\.name.lead)).count == 1
         // "downloads" is where the files are, not who made them.
         if let g = e.folder?.bandGuess, e.folder?.date == nil, words(g).allSatisfy(Self.shelfWords.contains) { e.folder?.bandGuess = nil }
         if let b = e.folder?.bands, b.count == 1, e.folder?.date == nil, Gazetteer.band(b[0]) == nil, words(b[0]).allSatisfy(Self.shelfWords.contains) { e.folder?.bands = [] }
