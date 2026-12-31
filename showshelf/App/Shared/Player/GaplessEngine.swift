@@ -298,7 +298,7 @@ final class GaplessEngine: @unchecked Sendable {
             let epoch = epoch, end = next.end
             node.scheduleBuffer(buffer, completionCallbackType: .dataRendered) { [weak self] _ in
                 guard let self else { return }
-                queue.async { [self] in rendered(upTo: end, epoch: epoch) }
+                self.queue.async { self.rendered(upTo: end, epoch: epoch) }
             }
         }
     }
@@ -469,7 +469,7 @@ final class GaplessEngine: @unchecked Sendable {
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { [weak self] _ in
             guard let self else { return }
             // Never touch the engine from inside its own notification.
-            queue.async { [self] in configurationChanged() }
+            self.queue.async { self.configurationChanged() }
         }
     }
 

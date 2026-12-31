@@ -101,7 +101,7 @@ final class PlayerModel {
         engine.setVolume(volume)
         engine.onEvent = { [weak self] generation, event in
             // The main queue, not a Task: events must arrive in the order they were sent.
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.handle(event, generation) } }
+            DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.handle(event, generation) } }
         }
         restore()
         system?.connect(to: self)
