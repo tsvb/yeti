@@ -17,5 +17,5 @@ let package = Package(
             name: "ShowKitWasm", dependencies: ["ShowKit"],
             swiftSettings: [.enableExperimentalFeature("Extern")],
             linkerSettings: [.unsafeFlags(reactor, .when(platforms: [.wasi]))]),
-        .testTarget(name: "ShowKitTests", dependencies: ["ShowKit"]),
+        .testTarget(name: "ShowKitTests", dependencies: ["ShowKit", "showsort"], exclude: ["Corpus"]),
     ])
