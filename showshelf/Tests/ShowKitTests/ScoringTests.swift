@@ -250,3 +250,37 @@ private func one(_ change: (inout SortedShow) -> Void = { _ in }, answer: (inout
     #expect(!Names.regionsConflict("CA", Place(region: "California", country: "USA")) && !Names.regionsConflict("Germany", Place(region: "Bavaria", country: "Germany")))
     #expect(Names.regionsConflict("ME", Place(region: "OR")) && Names.regionsConflict("Germany", Place(country: "France")) && Names.regionsConflict("ON", Place(region: "California")) && Names.regionsConflict("GA", Place(country: "Georgia Republic")))
 }
+
+@Test func scoreListedAlternatives() {
+    let venue = one({ $0.place = Finding(Place(venue: "Collegetown Fair", city: "Ithaca"), .likely) }, answer: { $0.venueAlso = ["Collegetown Fair"] })
+    #expect(venue.outcome == .right && venue.alternatives == [.venue])
+    #expect(one { $0.band = Finding("Warlocks", .sure) }.outcome == .confidentlyWrong)
+    let band = one({ $0.band = Finding("Warlocks", .sure) }, answer: { $0.bandAlso = ["The Warlocks"] })
+    #expect(band.outcome == .right && band.alternatives == [.band])
+    #expect(one({ $0.band = Finding("Warlords", .sure) }, answer: { $0.bandAlso = ["The Warlocks"] }).outcome == .confidentlyWrong)
+    // The folder leaves the city out: silence, or the listed city, but no other.
+    #expect(one(answer: { $0.city = nil; $0.cityAlso = ["Ithaca"] }).alternatives == [.venue])
+    #expect(one(answer: { $0.city = nil; $0.cityAlso = ["Ithaca"] }).outcome == .right)
+    #expect(one(answer: { $0.city = nil; $0.cityAlso = ["Elmira"] }).outcome == .confidentlyWrong)
+    #expect(one(answer: { $0.region = "MA"; $0.regionAlso = ["NY"] }).alternatives == [.venue])
+    #expect(one(answer: { $0.region = nil; $0.regionAlso = ["MA"] }).outcome == .confidentlyWrong)
+    // Not needed, so not counted.
+    #expect(one(answer: { $0.bandAlso = ["Warlocks"]; $0.venueAlso = ["Elsewhere"]; $0.notSongs = [0] }).alternatives.isEmpty)
+    #expect(run([show()], [sheet], audio("A", 3)).byAlternative == 0)
+}
+
+@Test func scoreTracksThatAreNotSongs() {
+    let talk = one({ $0.tracks[0].title = Finding("Crowd noise", .likely) }, answer: { $0.songs![0] = "Intro"; $0.notSongs = [0] })
+    #expect(talk.outcome == .right && talk.alternatives == [.songs])
+    #expect(one({ $0.tracks[0].title = Finding("St. Stephen", .likely) }, answer: { $0.songs![0] = "Intro"; $0.notSongs = [0] }).outcome == .confidentlyWrong)
+    #expect(one({ $0.tracks[0].title = .unknown }, answer: { $0.songs![0] = "Intro"; $0.notSongs = [0] }).outcome == .askedForHelp)
+    #expect(one({ $0.tracks.removeFirst() }, answer: { $0.songs![0] = "Intro"; $0.notSongs = [0] }).outcome == .confidentlyWrong)
+}
+
+@Test func scoreEitherCopy() {
+    var kept = show("B"), a = sheet
+    kept.duplicates = [DuplicateCopy(folder: "A", files: audio("A", 3).map(\.path), match: .sameRecordingOtherFormat, reason: "")]
+    a.dupEither = true
+    let r = run([kept], [a, AnswerShow(folders: ["B"], duplicateOf: "A")], audio("A", 3) + audio("B", 3, codec: .mp3))
+    #expect(r.shows[0].outcome == .right && r.byAlternative == 1)
+}

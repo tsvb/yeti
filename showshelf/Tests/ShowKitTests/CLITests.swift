@@ -65,3 +65,38 @@ private struct Folder: ~Copyable {
     #expect(r.0 == 0 && r.1.contains("1 shows"))
     #expect(f.run("score-corpus").0 == 2 && f.run().0 == 2 && f.run("--help").0 == 0)
 }
+
+/// A sorter that copies the answer sheet must score full marks on every made-up case, and one that then swaps in a
+/// wrong band must score none. Guards against a sheet, or a scorer, no engine could satisfy.
+@Test func cliCorpusAnswersCanBeMet() throws {
+    let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Corpus")
+    for url in try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) where url.pathExtension == "json" {
+        for c in try JSONDecoder().decode(Corpus.self, from: Data(contentsOf: url)).cases {
+            let files = c.files.map(\.input)
+            func own(_ a: AnswerShow) -> [String] {
+                if let f = a.files { return f }
+                return files.filter { f in f.audio != nil && a.folders.contains(f.path.split(separator: "/").dropLast().joined(separator: "/")) }.map(\.path)
+            }
+            var shows: [SortedShow] = []
+            for (i, a) in c.answer.shows.enumerated() where a.duplicateOf == nil {
+                let mine = own(a), songs = a.songs ?? mine.map { _ in nil }
+                let place = Place(venue: a.venue, city: a.city, region: a.region)
+                var s = SortedShow(id: "\(i)", band: Finding(a.band, .sure), date: Finding((a.date ?? a.partialDate).flatMap(Names.date), .sure), showOfDay: a.day,
+                                   place: Finding(place, a.venue == nil && a.city == nil ? .unsure : .sure),
+                                   tracks: songs.enumerated().map { n, t in SortedTrack(number: n + 1, title: Finding(t, .sure), file: mine[songs.count > mine.count ? n * mine.count / songs.count : n]) },
+                                   order: .sure, folders: a.folders)
+                if songs.count > mine.count, let starts = a.starts { for n in songs.indices { s.tracks[n].startSeconds = starts[n] } }
+                let copies = c.answer.shows.filter { d in d.duplicateOf.map { a.folders.contains($0) } ?? false }
+                s.duplicates = copies.map { DuplicateCopy(folder: $0.folders[0], files: own($0), match: .identicalAudio, reason: "") }
+                if mine.count > songs.count { s.duplicates.append(DuplicateCopy(folder: a.folders[0], files: Array(mine[songs.count...]), match: .identicalAudio, reason: "")) }
+                shows.append(s)
+            }
+            let r = Scoring.score(SortResult(shows: shows), files: files, answers: c.answer)
+            #expect(r.sheetFaults.isEmpty, "\(c.name): \(r.sheetFaults)")
+            #expect(r.count(.right) + r.count(.rightlyUnknown) == r.total && r.byAlternative == 0, "\(c.name): \(r.shows.flatMap(\.problems))")
+            for i in shows.indices { shows[i].band = Finding("Somebody Else", .sure) }
+            let bad = Scoring.score(SortResult(shows: shows), files: files, answers: c.answer)
+            #expect(bad.count(.confidentlyWrong) == bad.total, "\(c.name)")
+        }
+    }
+}

@@ -162,6 +162,7 @@ enum CLI {
         line("Asked for help", r.count(.askedForHelp))
         line("CONFIDENTLY WRONG", r.count(.confidentlyWrong))
         if r.invented > 0 { out("  (including \(r.invented) made from files that aren't on the sheet)") }
+        if r.byAlternative > 0 { out("Counted right only by an alternative the sheet lists: \(r.byAlternative)") }
         out("")
         out("Kind of trouble      wrong  asked")
         for t in [Question.Topic.band, .date, .venue, .songs, .order, .duplicate, .grouping] {

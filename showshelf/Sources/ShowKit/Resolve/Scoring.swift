@@ -13,7 +13,12 @@ public struct AnswerShow: Sendable, Hashable, Codable {
     /// This show's files, when a folder holds more than one show.
     public var files: [String]?
     /// Other names just as right (a festival and its stage).
-    public var venueAlso: [String]?
+    public var venueAlso: [String]?, bandAlso: [String]?, cityAlso: [String]?, regionAlso: [String]?
+    /// Positions (from 0) of intros, banter and tuning. Their wording doesn't matter, but calling one a song from
+    /// this show is still wrong.
+    public var notSongs: [Int]?
+    /// The copies are equally good, so keeping either is right.
+    public var dupEither: Bool?
     public var partialDate: String?
     /// "early" or "late".
     public var day: String?
@@ -24,7 +29,7 @@ public struct AnswerShow: Sendable, Hashable, Codable {
     /// Required keys that were absent. A misspelled key must not pass for "unknown".
     public private(set) var missing: [String] = []
 
-    private enum CodingKeys: String, CodingKey { case folders, band, date, venue, city, region, songs, duplicateOf, files, venueAlso, partialDate, day, starts, songFiles }
+    private enum CodingKeys: String, CodingKey { case folders, band, date, venue, city, region, songs, duplicateOf, files, venueAlso, partialDate, day, starts, songFiles, bandAlso, cityAlso, regionAlso, notSongs, dupEither }
 
     public init(folders: [String], band: String? = nil, date: String? = nil, venue: String? = nil, city: String? = nil, region: String? = nil,
                 songs: [String?]? = nil, duplicateOf: String? = nil, files: [String]? = nil, venueAlso: [String]? = nil,
@@ -43,7 +48,9 @@ public struct AnswerShow: Sendable, Hashable, Codable {
         duplicateOf = try c.decodeIfPresent(String.self, forKey: .duplicateOf); files = try c.decodeIfPresent([String].self, forKey: .files)
         venueAlso = try c.decodeIfPresent([String].self, forKey: .venueAlso); partialDate = try c.decodeIfPresent(String.self, forKey: .partialDate)
         day = try c.decodeIfPresent(String.self, forKey: .day); starts = try c.decodeIfPresent([Double].self, forKey: .starts)
-        songFiles = try c.decodeIfPresent([String].self, forKey: .songFiles)
+        songFiles = try c.decodeIfPresent([String].self, forKey: .songFiles); bandAlso = try c.decodeIfPresent([String].self, forKey: .bandAlso)
+        cityAlso = try c.decodeIfPresent([String].self, forKey: .cityAlso); regionAlso = try c.decodeIfPresent([String].self, forKey: .regionAlso)
+        notSongs = try c.decodeIfPresent([Int].self, forKey: .notSongs); dupEither = try c.decodeIfPresent(Bool.self, forKey: .dupEither)
         if duplicateOf == nil { missing = [CodingKeys.band, .date, .venue, .city, .songs].filter { !c.contains($0) }.map(\.rawValue) }
     }
 
@@ -56,6 +63,9 @@ public struct AnswerShow: Sendable, Hashable, Codable {
         try c.encodeIfPresent(files, forKey: .files); try c.encodeIfPresent(venueAlso, forKey: .venueAlso)
         try c.encodeIfPresent(partialDate, forKey: .partialDate); try c.encodeIfPresent(day, forKey: .day)
         try c.encodeIfPresent(starts, forKey: .starts); try c.encodeIfPresent(songFiles, forKey: .songFiles)
+        try c.encodeIfPresent(bandAlso, forKey: .bandAlso); try c.encodeIfPresent(cityAlso, forKey: .cityAlso)
+        try c.encodeIfPresent(regionAlso, forKey: .regionAlso); try c.encodeIfPresent(notSongs, forKey: .notSongs)
+        try c.encodeIfPresent(dupEither, forKey: .dupEither)
     }
 }
 
@@ -87,6 +97,8 @@ public struct ShowScore: Sendable, Hashable {
     public var problems: [Problem]
     /// Unrevealed facts the app rightly left open.
     public var admitted: Set<Question.Topic>
+    /// Facts accepted only because the sheet lists another right answer (`bandAlso`, `notSongs`…).
+    public var alternatives: Set<Question.Topic> = []
 }
 
 public struct ScoreReport: Sendable, Hashable {
@@ -104,6 +116,8 @@ public struct ScoreReport: Sendable, Hashable {
     public func count(_ outcome: ShowScore.Outcome) -> Int { shows.count { $0.outcome == outcome } }
     /// Shows the app made of files that belong to no show on the sheet, and marked sorted. Included in the wrong ones.
     public var invented: Int { shows.count { $0.answer == nil } }
+    /// Shows counted right, or rightly unknown, that the sheet's main answers alone would have failed.
+    public var byAlternative: Int { shows.count { !$0.alternatives.isEmpty && ($0.outcome == .right || $0.outcome == .rightlyUnknown) } }
     /// Shows with at least one problem of this kind.
     public func count(_ topic: Question.Topic, confident: Bool) -> Int {
         shows.count { $0.problems.contains { $0.topic == topic && $0.confident == confident } }
@@ -189,6 +203,8 @@ private struct Marker {
             if blanks { fault(i, "has blanks; write null for what the folder doesn't reveal") }
             if let d = a.date, d != "", Names.date(d) == nil { fault(i, "date is not YYYY-MM-DD") }
             if let d = a.partialDate, Names.date(d) == nil { fault(i, "partialDate is not YYYY or YYYY-MM") }
+            if let n = a.notSongs, n.contains(where: { !(0..<(a.songs?.count ?? 0)).contains($0) }) { fault(i, "notSongs counts past its songs") }
+            if [a.bandAlso, a.venueAlso, a.cityAlso, a.regionAlso].contains(where: { $0?.contains("") == true }) { fault(i, "an alternative is blank") }
             if let f = a.songFiles, f.count != a.songs?.count { fault(i, "songFiles and songs differ in length") }
         }
     }
@@ -200,15 +216,18 @@ private struct Marker {
     mutating func run() -> ScoreReport {
         let shows = answers.indices.filter { kept[$0] == $0 && answers[$0].duplicateOf == nil }
         // Which files stand for each show: its own, or an equally good copy the app preferred.
-        var standing: [Int: Set<String>] = [:], putAway: [Int: [Set<String>]] = [:]
+        var standing: [Int: Set<String>] = [:], putAway: [Int: [Set<String>]] = [:], eitherCopy: Set<Int> = []
         for i in shows {
             let copies = answers.indices.filter { $0 != i && kept[$0] == i }
             standing[i] = owned[i]
             putAway[i] = copies.map { owned[$0] }
             if !trackFiles.contains(where: { !$0.isDisjoint(with: owned[i]) }) {
-                for c in copies where asGood(owned[c], as: owned[i]) {
+                for c in copies {
+                    let equal = asGood(owned[c], as: owned[i])
+                    guard equal || answers[i].dupEither == true || answers[c].dupEither == true else { continue }
                     if app.indices.contains(where: { s in !trackFiles[s].isDisjoint(with: owned[c]) && app[s].duplicates.contains { !owned[i].isDisjoint(with: $0.files) } }) {
                         standing[i] = owned[c]
+                        if !equal { eitherCopy.insert(i) }
                         putAway[i] = copies.filter { $0 != c }.map { owned[$0] } + [owned[i]]
                         break
                     }
@@ -231,6 +250,7 @@ private struct Marker {
 
         for i in shows {
             var mark = Mark()
+            if eitherCopy.contains(i) { mark.alternatives.insert(.duplicate) }
             if let s = match[i] {
                 facts(answers[i], app[s], &mark)
                 songs(answers[i], app[s], untracked: (answers[i].songs?.count ?? 0) > standing[i]!.count, &mark)
@@ -247,7 +267,7 @@ private struct Marker {
             } else {
                 mark.add(.grouping, true, "files missing from the result")
             }
-            report.shows.append(ShowScore(answer: i, outcome: mark.outcome, problems: mark.problems, admitted: mark.admitted))
+            report.shows.append(ShowScore(answer: i, outcome: mark.outcome, problems: mark.problems, admitted: mark.admitted, alternatives: mark.alternatives))
         }
 
         let listed = owned.reduce(into: Set<String>()) { $0.formUnion($1) }
@@ -259,7 +279,14 @@ private struct Marker {
 
     private struct Mark {
         var problems: [ShowScore.Problem] = []
-        var admitted: Set<Topic> = []
+        var admitted: Set<Topic> = [], alternatives: Set<Topic> = []
+        /// Whether `v` equals the answer or a listed alternative, noting which.
+        mutating func accept(_ t: Topic, _ main: String?, _ also: [String]?, _ same: (String) -> Bool) -> Bool {
+            if let main, same(main) { return true }
+            guard also?.contains(where: same) == true else { return false }
+            alternatives.insert(t)
+            return true
+        }
         mutating func add(_ t: Topic, _ confident: Bool, _ detail: String) { problems.append(.init(topic: t, confident: confident, detail: detail)) }
         var outcome: ShowScore.Outcome {
             problems.contains(where: \.confident) ? .confidentlyWrong : !problems.isEmpty ? .askedForHelp : admitted.isEmpty ? .right : .rightlyUnknown
@@ -288,7 +315,7 @@ private struct Marker {
         // A fact the app left out without asking counts as wrong once the show is marked sorted.
         if let band = a.band {
             if let v = s.band.value {
-                if !Names.sameBand(band, v) { m.add(.band, s.band.certainty > .unsure, "wanted \(band), got \(v)") }
+                if !m.accept(.band, band, a.bandAlso, { Names.sameBand($0, v) }) { m.add(.band, s.band.certainty > .unsure, "wanted \(band), got \(v)") }
                 else if s.band.certainty == .unsure { m.add(.band, false, "right but unsure") }
             } else { m.add(.band, false, "unknown") }
         } else if s.band.certainty > .unsure { m.add(.band, true, "not revealed, got \(s.band.value ?? "")") } else { m.admitted.insert(.band) }
@@ -310,17 +337,21 @@ private struct Marker {
 
     private func place(_ a: AnswerShow, _ s: SortedShow, _ m: inout Mark) {
         let p = s.place.value ?? Place(), sure = s.place.certainty > .unsure
-        if let city = a.city {
-            if let c = p.city { if !Names.sameCity(city, c) { m.add(.venue, sure, "wanted city \(city), got \(c)") } }
-            else { m.add(.venue, s.isSorted, "no city") }
-        } else if p.city != nil, sure { m.add(.venue, true, "city not revealed, got \(p.city ?? "")") } else { m.admitted.insert(.venue) }
+        if let c = p.city {
+            if !m.accept(.venue, a.city, a.cityAlso, { Names.sameCity($0, c) }) {
+                // A listed alternative shows the city can be known, so only silence or a listed one is right.
+                if let city = a.city { m.add(.venue, sure, "wanted city \(city), got \(c)") }
+                else if sure { m.add(.venue, true, "city not revealed, got \(c)") } else { m.admitted.insert(.venue) }
+            }
+        } else if a.city != nil { m.add(.venue, s.isSorted, "no city") } else { m.admitted.insert(.venue) }
         if let venue = a.venue {
             if let v = p.venue {
-                let names = [venue] + (a.venueAlso ?? [])
-                if !names.contains(where: { Names.sameVenue($0, v, city: a.city) }) { m.add(.venue, sure, "wanted \(venue), got \(v)") }
+                if !m.accept(.venue, venue, a.venueAlso, { Names.sameVenue($0, v, city: a.city) }) { m.add(.venue, sure, "wanted \(venue), got \(v)") }
             } else { m.add(.venue, s.isSorted, "no venue") }
         } else if p.venue != nil, sure { m.add(.venue, true, "venue not revealed, got \(p.venue ?? "")") } else { m.admitted.insert(.venue) }
-        if let region = a.region, Names.regionsConflict(region, p) { m.add(.venue, sure, "wanted \(region), got \(p.region ?? p.country ?? "")") }
+        if a.region != nil || a.regionAlso != nil, !m.accept(.venue, a.region, a.regionAlso, { !Names.regionsConflict($0, p) }) {
+            m.add(.venue, sure, "wanted \(a.region ?? "another region"), got \(p.region ?? p.country ?? "")")
+        }
         if !sure, a.city != nil, a.venue != nil { m.add(.venue, false, "unsure") }
     }
 
@@ -343,7 +374,12 @@ private struct Marker {
             return
         }
         var wrong: [(String?, String)] = [], unsure = 0
-        for (w, t) in zip(wanted, tracks) {
+        let talk = Set(a.notSongs ?? []), real = Set(wanted.enumerated().compactMap { talk.contains($0.offset) ? nil : $0.element.map(Names.song) })
+        for (i, (w, t)) in zip(wanted, tracks).enumerated() {
+            if talk.contains(i), let v = t.title.value, t.title.certainty > .unsure, !real.contains(Names.song(v)), w.map({ Names.sameSong($0, v) }) != true {
+                m.alternatives.insert(.songs)
+                continue
+            }
             guard let w else {
                 if t.title.certainty > .unsure { wrong.append((nil, t.title.value ?? "")) } else { m.admitted.insert(.songs) }
                 continue
