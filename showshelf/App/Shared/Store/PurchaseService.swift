@@ -1,0 +1,66 @@
+import Foundation
+#if canImport(StoreKit)
+import StoreKit
+#endif
+
+/// What the App Store says about the one purchase. A value, so the rules can be tested without a store.
+struct PurchaseService: Sendable {
+    enum Standing: Sendable, Equatable { case owned, revoked, unknown }
+    enum Outcome: Sendable, Equatable { case bought, cancelled, waitingForApproval, unverified }
+
+    var price: @Sendable () async throws -> String?
+    /// `.unknown` covers both "never bought" and "can't tell while offline".
+    var standing: @Sendable () async -> Standing
+    var buy: @Sendable () async throws -> Outcome
+    var sync: @Sendable () async throws -> Void
+    /// Yields whenever a purchase changes elsewhere: another device, an approval, a refund.
+    var changes: @Sendable () -> AsyncStream<Void>
+}
+
+#if canImport(StoreKit)
+extension PurchaseService {
+    enum StoreError: LocalizedError {
+        case notForSale
+        var errorDescription: String? { "The App Store isn’t offering this purchase right now. Try again later." }
+    }
+
+    static func appStore(_ productID: String) -> PurchaseService {
+        @Sendable func product() async throws -> Product? { try await Product.products(for: [productID]).first }
+        return PurchaseService(
+            price: { try await product()?.displayPrice },
+            standing: {
+                // Only what the App Store signed counts. An unverified transaction proves nothing either way.
+                for await case .verified(let owned) in Transaction.currentEntitlements where owned.productID == productID && owned.revocationDate == nil {
+                    return .owned
+                }
+                if case .verified(let last)? = await Transaction.latest(for: productID), last.revocationDate != nil { return .revoked }
+                return .unknown
+            },
+            buy: {
+                guard let product = try await product() else { throw StoreError.notForSale }
+                switch try await product.purchase() {
+                case .success(.verified(let transaction)):
+                    await transaction.finish()
+                    return .bought
+                case .success(.unverified): return .unverified
+                case .pending: return .waitingForApproval
+                case .userCancelled: return .cancelled
+                @unknown default: return .cancelled
+                }
+            },
+            sync: { try await AppStore.sync() },
+            changes: {
+                AsyncStream { continuation in
+                    let task = Task {
+                        for await update in Transaction.updates {
+                            if case .verified(let transaction) = update { await transaction.finish() }
+                            continuation.yield()
+                        }
+                        continuation.finish()
+                    }
+                    continuation.onTermination = { _ in task.cancel() }
+                }
+            })
+    }
+}
+#endif

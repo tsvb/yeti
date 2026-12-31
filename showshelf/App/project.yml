@@ -49,7 +49,8 @@ targets:
         com.apple.security.files.bookmarks.app-scope: true
         com.apple.security.network.client: true
         com.apple.security.network.server: true
-    scheme: { testTargets: [ShowShelfTests] }
+    # A local price list for trying the purchase in Xcode. Not shipped; no money moves.
+    scheme: { testTargets: [ShowShelfTests], storeKitConfiguration: Unlock.storekit }
 
   ShowShelf-iOS:
     templates: [App]
@@ -66,11 +67,11 @@ targets:
         NSCameraUsageDescription: "Used once, to scan the pairing code on your Mac."
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-    scheme: {}
+    scheme: { storeKitConfiguration: Unlock.storekit }
 
   ShowShelfTests:
     type: bundle.unit-test
     platform: macOS
-    sources: [Tests]
+    sources: [Tests, { path: Unlock.storekit, buildPhase: resources }]
     dependencies: [{ target: ShowShelf }, { package: ShowKit }]
     settings: { GENERATE_INFOPLIST_FILE: "YES", PRODUCT_BUNDLE_IDENTIFIER: com.timvbs.showshelf.tests, PRODUCT_NAME: ShowShelfTests, PRODUCT_MODULE_NAME: ShowShelfTests }
