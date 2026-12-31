@@ -63,7 +63,7 @@ enum BandResolver {
         vote(e.cue, e.cue?.bandGuess != nil && e.cueNamesPerformer ? 3 : 2, "cue sheet")
         if let i = e.fileInitials, e.folder?.initials == nil {
             // "moe" is a name before it is initials.
-            if let b = Gazetteer.band(i) { votes.append(BandVote(name: b.name, weight: b.isCommonWord ? 1.5 : 2.5, label: "file names")) }
+            if let b = Gazetteer.band(i), !Gazetteer.isLetters(i, for: b.name) { votes.append(BandVote(name: b.name, weight: b.isCommonWord ? 1.5 : 2.5, label: "file names")) }
             else { initialsVote(i, Gazetteer.bands(initials: i), 1.8, "file names") }
         }
         for t in e.texts.prefix(2) where !t.isGeneral {
@@ -87,7 +87,9 @@ enum BandResolver {
         if votes.isEmpty, shared.isEmpty, e.folder?.date?.isComplete == true || e.folder?.date?.monthDay.isEmpty == false, let s = e.shelf { votes.append(BandVote(name: s, weight: looksLikeName(s) ? 1.6 : 1.3, label: "folder name", isGuess: true)) }
         // A festival or a hall standing where a band's name might
         let rooms = ([e.folder, e.album, e.cue, e.fileNames].compactMap { $0?.place } + e.texts.compactMap(\.place)).flatMap { [$0.place.venue, $0.place.city].compactMap { $0 } }
-        let plain = votes.filter { v in !(v.isGuess && Gazetteer.band(v.name) == nil && (rooms.contains { Facts.related($0, v.name) && !(v.label != "text file" && Gazetteer.isCity(v.name) && votes.count == 1) } || PlaceParser.parse(v.name).venueWord)) }
+        let marks = [e.folder?.initials, e.fileInitials].compactMap { $0 } + votes.map(\.name).filter(isShort)
+        // "Jolly Green Band" sounds like a lawn, but the files are called jgb.
+        let plain = votes.filter { v in !(v.isGuess && !marks.contains { NameParser.initialsMatch($0, Gazetteer.bandKey(v.name)) } && Gazetteer.band(v.name) == nil && (rooms.contains { Facts.related($0, v.name) && !(v.label != "text file" && Gazetteer.isCity(v.name) && votes.count == 1) } || PlaceParser.parse(v.name).venueWord)) }
         if plain.contains(where: { $0.weight >= 1.5 }) { votes = plain }
         votes = sided(votes)
         // "Hal 1997-04-02" next to "Hal 1997-04-03", tagged "Hal Brandt & The Lamps"

@@ -774,7 +774,7 @@ enum ShowTextParser {
                 var home = string(l.bytes[(o + 1)..<(l.bytes.count - 1)])
                 if home.hasPrefix("from ") { home = String(home.dropFirst(5)) }
                 let p = PlaceParser.parse(home), who = trim(string(l.bytes[..<o]))
-                func roomBelow() -> Bool { lines[(n + 1)...].prefix(4).contains { !$0.blank && NameParser.parse($0.text).place.map { $0.place.venue != nil && $0.place.city != nil } ?? false } }
+                func roomBelow() -> Bool { lines[(n + 1)...].prefix(4).contains { !$0.blank && { g in g.place.map { $0.place.city != nil && ($0.place.venue != nil || g.bandGuess != nil || !g.unplaced.isEmpty) } ?? false }(NameParser.parse($0.text)) } }
                 if p.place.venue == nil, p.place.city != nil, p.place.region != nil && home.utf8.contains(44) || roomBelow(), PlaceParser.parse(who).strength == 0 { f = NameParser.parse(who, context: context); if f.bands.isEmpty, f.bandGuess == nil { f.bandGuess = who; f.unplaced = [] }; weak.append(home) }
             }
             // "North Plains, OR": a town, though the folder's name made it look like a band
@@ -857,6 +857,15 @@ enum ShowTextParser {
             }
         }
 
+        // "Harbor Lights, The Earl, Atlanta, GA": four parts are who, room, town and state, unless the folder names somebody else.
+        if out.bands.isEmpty, out.bandGuess == nil, out.loose.isEmpty, labelVenue.isEmpty, let top = lines.prefix(first).first(where: { !$0.blank }), let c = splitOn(", ", top.text).first, c != top.text {
+            let rest = PlaceParser.parse(string(top.bytes.dropFirst(c.utf8.count + 2))), key = Gazetteer.bandKey(c), one = PlaceParser.parse(c)
+            let mine = context.isEmpty || context[key] != nil || context.keys.contains { NameParser.initialsMatch($0, key) }
+            if mine, DateScanner.scan(c).isEmpty, !DateScanner.isDayName(foldKey(c)), rest.place.venue != nil, rest.place.city != nil, splitOn(", ", top.text).count > 3 || rest.knownVenue, one.strength == 0 && !one.venueWord || context.keys.contains(where: { NameParser.initialsMatch($0, key) }), !["stage", "room", "tent", "hall", "level", "floor"].contains(words(c).last ?? "") {
+                out.bandGuess = c
+                if let i = placeLines.firstIndex(where: { foldKey($0).hasPrefix(foldKey(c)) }) { placeLines[i] = string(top.bytes.dropFirst(c.utf8.count + 2)) }
+            }
+        }
         // "Berlin", then a hall in San Francisco: the first town is who.
         if out.bands.isEmpty, out.bandGuess == nil, out.loose.isEmpty, placeLines.count > 1, Gazetteer.isCity(placeLines[0]) {
             let rest = PlaceParser.parse(placeLines.dropFirst().joined(separator: ", "))

@@ -601,6 +601,11 @@ enum NameParser {
                 unknown.append((name, true)); placeParts.append(room + String(decoding: seg.utf8[comma...], as: UTF8.self)); continue
             }
             let strength = PlaceParser.parse(seg).strength
+            // "The Fillmore - 2004-05-06 - Marlow Pines": the room first, then who.
+            if strength == 0, beforeDate, !settled, f.bands.isEmpty, unknown.isEmpty, placeParts.isEmpty, Gazetteer.isRoom(seg), pieces.count == 3, pieces[1] == "\u{1}", PlaceParser.parse(pieces[2]).strength == 0, !isEventTalk(pieces[2]), !isTechnical(foldKey(pieces[2])), pieces[2].utf8.contains(where: \.isLetter) {
+                placeParts.append(seg); if !takeBand(pieces[2]) { f.bandGuess = pieces[2] }
+                break
+            }
             // "Berlin 2004-05-06 The Fillmore, San Francisco": a town cannot be in another.
             if strength > 0, !settled, beforeDate, f.bands.isEmpty, unknown.isEmpty, placeParts.isEmpty, Gazetteer.isCity(seg), pieces.contains(where: { q in q != p0 && q != "\u{1}" && PlaceParser.parse(q).place.city.map { foldKey($0) != foldKey(seg) } ?? false && PlaceParser.parse(q).place.venue != nil }) { unknown.append((seg, true)); continue }
             // "09-18-98 - Tractor Tavern - Seattle - Some Band"

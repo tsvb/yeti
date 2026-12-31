@@ -136,7 +136,10 @@ enum Gazetteer {
     }
     private static let roomKeys: Set<String> = Set(venueRows.split(separator: "\n").flatMap { r -> [String] in
         let p = r.split(separator: "|", omittingEmptySubsequences: false)
-        return p.count == 5 ? ([p[0]] + p[4].split(separator: ",")).map { venueKey(String($0)) } : []
+        guard p.count == 5 else { return [] }
+        let bare = withoutTown(Place(venue: String(p[0]), city: String(p[1]))) ?? ""
+        let short = bare.split(separator: " ").count == 2 && isBuilding(foldKey(String(bare.split(separator: " ")[1]))) ? [Substring(bare.split(separator: " ")[0])] : []
+        return ([p[0], Substring(bare)] + short + p[4].split(separator: ",")).map { venueKey(String($0)) }
     })
     /// A room on the list, even one of several by that name.
     static func isRoom(_ s: String) -> Bool { roomKeys.contains(venueKey(s)) }

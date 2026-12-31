@@ -226,7 +226,7 @@ final class Draft {
         }
     }
 
-    private static let shelfWords: Set<String> = ["music", "live", "show", "shows", "concert", "concerts", "bootleg", "bootlegs", "boots", "tape", "tapes", "trade", "trades", "drive", "disk", "backup", "backups", "sort", "sorted", "unsorted", "new", "old", "misc", "miscellaneous", "various", "collection", "archive", "archives", "audio", "video", "flac", "flacs", "shn", "mp3", "mp3s", "lossless", "recordings", "recording",
+    static let shelfWords: Set<String> = ["music", "live", "show", "shows", "concert", "concerts", "bootleg", "bootlegs", "boots", "tape", "tapes", "trade", "trades", "drive", "disk", "backup", "backups", "sort", "sorted", "unsorted", "new", "old", "misc", "miscellaneous", "various", "collection", "archive", "archives", "audio", "video", "flac", "flacs", "shn", "mp3", "mp3s", "lossless", "recordings", "recording",
         "download", "downloads", "desktop", "documents", "nas", "volumes", "media", "external", "usb", "hdd", "stuff", "favorites", "favourites", "faves", "jam", "jams", "jambands", "rock", "jazz", "folk", "bluegrass", "country", "blues", "festival", "festivals", "from", "my", "folder", "files", "incoming", "inbox", "seeds", "torrents", "share", "shared", "public", "users", "home", "library", "itunes", "artists", "bands", "etree", "sbd", "aud", "soundboards", "tour", "year", "years", "converted", "transfers", "masters", "disc", "discs", "cds", "dvd", "spring", "summer", "fall", "winter", "best", "complete", "dad", "mom", "listen", "listened", "done", "todo", "car", "phone", "phones", "untitled", "copy", "of", "for", "to", "the best", "other", "others", "unknown", "temp", "tmp", "stash", "reggae", "acoustic", "covers", "cover", "taper", "tapers", "taping", "section", "funk", "soul", "metal", "punk", "indie", "electronic", "electronica", "ambient", "classical", "americana", "alternative", "prog", "psychedelic", "hiphop", "roots", "ska", "latin", "pop", "matrix", "genres", "genre", "assorted", "random", "keep", "keepers", "check", "retag", "untagged", "fix", "family", "related", "projects", "side", "data", "saved", "zip", "zips", "radio", "tv", "a", "z"]
 
     /// The nearest folder above that could be a band's name and nothing else.
@@ -313,6 +313,9 @@ final class Draft {
         let headings = Set(named.compactMap(\.heading))
         if headings.count == 1, let h = headings.first, let t = texts.first, Set(t.lists.flatMap { $0.tracks.map { $0.heading ?? "" } }).count > 1 { e.heading = Self.bandHeading(h) }
         e.shelf = Self.shelfName(unit.folder)
+        // "downloads" is where the files are, not who made them.
+        if let g = e.folder?.bandGuess, e.folder?.date == nil, words(g).allSatisfy(Self.shelfWords.contains) { e.folder?.bandGuess = nil }
+        if let b = e.folder?.bands, b.count == 1, e.folder?.date == nil, Gazetteer.band(b[0]) == nil, words(b[0]).allSatisfy(Self.shelfWords.contains) { e.folder?.bands = [] }
         e.guesses = guesses; e.isElsewhere = elsewhere; e.neighbors = neighbors; e.siblings = siblings
         return e
     }
