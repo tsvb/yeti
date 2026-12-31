@@ -250,7 +250,7 @@ jobs:
       - run: brew install xcodegen
       - name: Count
         run: |
-          for side in before after; do
+          for side in after before; do
             cd "$GITHUB_WORKSPACE/$side/showshelf/App" && xcodegen generate >/dev/null
             xcodebuild build-for-testing -project ShowShelf.xcodeproj -scheme ShowShelf -destination platform=macOS -derivedDataPath build \
               CODE_SIGN_IDENTITY=- > build.log 2>&1 || { grep error: build.log; exit 1; }
@@ -259,9 +259,16 @@ jobs:
           for turn in $(seq 8); do
             for side in before after; do
               cd "$GITHUB_WORKSPACE/$side/showshelf/App"
+              # Twice the runner itself hung for hours, so a launch gets 12 minutes, and then says what was still running.
+              : > hung.log
+              ( sleep 720; echo hung > hung.log; pgrep -lf 'ShowShelf.app/Contents/MacOS|xcodebuild test' | cut -c1-160
+                pid=$(pgrep -f 'ShowShelf.app/Contents/MacOS/ShowShelf' | head -1); [ -z "$pid" ] || sample "$pid" 3 -mayDie | head -80
+                tail -5 run.log; pkill -f 'ShowShelf.app/Contents/MacOS'; pkill -f 'xcodebuild test-without' ) & guard=$!
               xcodebuild test-without-building -project ShowShelf.xcodeproj -scheme ShowShelf -destination platform=macOS -derivedDataPath build \
                 -only-testing:ShowShelfTests/InterfaceSwapTests > run.log 2>&1 || true
-              if grep -qE 'precondition failure|crash' run.log; then result=CRASHED; grep -E 'precondition|PAGE: swap|✔ Test swap' run.log | grep -B2 precondition || true
+              pkill -P $guard || true; kill $guard 2>/dev/null || true
+              if [ -s hung.log ]; then result=HUNG
+              elif grep -qE 'precondition failure|crash' run.log; then result=CRASHED; grep -E 'precondition|PAGE: swap|✔ Test swap' run.log | grep -B2 precondition || true
               elif grep -q '✔ Test run with .* passed' run.log; then result=passed
               else result=unclear; tail -5 run.log; fi
               echo "COUNT: $side $turn $result" | tee -a "$RUNNER_TEMP/count"
@@ -287,7 +294,7 @@ jobs:
         run: |
           id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key) | reverse[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPad Pro 13-inch"))][0].udid')
           xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b >/dev/null
-          for side in before after; do
+          for side in after before; do  # the new one first, so an error in it shows at once
             cd "$GITHUB_WORKSPACE/$side/showshelf/App" && xcodegen generate >/dev/null
             xcodebuild build-for-testing -project ShowShelf.xcodeproj -scheme ShowShelfUITests-iOS -destination "id=$id" -derivedDataPath build \
               CODE_SIGN_IDENTITY=- > build.log 2>&1 || { grep error: build.log; exit 1; }
