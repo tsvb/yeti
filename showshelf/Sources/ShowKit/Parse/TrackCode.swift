@@ -162,6 +162,31 @@ enum FileNames {
         return out
     }
 
+    /// "NYE 01" … "NYE 09": nine songs of one night, not one song each from nine New Year's Eves. nil: the dates are dates.
+    /// So it is whenever files as short as a song would each be alone on their night and the nights just count up.
+    static func withoutCounters(_ names: [String], _ read: [ParsedFileName], seconds: [Double?]) -> [ParsedFileName]? {
+        guard names.count > 2, case let dates = read.compactMap({ $0.date?.dates.first }), dates.count == names.count, dates.allSatisfy(\.isComplete), Set(dates).count == names.count else { return nil }
+        let known = seconds.compactMap { $0 }.sorted(), isShort = known.isEmpty ? nil : known[known.count / 2] < 1200
+        func run(_ v: [Int]) -> Bool { Set(v).count == v.count && v.max()! - v.min()! < v.count + 2 }
+        var count: [Int]
+        if run(dates.map(\.year)), Set(dates.map(\.month)).count == 1, isShort != false { count = dates.map { $0.year % 100 } }
+        else if Set(dates.map { $0.year * 12 + $0.month! }).count == 1, case let days = dates.map({ $0.day! }), run(days), days.min() == 1, isShort == true { count = days }
+        else { return nil }
+        // The number itself: the last one in the name that gives the count on every file. "1999" in full is a year.
+        let runs = names.map { n -> [Range<Int>] in
+            let b = Bytes(n.utf8); var out: [Range<Int>] = [], i = 0
+            while i < b.count { if b[i].isDigit { let s = i; while i < b.count, b[i].isDigit { i += 1 }; out.append(s..<i) } else { i += 1 } }
+            return out
+        }
+        func value(_ n: Int, _ r: Range<Int>) -> Int? { r.count > 2 ? nil : Int(string(Bytes(Bytes(names[n].utf8)[r]))) }
+        guard let k = (0..<(runs.map(\.count).min() ?? 0)).last(where: { k in names.indices.allSatisfy { value($0, runs[$0][k]) == count[$0] } }) else { return nil }
+        if count.min() == 0 { count = count.map { $0 + 1 } }
+        return parted(names.indices.map { n in
+            let b = Bytes(names[n].utf8), r = runs[n][k]
+            return "\(count[n] < 10 ? "0" : "")\(count[n]) " + trim(string(Bytes(b[..<r.lowerBound])), " _-.#(") + " " + trim(string(Bytes(b[r.upperBound...])), " _-.)")
+        }, bandKeys: [])
+    }
+
     private static func parted(_ names: [String], bandKeys: Set<String>) -> [ParsedFileName] {
         var names = names
         // "Fleetwood", "Fleetwood 2" … "Fleetwood 6": the first has no number.

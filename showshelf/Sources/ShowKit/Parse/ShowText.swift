@@ -746,6 +746,8 @@ enum ShowTextParser {
         let k = foldKey(rest)
         if k.isEmpty || k == "cont" || k == "continued" || k.hasPrefix("total") && isTotal(k) || k.hasPrefix("cont ") || k.hasPrefix("continued ") { return (found, "") }
         if let (_, e) = TitleCleaner.time(Bytes(rest.utf8), 0), e == rest.utf8.count { return (found, "") }
+        // "Set 2 - 9:45 PM"
+        if Pages.isJustClock(rest) { return (found, "") }
         return (found, rest)
     }
 
@@ -791,6 +793,7 @@ enum ShowTextParser {
             if b[end - 1] != 32, b[k] == 9 { return (m, k, true) }
             // "Set 1 Bertha, Jack Straw > …": only a list can follow without punctuation
             if tail.contains(44) || tail.contains(62) { return (m, k, true) }
+            if Pages.isJustClock(string(tail)) { return (m, b.count, true) }
             return nil
         }
         switch t0.0 {
@@ -1727,6 +1730,8 @@ enum ShowTextParser {
     private static func numberedTrack(_ l: Line, _ stems: Set<String> = [], next: Int? = nil) -> (String, TrackCode, String?)? {
         var b = l.bytes
         guard b.count > 1 else { return nil }
+        // "Set 1 - 8:00 PM" and "Set 1: 72:30" are no eighth and no 72nd song.
+        if b[0].isLetter, b.contains(where: \.isDigit), let m = marks(l), m.rest.isEmpty, case .set = m.marks[0] { return nil }
         if bulletBytes.contains(b[0]), b.count > 2, b[1] == 32 { b = Bytes(b[2...]) }
         let word = b.firstIndex(of: 32) ?? b.count
         if !stems.isEmpty, word < b.count, marks(l) == nil {

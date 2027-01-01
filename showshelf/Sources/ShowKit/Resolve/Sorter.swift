@@ -11,10 +11,12 @@ public enum Sorter {
 
     private static func examine(_ files: [InputFile], signals: Bool) -> (result: SortResult, signals: [String: [Question.Topic: String]]) {
         let flat = Flattened.undo(files)
-        let (drafts, loose) = draft(flat?.files ?? files)
+        let cut = CutTitles.undo(flat?.files ?? files)
+        let (drafts, loose) = draft(cut?.files ?? flat?.files ?? files)
         var out: [String: [Question.Topic: String]] = [:]
         if signals { for d in drafts { out[d.show.id] = d.signals.mapValues { $0.map { "\($0.name)=\($0.value)" }.joined(separator: " ") } } }
         var result = Duplicates.settle(drafts, loose: loose)
+        if let cut { Flattened.restore(&result, cut.back, hasFolders: true) }
         if let flat { Flattened.restore(&result, flat.back) }
         return (result, out)
     }
@@ -59,6 +61,7 @@ public enum Sorter {
             let mixed = d.isMixed
             d.doubt(mixed ? d.texts : d.texts.filter(d.isStranger))
             if mixed, !d.show.questions.contains(where: { $0.topic == .grouping }) { d.show.questions.append(Question(.grouping, "The files are named in two ways, each counting from one. Is there more than one show here?")) }
+            else if d.mayBeTwoShows, !d.show.questions.contains(where: { $0.topic == .grouping }) { d.show.questions.append(Question(.grouping, "The note gives two sets that began hours apart. Are they two shows?")) }
             else if d.unit.mayBePart, !d.show.questions.contains(where: { $0.topic == .grouping }) { d.show.questions.append(Question(.grouping, "The folder beside this one has the same name but for a number or letter. Are they parts of one show?")) }
         }
         Draft.shared(drafts)
@@ -410,6 +413,16 @@ final class Draft {
         return unit.isSlice ? nil : byPages(nights: true)
     }
 
+    /// Minutes between the starts of two sets that no evening with a break in it explains
+    private static let hoursApart = 200
+    /// The note gives two sets hours apart, and the files can't be told apart by it.
+    var mayBeTwoShows: Bool {
+        show.showOfDay == nil && show.tracks.count > 1 && unit.texts.contains { t in
+            guard !t.isSidecar, texts.contains(where: { $0.path == t.path && !$0.isGeneral }), case let s = Pages.starts(t.string), s.count == 2 else { return false }
+            return s[1].at - s[0].at >= Self.hoursApart
+        }
+    }
+
     /// The text itself says which files are whose, or which side, or which of the day's two shows.
     private func byPages(nights: Bool = false) -> [Unit]? {
         for t in unit.texts where !t.isSidecar && t.bytes.count < 100_000 {
@@ -422,6 +435,11 @@ final class Draft {
             }
             guard parts.count > 1, !counts.contains(0), counts.reduce(0, +) == n else { continue }
             let order = RunningOrder.find(unit.files, sidecars: [], lists: [], titles: unit.files.map(\.name.title))
+            // Two sets are one show unless hours lie between them: most of an evening from one's start to the next, or 75 minutes of nothing.
+            if let a = parts[0].start, let z = parts[1].start {
+                let first = order.order.prefix(counts[0]).map { unit.files[$0].seconds ?? 0 }
+                guard order.certainty > .unsure, first.contains(0) ? z - a >= Self.hoursApart : z - a >= 75 + Int(min(first.reduce(0, +) / 60, 9999)) else { continue }
+            }
             guard order.certainty > .unsure else { return nil }
             var at = 0
             let name = " " + foldKey(splitPath(unit.folder).last ?? "") + " "

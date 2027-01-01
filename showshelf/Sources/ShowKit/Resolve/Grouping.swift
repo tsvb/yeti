@@ -233,7 +233,8 @@ enum Grouping {
             var byDir: [String: [Int]] = [:]
             for i in members.indices { byDir[members[i].dir, default: []].append(i) }
             for (_, idx) in byDir {
-                let parsed = FileNames.parse(idx.map { members[$0].stem })
+                let names = idx.map { members[$0].stem }, read = FileNames.parse(names)
+                let parsed = FileNames.withoutCounters(names, read, seconds: idx.map { members[$0].seconds }) ?? read
                 for (k, i) in idx.enumerated() { members[i].name = parsed[k] }
             }
             let folder = home(members[0].dir).folder

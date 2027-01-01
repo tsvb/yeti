@@ -1,6 +1,6 @@
 /// One text about several shows, cut into a page for each: "4/18 …" over the folder "0418", "n2 = …" over "n2 Chattanooga", "JD = …" over "JD1.wav".
 enum Pages {
-    struct Part { var page: String; var files: Range<Int>?; var side: Int?; var showOfDay: String?; var songs = 0; var date: ShowDate? }
+    struct Part { var page: String; var files: Range<Int>?; var side: Int?; var showOfDay: String?; var songs = 0; var date: ShowDate?; var start: Int? }
 
     private static let folderTalk: Set<String> = ["folder", "folders", "files", "file", "names", "dir", "directory"]
 
@@ -201,11 +201,51 @@ enum Pages {
         return heads.contains("e") && heads.contains("l")
     }
 
+    /// "Set 1 - 2:00 PM" and "Set 2 (starts 9:30 pm)": the headings that say when a set began, in minutes of that day, in the order of the page.
+    static func starts(_ text: String) -> [(line: Int, at: Int)] {
+        guard text.utf8.count < 100_000 else { return [] }
+        var out: [(line: Int, at: Int)] = []
+        for (i, l) in splitLines(text).prefix(500).enumerated() {
+            let w = words(l)
+            guard w.count > 1, w.count < 12, w.contains(where: ["set", "show", "session", "performance", "matinee"].contains), !w.contains(where: notStarts.contains), let t = clock(Bytes(l.utf8)) else { continue }
+            out.append((i, t))
+        }
+        // "1:15 am" comes after "9 pm".
+        for k in out.indices.dropFirst() where out[k].at < 360 && out[k - 1].at > 720 { out[k].at += 1440 }
+        return out
+    }
+    private static let notStarts: Set<String> = ["doors", "door", "soundcheck", "check", "interview", "opener", "opening", "support", "ends", "ended", "curfew", "both", "sets", "shows", "posted", "sent", "sunset"]
+
+    /// "(starts 9:30 pm)", "8:00 PM - 9:05 PM": nothing but when it was.
+    static func isJustClock(_ s: String) -> Bool {
+        s.utf8.count < 40 && words(s).allSatisfy { $0.utf8.allSatisfy { $0.isDigit } || ["am", "pm", "a", "p", "m", "h", "hrs", "uhr", "start", "starts", "started", "starting", "at", "to", "til", "till", "until", "ca", "approx", "about", "time"].contains($0) || $0.utf8.first!.isDigit && ($0.hasSuffix("pm") || $0.hasSuffix("am")) } && clock(Bytes(s.utf8)) != nil
+    }
+
+    /// The first time of day in a line: "2 PM", "9.30pm", "21:00 h", "at 14:30". "Set 1: 72:30" and "Set 2 (58:12)" are lengths.
+    private static func clock(_ b: Bytes) -> Int? {
+        var i = 0
+        while i < b.count {
+            guard b[i].isDigit, i == 0 || !b[i - 1].isWord else { i += 1; continue }
+            var e = i, hour = 0
+            while e < b.count, b[e].isDigit, e - i < 3 { hour = hour * 10 + Int(b[e] - 48); e += 1 }
+            var minute: Int?
+            if e + 2 < b.count, b[e] == 58 || b[e] == 46, b[e + 1].isDigit, b[e + 2].isDigit, e + 3 == b.count || !b[e + 3].isDigit { minute = Int(b[e + 1] - 48) * 10 + Int(b[e + 2] - 48); e += 3 }
+            let after = b[e...].drop { $0 == 32 }.prefix(4).map(\.lower).filter { $0 != 46 }, before = words(string(Bytes(b[..<i]))).last
+            if hour < 25, minute ?? 0 < 60 {
+                if (1...12).contains(hour), after.count > 1, after[0] == 97 || after[0] == 112, after[1] == 109, after.count < 3 || !after[2].isLetter { return (hour % 12 + (after[0] == 112 ? 12 : 0)) * 60 + (minute ?? 0) }
+                if let minute, hour > 11, after.first == 104 && (after.count < 2 || !after[1].isLetter) || after.starts(with: [117, 104, 114]) || ["at", "start", "starts", "started", "starting"].contains(before) { return hour * 60 + minute }
+            }
+            i = max(e, i + 1)
+        }
+        return nil
+    }
+
     /// "EARLY" and "LATE" standing over their own songs
     static func twoShows(_ text: String) -> [Part] {
         guard text.utf8.count < 100_000 else { return [] }
         let lines = splitLines(text).prefix(500).map { trim($0) }, keys = lines.map { foldKey($0) }
-        let a = keys.indices.filter { early.contains(keys[$0]) }, z = keys.indices.filter { late.contains(keys[$0]) }
+        var a = keys.indices.filter { early.contains(keys[$0]) }, z = keys.indices.filter { late.contains(keys[$0]) }, from: Int?, to: Int?
+        if a.isEmpty || z.isEmpty, case let t = starts(text), t.count == 2 { a = [t[0].line]; z = [t[1].line]; from = t[0].at; to = t[1].at }
         guard a.count == 1, z.count == 1, a[0] < z[0], a[0] > 0 else { return [] }
         let head = lines[..<a[0]]
         func songs(_ r: Range<Int>) -> [String] {
@@ -217,7 +257,7 @@ enum Pages {
                 k += 1; return "\(k)" + l.dropFirst(d.count)
             }
         }
-        return [Part(page: (head + [""] + songs((a[0] + 1)..<z[0])).joined(separator: "\n"), showOfDay: "early"), Part(page: (head + [""] + songs((z[0] + 1)..<lines.count)).joined(separator: "\n"), showOfDay: "late")]
+        return [Part(page: (head + [""] + songs((a[0] + 1)..<z[0])).joined(separator: "\n"), showOfDay: "early", start: from), Part(page: (head + [""] + songs((z[0] + 1)..<lines.count)).joined(separator: "\n"), showOfDay: "late", start: to)]
     }
 
     /// A page with a dated heading over every night's songs: one part each, its songs numbered, so that the files can be dealt out in order.

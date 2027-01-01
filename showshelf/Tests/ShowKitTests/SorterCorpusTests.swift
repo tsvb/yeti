@@ -43,7 +43,7 @@ private func corpora(_ prefix: String) throws -> [Corpus.Case] {
 
 /// Every audio file ends up in a show, among the loose ones or in a copy, once.
 @Test func noFileIsLostOrShownTwice() throws {
-    for c in try corpora("sorter-") + corpora("dev-") + corpora("messy-") {
+    for c in try corpora("") {
         let files = c.files.map(\.input), r = Sorter.sort(files)
         let audio = Set(files.filter { $0.audio != nil }.map(\.path))
         var seen: [String: Int] = [:]
