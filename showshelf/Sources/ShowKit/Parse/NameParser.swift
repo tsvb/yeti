@@ -136,7 +136,7 @@ enum NameParser {
         return !real.isEmpty && real.allSatisfy { copyWords.contains($0) || isTechnical($0) || isGear($0) } && (real.count > 1 || isTechnical(real[0]) && !["silver", "gold", "pro", "radio"].contains(real[0]) || isGear(real[0]) || ["cassette", "soundboard", "bootleg"].contains(real[0]))
             || ["unknown taper", "the taper", "unknown trader", "my tapes", "audience recording", "live recording"].contains(foldKey(s))
     }
-    private static func isGear(_ w: String) -> Bool {
+    static func isGear(_ w: String) -> Bool {
         if ["maxell", "tdk", "sony", "basf", "memorex", "fuji", "denon", "nakamichi", "schoeps", "neumann", "akg", "sennheiser", "zoom", "tascam", "edirol", "marantz", "nagra", "xlii", "xl2", "uxs", "uxpro", "dat", "dats", "adat", "minidisc", "cdr", "cdrs", "audience", "soundboard", "matrix", "broadcast", "fm", "mics", "etree"].contains(w) { return true }
         // "SA90", "MK4", "24bit", "96khz", "C60", "flac16"
         let digits = w.utf8.filter(\.isDigit).count, letters = string(Bytes(w.utf8.filter { !$0.isDigit }))

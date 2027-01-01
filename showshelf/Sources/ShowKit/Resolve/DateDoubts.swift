@@ -27,7 +27,7 @@ enum DateDoubts {
         "hier soir", "la veille", "jours avant", "semaines avant", "jours plus tot", "ieri sera", "giorni prima", "settimane prima", "wczoraj", "dni wczesniej", "igar", "i gar", "dagar tidigare", "dage tidligere", "dager tidligere", "vcera", "eilen", "tegnap",
     ]
     private static let wrong = [
-        "is wrong", "was wrong", "are wrong", "not right", "isn t right", "incorrect", "mislabeled", "klopt niet", "stimmt nicht", "ist falsch", "esta mal", "no es correcta", "esta errada", "esta errado", "e sbagliata", "est fausse", "n est pas la bonne", "nie zgadza", "stammer inte", "stemmer ikke",
+        "is wrong", "was wrong", "are wrong", "not right", "isn t right", "isnt right", "incorrect", "mislabeled", "klopt niet", "stimmt nicht", "ist falsch", "esta mal", "no es correcta", "esta errada", "esta errado", "e sbagliata", "est fausse", "n est pas la bonne", "nie zgadza", "stammer inte", "stemmer ikke",
     ]
 
     /// "9 nov (2019? or the year before)"

@@ -1,0 +1,18 @@
+import Testing
+@testable import ShowKit
+
+@Suite struct ShakyTitleTests {
+    @Test(arguments: ["Oktava 012 > UA5 > H120", "mics in the hat, Edirol R-09"])
+    func gear(_ s: String) { #expect(Draft.isGearLine(s)) }
+    @Test(arguments: ["Long Road > Harbor > Weather", "Zoom", "Broadcast", "Radio Radio, Live", "Matrix, a Love Song for the Zoom Age of Things"])
+    func noGear(_ s: String) { #expect(!Draft.isGearLine(s)) }
+
+    @Test(arguments: ["kazetta B oldal", "lado A", "An78a1", "IMG audio 0708", "whole thing (battery low)", "23rd", "Full Set"])
+    func aFile(_ s: String) { #expect(Draft.isFileName(s)) }
+    @Test(arguments: ["Long Road", "1999", "Side by Side", "On the B Side of Town", "Track of a Tear", "3x5", "25 or 6 to 4", "99 Ladders", "Seven Nights", "Cara Mia"])
+    func aSong(_ s: String) { #expect(!Draft.isFileName(s)) }
+
+    @Test func aSongThatIsNotListed() {
+        #expect(Draft.saysUnlisted("Pit\nWeather\n\ntrack 4 isn't on the list, never found out") && !Draft.saysUnlisted("On the List\nPit"))
+    }
+}
