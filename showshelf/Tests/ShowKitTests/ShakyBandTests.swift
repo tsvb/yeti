@@ -11,7 +11,7 @@ import Testing
 
     @Test(arguments: [
         ("Bill Evans", "Bill Evans 1975", "Bill Evans Trio"), ("Tin Owls", "Tin Owls Live", "Tin Owls live at Mill Hall"), ("Tin Owls", "Tin Owls 1985-06-15", "Tin Owls, Leeds"), ("The Tin Owls", "Tin Owls Friday", "tin owls"),
-        ("Primus", "Primus 1991", "Primus"), ("Miles Davis", "Miles Davis", "Miles Davis Septet"),
+        ("Kites", "Kites + Ferry Lane 1999-07-19", "Kites + Ferry Lane"), ("Primus", "Primus 1991", "Primus"), ("Miles Davis", "Miles Davis", "Miles Davis Septet"),
     ])
     func notAsked(_ band: String, _ folder: String, _ note: String) { #expect(Draft.doubt(band, folder: folder, heads: [[note]]) == nil) }
 

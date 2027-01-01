@@ -56,7 +56,7 @@ extension Draft {
     /// The whole of a short heading that holds the name and more letters or words of the same kind
     private static func longer(_ heading: String, than name: [String], isKnown: Bool) -> String? {
         let w = words(heading), k = w.filter { $0 != "the" }
-        guard k.count > name.count || !isKnown && k.count == name.count, k.count <= name.count + 2, k.count < 7, k != name, !heading.utf8.contains(where: \.isDigit), !heading.contains(" - "), !heading.contains(where: { "/@:([\"".contains($0) }) else { return nil }
+        guard k.count > name.count || !isKnown && k.count == name.count, k.count <= name.count + 2, k.count < 7, k != name, !heading.utf8.contains(where: \.isDigit), !heading.contains(" - "), !heading.contains(where: { "/@:([\"+&".contains($0) }) else { return nil }
         guard let at = (0...(k.count - name.count)).first(where: { i in
             // "Ekersund" in "EKERSUNDS STORBAND"
             zip(name, k[i...]).enumerated().allSatisfy { n, p in p.0 == p.1 || n == name.count - 1 && !isKnown && p.1 == p.0 + "s" }
