@@ -14,6 +14,8 @@ enum CLI {
           showsort lookup-merge <cases.json> --replies <dir> [--detail]   the score before and after the replies, which have the requests' names; then how many facts of the replies alone are right, wrong, or not in the sheet
             A folder the reply calls several shows is divided where the files' names say how; --out <dir> writes a request for each new show that is unsure.
           With --every, for measuring only, both take sorted shows too.
+          With --doubt, for measuring only, those two and score-corpus also ask about a band, date or venue that is only likely, and about a venue
+            that is nowhere the whole of a note's line, a tag or a folder's name, or a part set off in one.
 
         Nothing in the folder is ever changed.
         """
@@ -22,7 +24,7 @@ enum CLI {
     static func run(_ arguments: [String], out: (String) -> Void) -> Int32 {
         var args = arguments
         func flag(_ name: String) -> Bool { if let i = args.firstIndex(of: name) { args.remove(at: i); return true }; return false }
-        let json = flag("--json"), csv = flag("--csv"), detail = flag("--detail"), guesses = flag("--guesses"), every = flag("--every")
+        let json = flag("--json"), csv = flag("--csv"), detail = flag("--detail"), guesses = flag("--guesses"), every = flag("--every"), doubt = flag("--doubt")
         var output: String?
         if let i = args.firstIndex(of: "-o"), i + 1 < args.count { output = args[i + 1]; args.removeSubrange(i...i + 1) }
         func folder(_ name: String) -> URL? {
@@ -44,13 +46,13 @@ enum CLI {
         case ("rooms", 1): out(NameLookup.rooms(args[0])); return 0
         case ("coverage", 1...): return coverage(args, out: out)
         case ("keys", 1): while let l = readLine() { out(NameLookup.key(l, args[0])) }; return 0
-        case ("score-corpus", 1...): return scoreCorpus(args, detail: detail, settle: guesses ? .sure : nil, out: out)
+        case ("score-corpus", 1...): return scoreCorpus(args, detail: detail, doubt: doubt, settle: guesses ? .sure : nil, out: out)
         case ("lookup-ask", 1):
             guard let requests else { out(usage); return 2 }
-            return lookupAsk(args[0], to: requests, every: every, out: out)
+            return lookupAsk(args[0], to: requests, every: every, doubt: doubt, out: out)
         case ("lookup-merge", 1):
             guard let replies else { out(usage); return 2 }
-            return lookupMerge(args[0], replies: replies, every: every, detail: detail, out: out)
+            return lookupMerge(args[0], replies: replies, every: every, doubt: doubt, detail: detail, out: out)
         case ("help", _), ("--help", _), ("-h", _): out(usage); return 0
         default: out(usage); return 2
         }
@@ -284,14 +286,14 @@ enum CLI {
         if r.total < 100 { out("Only \(r.total) shows. Under 100 this is a trial run, not the final check.") }
     }
 
-    private static func scoreCorpus(_ paths: [String], detail: Bool, settle: Certainty? = nil, out: (String) -> Void) -> Int32 {
+    private static func scoreCorpus(_ paths: [String], detail: Bool, doubt: Bool, settle: Certainty? = nil, out: (String) -> Void) -> Int32 {
         var all = ScoreReport(), guesses = Guesses()
         for path in paths {
             let corpus: Corpus
             do { corpus = try JSONDecoder().decode(Corpus.self, from: Data(contentsOf: URL(fileURLWithPath: path))) } catch { out("Can't read \(path): \(error)"); return 1 }
             for c in corpus.cases {
                 let files = c.files.map(\.input)
-                let result = settle.map { settled(Sorter.sort(files), $0) } ?? Sorter.sort(files)
+                let sorted = Doubt.sort(files, doubt), result = settle.map { settled(sorted, $0) } ?? sorted
                 var report = Scoring.score(result, files: files, answers: c.answer)
                 guesses.add(report, Scoring.score(settled(result, .sure), files: files, answers: c.answer))
                 report.sheetFaults = report.sheetFaults.map { "\(c.name): \($0)" }

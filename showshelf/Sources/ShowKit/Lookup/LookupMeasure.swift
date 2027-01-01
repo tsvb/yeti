@@ -68,6 +68,15 @@ extension Lookup {
     }
 }
 
+extension Lookup {
+    /// Whether the name is the whole of a tag, a note's line or a folder's name, or a part set off in one. File names don't count. false when the show can't be sent.
+    package static func isWrittenAlone(_ name: String, _ show: SortedShow, _ files: [InputFile]) -> Bool {
+        guard var r = anyRequest(for: show, in: files) else { return false }
+        for i in r.files.indices { r.files[i].path = Grouping.dirName(r.files[i].path).0 }
+        return SentText(r).hasField(name)
+    }
+}
+
 // MARK: The reply alone, against the sheet
 
 extension Lookup {

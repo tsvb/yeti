@@ -13,7 +13,7 @@ extension CLI {
         do { return try JSONDecoder().decode(Corpus.self, from: Data(contentsOf: URL(fileURLWithPath: path))) } catch { out("Can't read \(path): \(error)"); return nil }
     }
 
-    static func lookupAsk(_ path: String, to folder: URL, every: Bool, out: (String) -> Void) -> Int32 {
+    static func lookupAsk(_ path: String, to folder: URL, every: Bool, doubt: Bool, out: (String) -> Void) -> Int32 {
         guard let corpus = corpus(path, out: out) else { return 1 }
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
@@ -22,7 +22,7 @@ extension CLI {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             for (i, c) in corpus.cases.enumerated() {
                 let files = c.files.map(\.input)
-                for show in Sorter.sort(files).shows where every || !show.isSorted {
+                for show in Doubt.sort(files, doubt).shows where every || !show.isSorted {
                     // As the app does: a question for the ear alone, whether two folders hold one tape, is not sent.
                     if !every, Lookup.isForTheEar(show) { continue }
                     asked += 1
@@ -41,13 +41,13 @@ extension CLI {
         return 0
     }
 
-    static func lookupMerge(_ path: String, replies: URL, every: Bool, detail: Bool, out: (String) -> Void) -> Int32 {
+    static func lookupMerge(_ path: String, replies: URL, every: Bool, doubt: Bool, detail: Bool, out: (String) -> Void) -> Int32 {
         guard let corpus = corpus(path, out: out) else { return 1 }
         let tally = LookupTally()
         var after = ScoreReport(), nowWrong = 0, nowAsked = 0
         var before = ScoreReport(), wanted = 0, merged = 0, unanswered = 0, unreadable = 0, said: [Lookup.Claim: Int] = [:], divided = 0
         for (i, c) in corpus.cases.enumerated() {
-            let files = c.files.map(\.input), old = Sorter.sort(files)
+            let files = c.files.map(\.input), old = Doubt.sort(files, doubt)
             var pairs: [(Int, LookupReply, LookupRequest)] = []
             for (k, show) in old.shows.enumerated() where every || !show.isSorted && !Lookup.isForTheEar(show) {
                 wanted += 1
