@@ -65,7 +65,7 @@ On the shows that are sent, the reader leads and the sorter is the second opinio
 1. A quote that is not in what was sent (ignoring case and spacing), or that does not support a date it is given for, makes that fact a guess. The rest of the text may give the part of a date its quote lacks: the year, or the weekday or other dates that tell day from month.
 2. `stated` and checked is used. Where the sorter had nothing or something else, it becomes `.likely`, with "online lookup" in its evidence. Where the two agree, the fact goes up one step, once.
    A date in the quote that can be read two ways is taken the way the reader read it, unless something else in the text is written the other way round.
-   A venue is not stated when every line that has it doubts it ("Fox Theatre??"), or a note says the venue isn't certain: it stays a question.
+   A venue is not stated when every line that has it doubts it ("Fox Theatre??"), or a note says the venue isn't certain: it stays a question. A question mark right after the year is about the date.
    This also holds for a band, venue or town the sorter read in a note. For a date or a song there is an exception: when the sorter read its value in a note about this very show and the quote comes from a lesser place (a folder, file or tag), the customer is asked, with both as choices.
    A town that is `known`, or called stated but found nowhere in the text, is `.likely` and never sure. It is not used when the show's own folders or tags name another town.
    For the same venue in two towns the reply's town is used too, and only when it is `known` and the sorter's stands in the text is the customer asked.
@@ -74,11 +74,19 @@ On the shows that are sent, the reader leads and the sorter is the second opinio
    Any other guess never fills, changes or settles anything, also when it agrees with the sorter. It becomes the first suggested answer to the question, for one tap. Against a likely fact both are offered. Dates were right 20 times and wrong 3 times; for 6 of 20 venues the files didn't say.
 4. `null` means the text doesn't say. Only what the sorter was sure of stands; a `.likely` fact is asked about. So is a sure one that only a note gave, when the note may be another show's: the reply says `severalShows`, the grouping is in question, or the note lies outside the show's own folders. So a reply names every song it can, not only what was asked. A missing song list is ignored when the sorter lacks some titles too.
    An empty part of a `place` takes nothing away: the sorter's town stays, and so does its question unless the text names that town. A venue whose town nobody knows stays a question.
+   A town of the sorter's that is on no map and has no state beside it ("October", "Grand Street") gives way to a quoted one that is.
 5. Songs are used only when every audio file is listed exactly once. For one without a title the sorter's stands only when sure. A likely one is withdrawn, because the reader saw the same text, and only the ones without a name are asked about. The customer's own short title stays when the reader only spelled it out.
-6. Order, grouping and copies stay the sorter's. An order that agrees settles an open one; another order is only suggested. `severalShows` always asks a grouping question, `notAShow` changes nothing.
+   "Unidentified", "Unknown (new song?)" and the like are no title, whoever says them. A title with a doubting question mark is asked about. A title of one letter counts when the sorter read the same.
+   When the reply's songs match the sorter's from the first on and only closing remarks are left over, those remarks are dropped.
+6. Order, grouping and copies stay the sorter's. An order that agrees settles an open one; another order is only suggested. `notAShow` changes nothing. `severalShows` first tries `Lookup.split`: when every file's name or folder says which show it is from (another night, early or late, first or second show, or two ways of naming files that each count from 1), the folder is sorted anew as several shows, and those still unsure can be looked up one by one. The discs, sides and sets of one show never divide it. When nothing tells the files apart, a grouping question is asked.
 7. The customer's own corrections are laid over the result, so they always win, and a later lookup never replaces them. Merging the same reply again changes nothing.
 
 `Lookup.alternatives(before:after:)` gives what the reader replaced: `before` is the sorter's show, `after` the merged one. At most one entry for each of band, date, venue and songs, with `choices` [value now, the sorter's value] and no text. A fact with an open question, or one that was only completed, is not in it.
+
+On trial and off in the app: `lookup-merge --room-guess` lets a guessed venue settle the question when all its words stand in the folder's own name.
+
+## Which shows are sent
+Only unsure ones: a fact is open, or the band is only likely. `showsort likely <cases.json>...` counts for each kind of fact what asking about the likely ones would cost and catch.
 
 ## What the service keeps
 Per purchase, a count of shows read this month and a count of calls to the model today. Not the text, the reply, the address or a name. Logs hold sizes, times and status codes only.

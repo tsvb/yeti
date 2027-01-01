@@ -41,11 +41,12 @@ extension CLI {
         return 0
     }
 
-    static func lookupMerge(_ path: String, replies: URL, every: Bool, more: URL? = nil, detail: Bool, out: (String) -> Void) -> Int32 {
+    static func lookupMerge(_ path: String, replies: URL, every: Bool, roomGuess: Bool = false, more: URL? = nil, detail: Bool, out: (String) -> Void) -> Int32 {
         guard let corpus = corpus(path, out: out) else { return 1 }
-        struct Rule { var name: String, disagreement: Lookup.Disagreement, after = ScoreReport(), nowWrong = 0, nowAsked = 0 }
+        struct Rule { var name: String, disagreement: Lookup.Disagreement, roomGuess = false, after = ScoreReport(), nowWrong = 0, nowAsked = 0 }
         var rules = [Rule(name: "A: ask", disagreement: .ask), Rule(name: "C: reader leads", disagreement: .readerLeads)]
         if every { rules.insert(Rule(name: "B: replace", disagreement: .replaceWeaker), at: 1) }
+        if roomGuess { rules.append(Rule(name: "D: C, and a guessed room in the folder's name settles", disagreement: .readerLeads, roomGuess: true)) }
         let tally = LookupTally()
         var before = ScoreReport(), wanted = 0, merged = 0, unanswered = 0, unreadable = 0, said: [Lookup.Claim: Int] = [:], divided = 0, asked = 0
         for (i, c) in corpus.cases.enumerated() {
@@ -72,21 +73,21 @@ extension CLI {
                 for (k, reply, request) in pairs {
                     // Several shows after all: each is a show of its own, and is looked up by itself when it is still unsure.
                     if rules[r].disagreement == .readerLeads, let split = Lookup.split(reply, old.shows[k], request: request, in: files) {
-                        divided += 1
+                        if !rules[r].roomGuess { divided += 1 }
                         new.shows[k] = split[0]; parts += split.dropFirst()
                         continue
                     }
-                    new.shows[k] = Lookup.merge(reply, into: new.shows[k], request: request, disagreement: rules[r].disagreement)
+                    new.shows[k] = Lookup.merge(reply, into: new.shows[k], request: request, disagreement: rules[r].disagreement, roomGuess: rules[r].roomGuess)
                 }
                 new.shows += parts
                 for k in new.shows.indices where !new.shows[k].isSorted && !old.shows.contains(where: { $0.id == new.shows[k].id }) {
                     let name = fileName(path, i, new.shows[k])
                     guard let request = Lookup.request(for: new.shows[k], in: files) else { continue }
                     if let data = try? Data(contentsOf: replies.appendingPathComponent(name)), let reply = try? JSONDecoder().decode(LookupReply.self, from: data) {
-                        new.shows[k] = Lookup.merge(reply, into: new.shows[k], request: request)
+                        new.shows[k] = Lookup.merge(reply, into: new.shows[k], request: request, disagreement: rules[r].disagreement, roomGuess: rules[r].roomGuess)
                     } else if let more {
                         let encoder = JSONEncoder(); encoder.outputFormatting = .sortedKeys
-                        do { try FileManager.default.createDirectory(at: more, withIntermediateDirectories: true); try encoder.encode(request).write(to: more.appendingPathComponent(name)); asked += 1 } catch { out("Can't write to \(more.path): \(error)") }
+                        do { try FileManager.default.createDirectory(at: more, withIntermediateDirectories: true); try encoder.encode(request).write(to: more.appendingPathComponent(name)); if !rules[r].roomGuess { asked += 1 } } catch { out("Can't write to \(more.path): \(error)") }
                     }
                 }
                 let now = Scoring.score(new, files: files, answers: c.answer)

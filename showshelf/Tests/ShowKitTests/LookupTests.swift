@@ -446,6 +446,22 @@ struct LookupMergeTests {
         #expect(try go(quote: "not in the text").questions.count == 2)
     }
 
+    /// On trial, and off in the app.
+    @Test func aGuessedRoomInTheFoldersNameSettlesOnlyWhenAsked() throws {
+        func go(_ folder: String, _ room: String, _ ours: Place? = nil, trial: Bool = true) throws -> SortedShow {
+            var s = show(place: Finding(ours, .unsure)); s.folders = [folder]; s.questions = [Question(.venue, "Where was this?")]
+            let files = s.tracks.indices.map { i -> InputFile in s.tracks[i].file = "\(folder)/t0\(i + 1).flac"; return InputFile(path: s.tracks[i].file, size: 1, audio: AudioInfo()) }
+            let request = try #require(Lookup.anyRequest(for: s, in: files))
+            return Lookup.merge(LookupReply(place: .init(venue: room, city: "Chicago", region: "IL", .guess, quote: nil)), into: s, request: request, disagreement: .readerLeads, roomGuess: trial)
+        }
+        #expect(try go("mk91 Fennimore Hall", "The Fennimore Hall").place.certainty == .likely)
+        #expect(try go("mk91 Fennimore Hall", "Fennimore Hall", Place(venue: "Fennimore")).place.certainty == .likely)
+        #expect(try go("mk91 Fennimore Hall", "Fennimore Hall", trial: false).place.certainty == .unsure)
+        #expect(try go("mk91 Fennimore", "Fennimore Hall").place.certainty == .unsure)
+        #expect(try go("mk91 Fennimore Hall", "Fennimore Hall", Place(venue: "Fennimore Hall", city: "Denver", region: "CO")).place.certainty == .unsure)
+        #expect(try go("mk91 Fennimore Hall", "Fennimore Hall", Place(venue: "Copper Room")).place.certainty == .unsure)
+    }
+
     @Test func aTownNobodyKnowsYieldsToOneOnTheMap() throws {
         func go(_ ours: String, _ state: String? = nil, _ theirs: String = "Chicago") throws -> SortedShow {
             try lead(place(theirs, .known, region: "IL"), show(place: Finding(Place(venue: "Fennimore Hall", city: ours, region: state), .likely, evidence: ["folder name"])))

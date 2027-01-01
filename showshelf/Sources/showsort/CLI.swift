@@ -13,6 +13,7 @@ enum CLI {
           showsort lookup-ask <cases.json> --out <dir>                one request file for each show it isn't sure of
           showsort lookup-merge <cases.json> --replies <dir> [--detail]   the score before and after the replies, which have the requests' names: rule A asks about each disagreement, C lets the reply lead, as the app does; then how many facts of the replies alone are right, wrong, or not in the sheet
             A folder the reply calls several shows is divided where the files' names say how; --out <dir> writes a request for each new show that is unsure.
+          --room-guess adds rule D, on trial: a guessed room settles the question when the folder's name holds all its words.
           With --every, for measuring only, both take sorted shows too, and lookup-merge adds rule B: better evidence replaces a likely fact.
 
         Nothing in the folder is ever changed.
@@ -22,7 +23,7 @@ enum CLI {
     static func run(_ arguments: [String], out: (String) -> Void) -> Int32 {
         var args = arguments
         func flag(_ name: String) -> Bool { if let i = args.firstIndex(of: name) { args.remove(at: i); return true }; return false }
-        let json = flag("--json"), csv = flag("--csv"), detail = flag("--detail"), guesses = flag("--guesses"), every = flag("--every")
+        let json = flag("--json"), csv = flag("--csv"), detail = flag("--detail"), guesses = flag("--guesses"), every = flag("--every"), roomGuess = flag("--room-guess")
         var output: String?
         if let i = args.firstIndex(of: "-o"), i + 1 < args.count { output = args[i + 1]; args.removeSubrange(i...i + 1) }
         func folder(_ name: String) -> URL? {
@@ -51,7 +52,7 @@ enum CLI {
             return lookupAsk(args[0], to: requests, every: every, out: out)
         case ("lookup-merge", 1):
             guard let replies else { out(usage); return 2 }
-            return lookupMerge(args[0], replies: replies, every: every, more: requests, detail: detail, out: out)
+            return lookupMerge(args[0], replies: replies, every: every, roomGuess: roomGuess, more: requests, detail: detail, out: out)
         case ("help", _), ("--help", _), ("-h", _): out(usage); return 0
         default: out(usage); return 2
         }
