@@ -78,6 +78,7 @@ public enum Sorter {
         Draft.borrowTowns(drafts)
         Draft.suggestBands(drafts)
         Draft.doubtMalformed(drafts)
+        for d in drafts { d.askAboutSeveralActs() }
         return (drafts, loose)
     }
 
