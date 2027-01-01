@@ -720,9 +720,9 @@ struct LookupCommandTests {
         #expect(!after.1.contains("B: replace") && after.1.contains("SIDE BY SIDE") && after.1.contains("now WRONG: 0"))
 
         // The same songs with a page: a show that needs no help.
-        let page = "Marlow Kites\\nFennimore Hall, Dunmore, OH\\n1991-11-02\\n\\n1. Copper Wire\\n2. Slow Ferry\\n3. Tin Roof Waltz"
+        let page = "Wilco\\nFennimore Hall, Dunmore, OH\\n1991-11-02\\n\\n1. Copper Wire\\n2. Slow Ferry\\n3. Tin Roof Waltz"
         let sorted = dir.appendingPathComponent("sorted.json").path, all = dir.appendingPathComponent("all").path
-        try Data(#"{"cases":[{"name":"SECRET NAME","files":[\#(list),{"path":"zq91-11-02/info.txt","size":9,"textString":"\#(page)"}],"answer":{"shows":[{"folders":["zq91-11-02"],"band":"Marlow Kites","date":"1991-11-02","venue":"Fennimore Hall","city":"Dunmore","songs":["Copper Wire","Slow Ferry","Tin Roof Waltz"]}]}}]}"#.utf8).write(to: URL(fileURLWithPath: sorted))
+        try Data(#"{"cases":[{"name":"SECRET NAME","files":[\#(list),{"path":"zq91-11-02/info.txt","size":9,"textString":"\#(page)"}],"answer":{"shows":[{"folders":["zq91-11-02"],"band":"Wilco","date":"1991-11-02","venue":"Fennimore Hall","city":"Dunmore","songs":["Copper Wire","Slow Ferry","Tin Roof Waltz"]}]}}]}"#.utf8).write(to: URL(fileURLWithPath: sorted))
         #expect(run("lookup-ask", sorted, "--out", dir.appendingPathComponent("unsure").path).1.contains("Requests written: 0"))
         #expect(run("lookup-ask", sorted, "--out", all, "--every").1.contains("Requests written: 1"))
         let file = try #require(try FileManager.default.contentsOfDirectory(atPath: all).first), sent = URL(fileURLWithPath: all).appendingPathComponent(file)

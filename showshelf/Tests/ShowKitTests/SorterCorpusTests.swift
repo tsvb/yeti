@@ -3,7 +3,8 @@ import Testing
 @testable import ShowKit
 @testable import showsort
 
-/// Every made-up show, sorted and marked. The floors only ever go up.
+/// Every made-up show, sorted and marked. The floors only ever go up. They measure what the sorter finds out, so a band that is only
+/// likely counts as found here; `onlyLikelyBandsAreAsked` has what asking about it changes.
 private let floors: [(name: String, right: Double, wrong: Double)] = [("dev-", 0.94, 0.0325), ("messy-", 0.785, 0.032), ("layouts-", 0.84, 0.02), ("sorter-", 0.85, 0.004), ("songs-", 0.94, 0.0)]
 
 private func corpora(_ prefix: String) throws -> [Corpus.Case] {
@@ -17,13 +18,31 @@ private func corpora(_ prefix: String) throws -> [Corpus.Case] {
     var outcomes: [ShowScore.Outcome] = []
     for c in try corpora(prefix) {
         let files = c.files.map(\.input)
-        outcomes += Scoring.score(Sorter.sort(files), files: files, answers: c.answer).shows.map(\.outcome)
+        outcomes += Scoring.score(Sorter.examine(files, askingLikelyBands: false).result, files: files, answers: c.answer).shows.map(\.outcome)
     }
     #expect(outcomes.count > 100)
     let n = Double(outcomes.count)
     #expect(Double(outcomes.count { $0 == .right || $0 == .rightlyUnknown }) / n >= floor.right)
     print(prefix, Double(outcomes.count { $0 == .right || $0 == .rightlyUnknown }) / n, Double(outcomes.count { $0 == .confidentlyWrong }) / n)
     #expect(Double(outcomes.count { $0 == .confidentlyWrong }) / n <= floor.wrong)
+}
+
+/// The listener's own result: a show whose band is only likely is asked about, and nothing else about it changes.
+@Test func onlyLikelyBandsAreAsked() throws {
+    var right = (found: 0, now: 0), wrong = (found: 0, now: 0), asked = 0
+    for c in try corpora("messy-") {
+        let files = c.files.map(\.input), found = Sorter.examine(files, askingLikelyBands: false).result, now = Sorter.sort(files)
+        for (a, b) in zip(found.shows, now.shows) where a != b {
+            #expect(a.isSorted && a.band.certainty == .likely && !b.isSorted && b.questions.map(\.topic) == [.band] && b.band.value == a.band.value)
+            var same = b; same.band = a.band; same.questions = []
+            #expect(same == a)
+            asked += 1
+        }
+        let x = Scoring.score(found, files: files, answers: c.answer).shows.map(\.outcome), y = Scoring.score(now, files: files, answers: c.answer).shows.map(\.outcome)
+        right.found += x.count { $0 == .right }; right.now += y.count { $0 == .right }
+        wrong.found += x.count { $0 == .confidentlyWrong }; wrong.now += y.count { $0 == .confidentlyWrong }
+    }
+    #expect(asked > 0 && right.found - right.now <= asked && wrong.now <= wrong.found, "\(asked) \(right) \(wrong)")
 }
 
 /// Retagging or renaming a folder must not make it a new show: favorites and notes hang on the id.

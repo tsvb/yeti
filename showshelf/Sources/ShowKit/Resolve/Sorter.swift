@@ -5,18 +5,28 @@ public enum Sorter {
     }
 
     /// The result with the signals behind every fact, by show and topic: "agree=2 known=y …". For measuring which of them can be believed.
-    package static func examine(_ files: [InputFile]) -> (result: SortResult, signals: [String: [Question.Topic: String]]) {
-        examine(files, signals: true)
+    /// Without `askingLikelyBands`, a band that is only likely passes, as every other likely fact does.
+    package static func examine(_ files: [InputFile], askingLikelyBands: Bool = true) -> (result: SortResult, signals: [String: [Question.Topic: String]]) {
+        examine(files, signals: true, askingLikelyBands: askingLikelyBands)
     }
 
-    private static func examine(_ files: [InputFile], signals: Bool) -> (result: SortResult, signals: [String: [Question.Topic: String]]) {
+    private static func examine(_ files: [InputFile], signals: Bool, askingLikelyBands: Bool = true) -> (result: SortResult, signals: [String: [Question.Topic: String]]) {
         let flat = Flattened.undo(files)
         let (drafts, loose) = draft(flat?.files ?? files)
         var out: [String: [Question.Topic: String]] = [:]
         if signals { for d in drafts { out[d.show.id] = d.signals.mapValues { $0.map { "\($0.name)=\($0.value)" }.joined(separator: " ") } } }
         var result = Duplicates.settle(drafts, loose: loose)
         if let flat { Flattened.restore(&result, flat.back) }
+        for i in result.shows.indices where askingLikelyBands { askLikelyBand(&result.shows[i]) }
         return (result, out)
+    }
+
+    /// Of all facts that are only likely, the band is the one whose doubt most often comes with something wrong in the show. A show that is asked about
+    /// anyway needs no second question: the lookup gives its view of every fact.
+    private static func askLikelyBand(_ s: inout SortedShow) {
+        guard s.band.certainty == .likely, s.isSorted, let b = s.band.value else { return }
+        s.band.certainty = .unsure
+        s.questions.append(Question(.band, "Is “\(b)” who played? It looks likely, but nothing here settles it.", choices: [b]))
     }
 
     private static func draft(_ files: [InputFile]) -> ([Draft], [String]) {
