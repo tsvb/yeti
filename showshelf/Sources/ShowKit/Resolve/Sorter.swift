@@ -63,7 +63,7 @@ public enum Sorter {
         }
         Draft.shared(drafts)
         Draft.neighbors(drafts)
-        for d in drafts { Trust.settle(&d.show, d.signals); d.doubtScan() }
+        for d in drafts { Trust.settle(&d.show, d.signals); d.doubtScan(); d.lookTwice() }
         Draft.consult(ListLines(files), drafts)
         return (drafts, loose)
     }
@@ -967,7 +967,7 @@ final class Draft {
         for f in [own, album].compactMap({ $0 }) { if source.kind == .unknown { source.kind = f.kind }; if source.shnid == nil { source.shnid = f.shnid } }
         hashes = files.map(\.info.audioHash)
         let art = unit.images.first { let k = foldKey($0); return k.contains("cover") || k.contains("folder") || k.contains("front") } ?? unit.images.first
-        show = SortedShow(id: identity(files), band: band, date: date, showOfDay: unit.showOfDay ?? own?.showOfDay ?? texts.first?.showOfDay ?? parents.first?.showOfDay ?? album?.showOfDay,
+        show = SortedShow(id: identity(files), band: band, date: date, showOfDay: unit.showOfDay ?? own?.showOfDay ?? texts.first?.showOfDay ?? parents.first?.showOfDay ?? album?.showOfDay ?? Self.showTold(texts.first.flatMap { t in unit.texts.first { $0.path == t.path } }.map { splitLines($0.string) } ?? []),
                           place: tidyPlace(place), tracks: tracks, order: order.certainty, source: source, folders: unit.dirs, textFile: texts.first.flatMap { $0.path.isEmpty ? nil : $0.path }, artwork: art, questions: questions)
         show.duplicates = repeated
 
