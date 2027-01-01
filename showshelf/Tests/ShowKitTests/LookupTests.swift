@@ -204,6 +204,9 @@ struct LookupMergeTests {
     @Test func aMonthIsNoAnswerToWhichDay() throws {
         let s = try merged(R(date: .init("1991-11-??", .stated, quote: "Nov 1991")), show(questions: [Question(.date, "When?")]))
         #expect(s.date.value == ShowDate(1991, 11) && s.date.certainty == .unsure && s.questions.count == 1)
+        // Ours may be the day of the broadcast, however sure we were.
+        let ours = try lead(R(date: .init("1991-11-??", .stated, quote: "Nov 1991")), show(date: Finding(ShowDate(1991, 11, 28), .sure, evidence: ["text file"])))
+        #expect(ours.date.value == ShowDate(1991, 11) && ours.questions.map(\.topic) == [.date] && ours.questions[0].choices == ["1991-11-28"])
     }
 
 

@@ -71,8 +71,7 @@ extension Lookup {
             s.date = taken(s.date, d, isSame: old == d)
             s.questions.removeAll { $0.topic == .date }
         } else if let d, isSaid {
-            // "Some time in 1977" doesn't answer which day it was.
-            if let old, old.isComplete, covers(d, old), s.date.certainty == .sure, sent.hasDay(old) || s.date.evidence.contains(label) { return }
+            // "March 73", and the day we found is the broadcast's: ours is no more than a choice.
             if s.date.evidence == [label], s.date.certainty == .unsure { return }
             s.date = Finding(d, .unsure, evidence: [label])
             s.questions.removeAll { $0.topic == .date }
