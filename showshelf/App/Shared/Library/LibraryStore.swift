@@ -447,12 +447,13 @@ final class LibraryStore {
     /// A folder that an answer calls several shows becomes those shows, where the files' names say which is whose.
     private func divideShows(in folderID: UUID) async {
         guard let lookups, let before = shelves[folderID] else { return }
-        let files = files
+        // What the listener has corrected or confirmed stays as it is.
+        let files = files, settled = Set(listener.filter { $0.value.hasEdit }.keys)
         let after = await Self.offMain { () -> FolderShelf? in
-            let answers = lookups.answers.filter { $0.key.folderID == folderID && $0.value.reply.contains == .severalShows }
+            let answers = lookups.answers.filter { $0.key.folderID == folderID && $0.value.reply.contains == .severalShows && $0.value.isOneShow != true }
             guard !answers.isEmpty else { return nil }
             var shelf = before, inputs: [InputFile]?
-            for show in before.result.shows where !show.isSorted {
+            for show in before.result.shows where !show.isSorted && !settled.contains(show.id) {
                 guard let answer = answers[.init(folderID: folderID, paths: Set(show.tracks.map(\.file)))] else { continue }
                 let found = inputs ?? Self.readBefore(in: folderID, files)
                 inputs = found
@@ -463,6 +464,27 @@ final class LibraryStore {
             return shelf
         }
         if let after, shelves[folderID]?.result == before.result { shelves[folderID] = after }
+    }
+
+    /// Whether this show is a part of a folder that the online lookup divided.
+    func isDivided(_ showID: String) -> Bool {
+        let id = currentID(for: showID)
+        return bases[id].flatMap { shelves[$0.folderID]?.divided }?.contains { $0.parts.contains(id) } ?? false
+    }
+
+    /// The listener says that a divided folder is one show after all. It stays one, also after a new scan.
+    func putBackAsOne(_ showID: String) async {
+        let id = currentID(for: showID)
+        guard let folderID = bases[id]?.folderID, var shelf = shelves[folderID], let division = shelf.divided?.first(where: { $0.parts.contains(id) }) else { return }
+        if var answer = lookups?.answers[.init(folderID: folderID, paths: Set(division.whole.tracks.map(\.file)))] {
+            answer.isOneShow = true
+            keep(answer)
+        }
+        shelf.putBack(division)
+        shelves[folderID] = shelf
+        do { try files.save(shelf, Self.shelfName(folderID)) } catch { recordsProblem = "Your changes couldn’t be saved: \(error.localizedDescription)" }
+        revision += 1
+        await rebuild()
     }
 
     /// A show may be asked about again only when what would be sent has changed.

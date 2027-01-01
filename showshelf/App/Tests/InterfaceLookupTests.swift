@@ -89,22 +89,83 @@ private final class PretendLookup: @unchecked Sendable {
 }
 
 @MainActor struct InterfaceLookupTests {
-    @Test func aFolderOfTwoShowsBecomesTwo() async throws {
+    /// Seven files named for an early and a late show, in one folder.
+    private func twoShows(_ contains: LookupReply.Contains = .severalShows) async throws -> (rig: LookupRig, whole: ShelfShow) {
         let folder = try TestFolder()
         for name in ["early_1", "early_2", "early_3", "late_1", "late_2", "late_3", "late_4"] { try folder.write("Open 0/\(name).flac", "Open 0|\(name)") }
-        let rig = try await LookupRig(folder: folder) { request, _ in request.files.count == 7 ? LookupReply(contains: .severalShows) : LookupReply() }
+        let rig = try await LookupRig(folder: folder) { request, _ in request.files.count == 7 ? LookupReply(contains: contains) : LookupReply() }
         try await rig.library.addFolder(folder.root)
-        let whole = try #require(rig.library.shows.first)
-        rig.model.start()
-        try await rig.wait { rig.library.shows.count == 2 && !rig.model.isRunning }
+        return (rig, try #require(rig.library.shows.first))
+    }
+    private func look(_ rig: LookupRig) async throws { rig.model.start(); try await rig.finish() }
+    /// Every path under the folder with its content and its date.
+    private func files(_ root: URL) throws -> [String: String] {
+        var found: [String: String] = [:]
+        for path in try FileManager.default.subpathsOfDirectory(atPath: root.path) {
+            let file = root.appendingPathComponent(path).path, facts = try FileManager.default.attributesOfItem(atPath: file)
+            found[path] = "\(facts[.modificationDate] ?? "") \(FileManager.default.contents(atPath: file)?.base64EncodedString() ?? "")"
+        }
+        return found
+    }
+
+    @Test func aFolderOfTwoShowsBecomesTwo() async throws {
+        let (rig, whole) = try await twoShows(), before = try files(rig.folder.root)
+        #expect(before.count > 7)
+        try await look(rig)
         #expect(Set(rig.library.shows.map(\.show.tracks.count)) == [3, 4] && !rig.library.shows.contains { $0.id == whole.id })
         let ids = Set(rig.library.shows.map(\.id))
-        // Still two after a new scan that found something else, and after a relaunch.
-        try folder.addShow("Other", songs: ["a", "b"])
+        #expect(ids.allSatisfy(rig.library.isDivided))
+        // Still two after a scan that found nothing new, one that did, and a relaunch.
         await rig.library.rescan()
-        #expect(rig.library.shows.count == 3 && ids.isSubset(of: rig.library.shows.map(\.id)))
+        #expect(Set(rig.library.shows.map(\.id)) == ids)
+        #expect(try files(rig.folder.root) == before, "The listener's own files are only read")
+        try rig.folder.addShow("Other", songs: ["a", "b"])
+        await rig.library.rescan()
+        #expect(rig.library.shows.count == 3 && ids.isSubset(of: rig.library.shows.map(\.id)) && ids.allSatisfy(rig.library.isDivided))
         let again = try await LookupRig(folder: rig.folder, isAllowed: false)
-        #expect(ids.isSubset(of: again.library.shows.map(\.id)))
+        #expect(ids.isSubset(of: again.library.shows.map(\.id)) && ids.allSatisfy(again.library.isDivided))
+    }
+
+    @Test(arguments: [LookupReply.Contains.oneShow, .notAShow]) func nothingIsDividedUnlessTheReplySaysSo(_ contains: LookupReply.Contains) async throws {
+        let (rig, whole) = try await twoShows(contains)
+        try await look(rig)
+        await rig.library.rescan()
+        #expect(rig.pretend.sent.count == 1 && rig.library.shows.map(\.id) == [whole.id] && !rig.library.isDivided(whole.id))
+    }
+
+    @Test func aDividedFolderCanBePutBack() async throws {
+        let (rig, whole) = try await twoShows(), before = try files(rig.folder.root)
+        rig.library.setFavorite(true, showID: whole.id)
+        try await look(rig)
+        #expect(rig.library.shows.count == 2)
+        let part = try #require(rig.library.shows.last)
+        await rig.library.putBackAsOne(part.id)
+        func isWhole(_ library: LibraryStore) -> Bool {
+            let show = library.shows.first { $0.id == whole.id }
+            return show?.show.tracks.count == 7 && show?.isFavorite == true && show?.show.questions.contains { $0.topic == .grouping } == false && !library.isDivided(whole.id) && !library.shows.contains { $0.id == part.id }
+        }
+        #expect(isWhole(rig.library) && rig.library.shows.count == 1 && rig.library.currentID(for: part.id) == whole.id)
+        // For good: after both kinds of scan, when it is asked about again because a neighbor is new, and after a relaunch.
+        await rig.library.rescan()
+        #expect(isWhole(rig.library) && rig.library.waitingForLookup.isEmpty)
+        #expect(try files(rig.folder.root) == before)
+        try rig.folder.addShow("Other", songs: ["a", "b"])
+        await rig.library.rescan()
+        #expect(isWhole(rig.library))
+        let sent = rig.pretend.sent.count
+        try await look(rig)
+        #expect(rig.pretend.sent.count > sent && isWhole(rig.library))
+        let again = try await LookupRig(folder: rig.folder, isAllowed: false)
+        #expect(isWhole(again.library))
+    }
+
+    @Test func whatTheListenerConfirmedIsNotDivided() async throws {
+        let (rig, whole) = try await twoShows(), request = try #require(await rig.library.lookupRequest(for: whole.id))
+        rig.library.apply(ShowEdit(isConfirmed: true), to: whole.id)
+        rig.library.keep(LookupAnswer(folderID: request.folderID, request: request.request, reply: LookupReply(contains: .severalShows)))
+        await rig.library.showLookupAnswers()
+        await rig.library.rescan()
+        #expect(rig.library.shows.map(\.id) == [whole.id])
     }
 
     @Test func nothingIsSentBeforePermission() async throws {

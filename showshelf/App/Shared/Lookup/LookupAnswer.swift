@@ -9,6 +9,8 @@ struct LookupAnswer: Codable, Hashable, Sendable {
     var reply: LookupReply
     /// The files have changed since. The answer still stands, but a show that is still open may be asked about again.
     var isOld = false
+    /// The listener put a divided folder back together: whatever the reply says, it is one show. nil in answers kept before this existed.
+    var isOneShow: Bool?
 
     var place: Place { Place(folderID: folderID, paths: Set(request.files.map(\.path))) }
     /// The recording it belongs to.
@@ -54,7 +56,9 @@ final class LookupArchive: @unchecked Sendable {
     /// The show with the reply worked in. Checking the quotes takes a few milliseconds a show, so each result is remembered.
     func fill(_ show: SortedShow, from answer: LookupAnswer) -> SortedShow {
         if let known = lock.withLock({ filled[answer.id] }), known.show == show, known.answer == answer { return known.result }
-        let result = Lookup.merge(answer.reply, into: show, request: answer.request)
+        var reply = answer.reply
+        if answer.isOneShow == true, reply.contains == .severalShows { reply.contains = .oneShow }
+        let result = Lookup.merge(reply, into: show, request: answer.request)
         lock.withLock { filled[answer.id] = (show, answer, result) }
         return result
     }
@@ -63,7 +67,7 @@ final class LookupArchive: @unchecked Sendable {
     func keep(_ answer: LookupAnswer) throws {
         try lock.withLock {
             var answer = answer, answers = load()
-            if let known = answers[answer.place] { answer.id = known.id }
+            if let known = answers[answer.place] { answer.id = known.id; answer.isOneShow = answer.isOneShow ?? known.isOneShow }
             answers[answer.place] = answer
             held = answers
             try files.save(answer, name(answer))

@@ -21,6 +21,9 @@ struct FolderShelf: Codable, Sendable {
     var report = ScanReport()
     /// Which build of the app sorted this. A new build sorts again.
     var engine = ""
+    /// What the online lookup divided, so the listener can put it back. nil in shelves saved before this existed.
+    var divided: [Division]?
+    struct Division: Codable, Hashable, Sendable { var whole: SortedShow; var parts: [String] }
 }
 
 /// Reads a folder. Runs off the main actor, opens files for reading only.
@@ -222,6 +225,18 @@ extension FolderShelf {
         formerIDs[whole.id] = nil
         for id in ids { addedAt[id] = added }
         formerIDs[first.id] = former.sorted()
+        divided = (divided ?? []) + [Division(whole: whole, parts: parts.map(\.id))]
+    }
+
+    mutating func putBack(_ division: Division) {
+        let ids = Set(division.parts), id = division.whole.id
+        guard let index = result.shows.firstIndex(where: { ids.contains($0.id) }) else { return }
+        result.shows.removeAll { ids.contains($0.id) }
+        result.shows.insert(division.whole, at: min(index, result.shows.count))
+        addedAt[id] = ids.compactMap { addedAt[$0] }.min()
+        formerIDs[id] = ids.union(ids.flatMap { formerIDs[$0] ?? [] }).subtracting([id]).sorted()
+        for part in ids { addedAt[part] = nil; formerIDs[part] = nil }
+        divided?.removeAll { $0 == division }
     }
 
     /// Whether this scan reached the folder at `prefix`, whose own scan found `inner`.

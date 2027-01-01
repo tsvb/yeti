@@ -243,6 +243,14 @@ final class ShelfModel {
         #endif
         library.setFavorite(on, showID: id)
     }
+    /// A part of a folder that the online lookup took for several shows.
+    func isDivided(_ id: String) -> Bool {
+        #if DEBUG
+        if demo != nil { return false }
+        #endif
+        return library.isDivided(id)
+    }
+    func putBackAsOne(_ id: String) { Task { await library.putBackAsOne(id) } }
     /// Read off the main thread: the picture may be on a sleeping or network drive.
     func artwork(for id: String) async -> Data? {
         #if DEBUG

@@ -62,4 +62,18 @@ struct LookupSplitTests {
         #expect(s[0].date.value == ShowDate(1994, 7, 19) && s[0].date.certainty > .unsure && s[0].tracks[0].title.value == "Long Road")
         #expect(s[1].date.value == nil && !s[1].isSorted)
     }
+
+    /// Whatever the folder looks like, only the reader's word divides it: neither another word nor the merge alone.
+    @Test func onlyTheReadersWordDivides() throws {
+        for layout in ["river 8, lake 7", "early/ 4, late/ 5", "wilco1994-07-19t 4, wilco1994-07-20t 4"] {
+            let p = paths(layout), files = audio(p)
+            #expect(try split(p) != nil && split(p, .oneShow) == nil && split(p, .notAShow) == nil, "\(layout)")
+            for show in Sorter.sort(files).shows {
+                guard let request = Lookup.anyRequest(for: show, in: files) else { continue }
+                for word in [LookupReply.Contains.oneShow, .severalShows, .notAShow] {
+                    #expect(Lookup.merge(LookupReply(contains: word), into: show, request: request).tracks.map(\.file) == show.tracks.map(\.file))
+                }
+            }
+        }
+    }
 }
