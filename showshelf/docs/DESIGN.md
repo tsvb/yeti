@@ -10,8 +10,8 @@ and is read at run time from the bundle (`AppInfo.name`). Never type the name in
 - No nugs.net sign-in, code, name or catalog. No "Yeti" name or design (blister packs, stickers, foil).
   `scripts/check-clean.sh` fails the build if either word appears.
 - No catalog bundled from or looked up at archive.org, phish.in, elgoose.net, setlist.fm or phish.net.
-  The app makes no internet requests except StoreKit's own and, only when the customer has turned it on, the online
-  lookup in `docs/LOOKUP.md`. Until then nothing leaves the devices, and that is a feature.
+  The app makes no internet requests except StoreKit's own, and no AI reads anyone's shows: sorting happens on the
+  device. Nothing leaves the devices, and that is a feature.
 - Band abbreviations and aliases are plain facts written by hand (`Gazetteer`). No scraped setlists.
 - Never change, move, rename or delete the user's original files. The library is an index over them; the Mac
   opens folders with security-scoped bookmarks, read-only. Only copies the app itself made may be deleted.

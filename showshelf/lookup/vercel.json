@@ -1,8 +1,0 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
-  "buildCommand": "npm run check",
-  "outputDirectory": "public",
-  "rewrites": [{ "source": "/v1/read", "destination": "/api/read" }],
-  "functions": { "api/read.ts": { "supportsCancellation": true, "includeFiles": "{prompt.md,certs/*.cer}" } }
-}

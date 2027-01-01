@@ -18,19 +18,6 @@ jobs:
       - run: ./scripts/check-store.sh
       - run: swift test
 
-  lookup:
-    name: Online lookup (Linux)
-    runs-on: ubuntu-24.04
-    defaults: { run: { working-directory: showshelf/lookup } }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: sudo apt-get update -q && sudo apt-get install -qy redis-server
-      - run: npm ci
-      - run: npm run check
-      - run: npm test
-
   mac:
     # One at a time per kind; a newer commit takes the waiting place, never a running one's.
     concurrency: { group: "showshelf-${{ github.ref }}-${{ matrix.scheme }}", cancel-in-progress: false }
