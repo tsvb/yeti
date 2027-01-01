@@ -2,7 +2,7 @@
 /// A guess fills and settles nothing, and what the reader can't see stays the sorter's: which files belong together, copies,
 /// early or late, the files' order, and which title goes with which file.
 extension Lookup {
-    static func lead(_ reply: LookupReply, _ show: SortedShow, _ request: LookupRequest) -> SortedShow {
+    static func lead(_ reply: LookupReply, _ show: SortedShow, _ request: LookupRequest, _ trials: Trials) -> SortedShow {
         guard reply.contains != .notAShow else { return show }
         var s = show
         let sent = SentText(request)
@@ -11,7 +11,7 @@ extension Lookup {
         leadBand(reply.band, sent, rival, &s)
         leadDate(reply.date, sent, rival, &s)
         leadPlace(reply.place, sent, rival, &s)
-        leadSongs(reply.songs, sent, rival, request, &s)
+        leadSongs(reply.songs, sent, rival, request, trials, &s)
         if s.order == .unsure, let order = reply.order, isEveryFile(order, request) {
             if played(order, request, s).map(\.number) == s.tracks.map(\.number).sorted() { s.order = .likely; s.questions.removeAll { $0.topic == .order } }
             else { mergeOrder(order, request, &s) }
@@ -174,7 +174,7 @@ extension Lookup {
 
     // MARK: Songs
 
-    private static func leadSongs(_ songs: [LookupReply.Song]?, _ sent: SentText, _ rival: Rival, _ request: LookupRequest, _ s: inout SortedShow) {
+    private static func leadSongs(_ songs: [LookupReply.Song]?, _ sent: SentText, _ rival: Rival, _ request: LookupRequest, _ trials: Trials, _ s: inout SortedShow) {
         guard !isDisputed(.songs, s) else { return }
         guard let said = titles(songs, request, s) else {
             // A list that doesn't fit the files says nothing about them.
@@ -195,7 +195,11 @@ extension Lookup {
         for i in s.tracks.indices {
             let t = s.tracks[i].title, old = t.value
             // No name anywhere for this one; the others keep theirs.
-            guard let n = said[i] else { if t.certainty == .unsure { unnamed.append(i) }; continue }
+            guard let n = said[i] else {
+                if t.certainty == .likely, trials.contains(.emptyTitles) { s.tracks[i].title = .unknown }
+                if s.tracks[i].title.certainty == .unsure { unnamed.append(i) }
+                continue
+            }
             let isSame = old.map { foldKey($0) == foldKey(n.title) || Songs.similar(foldKey($0), foldKey(n.title)) >= 0.7 || isReworded($0, n.title, n.quote) } ?? false
             if n.basis == .stated, sent.holds(n.quote) {
                 if let old, !isSame, rival.isOutranked(n.quote, by: t, old) { s.tracks[i].title.certainty = .unsure; clash = clash ?? (old, n.title); continue }

@@ -387,6 +387,23 @@ struct LookupMergeTests {
         }
     }
 
+    // MARK: Rules on trial
+
+    private func trial(_ t: Lookup.Trials, _ r: R, _ s: SortedShow, _ more: [InputFile] = []) throws -> SortedShow {
+        let q = try #require(Lookup.anyRequest(for: s, in: files() + more)), once = Lookup.merge(r, into: s, request: q, disagreement: .readerLeads, trials: t)
+        #expect(Lookup.merge(r, into: once, request: q, disagreement: .readerLeads, trials: t) == once, "merging twice")
+        return once
+    }
+
+    @Test func aTitleTheReaderLeavesEmptyIsWithdrawnWhenOnlyLikely() throws {
+        func go(_ t: Lookup.Trials, _ c: Certainty) throws -> SortedShow {
+            try trial(t, songs([1, 2, 3], ["Copper Wire", nil, "Tin Roof Waltz"]), show(titles: [.unknown, Finding("Slow Ferry", c, evidence: ["text file"]), .unknown]))
+        }
+        #expect(try go([], .likely).tracks[1].title.value == "Slow Ferry" && go(.emptyTitles, .sure).tracks[1].title.value == "Slow Ferry")
+        let s = try go(.emptyTitles, .likely)
+        #expect(s.tracks.map(\.title.value) == ["Copper Wire", nil, "Tin Roof Waltz"] && s.questions.map(\.topic) == [.songs])
+    }
+
     // MARK: Venue and town
 
     private let hall = Finding(Place(venue: "Fennimore Hall"), .unsure, evidence: ["text file"])
