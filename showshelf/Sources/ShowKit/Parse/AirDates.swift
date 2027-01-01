@@ -4,7 +4,7 @@ enum AirDates {
     private static let copied: Set<String> = ["updated", "burned", "burnt", "ripped", "created", "printed", "typed", "copied", "stand", "of", "transferred", "digitized", "digitised", "uploaded", "aktualisiert", "aggiornato", "actualizado"]
     private static let played: Set<String> = ["recorded", "recording", "performed", "performance", "played", "filmed", "taped", "live", "enregistre", "enregistrement", "aufnahme", "aufgenommen", "aufgezeichnet", "grabado", "grabada", "grabacion", "registrato", "registrazione", "opgenomen", "opname", "inspelad", "gravado", "concert", "konzert", "show", "date"]
     private static let direct: Set<String> = ["live", "direct", "directo", "diretta", "direkt", "simulcast", "simultaneous"]
-    private static let fillers: Set<String> = ["on", "date", "the", "le", "am", "el", "il", "op", "den", "first", "originally", "again", "in", "a", "at", "fm", "tv", "radio", "it", "was", "du", "del", "as"]
+    private static let fillers: Set<String> = ["on", "date", "the", "le", "am", "el", "il", "op", "den", "first", "originally", "again", "in", "a", "at", "fm", "tv", "radio", "it", "was", "du", "del", "as", "vom", "von", "van"]
     private static let stations: Set<String> = ["channel", "station", "chaine", "kanal", "sender", "emittente", "emisora", "programme", "network"]
     private static let within: Set<String> = ["at", "in", "from", "im", "au", "a", "aus", "en"]
 
@@ -139,6 +139,16 @@ enum AirDates {
     }
 
     private static func dropThe(_ s: String) -> String { s.hasPrefix("the ") ? String(s.dropFirst(4)) : s }
+
+    /// "Jan Garbarek - Sendung vom 05.03.2011": a name that gives the day it was sent. "FM Broadcast 7-8-78" is as often the show's own.
+    static func saysAired(_ name: String) -> Bool {
+        let w = words(name)
+        guard !w.contains(where: { english.contains($0) || direct.contains($0) }) else { return false }
+        var aired: [DateHit] = []
+        _ = one(name, &aired)
+        return !aired.isEmpty
+    }
+    private static let english: Set<String> = ["broadcast", "rebroadcast", "shown", "transmitted", "transmission", "streamed", "televised", "telecast", "webcast"]
 
     private static func one(_ l: String, _ aired: inout [DateHit]) -> [String] {
         var b = Bytes(l.utf8)

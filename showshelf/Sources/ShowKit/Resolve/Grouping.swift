@@ -296,8 +296,8 @@ enum Grouping {
                 if parts.allSatisfy({ $0.files.count == 1 }) { for (n, p) in Pages.cut(t.string, names: parts.map { words($0.files[0].stem).filter { !$0.utf8.contains(where: \.isDigit) }.joined(separator: " ") }).enumerated() { if let p { pages[n] = p } } }
                 for (p, page) in zip(parts, pages) { if let page { p.texts = p.texts.filter { $0 !== t } + [t.with(page)] } }
             } }
-            // "Daft Punk 14-06-2007.txt" is about "Daft Punk 14-06-2007.mp3" and no other.
-            if parts.count > 1 { for t in u.texts { if let own = parts.first(where: { p in p.files.contains { $0.stem == t.stem } }) { for p in parts where p !== own { p.texts.removeAll { $0.path == t.path } } } } }
+            // "Daft Punk 14-06-2007.txt" is about "Daft Punk 14-06-2007.mp3" and no other, or about "… - 1.mp3" to "… - 6.mp3".
+            if parts.count > 1 { for t in u.texts { if let own = parts.first(where: { p in p.files.contains { $0.stem == t.stem } || t.stem.utf8.count > 5 && p.files.allSatisfy { $0.stem.hasPrefix(t.stem) } }) { for p in parts where p !== own { p.texts.removeAll { $0.path == t.path } } } } }
             if parts.count > 1, parts.allSatisfy({ $0.files.count == 1 }), case let names = parts.map({ p in words(p.files[0].stem).filter { !$0.utf8.contains(where: \.isDigit) }.joined(separator: " ") }), !names.contains(""), Set(names).count == names.count { for p in parts { p.isOneOfMany = true } }
             // "BS 80-12-28 Nassau Coliseum, Uniondale.md5" in folder "0005"
             if parts.count == 1, !(splitPath(folder).last?.utf8.contains(where: \.isLetter) ?? true) {

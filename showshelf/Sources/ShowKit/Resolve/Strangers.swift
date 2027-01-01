@@ -5,7 +5,7 @@ extension Draft {
         // Pages dealt out by their own dates and counts have been compared already.
         if t.isGeneral || t.overrulesNames || t.corrected != nil || unit.section != nil || isOurs(t) { return false }
         if let d = t.date, d.isComplete {
-            for h in [unit.sliceDate, own?.date, unit.files.first?.name.date, album?.date] { if let h, h.isComplete, Set(h.dates).isDisjoint(with: t.allDates), Set(h.dates).isDisjoint(with: d.dates) {
+            for h in [unit.sliceDate, own?.date, unit.files.first?.name.date, album?.date] { if let h, h.isComplete, Set(h.dates).isDisjoint(with: t.allDates.union(t.aired.flatMap(\.dates))), Set(h.dates).isDisjoint(with: d.dates) {
                 // The same day in another year is a slip of the pen.
                 if h.dates.contains(where: { a in d.dates.contains { $0.month == a.month && $0.day == a.day } }) { continue }
                 return true

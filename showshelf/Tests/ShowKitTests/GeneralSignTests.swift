@@ -62,4 +62,14 @@ struct GeneralSignTests {
         #expect(try one("Wilco - Denver 1994-07-19 - Side A (crackly)", stem: "0% Song").place.value?.venue == nil)
         #expect(try one("Wilco 1994-07-19 (Copper Room)").place.value?.venue == "Copper Room")
     }
+
+    /// The name gives the day it was sent, the notes the day it was played.
+    @Test func aBroadcastIsNotTheNight() throws {
+        let name = "Wilco - Sendung vom 05.03.2011"
+        let s = try one(name, "Wilco\nSendung vom Samstag, 5. März 2011\nAufnahme vom 12. November 2010, Alte Oper, Frankfurt\(songs)")
+        #expect(s.date.value == ShowDate(2010, 11, 12))
+        let open = try one(name, "Wilco\nAlte Oper, Frankfurt\nSendung vom 5. März 2011\(songs)")
+        #expect(open.date.certainty == .unsure && open.questions.contains { $0.topic == .date })
+        #expect(try one("Wilco FM Broadcast 2011-03-05").date.certainty > .unsure, "as often the night itself")
+    }
 }

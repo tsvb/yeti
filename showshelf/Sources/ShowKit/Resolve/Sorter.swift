@@ -994,13 +994,15 @@ final class Draft {
             let backed = unit.files.first?.name.date.map { $0.dates.contains(d) } ?? false || dv.contains { $0.label == "tags" && $0.dates.contains(d) }
             dv.removeAll { v in v.label != "folder name" && v.label != "file names" && v.label != "tags" && !v.dates.contains(d) && v.dates.contains { $0.month == d.month && $0.day == d.day && $0.year != d.year && (backed || $0.year > 2029) } }
         }
+        // "Sendung vom 05.03.2011" in the name, and the notes say when it was recorded.
+        if namesAir, dv.contains(where: { $0.label == "text file" }) { dv.removeAll { ["file names", "folder name", "text file's name"].contains($0.label) } }
         var (date, dateQ) = Facts.date(dv, partial: partial, habit: habits[parent].flatMap { $0.monthFirst + $0.dayFirst + $0.yearFirst > 0 ? $0 : nil } ?? habits["\u{1}"] ?? DateHabit(), place: place.value)
         // Only the day it went out on the air is known.
         if dv.isEmpty, partial.isEmpty, let a = texts.lazy.flatMap(\.aired).first?.dates.first { dateQ = [Question(.date, "The notes only say when this was broadcast (\(Facts.spoken(a))). When was it played?")] }
         // "File date is when it was on the air here."
-        if date.certainty > .unsure, let d = date.value, !dv.contains(where: { $0.dates.contains(d) && !["file names", "folder name", "folder names"].contains($0.label) }), datesAreAirings {
+        if date.certainty > .unsure, let d = date.value, !dv.contains(where: { $0.dates.contains(d) && !["file names", "folder name", "folder names", "text file's name"].contains($0.label) }), datesAreAirings {
             date.certainty = .unsure
-            dateQ = [Question(.date, "The notes say these dates are broadcasts. Was it played on \(Facts.spoken(d))?", choices: [d.text])]
+            dateQ = [Question(.date, "The date here is a broadcast's. Was it played on \(Facts.spoken(d))?", choices: [d.text])]
         }
         if fixed != nil, date.certainty == .sure { date.certainty = .likely }
         // The person who had the tape says they don't know.

@@ -76,14 +76,16 @@ extension Draft {
         return nil
     }
 
-    /// The notes say that the days in the names are when it was broadcast.
+    /// The names or the notes say that the days in the names are when it was broadcast.
     var datesAreAirings: Bool {
-        unit.texts.contains { t in
+        namesAir || unit.texts.contains { t in
             guard !t.isSidecar, t.bytes.count < 100_000 else { return false }
             let k = " " + foldKey(String(decoding: Bytes(t.string.utf8.prefix(1500)), as: UTF8.self)) + " "
             return [" file date is ", " file dates are ", " dates are air ", " dates are broadcast ", " date is the air ", " date is the broadcast ", " air dates not "].contains { k.contains($0) }
         }
     }
+
+    var namesAir: Bool { AirDates.saysAired(splitPath(unit.folder).last ?? "") || !unit.files.isEmpty && unit.files.allSatisfy { AirDates.saysAired($0.stem) } }
 
     private static let copying: Set<String> = ["transferred", "transfer", "ripped", "rip", "encoded", "burned", "burnt", "mastered", "remastered", "uploaded", "seeded", "digitized", "tracked", "edited", "converted", "copied", "traded", "downloaded", "eac", "aired", "broadcast", "rebroadcast", "released", "tour"]
 
