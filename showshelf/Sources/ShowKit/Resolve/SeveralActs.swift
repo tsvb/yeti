@@ -55,11 +55,26 @@ extension Draft {
             for l in lines where l.utf8.count < 90 { if let s = Self.labelledAct(l) { said.append(s) } }
             if (2...4).contains(said.count), Set(said.map(\.label)).count == said.count, let a = distinct(said.map(\.name), of: said.count) { return a }
         }
+        // "THE SLEEPERS", "Town Hall, Hobart, 23/5/80", songs; then "TIN ROOF", "Mill Hotel, Leeds", songs
+        for t in unit.texts where !t.isSidecar && texts.contains(where: { $0.path == t.path && !$0.isGeneral }) {
+            let at = Self.headedActs(t.string)
+            if (2...5).contains(at.count), let a = distinct(at.map(\.name), of: at.count) { return a }
+        }
         for t in texts where !t.isGeneral {
             let blocks = ShowTextParser.blocks(t), names = blocks.compactMap { $0.first?.heading.flatMap(Self.bandHeading) }
             if (2...5).contains(names.count), names.count == blocks.count, blocks.allSatisfy({ $0.count > 1 }), let a = distinct(names, of: names.count) { return a }
         }
         return nil
+    }
+
+    /// Names that stand over a line with a day in it, with the songs below
+    static func headedActs(_ page: String) -> [(name: String, dates: [ShowDate])] {
+        let lines = splitLines(String(decoding: Bytes(page.utf8.prefix(8000)), as: UTF8.self)).map { trim($0) }
+        return lines.indices.dropLast(2).compactMap { i in
+            guard !lines[i].isEmpty, i == 0 || words(lines[i - 1]).count < 3, bandHeading(lines[i]) != nil, lines[i + 2].utf8.first?.isDigit == true, lines[i + 1].utf8.first?.isDigit == false,
+                  let h = DateScanner.scan(Bytes(lines[i + 1].utf8)).first(where: { !$0.readings.isEmpty }) else { return nil }
+            return (lines[i], h.dates)
+        }
     }
 
     /// "Side B - TIN ROOF (on before them)", "Seite A: …", "a = Tin Roof, opened". Not "Side A: Long Road, Weather".
