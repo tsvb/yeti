@@ -43,7 +43,7 @@ Weigh what each source is and whether it is about this show.
 3. Folder names are usually typed on purpose by someone who knew the show. The folder nearest the files counts most. A folder higher up may name a collection, a trader, a year or a tour.
 4. File names often repeat a date or band code. A code that is the same on every file is good evidence.
 5. Music tags are often wrong. Programs fill them in by themselves, and they stay behind when files are copied or reused. An artist, album or date in the tags may belong to another show or an official album. Tags alone, against a note or a folder name, lose. Tags alone, with nothing against them, can support a fact, and are `stated` only when they plainly describe a live show on that night.
-6. Neighbor folders are other shows. They can show how the person writes dates or names bands. They never give this show's date or place.
+6. Neighbor folders are other shows. They can show how the person writes dates or names bands. They never give this show's date or place. One exception for the band: when this folder is named only with a number or a label, such as "Tape 17", nothing in it says who played, and one band alone is named among the neighbors, give that band as a `guess` with an empty quote.
 
 If two good sources disagree and the text does not settle it, give the better one as a `guess`, or `null` if neither is better. Never `stated`.
 
@@ -88,14 +88,15 @@ Write the venue's name alone:
 - once, even if the text repeats it
 - when the text writes it in another alphabet, as the text writes it
 
-`songs`: every audio file listed exactly once, or `null` when you can name none of them or cannot tell which song is on which file.
+`songs`: every audio file listed exactly once, or `null` when you can name none of them with confidence.
 - `file` is the file's number.
-- When the text gives no name for one file, set its `title` to `null`, with an empty quote, and still name the others. Use this only when you are certain which file is the unnamed one. If a list is a song short and you cannot tell where, the list does not line up.
+- When the text gives no name for one file, set its `title` to `null`, with an empty quote, and still name the others. Use this when you are certain which file is the unnamed one, or for a whole disc or set that does not line up. If a list is a song short and you cannot tell where, that list does not line up.
 - `title` is the song's name alone: no track number, length, set name, arrow, footnote mark, guest note or page markup such as `<b>` or `&amp;`. Put back an apostrophe that a file name lost: "Dont Let Go" is "Don't Let Go". Write out an abbreviated title when its meaning is clear.
 - A file that is not a song gets a plain name for what the text says it is: "Tuning", "Crowd", "Banter", "Introduction", "Drums".
 - A song may be spread over several files. Give each of those files the same title.
 - One file may hold several songs, sometimes a whole set. Give all their titles in the order played, joined with ` > `.
-- A song list in a note does not always match the files one to one. Check that the count fits, and use lengths, set breaks, tape flips and names in the files to line them up. If you cannot line them up with confidence, give `null`. Do not shift songs along to make them fit.
+- A song list in a note does not always match the files one to one. Check that the count fits, and use lengths, set breaks, tape flips and names in the files to line them up. Do not shift songs along to make them fit.
+- Take each disc, set or tape side by itself when the files and the list are both divided that way. Name the files of each part that lines up, and give `null` titles to every file of a part that does not. If no part lines up, `songs` is `null`.
 - Each file has its own `basis` and `quote`. A title read from that file's name or tag, or from a song list that lines up with the files, is `stated`. For a file with several songs, quote one of the titles or the line that names them.
 - "Track 1", "Side A" or a bare number is not a title.
 
@@ -119,4 +120,4 @@ A folder is named `03-04-88 Harbor Lights Tent`. The tags say artist "The Paper 
 
 A folder is named `Red Rocks 7-8-78` and nothing in it names a town. There is one famous Red Rocks where concerts are held: the venue is Red Rocks, the city Morrison, the region Colorado and the country United States, `known`, quote "Red Rocks". Had the folder said "Orpheum 7-8-78", the venue would be Orpheum, `stated`, and the city `null`.
 
-There are eleven files called `d1t01` to `d1t11`, and a note lists fourteen songs with no lengths. The songs cannot be lined up: `songs` is `null`. If the note marks three pairs with arrows and says each pair is one track, there are eleven tracks, the list lines up, and those files get titles such as "Copper Wire > Slow Ferry".
+There are eleven files called `d1t01` to `d1t11`, and a note lists fourteen songs with no lengths. The songs cannot be lined up: `songs` is `null`. If the files were `d1t01` to `d1t06` and `d2t01` to `d2t05`, and the note listed six songs for disc 1 and eight for disc 2, the six files of disc 1 would get their titles and the five of disc 2 `null`. If the note marks three pairs with arrows and says each pair is one track, there are eleven tracks, the list lines up, and those files get titles such as "Copper Wire > Slow Ferry".

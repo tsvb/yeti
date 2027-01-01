@@ -52,7 +52,7 @@ Going over a limit is `tooLarge`: 400 files, 400 folders, 50 notes, 40 tags in o
 - `basis` is `stated` (the text says it, abbreviations included) or `guess` (worked out, or known from elsewhere).
 - `place` has a third one, `known`: the text states the venue, which the quote shows, and the reader knows the town, region and country from it. A name that fits several places gets no town.
 - `quote` is copied exactly from one name, tag or note that was sent. It is always a string, and empty for a guess with nothing to quote.
-- `songs` lists every audio file exactly once, or is `null`. A `title` is `null` when the text has no name for that one song. A file with several songs has their titles joined with ` > `. A song spread over several files has the same title on each.
+- `songs` lists every audio file exactly once, or is `null`. A `title` is `null` when the text has no name for that one song, or when its disc or set does not line up with the list though another does. A file with several songs has their titles joined with ` > `. A song spread over several files has the same title on each.
 - `order` holds every file number exactly once, or is `null`. With `notAShow`, every fact is `null`.
 - Unknown date parts are `??`, as in `ShowDate.text`. `contains` is `oneShow`, `severalShows` or `notAShow`.
 
