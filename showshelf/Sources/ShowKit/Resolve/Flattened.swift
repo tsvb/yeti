@@ -37,6 +37,7 @@ enum Flattened {
                 r.shows[i].duplicates[d].folder = folders([r.shows[i].duplicates[d].folder], r.shows[i].duplicates[d].files).first ?? r.shows[i].duplicates[d].folder
                 r.shows[i].duplicates[d].files = r.shows[i].duplicates[d].files.map(real)
             }
+            if let o = r.shows[i].origin { r.shows[i].origin = ShowOrigin(o.kind, parts: o.parts.map { $0.map(real) }) }
             r.shows[i].textFile = r.shows[i].textFile.map(real); r.shows[i].artwork = r.shows[i].artwork.map(real)
         }
         r.loose = r.loose.map(real)

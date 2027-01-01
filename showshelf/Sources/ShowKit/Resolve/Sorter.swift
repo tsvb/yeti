@@ -1,7 +1,8 @@
 /// The engine's front door.
 public enum Sorter {
-    public static func sort(_ files: [InputFile]) -> SortResult {
-        examine(files, signals: false).result
+    /// `keepTogether`, `keepApart`: what the listener decided, each as its parts in audio paths. One show is made of all the parts, or one of each.
+    public static func sort(_ files: [InputFile], keepTogether: [[[String]]] = [], keepApart: [[[String]]] = []) -> SortResult {
+        examine(files, signals: false, keepTogether, keepApart).result
     }
 
     /// The result with the signals behind every fact, by show and topic: "agree=2 known=y …". For measuring which of them can be believed.
@@ -9,20 +10,26 @@ public enum Sorter {
         examine(files, signals: true)
     }
 
-    private static func examine(_ files: [InputFile], signals: Bool) -> (result: SortResult, signals: [String: [Question.Topic: String]]) {
+    private static func examine(_ files: [InputFile], signals: Bool, _ together: [[[String]]] = [], _ apart: [[[String]]] = []) -> (result: SortResult, signals: [String: [Question.Topic: String]]) {
         let flat = Flattened.undo(files)
         let cut = CutTitles.undo(flat?.files ?? files)
-        let (drafts, loose) = draft(cut?.files ?? flat?.files ?? files)
+        // The paths as the rules see them
+        let real = cut?.files ?? flat?.files ?? files
+        var now: [String: String] = [:]
+        if !together.isEmpty || !apart.isEmpty { for (old, new) in zip(files, real) where old.path != new.path { now[old.path] = new.path } }
+        func renamed(_ list: [[[String]]]) -> [[[String]]] { list.map { $0.map { $0.map { now[$0] ?? $0 } } } }
+        let choices = Choices(keepTogether: renamed(together), keepApart: renamed(apart), files: real)
+        let (drafts, loose) = draft(real, choices)
         var out: [String: [Question.Topic: String]] = [:]
         if signals { for d in drafts { out[d.show.id] = d.signals.mapValues { $0.map { "\($0.name)=\($0.value)" }.joined(separator: " ") } } }
-        var result = Duplicates.settle(drafts, loose: loose)
+        var result = Duplicates.settle(drafts, loose: loose, choices)
         if let cut { Flattened.restore(&result, cut.back, hasFolders: true) }
         if let flat { Flattened.restore(&result, flat.back) }
         return (result, out)
     }
 
-    private static func draft(_ files: [InputFile]) -> ([Draft], [String]) {
-        let units = Grouping.units(files)
+    private static func draft(_ files: [InputFile], _ choices: Choices) -> ([Draft], [String]) {
+        let units = choices.applied(to: Grouping.units(files), files)
         let habits = learnHabits(units), neighbors = Set(units.lazy.flatMap { BandResolver.spelledOut($0) })
         var beside: [String: Set<String>] = [:]
         for u in units { if let a = TagSummary(u.files).artist, let m = BandResolver.shelfMark(u.folder) { beside[m, default: []].insert(a) } }
@@ -45,7 +52,7 @@ public enum Sorter {
         for u in units {
             let d = Draft(u)
             for d in d.partition().map({ $0.map { Draft($0) } }) ?? [d] {
-                if d.isShow || d.isLeftFolder(beside: units) { if let a = d.tags.artist, signers.contains(Gazetteer.bandKey(a)) { d.signer = true }; d.decide(habits, neighbors: neighbors, siblings: BandResolver.shelfMark(d.unit.folder).flatMap { beside[$0] } ?? [], nights: festival(d.unit.folder)); d.doubtRecord(); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
+                if d.isShow || d.unit.choice != nil || d.isLeftFolder(beside: units) { if let a = d.tags.artist, signers.contains(Gazetteer.bandKey(a)) { d.signer = true }; d.decide(habits, neighbors: neighbors, siblings: BandResolver.shelfMark(d.unit.folder).flatMap { beside[$0] } ?? [], nights: festival(d.unit.folder)); d.doubtRecord(); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
             }
         }
         let slots = Slots.proved(drafts.map(\.slotEntry))
@@ -79,6 +86,7 @@ public enum Sorter {
         Draft.suggestBands(drafts)
         Draft.doubtMalformed(drafts)
         for d in drafts { d.askAboutSeveralActs(); d.doubtBand(); d.doubtTitles() }
+        choices.settleQuestions(drafts)
         return (drafts, loose)
     }
 
@@ -394,7 +402,7 @@ final class Draft {
 
     /// One folder, several shows, told apart only by the text file's sections: "Filler:", or night after night.
     func partition() -> [Unit]? {
-        guard unit.section == nil, unit.bill == nil, unit.files.count > 3 || unit.files.count == 2 && Set(unit.files.compactMap { $0.name.code?.disc ?? $0.part?.disc ?? $0.name.code?.track }) == [1, 2] else { return nil }
+        guard !unit.isFixed, unit.section == nil, unit.bill == nil, unit.files.count > 3 || unit.files.count == 2 && Set(unit.files.compactMap { $0.name.code?.disc ?? $0.part?.disc ?? $0.name.code?.track }) == [1, 2] else { return nil }
         if !unit.isSlice, let b = byPages() { return b }
         if let b = byBill() { return b }
         for t in unit.texts where !t.isSidecar {

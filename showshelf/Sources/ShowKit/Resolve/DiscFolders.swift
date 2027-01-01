@@ -39,7 +39,7 @@ enum DiscFolders {
 
     /// Folder to count and the name they share, for the folders that are parts of one show.
     /// `open`: nothing speaks against it and nothing for it.
-    static func find(_ files: [InputFile], open: inout Set<String>) -> [String: (key: String, n: Int)] {
+    static func find(_ files: [InputFile], open: inout [String: [String]]) -> [String: (key: String, n: Int)] {
         var audio: [String: [InputFile]] = [:]
         for f in files where f.audio != nil { audio[Grouping.dirName(f.path).0, default: []].append(f) }
         var rows: [String: [(dir: String, n: Int)]] = [:]
@@ -77,7 +77,7 @@ enum DiscFolders {
             let total = dirs.reduce(0) { $0 + audio[$1]!.count }
             let fills = (own.flatMap { $0 } + pages(up)).contains { p in ShowTextParser.parseAll(p, path: "", files: total).contains { t in t.lists.contains { $0.tracks.count == total } } }
             guard runsOn || fills || hasNight(name) || isWhole && Grouping.dirName(up).1.utf8.count > 3 else {
-                open.formUnion(dirs)
+                for d in dirs { open[d] = dirs }
                 continue
             }
             for (d, n) in row { out[d] = (key, n) }

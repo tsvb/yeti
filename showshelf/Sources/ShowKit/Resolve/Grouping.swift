@@ -33,11 +33,23 @@ final class Unit {
     var isFiller = false, isElsewhere = false
     /// A folder whose name differs from its neighbor's only in a count, and nothing says whether both are one show.
     var mayBePart = false
+    /// The folders it may be one show with, itself among them
+    var mayBelongTo: [String] = []
+    /// Cut or joined by the listener, or already divided: nothing is left to decide about which files are its own.
+    var isFixed = false
+    /// Which of the listener's choices made it
+    var choice: Int?
     /// Its neighbors in the folder are other bands' files, by their names.
     var isOneOfMany = false
     /// `shared` holds a list of many shows: good for this one's block of songs, not for what stands on top.
     var hasList = false
     init(folder: String) { self.folder = folder }
+    /// A draft writes what it finds out into its unit, so a trial needs one of its own.
+    init(copyOf u: Unit) {
+        folder = u.folder; files = u.files; texts = u.texts; lists = u.lists; shared = u.shared; labels = u.labels; repeats = u.repeats; section = u.section; images = u.images
+        bill = u.bill; showOfDay = u.showOfDay; isSlice = u.isSlice; sliceDate = u.sliceDate; isNumbered = u.isNumbered; title = u.title; family = u.family
+        isFiller = u.isFiller; isElsewhere = u.isElsewhere; mayBePart = u.mayBePart; mayBelongTo = u.mayBelongTo; isFixed = u.isFixed; choice = u.choice; isOneOfMany = u.isOneOfMany; hasList = u.hasList
+    }
     var dirs: [String] {
         var out: [String] = []
         for f in files where !out.contains(f.dir) { out.append(f.dir) }
@@ -164,7 +176,8 @@ enum Grouping {
         return out
     }
 
-    static func units(_ files: [InputFile]) -> [Unit] {
+    /// `fixed`: files that are one show whatever the rules say, see Choices.swift. Only these come back then.
+    static func units(_ files: [InputFile], fixed: [[String]] = []) -> [Unit] {
         var homes: [String: Home] = [:]
         let numbered = numberedFolders(files)
         func home(_ d: String) -> Home { if let h = homes[d] { return h }; let h = Self.home(d, numbered: numbered); homes[d] = h; return h }
@@ -200,7 +213,7 @@ enum Grouping {
             return Home(folder: up, key: up, format: "", part: p)
         }
         // "… A" and "… B": the shared name is the show's, whichever folder it is read from.
-        var open: Set<String> = []
+        var open: [String: [String]] = [:]
         for (d, p) in DiscFolders.find(files, open: &open) where homes[d] == nil || homes[d]!.part == nil {
             let up = dirName(d).0, isWhole = p.key.contains("/\u{1}")
             homes[d] = isWhole ? Home(folder: up, key: up, format: "", part: PartName(stem: "", disc: p.n)) : Home(folder: d, key: p.key, format: "", part: PartName(stem: "", disc: p.n))
@@ -252,6 +265,12 @@ enum Grouping {
             } else if ["jpg", "jpeg", "png", "gif", "webp", "tif", "tiff"].contains(ext) { images[home(dir).key, default: []].append(f.path) }
         }
 
+        if !fixed.isEmpty {
+            let all = groups.values.flatMap { $0 }.sorted { $0.index < $1.index }
+            let units = fixed.map { chosen($0, among: all, homes: home, plain: { Self.home($0, numbered: numbered) }, texts: texts, images: images) }
+            shareTexts(from: texts, held: Set(all.map { home($0.dir).key }), units)
+            return units
+        }
         var units: [Unit] = playListed(files, homes: home, &groups)
         order.removeAll { groups[$0]!.isEmpty }
         for key in order {
@@ -305,7 +324,7 @@ enum Grouping {
                 continue
             }
             let u = Unit(folder: folder)
-            u.mayBePart = open.contains(members[0].dir)
+            u.mayBelongTo = open[members[0].dir] ?? []; u.mayBePart = !u.mayBelongTo.isEmpty
             u.files = members
             u.texts = mine
             u.images = (images[homeKey] ?? []).sorted()
@@ -344,14 +363,18 @@ enum Grouping {
         for u in units { let (p, name) = dirName(u.folder); if name.utf8.first?.isDigit == true, let n = Int(name.prefix { $0.isNumber }), name.utf8.prefix(5).contains(32) || name.utf8.prefix(4).contains(46), name.utf8.contains(where: \.isLetter), n < 2000 { row[p, default: []].append((u, n)) } }
         for list in row.values where list.count > 1 && Set(list.map(\.1)).count == list.count { for (u, _) in list { u.isNumbered = true } }
 
-        // Text files that sit above the shows go to the show they name.
+        shareTexts(from: texts, held: Set(groups.keys.map { String($0.split(separator: "\u{2}", omittingEmptySubsequences: false)[0]) }), units)
+        return units
+    }
+
+    /// Text files that sit above the shows go to the show they name. `held`: folders whose texts are dealt out already
+    private static func shareTexts(from texts: [String: [TextFile]], held: Set<String>, _ units: [Unit]) {
         var byFolder: [String: [Unit]] = [:]
         for u in units {
             var comps = splitPath(u.folder)
             while !comps.isEmpty { comps.removeLast(); byFolder[comps.joined(separator: "/"), default: []].append(u) }
         }
-        let own = Set(groups.keys.map { String($0.split(separator: "\u{2}", omittingEmptySubsequences: false)[0]) })
-        for (key, list) in texts where !own.contains(key) {
+        for (key, list) in texts where !held.contains(key) {
             guard let below = byFolder[key.hasSuffix("\u{1}") ? "" : key], below.count < 5000 else { continue }
             for t in list {
                 let t = t.isSidecar ? t : ListLines.withoutWanted(t.string, stem: t.stem).map(t.with) ?? t
@@ -394,7 +417,6 @@ enum Grouping {
                 if !taken, below.count <= 40, !t.isSidecar, t.bytes.count < 200_000 { for u in below { u.shared.append(t); u.hasList = u.hasList || isList } }
             }
         }
-        return units
     }
 
     // MARK: One folder, several shows
@@ -612,7 +634,7 @@ enum Grouping {
     }
 
     /// "Track01.flac" says nothing, but the checksum list made before the renaming may: matched by audio, else by position.
-    private static func takeNamesFromChecksums(_ u: Unit) {
+    static func takeNamesFromChecksums(_ u: Unit) {
         guard u.files.allSatisfy({ $0.name.title == nil && $0.name.date == nil }) else { return }
         for t in u.texts {
             let list = t.hashList
@@ -635,7 +657,7 @@ enum Grouping {
     }
 
     /// "03 Song (1).mp3" beside "03 Song.mp3", or the same audio twice.
-    private static func dropRepeats(_ u: Unit) {
+    static func dropRepeats(_ u: Unit) {
         guard u.files.count > 1 else { return }
         var byHash: [String: Int] = [:], byName: [String: [Int]] = [:], gone = Set<Int>()
         func plain(_ f: AudioFile) -> String {

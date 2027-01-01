@@ -23,10 +23,7 @@ extension Draft {
     private var actsInNames: [String]? {
         guard unit.files.count > 3, Set(unit.files.map(\.dir)).count == 1 else { return nil }
         // "01 Sleepers - Long Road" … "07 Tin Roof - Weather"
-        let fronts = unit.files.compactMap { f -> String? in
-            let p = splitOn(" - ", f.stem), n = trim(String(p[0].drop { $0.isNumber || " .-_)".contains($0) }))
-            return p.count == 2 && !n.isEmpty ? n : nil
-        }
+        let fronts = unit.files.compactMap { Self.frontAct($0.stem) }
         if fronts.count == unit.files.count {
             var runs: [(name: String, count: Int)] = []
             for n in fronts { if let l = runs.last, foldKey(l.name) == foldKey(n) { runs[runs.count - 1].count += 1 } else { runs.append((n, 1)) } }
@@ -34,17 +31,39 @@ extension Draft {
         }
         var groups: [(name: String, numbers: [Int])] = []
         for f in unit.files {
-            var w = f.stem.split { " _".contains($0) }.map(String.init)
-            if let first = w.first, w.count > 2, first.utf8.count < 4, Int(trim(first, ".-)")) != nil { w.removeFirst() }
-            let at = w.firstIndex { Int(trim($0, ".-)(")) != nil } ?? w.count
-            let name = trim(w[..<min(at, w.count)].joined(separator: " "), " -.")
-            guard at > 0, at < 5, at < w.count || at < 4, name.utf8.count > 1, name.utf8.contains(where: { $0.isLetter || $0 >= 0x80 }) else { return nil }
-            let n = at < w.count ? Int(trim(w[at], ".-)("))! : 1
+            guard let (name, n) = Self.countedAct(f.stem) else { return nil }
             if let i = groups.firstIndex(where: { foldKey($0.name) == foldKey(name) }) { groups[i].numbers.append(n) } else { groups.append((name, [n])) }
         }
         let real = groups.filter { $0.numbers.count > 1 && $0.numbers.min()! < 3 && Set($0.numbers).count == $0.numbers.count }
         guard real.count > 1, groups.count - real.count < real.count, real.map(\.numbers.count).reduce(0, +) * 5 >= unit.files.count * 4 else { return nil }
         return distinct(real.map(\.name), of: groups.count, mayBeTitles: true)
+    }
+
+    private static func frontAct(_ stem: String) -> String? {
+        let p = splitOn(" - ", stem), n = trim(String(p[0].drop { $0.isNumber || " .-_)".contains($0) }))
+        return p.count == 2 && !n.isEmpty ? n : nil
+    }
+
+    private static func countedAct(_ stem: String) -> (name: String, n: Int)? {
+        var w = stem.split { " _".contains($0) }.map(String.init)
+        if let first = w.first, w.count > 2, first.utf8.count < 4, Int(trim(first, ".-)")) != nil { w.removeFirst() }
+        let at = w.firstIndex { Int(trim($0, ".-)(")) != nil } ?? w.count
+        let name = trim(w[..<min(at, w.count)].joined(separator: " "), " -.")
+        guard at > 0, at < 5, at < w.count || at < 4, name.utf8.count > 1, name.utf8.contains(where: { $0.isLetter || $0 >= 0x80 }) else { return nil }
+        return (name, at < w.count ? Int(trim(w[at], ".-)("))! : 1)
+    }
+
+    /// Whose file is whose, when every file says so and no act is left with a single one. Notes name the acts, but not their files.
+    var filesByAct: [[String]]? {
+        let files = unit.files.sorted { $0.index < $1.index }
+        func parts(_ acts: [String]?, _ name: (AudioFile) -> String?) -> [[String]]? {
+            guard let acts else { return nil }
+            let named = files.compactMap { f in name(f).map { (path: f.path, name: foldKey($0)) } }, out = Choices.inOrder(named)
+            return named.count == files.count && out.count == acts.count && out.allSatisfy { $0.count > 1 } ? out : nil
+        }
+        if let tags = actsInTags { return parts(tags) { $0.info.tags.artist } }
+        let hasFronts = files.allSatisfy { Self.frontAct($0.stem) != nil }
+        return parts(actsInNames) { hasFronts ? Self.frontAct($0.stem) : Self.countedAct($0.stem)?.name }
     }
 
     /// "Side A: THE SLEEPERS" over "Side B: TIN ROOF", or each name alone above its own songs

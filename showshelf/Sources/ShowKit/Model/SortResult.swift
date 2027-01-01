@@ -94,6 +94,15 @@ public struct DuplicateCopy: Sendable, Hashable, Codable {
     }
 }
 
+/// What a show was made of, or made from, so that the listener can undo it.
+public struct ShowOrigin: Sendable, Hashable, Codable {
+    public enum Kind: String, Sendable, Hashable, Codable { case joined, divided }
+    public var kind: Kind
+    /// Audio paths. Joined: the parts that are one show now. Divided: every show that came of the whole, this one among them.
+    public var parts: [[String]]
+    public init(_ kind: Kind, parts: [[String]]) { self.kind = kind; self.parts = parts }
+}
+
 public struct SortedShow: Sendable, Hashable, Codable, Identifiable {
     /// Stable for the same files: derived from audio hashes, or paths and sizes without them.
     public var id: String
@@ -114,6 +123,8 @@ public struct SortedShow: Sendable, Hashable, Codable, Identifiable {
     /// Ids of other recordings (another taper, SBD vs AUD) of the same performance. All are kept.
     public var otherSources: [String]
     public var questions: [Question]
+    /// Set when several folders or runs of files became this show, or when it came out of a folder with others.
+    public var origin: ShowOrigin?
 
     /// Sorted without help. See docs/DESIGN.md.
     public var isSorted: Bool {
@@ -123,11 +134,11 @@ public struct SortedShow: Sendable, Hashable, Codable, Identifiable {
     public init(id: String, band: Finding<String>, date: Finding<ShowDate>, showOfDay: String? = nil, place: Finding<Place>,
                 tracks: [SortedTrack], order: Certainty, source: SourceInfo = .init(), folders: [String],
                 textFile: String? = nil, artwork: String? = nil, duplicates: [DuplicateCopy] = [],
-                otherSources: [String] = [], questions: [Question] = []) {
+                otherSources: [String] = [], questions: [Question] = [], origin: ShowOrigin? = nil) {
         self.id = id; self.band = band; self.date = date; self.showOfDay = showOfDay; self.place = place
         self.tracks = tracks; self.order = order; self.source = source; self.folders = folders
         self.textFile = textFile; self.artwork = artwork; self.duplicates = duplicates
-        self.otherSources = otherSources; self.questions = questions
+        self.otherSources = otherSources; self.questions = questions; self.origin = origin
     }
 }
 

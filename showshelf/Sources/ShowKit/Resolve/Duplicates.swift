@@ -1,6 +1,6 @@
 /// Finds second copies of one recording, and other tapers' recordings of one night.
 enum Duplicates {
-    static func settle(_ drafts: [Draft], loose: [String]) -> SortResult {
+    static func settle(_ drafts: [Draft], loose: [String], _ choices: Choices) -> SortResult {
         var gone = Set<Int>()
         // Files with identical audio, whatever they are called
         var owners: [String: [Int]] = [:]
@@ -12,7 +12,9 @@ enum Duplicates {
         let ranked = drafts.indices.sorted { quality($0) > quality($1) }
         var place = [Int](repeating: 0, count: drafts.count)
         for (k, n) in ranked.enumerated() { place[n] = k }
-        for n in ranked.reversed() {
+        // What the listener took apart stays apart, also beside a whole copy.
+        let stays = choices.apart(drafts)
+        for n in ranked.reversed() where !stays.contains(n) {
             // Broken downloads all hold the same nothing.
             guard drafts[n].unit.files.contains(where: { ($0.seconds ?? 2) >= 1 }) else { continue }
             let mine = drafts[n].hashes
@@ -29,12 +31,12 @@ enum Duplicates {
             }
             gone.insert(n)
         }
-        bySoundOfLengths(drafts, ranked, place, &gone)
+        bySoundOfLengths(drafts, ranked, place, stays, &gone)
         // The same tape in another format: same night, same lengths
         var nights: [String: [Int]] = [:]
         for n in ranked where !gone.contains(n) { if let d = drafts[n].show.date.value, d.isComplete { nights[d.text, default: []].append(n) } }
         // A copy that only knows its year or its band meets every show it could be.
-        for n in ranked where !gone.contains(n) {
+        for n in ranked where !gone.contains(n) && !stays.contains(n) {
             let s = drafts[n].show!
             guard s.date.value?.isComplete != true, let b = s.band.value else { continue }
             var tried = 0
@@ -46,7 +48,7 @@ enum Duplicates {
             }
         }
         for (_, list) in nights where list.count > 1 {
-            for (i, n) in list.enumerated().reversed() {
+            for (i, n) in list.enumerated().reversed() where !stays.contains(n) {
                 for keep in list[..<min(i, 40)] where !gone.contains(keep) {
                     if let m = sameTape(drafts[n], drafts[keep]) { record(drafts[n], in: drafts[keep], m); gone.insert(n); break }
                 }
@@ -64,6 +66,7 @@ enum Duplicates {
                 break
             } }
         }
+        choices.note(drafts.indices.filter { !gone.contains($0) }.map { drafts[$0] })
         var result = SortResult(loose: loose), ids = Set<String>()
         for (n, d) in drafts.enumerated() where !gone.contains(n) {
             var s = d.show!
@@ -75,7 +78,7 @@ enum Duplicates {
 
     /// Five songs or more that run the same lengths to a tenth of a second are the same sound, whatever the copy is called,
     /// whatever day it claims and in whatever order its files stand.
-    private static func bySoundOfLengths(_ drafts: [Draft], _ ranked: [Int], _ place: [Int], _ gone: inout Set<Int>) {
+    private static func bySoundOfLengths(_ drafts: [Draft], _ ranked: [Int], _ place: [Int], _ stays: Set<Int>, _ gone: inout Set<Int>) {
         var runs: [Int: [Double]] = [:], at: [Int: [Int]] = [:]
         for n in ranked where !gone.contains(n) {
             let l = drafts[n].show.tracks.compactMap(\.seconds).sorted()
@@ -86,7 +89,7 @@ enum Duplicates {
             at[Int(l.reduce(0, +)), default: []].append(n)
         }
         for n in ranked.reversed() {
-            guard let x = runs[n] else { continue }
+            guard !stays.contains(n), let x = runs[n] else { continue }
             let total = x.reduce(0, +), off = Int(slack * Double(x.count)) + 1
             let near = (Int(total) - off...Int(total) + off).flatMap { at[$0] ?? [] }
             guard let keep = near.filter({ k in place[k] < place[n] && !gone.contains(k) && runs[k]!.count == x.count && zip(runs[k]!, x).allSatisfy { abs($0 - $1) <= slack } }).min(by: { place[$0] < place[$1] }) else { continue }

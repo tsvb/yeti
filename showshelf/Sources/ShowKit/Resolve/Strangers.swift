@@ -94,14 +94,16 @@ extension Draft {
     }
 
     /// "01 River Bend" … "08 Old Mill Road" beside "t01" … "t07": two ways of naming files, each counting from one.
-    var isMixed: Bool {
-        guard !unit.isSlice, unit.files.count > 5, Set(unit.files.map(\.dir)).count == 1 else { return false }
-        var by: [String: [Int]] = [:]
+    var isMixed: Bool { filesByStyle != nil }
+    var filesByStyle: [[String]]? {
+        guard !unit.isSlice, unit.files.count > 5, Set(unit.files.map(\.dir)).count == 1 else { return nil }
+        var by: [String: [Int]] = [:], named: [(path: String, name: String)] = []
         for f in unit.files {
-            guard let c = f.name.code, c.disc == nil, c.set == nil else { return false }
-            by[(f.name.title != nil ? "+" : "") + string(Bytes(f.stem.utf8).prefix { !$0.isDigit }.map(\.lower)), default: []].append(c.track)
+            guard let c = f.name.code, c.disc == nil, c.set == nil else { return nil }
+            let k = (f.name.title != nil ? "+" : "") + string(Bytes(f.stem.utf8).prefix { !$0.isDigit }.map(\.lower))
+            by[k, default: []].append(c.track); named.append((f.path, k))
         }
-        return by.count == 2 && by.values.allSatisfy { $0.count > 2 && Set($0).count == $0.count && $0.contains(1) && $0.max()! == $0.count }
+        return by.count == 2 && by.values.allSatisfy { $0.count > 2 && Set($0).count == $0.count && $0.contains(1) && $0.max()! == $0.count } ? Choices.inOrder(named) : nil
     }
 
     /// The page gives each song's length, and hardly any file has one of them.

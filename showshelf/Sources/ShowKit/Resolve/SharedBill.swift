@@ -118,10 +118,11 @@ extension Draft {
     }
 
     /// "Wilco & Hot Tuna 1994-07-20" with a01 … and b01 …, and the tags or the names give each run to one of the two
-    var twoBands: [String]? {
+    var twoBands: [String]? { filesByBand?.bands }
+    var filesByBand: (parts: [[String]], bands: [String])? {
         guard !unit.isSlice, unit.files.count > 3 else { return nil }
         let artists = Dictionary(unit.files.compactMap { f in f.info.tags.artist.map { (f.path, foldKey($0)) } }, uniquingKeysWith: { a, _ in a })
-        return SharedBill.byBand(unit.files.map(\.path), artists, folder: unit.folder, [])?.bands
+        return SharedBill.byBand(unit.files.map(\.path), artists, folder: unit.folder, [])
     }
 
     /// The parts of one folder on one night, each with its own band's name on its files

@@ -29,7 +29,7 @@ and is read at run time from the bundle (`AppInfo.name`). Never type the name in
 
 ## Data flow
 Host walks a folder → `[InputFile]` (path, size, tags via `TagReader`, text-file bytes) → `Sorter.sort(_:)` →
-`SortResult` (shows, loose files). User corrections are stored separately as `ShowEdit`s and always win on rescan.
+`SortResult` (shows, loose files). User corrections are stored separately as `ShowEdit`s and always win on rescan. What a user decides about joining and dividing (`ShowOrigin`, `GroupingChoice`) goes into `Sorter.sort` as `keepTogether` and `keepApart` instead, because it changes which files are a show; with neither, the rules decide alone.
 
 ## Status of an answer
 `Certainty.sure` = shown as fact. `.likely` = shown, small mark. `.unsure` = "Needs a look" and a plain question.
