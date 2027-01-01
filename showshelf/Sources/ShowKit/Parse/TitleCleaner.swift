@@ -341,6 +341,7 @@ enum TitleCleaner {
 
     /// "Track 01", "Unknown", "gd77-05-08d1t01": names that say nothing.
     static func isGeneric(_ s: String) -> Bool {
+        let s = TextFileDecoding.withoutMarkup(s)
         let w = foldKey(s).split(separator: " ")
         if w.isEmpty || w.count == 1 && w[0].utf8.count == 1 && w[0].utf8.first!.isLower { return trim(s) != "I" }
         if w.count == 1, w[0] == "id" || w[0].utf8.first == 48 && w[0].utf8.allSatisfy(\.isDigit) { return true }

@@ -320,6 +320,8 @@ enum Songs {
         if isUnnamed(s) && !["untitled", "id"].contains(k) || standIns.contains(k) || k.utf8.count > 2 && k.utf8.allSatisfy({ $0 == 120 }) { return true }
         if w.count > 1, w.allSatisfy({ $0 == "id" }) { return true }
         // "Untitled Track 4", "New Recording 4", "Track04.cda", but not "Track 29" in fifth place
+        // "Song Four" in fourth place
+        if w.count == 2, ["song", "track", "title"].contains(first), let n = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"].firstIndex(of: w[1]) { return place.contains(n + 1) }
         let digits = k.utf8.filter(\.isDigit), letters = string(k.utf8.filter { !$0.isDigit && $0 != 32 })
         if letters.isEmpty, digits.count > 1, digits[0] == 48, w.count == 1 { return Int(string(digits)).map(place.contains) ?? false }
         guard counted.contains(letters), w.count < 5 else { return false }
@@ -328,7 +330,7 @@ enum Songs {
     }
     /// "no idea" is a remark, "No Idea" a song.
     private static let chatter: Set<String> = ["no idea", "not sure", "dont know", "dont know this one", "don t know", "don t know this one", "who knows", "any ideas", "anyone know this", "anybody know this", "can t read this", "cant read this"]
-    private static let standIns: Set<String> = ["n a", "null", "nil", "undefined", "nan", "none", "blank", "blank track", "empty", "empty track", "unnamed", "noname", "no name", "name", "song name", "song title", "track title", "track name", "title here", "song name here", "need title", "title needed", "name needed", "need name", "dunno", "mystery song", "mystery tune", "unidentified instrumental", "unidentified tune", "unidentified track", "lorem ipsum", "asdf", "asdfasdf", "missing title", "title missing", "ref"]
+    private static let standIns: Set<String> = ["n a", "null", "nil", "undefined", "nan", "none", "blank", "blank track", "empty", "empty track", "unnamed", "noname", "no name", "name", "song name", "song title", "track title", "track name", "title here", "song name here", "need title", "title needed", "name needed", "need name", "dunno", "mystery song", "mystery tune", "unidentified instrumental", "unidentified tune", "unidentified track", "lorem ipsum", "asdf", "asdfasdf", "missing title", "title missing", "ref", "曲", "歌曲"]
     private static let counted: Set<String> = ["track", "trackcda", "song", "title", "titel", "piste", "pista", "traccia", "spår", "spar", "spur", "faixa", "utwor", "utwór", "trk", "audiotrack", "untitled", "untitledtrack", "untitledsong", "unknown", "unknowntrack", "unknownsong", "recording", "newrecording", "voice", "voicememo", "take", "t", "no"]
 
     /// "Bertha??", "blues in G?", "some slow one", "new one": the writer's best guess.

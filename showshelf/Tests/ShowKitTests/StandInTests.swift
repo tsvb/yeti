@@ -9,7 +9,7 @@ private func show(_ page: String, songs: Int = 5) -> SortedShow? {
 private func list(_ third: String) -> String { "Little Feat\nEbbets Field\nDenver, CO\n1973-07-19\n\n1. Willin'\n2. Two Trains\n3. \(third)\n4. Tripe Face Boogie\n5. Dixie Chicken\n" }
 
 struct StandInTests {
-    @Test(arguments: ["Track 03", "XXX", "N/A", "Song Title", "null", "ID - ID", "unnamed", "(blank)", "Unknown", "can't read this", "New Recording 3", "Untitled Track", "Audiotrack 3"])
+    @Test(arguments: ["Track 03", "XXX", "N/A", "Song Title", "null", "ID - ID", "unnamed", "(blank)", "Unknown", "can't read this", "New Recording 3", "Untitled Track", "Audiotrack 3", "Song%20Three", "&#26354;"])
     func namesNothing(_ word: String) throws {
         let s = try #require(show(list(word)))
         #expect(s.tracks.count == 5 && s.tracks[2].title.value == nil && s.tracks[0].title.value == "Willin'", "\(s.tracks.map(\.title.value))")
