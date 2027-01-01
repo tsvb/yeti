@@ -29,6 +29,7 @@ Extra keys, present only where needed:
 - `notSongs`: positions (from 0) of tracks the folder calls intro, banter, tuning and the like. Their wording doesn't matter.
 - `bandAlso`, `cityAlso`, `regionAlso`: other correct names, such as a romanized one, or
   the city of a famous venue when the folder leaves the city out.
+- `songsAlso`: other correct song titles, by the title in `songs`: `{"Full Title": ["Short", "Other Spelling"]}`.
 - `dupEither`: the two copies are equally good (say SHN and FLAC), so keeping either is right.
 - `repeatedFiles`: the same track downloaded twice into one folder.
 - `starts`: seconds at which each song begins, for one-file shows whose timings are given.

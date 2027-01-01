@@ -14,6 +14,8 @@ public struct AnswerShow: Sendable, Hashable, Codable {
     public var files: [String]?
     /// Other names just as right (a festival and its stage).
     public var venueAlso: [String]?, bandAlso: [String]?, cityAlso: [String]?, regionAlso: [String]?
+    /// Other titles just as right, by the title in `songs`.
+    public var songsAlso: [String: [String]]?
     /// Positions (from 0) of intros, banter and tuning. Their wording doesn't matter, but calling one a song from
     /// this show is still wrong.
     public var notSongs: [Int]?
@@ -31,7 +33,7 @@ public struct AnswerShow: Sendable, Hashable, Codable {
     /// Keys nobody reads. A misspelled "songFiles" must not quietly switch a check off.
     public private(set) var unread = 0
 
-    private enum CodingKeys: String, CodingKey { case folders, band, date, venue, city, region, songs, duplicateOf, files, venueAlso, partialDate, day, starts, songFiles, bandAlso, cityAlso, regionAlso, notSongs, dupEither }
+    private enum CodingKeys: String, CodingKey { case folders, band, date, venue, city, region, songs, duplicateOf, files, venueAlso, partialDate, day, starts, songFiles, bandAlso, cityAlso, regionAlso, songsAlso, notSongs, dupEither }
 
     public init(folders: [String], band: String? = nil, date: String? = nil, venue: String? = nil, city: String? = nil, region: String? = nil,
                 songs: [String?]? = nil, duplicateOf: String? = nil, files: [String]? = nil, venueAlso: [String]? = nil,
@@ -52,6 +54,7 @@ public struct AnswerShow: Sendable, Hashable, Codable {
         day = try c.decodeIfPresent(String.self, forKey: .day); starts = try c.decodeIfPresent([Double].self, forKey: .starts)
         songFiles = try c.decodeIfPresent([String].self, forKey: .songFiles); bandAlso = try c.decodeIfPresent([String].self, forKey: .bandAlso)
         cityAlso = try c.decodeIfPresent([String].self, forKey: .cityAlso); regionAlso = try c.decodeIfPresent([String].self, forKey: .regionAlso)
+        songsAlso = try c.decodeIfPresent([String: [String]].self, forKey: .songsAlso)
         notSongs = try c.decodeIfPresent([Int].self, forKey: .notSongs); dupEither = try c.decodeIfPresent(Bool.self, forKey: .dupEither)
         let known = Set(c.allKeys.map(\.rawValue)).union(["repeatedFiles"])
         unread = try decoder.container(keyedBy: AnyKey.self).allKeys.count { !known.contains($0.stringValue) && !$0.stringValue.hasPrefix("_") }
@@ -69,7 +72,7 @@ public struct AnswerShow: Sendable, Hashable, Codable {
         try c.encodeIfPresent(starts, forKey: .starts); try c.encodeIfPresent(songFiles, forKey: .songFiles)
         try c.encodeIfPresent(bandAlso, forKey: .bandAlso); try c.encodeIfPresent(cityAlso, forKey: .cityAlso)
         try c.encodeIfPresent(regionAlso, forKey: .regionAlso); try c.encodeIfPresent(notSongs, forKey: .notSongs)
-        try c.encodeIfPresent(dupEither, forKey: .dupEither)
+        try c.encodeIfPresent(songsAlso, forKey: .songsAlso); try c.encodeIfPresent(dupEither, forKey: .dupEither)
     }
 }
 
@@ -259,6 +262,10 @@ private struct Marker {
             if let d = a.day, !["early", "late"].contains(d) { fault(i, "day is not early or late") }
             if let n = a.notSongs, n.contains(where: { !(0..<(a.songs?.count ?? 0)).contains($0) }) { fault(i, "notSongs counts past its songs") }
             if [a.bandAlso, a.venueAlso, a.cityAlso, a.regionAlso].contains(where: { $0?.contains(where: { Self.isBlank($0) }) == true }) { fault(i, "an alternative is blank") }
+            if let also = a.songsAlso {
+                if also.contains(where: { $0.value.contains(where: { Self.isBlank($0) }) }) { fault(i, "an alternative is blank") }
+                if also.keys.contains(where: { a.songs?.contains($0) != true }) { fault(i, "songsAlso names a song that isn't in songs") }
+            }
             if let f = a.songFiles, f.count != a.songs?.count { fault(i, "songFiles and songs differ in length") }
             if let f = a.songFiles, !Set(f.map(Self.tidy)).isSubset(of: owned[i]) { fault(i, "songFiles names files that aren't this show's") }
             if let t = a.starts, t.count != a.songs?.count { fault(i, "starts and songs differ in length") }
@@ -405,7 +412,7 @@ private struct Marker {
 
     private func claim(_ a: AnswerShow, _ s: SortedShow) -> Int {
         let titles = Set(s.tracks.compactMap(\.title.value).map(Names.song))
-        let songs = (a.songs ?? []).compactMap { $0 }.count { titles.contains(Names.song($0)) }
+        let songs = (a.songs ?? []).compactMap { $0 }.count { t in titles.contains(Names.song(t)) || a.songsAlso?[t]?.contains { titles.contains(Names.song($0)) } == true }
         let date = a.date.flatMap(Names.date)
         return songs + (date != nil && date == s.date.value ? 20 : 0) + (a.day != nil && a.day == s.showOfDay ? 10 : 0)
             + (a.band.map { b in s.band.value.map { Names.sameBand(b, $0) } ?? false } == true ? 5 : 0)
@@ -460,7 +467,7 @@ private struct Marker {
     }
 
     private func songs(_ a: AnswerShow, _ s: SortedShow, untracked: Bool, tied: [String]?, _ m: inout Mark) {
-        let tracks = s.tracks.enumerated().sorted { ($0.element.number, $0.offset) < ($1.element.number, $1.offset) }.map(\.element)
+        var tracks = s.tracks.enumerated().sorted { ($0.element.number, $0.offset) < ($1.element.number, $1.offset) }.map(\.element)
         guard let wanted = a.songs else {
             if let t = tracks.first(where: { $0.title.certainty > .unsure }) { m.add(.songs, true, "not revealed, got \(t.title.value ?? "")") } else { m.admitted.insert(.songs) }
             return
@@ -476,6 +483,15 @@ private struct Marker {
             }
             m.add(.songs, settled, "wanted \(wanted.count) songs, got \(tracks.count)")
             return
+        }
+        // A title the sheet lists as just as right stands for the one in `songs`.
+        if let also = a.songsAlso {
+            func fits(_ w: String?, _ v: String) -> Bool { w.flatMap { also[$0] }?.contains { Names.sameSong($0, v) } ?? false }
+            for (i, w) in wanted.enumerated() {
+                guard let v = tracks[i].title.value, w.map({ Names.sameSong($0, v) }) != true else { continue }
+                let at = fits(w, v) ? w : wanted.contains { $0.map { Names.sameSong($0, v) } ?? false } ? nil : wanted.first { fits($0, v) } ?? nil
+                if let at { tracks[i].title.value = at; m.alternatives.insert(.songs) }
+            }
         }
         var wrong: [(String?, String)] = [], unsure = 0
         let talk = Set(a.notSongs ?? []), real = Set(wanted.enumerated().compactMap { talk.contains($0.offset) ? nil : $0.element.map(Names.song) })

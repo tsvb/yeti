@@ -269,6 +269,27 @@ private func one(_ change: (inout SortedShow) -> Void = { _ in }, answer: (inout
     #expect(run([show()], [sheet], audio("A", 3)).byAlternative == 0)
 }
 
+@Test func scoreListedTitles() throws {
+    let long = "Everybody Wants to Rule", song = sheet.songs![0]!
+    func scored(_ title: String, also: [String: [String]]?, on n: Int = 0) -> ShowScore { one({ $0.tracks[n].title = Finding(title, .sure) }, answer: { $0.songsAlso = also }) }
+    #expect(scored(long, also: nil).outcome == .confidentlyWrong)
+    let listed = scored(long, also: [song: ["Something Else", "EVERYBODY WANTS TO RULE"]])
+    #expect(listed.outcome == .right && listed.alternatives == [.songs])
+    // Right as it is, so not counted; and a name listed for one song doesn't excuse another.
+    #expect(scored(song, also: [song: [long]]).alternatives.isEmpty)
+    #expect(scored(long, also: [song: [long]], on: 1).outcome == .confidentlyWrong)
+    #expect(scored("Something Worse", also: [song: [long]]).outcome == .confidentlyWrong)
+    #expect(one({ $0.tracks[0].title = Finding(long, .unsure) }, answer: { $0.songsAlso = [song: [long]] }).outcome == .askedForHelp)
+    // The right songs in the wrong places are still out of order.
+    let turned = one({ let t = $0.tracks[1].title; $0.tracks[1].title = Finding(long, .sure); $0.tracks[0].title = t }, answer: { $0.songsAlso = [song: [long]] })
+    #expect(turned.outcome == .confidentlyWrong && turned.problems.contains { $0.topic == .order })
+    func faults(_ also: [String: [String]]) -> [String] { var a = sheet; a.songsAlso = also; return run([show()], [a], audio("A", 3)).sheetFaults }
+    #expect(faults([song: [long]]).isEmpty && faults([song: [" "]]).count == 1 && faults(["No Such Song": [long]]).count == 1)
+    var a = sheet; a.songsAlso = [song: [long]]
+    let back = try JSONDecoder().decode(AnswerShow.self, from: JSONEncoder().encode(a))
+    #expect(back == a && back.unread == 0)
+}
+
 @Test func scoreTracksThatAreNotSongs() {
     let talk = one({ $0.tracks[0].title = Finding("Crowd noise", .likely) }, answer: { $0.songs![0] = "Intro"; $0.notSongs = [0] })
     #expect(talk.outcome == .right && talk.alternatives == [.songs])
