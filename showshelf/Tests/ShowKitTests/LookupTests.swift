@@ -188,15 +188,15 @@ struct LookupMergeTests {
         for q in ["mk91-11-02", "Track 2", "t03.flac", "Dunmore\n2 Nov", "info.txt"] { #expect(try merged(R(band: .init("X Band", .stated, quote: q)), show()).band.certainty == .likely, "\(q)") }
     }
 
-    /// The last is out of a longer date.
-    @Test(arguments: [("1991-11-03", "2 Nov 1991"), ("1991-11-02", "Marlow Kites"), ("1991-11-02", "Nov 1991"), ("1991-05-11", "5/11/91")])
+    /// Not sent, out of a longer date, and another day in figures, whichever way it is read.
+    @Test(arguments: [("1991-11-03", "3 Nov 1991"), ("1991-05-11", "5/11/91"), ("1991-11-03", "91-11-02"), ("1991-11-03", "911102"), ("1991-11-03", "1991.11.02"), ("1991-12-??", "91-11-02")])
     func aDateItsQuoteDoesNotSupportIsAGuess(date: String, quote: String) throws {
-        let s = try merged(R(date: .init(date, .stated, quote: quote)), show())
+        let s = try lead(R(date: .init(date, .stated, quote: quote)), show(), [note("\(folder)/x.txt", "911102\n1991.11.02\n15/11/91")])
         #expect(s.date.value == nil && s.questions.first?.choices == [date])
     }
 
-    @Test(arguments: [("1991-11-02", "mk91-11-02"), ("1991-11-02", "2 nov 1991"), ("1991-11-15", "15/11/91"), ("1992-03-04", "03-04-92"), ("1992-04-03", "03-04-92"), ("1991-11-02", "911102"), ("1991-11-06", "5, 6, 7 November 1991"), ("1991-11-06", "Nov 6, third night")])
-    func aDateItsQuoteSupportsIsUsed(date: String, quote: String) throws { #expect(try lead(R(date: .init(date, .stated, quote: quote)), show(), [note("\(folder)/x.txt", "911102\n5, 6, 7 November 1991\nNov 6, third night")]).date.value?.text == date) }
+    @Test(arguments: [("1991-11-02", "mk91-11-02"), ("1991-11-02", "2 nov 1991"), ("1991-11-15", "15/11/91"), ("1992-03-04", "03-04-92"), ("1992-04-03", "03-04-92"), ("1991-11-02", "911102"), ("1991-11-06", "5, 6, 7 November 1991"), ("1991-11-06", "Nov 6, third night"), ("2019-09-14", "令和元年九月十四日"), ("1987-07-25", "25. srpnja"), ("1991-11-02", "00-00-00")])
+    func aDateItsQuoteSupportsIsUsed(date: String, quote: String) throws { #expect(try lead(R(date: .init(date, .stated, quote: quote)), show(), [note("\(folder)/x.txt", "911102\n5, 6, 7 November 1991\nNov 6, third night\n令和元年九月十四日\n25. srpnja\n00-00-00")]).date.value?.text == date) }
 
     @Test(arguments: ["1991-02-30", "1991-13-01", "91-11-02", "1991-??-02", "+991-11-02", "2 Nov 1991", "9999-11-02", "1991-11-02-03"])
     func aDayThereIsNotIsIgnored(date: String) throws { #expect(try merged(R(date: .init(date, .stated, quote: "2 Nov 1991")), show()) == show()) }
@@ -286,7 +286,7 @@ struct LookupMergeTests {
         #expect(same.date.certainty == .unsure && same.tracks.allSatisfy { $0.title.certainty == .unsure } && same.questions.map(\.topic) == [.date, .songs])
         #expect(try band(.unsure, nil).band.value == nil && band(.unsure, nil).questions.first?.choices.first == "Marlow Kites")
         for c in [Certainty.likely, .sure] { let s = try band(c, "Paper Lanterns"); #expect(s.band == Finding("Paper Lanterns", .unsure, evidence: ["tags"]) && s.questions.count == 1) }
-        let nowhere = try lead(R(date: .init("1991-11-03", .stated, quote: "2 Nov 1991")), show(date: Finding(ShowDate(1991, 11, 2), .sure)))
+        let nowhere = try lead(R(date: .init("1991-11-03", .stated, quote: "3 Nov 1991")), show(date: Finding(ShowDate(1991, 11, 2), .sure)))
         #expect(nowhere.date.value == ShowDate(1991, 11, 2) && nowhere.questions.map(\.topic) == [.date])
     }
 
@@ -309,9 +309,6 @@ struct LookupMergeTests {
         func go(_ date: String, _ quote: String, _ text: String) throws -> ShowDate? { try lead(R(date: .init(date, .stated, quote: quote)), show(), [note("\(folder)/x.txt", text)]).date.value }
         #expect(try go("2004-07-16", "Friday, July 16", "Summer 2004\nFriday, July 16: Marlow Kites") == ShowDate(2004, 7, 16))
         #expect(try go("1996-06-22", "june 96. the 22nd", "june 96. the 22nd") == ShowDate(1996, 6, 22))
-        #expect(try go("2003-07-16", "Friday, July 16", "Summer 2004\nFriday, July 16: Marlow Kites") == nil, "a year nobody wrote")
-        #expect(try go("2004-07-17", "Friday, July 16", "Summer 2004\nFriday, July 16: Marlow Kites") == nil)
-        #expect(try go("1996-06-02", "june 96. the 22nd", "june 96. the 22nd") == nil)
         let town = try lead(R(place: .init(city: "Dunmore", .stated, quote: "Dunmore")), show(place: Finding(Place(venue: "Copper Wire, Slow Ferry"), .unsure), questions: [Question(.venue, "?")]))
         #expect(town.place == Finding(Place(city: "Dunmore"), .unsure, evidence: ["online lookup"]) && town.questions.map(\.choices) == [["Copper Wire, Slow Ferry"]])
     }

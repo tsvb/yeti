@@ -65,7 +65,7 @@ extension Lookup {
 
     static func takeDate(_ f: LookupReply.Fact?, _ sent: SentText, _ s: inout SortedShow) {
         let old = s.date.value, d = f?.value.flatMap(day)
-        // Two readings that agree can't both be made up, even where the quote is hard to read: "Feb 23 l98O".
+        // Two readings that agree can't both be made up.
         let isSaid = d.map { f?.basis == .stated && (sent.holds(f?.quote, date: $0) || $0 == old && sent.holds(f?.quote)) } ?? false
         if let d, isSaid, d.isComplete {
             s.date = taken(s.date, d, isSame: old == d)
@@ -324,31 +324,34 @@ struct SentText {
         return false
     }
 
-    /// The quote was sent, and can mean that day. Where we can't read it as a date, the day's number must stand in it, and the year there or elsewhere in what was sent.
-    /// "5/8/77" cut out of "15/8/77" isn't what was written.
+    /// The quote was sent: not cut out of a longer number, as "5/8/77" out of "15/8/77". How it says the day is the reader's business, in any language.
+    /// Only a quote that is nothing but another day in figures is refused.
     func holds(_ quote: String?, date d: ShowDate) -> Bool {
         guard let quote, let q = Self.readable(quote) else { return false }
         guard spaced.contains(where: { Self.stands(q.0, $0) }) || packed.contains(where: { Self.stands(q.1, $0) }) else { return false }
-        let runs = quote.utf8.split { !$0.isDigit }.map { string(Bytes($0)) }
-        func two(_ n: Int) -> String { n % 100 < 10 ? "0\(n % 100)" : "\(n % 100)" }
-        // "041009"
-        if let m = d.month, let day = d.day {
-            let month = two(m), number = two(day)
-            for year in ["\(d.year)", two(d.year)] {
-                let ways: [String] = [year + month + number, month + number + year, number + month + year]
-                if ways.contains(where: runs.contains) { return true }
+        return !Self.isOtherDay(quote, d)
+    }
+
+    /// "12/3/94", "1994.12.03", "941203": a whole date in figures, and in no order the day in question.
+    private static func isOtherDay(_ quote: String, _ d: ShowDate) -> Bool {
+        let b = Bytes(trim(quote).utf8)
+        guard b.allSatisfy({ $0.isDigit || [32, 45, 46, 47, 95].contains($0) }) else { return false }
+        var runs = b.split { !$0.isDigit }.map { string(Bytes($0)) }
+        func cut(_ sizes: [Int]) -> [String] {
+            var rest = runs[0][...]
+            return sizes.map { n in defer { rest = rest.dropFirst(n) }; return String(rest.prefix(n)) }
+        }
+        var ways: [[String]] = []
+        if runs.count == 3 { ways = [runs] } else if runs.count == 1, runs[0].utf8.count == 6 { ways = [cut([2, 2, 2])] } else if runs.count == 1, runs[0].utf8.count == 8 { ways = [cut([4, 2, 2]), cut([2, 2, 4])] }
+        runs = []
+        var isDate = false
+        for w in ways {
+            for (y, m, day) in [(0, 1, 2), (0, 2, 1), (2, 0, 1), (2, 1, 0), (1, 0, 2), (1, 2, 0)] {
+                guard let year = Int(w[y]), [2, 4].contains(w[y].utf8.count), w[m].utf8.count < 3, w[day].utf8.count < 3, let month = Int(w[m]), let n = Int(w[day]), (1...12).contains(month), (1...31).contains(n) else { continue }
+                isDate = true
+                if w[y].utf8.count == 4 ? year == d.year : year == d.year % 100, d.month == nil || d.month == month, d.day == nil || d.day == n { return false }
             }
         }
-        let hits = DateScanner.scan(tidy(quote)) + [NameParser.parse(quote).date].compactMap(\.self), read = hits.flatMap(\.dates)
-        if read.contains(where: { Lookup.covers(d, $0) }) { return true }
-        // Another date, unless the day is a number of its own beside it: "2, 3, 4 September 2011".
-        if let other = hits.first(where: { $0.isComplete && !$0.isRange })?.dates.first {
-            var rest = runs
-            for n in [other.day!, other.month!, other.year] { if let i = rest.firstIndex(where: { Int($0) == n || Int($0) == n % 100 }) { rest.remove(at: i) } }
-            return d.year == other.year && d.month == other.month && rest.contains { Int($0) == d.day }
-        }
-        func says(_ n: Int) -> Bool { runs.contains { Int($0) == n } }
-        let isSaid = d.day.map(says) ?? true, isYear = says(d.year) || runs.contains(two(d.year))
-        return isSaid && (isYear || d.day != nil && spaced.contains { Self.stands(Bytes("\(d.year)".utf8), $0) })
+        return isDate
     }
 }
