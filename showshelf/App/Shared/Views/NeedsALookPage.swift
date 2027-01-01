@@ -108,7 +108,7 @@ struct NeedsALookPage: View {
     }
 
     private func open(_ item: ShelfShow) -> [LookQuestion] {
-        LookQuestions.all(for: item.show).filter { !(passed[item.id]?.contains($0.topic) ?? false) }
+        LookQuestions.all(for: item.show, beside: app.shows).filter { !(passed[item.id]?.contains($0.topic) ?? false) }
     }
 
     private func isUnknown(_ question: LookQuestion?, in show: SortedShow) -> Bool {

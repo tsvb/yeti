@@ -14,7 +14,8 @@ struct LookQuestion: Hashable, Identifiable {
 
 enum LookQuestions {
     /// The engine's own questions first, then one for anything it left unsure without asking.
-    static func all(for show: SortedShow) -> [LookQuestion] {
+    /// `shelf`: the shows beside it, where a question without an answer to tap may find one. An answer offered is never taken as given.
+    static func all(for show: SortedShow, beside shelf: [ShelfShow] = []) -> [LookQuestion] {
         var asked = show.questions
         let topics = Set(asked.map(\.topic))
         if show.band.certainty == .unsure, !topics.contains(.band) {
@@ -36,8 +37,36 @@ enum LookQuestions {
             var choices = question.choices.compactMap { choice in
                 answer(choice, topic: question.topic, show: show).map { LookQuestion.Choice(label: label(choice, $0), answer: $0) }
             }
-            if question.topic == .grouping, let origin = show.origin { choices = [.init(label: ShelfText.regroup(origin), answer: .regroup)] }
+            if choices.isEmpty { choices = candidates(for: question.topic, show, beside: shelf) }
             return LookQuestion(id: index, topic: question.topic, text: question.text, choices: choices)
+        }
+    }
+
+    /// What can be tapped where the engine asks without offering anything: what it did find out, or what it is sure of for the same night
+    /// in the folder beside this one.
+    private static func candidates(for topic: Question.Topic, _ show: SortedShow, beside shelf: [ShelfShow]) -> [LookQuestion.Choice] {
+        func others(_ isSame: (SortedShow) -> Bool) -> [SortedShow] { shelf.lazy.map(\.show).filter { $0.id != show.id && isSame($0) } }
+        func few(_ found: [LookQuestion.Choice]) -> [LookQuestion.Choice] { Array(found.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }.prefix(3)) }
+        let night = show.date.value.flatMap { $0.isComplete ? $0 : nil }
+        switch topic {
+        case .band:
+            if let own = ShelfText.filled(show.band.value) { return [.init(label: own, answer: .band(own))] }
+            guard let night, let room = show.place.value, room.venue != nil else { return [] }
+            return few(others { $0.date.value == night && $0.place.value == room && $0.band.certainty > .unsure }.compactMap { other in
+                ShelfText.filled(other.band.value).map { .init(label: $0, answer: .band($0)) }
+            })
+        case .date:
+            return show.date.value.map { [.init(label: ShelfText.longDate($0), answer: .date($0))] } ?? []
+        case .venue:
+            if let own = show.place.value, let text = placeText(own) { return [.init(label: text, answer: .place(own))] }
+            guard let night, let band = ShelfText.filled(show.band.value) else { return [] }
+            return few(others { $0.date.value == night && $0.band.value == band && $0.place.certainty > .unsure }.compactMap { other in
+                guard let place = other.place.value, let text = placeText(place) else { return nil }
+                return .init(label: text, answer: .place(place))
+            })
+        case .grouping:
+            return show.origin.map { [.init(label: ShelfText.regroup($0), answer: .regroup)] } ?? []
+        case .songs, .order, .duplicate: return []
         }
     }
 
