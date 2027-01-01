@@ -42,6 +42,8 @@ enum TitleCleaner {
         while again, !b.isEmpty {
             again = false
             if b.starts(with: [45, 62]) { out.segueBefore = true; set(b[2...]); again = true }
+            // "1º Lumiar", with the number already taken
+            else if b.starts(with: [0xC2, 0xBA]) || b.starts(with: [0xC2, 0xAA]) { set(b[2...]); again = true }
             else if b[0] == 62 { out.segueBefore = true; set(b[1...]); again = true }
             else if b.starts(with: [47, 47]) { notes.append("cut"); set(b[2...]); again = true }
             else if b[0] == 45 || b[0] == 44 || b[0] == 58 || b[0] == 59 || b[0] == 61 { set(b[1...]); again = true }
@@ -292,7 +294,7 @@ enum TitleCleaner {
         return w.contains { ["yes", "yeah", "really", "sorry", "lol", "wow", "haha", "whoa", "awesome", "amazing", "great", "crazy", "weird", "maybe", "think", "guess", "unsure", "unknown", "title", "sic", "ouch", "oops", "finally", "monster", "smokin", "killer"].contains($0) }
     }
 
-    private static let onceMore: Set<String> = ["again", "nog een keer", "noch einmal", "nochmal", "nochmals", "otra vez", "encore une fois", "de nuevo", "di nuovo", "de novo", "igen", "second time", "2nd time", "second version", "2nd version", "repeat", "repeated", "another go"]
+    private static let onceMore: Set<String> = ["again", "nog een keer", "noch einmal", "nochmal", "nochmals", "otra vez", "encore une fois", "bis", "de nuevo", "di nuovo", "de novo", "igen", "second time", "2nd time", "second version", "2nd version", "repeat", "repeated", "another go"]
     private static let absent = ["not here", "not on tape", "not on the tape", "not on this", "not on recording", "not on disc", "not on cd", "not recorded", "not taped", "not included", "not present", "missing", "omitted", "unrecorded"]
     /// "(not on tape)", "(NOT HERE, drive died before I copied it)": played, but nobody has it here.
     static func saysAbsent(_ note: String) -> Bool {
@@ -382,10 +384,20 @@ enum TitleCleaner {
         return !words(string(b)).contains { ["tuning", "crowd", "banter", "applause", "talk", "talking", "intro", "introduction", "introductions", "outro", "jam", "drums", "space", "encore", "break", "stage", "band", "audience", "noise", "solo", "announcement", "announcements"].contains($0) }
     }
 
+    /// "não sei o nome": the writer didn't know either. Always with the word for a name, for "I Don't Know" is a song.
+    static func isNameless(_ s: String) -> Bool {
+        let k = foldKey(s)
+        return admissions.contains { k.hasPrefix($0) || k.hasSuffix($0) } && !k.contains("name of ")
+    }
+    private static let admissions = ["name not known", "names not known", "title not known", "name unknown", "title unknown", "dont know the name", "dont know the title", "dont know its name", "dont know what its called", "never got the name", "never got the title", "didnt catch the name",
+        "didnt catch the title", "didnt get the name", "forgot the name", "forgot the title", "no idea what its called", "nao sei o nome", "nao sei o titulo", "no se el nombre", "no se el titulo", "no se como se llama",
+        "connais pas le nom", "connais pas le titre", "sais pas le nom", "sais pas le titre", "titel unbekannt", "name unbekannt", "non so il titolo", "non so il nome", "non ricordo il titolo", "titel onbekend",
+        "weet de naam niet", "weet de titel niet", "vet inte namnet", "vet inte titeln", "nie znam tytulu", "ne znam ime", "ne znam naslov", "не знаю названия", "曲名不明", "タイトル不明"].map(foldKey)
     /// "Track 01", "Unknown", "gd77-05-08d1t01": names that say nothing.
     static func isGeneric(_ s: String) -> Bool {
         let s = TextFileDecoding.withoutMarkup(s)
         let w = foldKey(s).split(separator: " ")
+        if isNameless(s) { return true }
         if w.isEmpty || w.count == 1 && w[0].utf8.count == 1 && w[0].utf8.first!.isLower { return trim(s) != "I" }
         if w.count == 1, w[0] == "id" || w[0].utf8.first == 48 && w[0].utf8.allSatisfy(\.isDigit) { return true }
         if isRecorderName(w) { return true }

@@ -429,6 +429,8 @@ struct LookupMergeTests {
         #expect(try lead(songs([1, 2, 3], [nil, nil, nil]), show(titles: ["A Song", "B Song", "C Song"].map { Finding($0, .sure) })).tracks.allSatisfy { $0.title.value == nil })
         let shrug = try lead(songs([1, 2, 3], ["Copper Wire", "não sei o nome", "I Don't Know"], quote: "Copper Wire"), show())
         #expect(shrug.tracks.map(\.title.value) == ["Copper Wire", nil, "I Don't Know"])
+        let kind = try lead(songs([1, 2, 3], ["Copper Wire", "Reels", "Jigs"], quote: "reels, names not known"), show())
+        #expect(kind.tracks.allSatisfy { $0.title.value == nil }, "what the quote says counts too")
     }
 
     @Test func theSameRoomInAnotherTownFollowsTheReader() throws {

@@ -59,6 +59,8 @@ private func days(_ s: String) -> [String] { DateScanner.scan(tidy(s)).filter(\.
     @Test(arguments: [("Track 04 (banter)", "Banter"), ("Track 04 [applause]", "Applause"), ("04 (crowd noise)", "Crowd noise"), ("(banter)", "(banter)")]) func aStageWordAloneIsTheTitle(_ s: String, _ t: String) {
         #expect(TitleCleaner.clean(s).title == t && Songs.isBetweenSongs(t))
         #expect(TitleCleaner.clean("Long Road (banter)").title == "Long Road")
+        #expect(TitleCleaner.clean("º Long Road").title == "Long Road" && TitleCleaner.clean("Long Road (bis)").title == "Long Road")
+        #expect(TitleCleaner.isGeneric("não sei o nome") && !TitleCleaner.isGeneric("I Don't Know") && !TitleCleaner.isGeneric("The Name of the Road"))
     }
     @Test func encoreOnAShortTrack() throws {
         var t = songs; t[3] = "Encore"

@@ -100,6 +100,7 @@ Write the venue's name alone:
 - Take each disc, set or tape side by itself when the files and the list are both divided that way. Name the files of each part that lines up, and give `null` titles to every file of a part that does not. If no part lines up, `songs` is `null`.
 - Each file has its own `basis` and `quote`. A title read from that file's name or tag, or from a song list that lines up with the files, is `stated`. For a file with several songs, quote one of the titles or the line that names them.
 - "Track 1", "Side A" or a bare number is not a title.
+- When the text says that the writer didn't know the song, its `title` is `null`, also where it says what kind of song it was: "slow one, never got the name", "instrumental (?)".
 
 `order`: every file number exactly once, in the order the music was played, or an empty list when you cannot tell. Disc, set and track numbers in names, and a song list that matches, are evidence. Names that sort in the wrong order, such as "t1, t10, t2", are common. If the order given is right, repeat it.
 

@@ -131,22 +131,15 @@ extension Lookup {
         return out.contains { $0 != nil } ? out : nil
     }
     private static func names(_ song: LookupReply.Song) -> [String] {
-        (song.title.map { $0.utf8.count > 8000 ? [] : splitOn(" > ", $0) } ?? []).compactMap { clean($0, 200) }.filter {
+        // "Reels", from "reels, names not known"
+        if song.quote.map(TitleCleaner.isNameless) == true { return [] }
+        return (song.title.map { $0.utf8.count > 8000 ? [] : splitOn(" > ", $0) } ?? []).compactMap { clean($0, 200) }.filter {
             // "Track 2" is a number, not a name.
             !isNoTitle($0) && !(TitleCleaner.isGeneric($0) && $0.utf8.contains(where: \.isDigit))
         }
     }
 
-    /// "não sei o nome": the writer didn't know either. Always with the word for a name, for "I Don't Know" is a song.
-    private static func isNoTitle(_ s: String) -> Bool {
-        if Songs.isUnnamed(s) { return true }
-        let k = foldKey(s)
-        return admissions.contains { k.hasPrefix($0) || k.hasSuffix($0) } && !k.contains("name of ")
-    }
-    private static let admissions = ["dont know the name", "dont know the title", "dont know its name", "dont know what its called", "never got the name", "never got the title", "didnt catch the name",
-        "didnt catch the title", "didnt get the name", "forgot the name", "forgot the title", "no idea what its called", "nao sei o nome", "nao sei o titulo", "no se el nombre", "no se el titulo", "no se como se llama",
-        "connais pas le nom", "connais pas le titre", "sais pas le nom", "sais pas le titre", "titel unbekannt", "name unbekannt", "non so il titolo", "non so il nome", "non ricordo il titolo", "titel onbekend",
-        "weet de naam niet", "weet de titel niet", "vet inte namnet", "vet inte titeln", "nie znam tytulu", "ne znam ime", "ne znam naslov", "не знаю названия", "曲名不明", "タイトル不明"].map(foldKey)
+    private static func isNoTitle(_ s: String) -> Bool { Songs.isUnnamed(s) || TitleCleaner.isNameless(s) }
 
     /// A file we took for six songs, in which the reader finds five: its count stands. Where a song begins is kept as long as all of them are among ours.
     private static func count(_ songs: [LookupReply.Song], _ sent: SentText, _ request: LookupRequest, _ s: inout SortedShow) {
