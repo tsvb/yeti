@@ -117,12 +117,12 @@ extension Lookup {
             }
             s.date = .unknown
         }
-        guard f.basis == .stated, sent.holds(f.quote, date: d) else { return suggest(.date, d.text, "Is \(Facts.spoken(d)) right?", s.date.certainty, &s) }
+        guard f.basis == .stated, sent.holds(f.quote, date: d) else { return suggest(.date, d.text, Facts.asked(d), s.date.certainty, &s) }
         // "Some time in 1977" doesn't answer which day it was.
         guard d.isComplete else {
             if s.date.certainty == .unsure, old.map({ !$0.isComplete && covers($0, d) }) ?? true { s.date = Finding(d, .unsure, evidence: evidence(s.date, keep: old == d)) }
             if old == d { return }
-            return suggest(.date, d.text, "Which day was this show? All we can tell is \(d.text).", s.date.certainty, &s)
+            return suggest(.date, d.text, "Which day was this show? All we can tell: \(Facts.spoken(d)).", s.date.certainty, &s)
         }
         if s.date.certainty == .unsure || old?.isComplete == false { s.date = Finding(d, .likely, evidence: evidence(s.date, keep: old.map { covers($0, d) } ?? false)) }
         s.questions.removeAll { $0.topic == .date }
@@ -172,13 +172,18 @@ extension Lookup {
             let on = s.tracks.indices.filter { s.tracks[$0].file == request.files[song.file - 1].path }
             let names = (song.title.map { $0.utf8.count > 8000 ? [] : splitOn(" > ", $0) } ?? []).compactMap { clean($0, 200) }.filter { n in
                 // "X" says nothing by itself, but a name both have read is one.
-                !Songs.isUnnamed(n) && (!TitleCleaner.isGeneric(n) || on.contains { s.tracks[$0].title.certainty > .unsure && s.tracks[$0].title.value == n })
+                !Songs.isUnnamed(n) && (!TitleCleaner.isGeneric(n) || isCalled(n, request.files[song.file - 1]) || on.contains { s.tracks[$0].title.certainty > .unsure && s.tracks[$0].title.value == n })
             }
             if names.isEmpty { continue }
             guard on.count == 1 || on.count == names.count else { return nil }
             for (k, i) in on.enumerated() { out[i] = (on.count == 1 ? names.joined(separator: " > ") : names[k], song.basis, song.quote) }
         }
         return out.contains { $0 != nil } ? out : nil
+    }
+
+    /// "Encore" on a short file whose own name or title says so: the crowd between the set and the encore
+    private static func isCalled(_ n: String, _ f: LookupRequest.File) -> Bool {
+        Songs.isEncoreCall(n, f.seconds.map(Double.init)) && ([Grouping.dirName(f.path).1] + (f.tags.map { Array($0.values) } ?? [])).contains { words($0).contains(where: ["encore", "encores", "enc"].contains) }
     }
 
     private struct Said { var title: String, isChecked: Bool, quote: String? }

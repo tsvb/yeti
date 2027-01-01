@@ -919,8 +919,18 @@ final class Draft {
                 if let f = ShowTextParser.shelfList(t.string, context).first(where: { f in !mine.isDisjoint(with: f.date?.dates ?? []) && !isOtherBand(f) }), let p = f.place { places.append(PlaceVote(place: p, weight: 2.5, label: "your list “\(t.stem)”")); break }
             }
         }
+        // "some club near Tulsa": the writer had no name for the room, so no other word here is one. A room that is listed, or looks like one, still counts.
+        let vagueLines = ([splitPath(unit.folder).last, tags.venue, tags.location, tags.album].compactMap { $0 } + texts.prefix(2).flatMap { t in unit.texts.first { $0.path == t.path }.map { Array(splitLines(String(decoding: Bytes($0.string.utf8.prefix(3000)), as: UTF8.self)).lazy.filter { $0.utf8.contains(where: \.isWord) }.prefix(12)) } ?? [] }).filter(PlaceParser.saysRoomUnknown).map(foldKey)
+        let isRoomUnknown = !vagueLines.isEmpty && !places.contains { $0.place.knownVenue || $0.place.venueWord && !PlaceParser.saysRoomUnknown($0.place.place.venue ?? "") }
+        if isRoomUnknown { 
+            for i in places.indices {
+                places[i].place.place.venue = nil
+                // Nor is it a town, unless it is known or stands on that very line.
+                if let c = places[i].place.place.city, !places[i].place.knownCity, !vagueLines.contains(where: { find(foldKey(c), in: Bytes($0.utf8)) != nil }) { places[i].place.place.city = nil }
+            }
+            places.removeAll { $0.place.place == Place() } }
         // Rooms the tables know, wherever they are written
-        if !elsewhere {
+        if !elsewhere, !isRoomUnknown {
             // A page shared by several shows names the others' rooms too.
             let shared = unit.section != nil || unit.sliceDate != nil || unit.bill != nil
             let read = // A page left out may be about another night, unless it names none.
@@ -930,7 +940,7 @@ final class Draft {
                                       band: band.value)
         }
         // "big thief - shacklewell arms - 24 may 2017": band and day are known, so what is left is where, or at least worth asking about.
-        if band.certainty > .unsure, let b = band.value, places.allSatisfy({ $0.place.place == Place() }), !dv.isEmpty || !partial.isEmpty {
+        if !isRoomUnknown, band.certainty > .unsure, let b = band.value, places.allSatisfy({ $0.place.place == Place() }), !dv.isEmpty || !partial.isEmpty {
             for (f, label) in [(own, "folder name"), (album, "tags"), (lead, "file names")] {
                 guard let left = f?.unplaced.first(where: { Self.couldBeRoom($0, b) }) else { continue }
                 var p = ParsedPlace(), w = left.split(separator: " ").map(String.init)

@@ -326,7 +326,10 @@ enum Trust {
     }
 
     /// A number, a label or a remark still stuck to it
-    static func oddTitle(_ s: String) -> Bool {
+    static func oddTitle(_ name: String) -> Bool {
+        // "7:30 Train": the hour is no fault.
+        let front = name.split(separator: " ").first.map(String.init) ?? "", s = TitleCleaner.isClock(front) ? trim(String(name.dropFirst(front.count))) : name
+        if s.isEmpty { return false }
         if Songs.isDoubted(s) || isGarbled(s) { return true }
         // "B1g River", "Peop1e Say"; "4U" and "2night" are writers' own
         for w in s.split(separator: " ") { let u = Array(w.utf8); if u.count > 2 { for i in 1..<(u.count - 1) where u[i].isDigit && u[i - 1].isLetter && u[i + 1].isLetter { return true } } }

@@ -94,9 +94,11 @@ enum Songs {
         if FileNames.onlyCounts(titles) { return raw.map { _ in nil } }
         // "I", "O": one capital is a song when the rest of the files have theirs.
         let real = titles.filter { $0.map { !TitleCleaner.isGeneric(TitleCleaner.clean($0).title) } ?? false }.count
-        return titles.map { t in
-            guard let t else { return nil }
-            let c = TitleCleaner.clean(t)
+        var clean = titles.map { $0.map { TitleCleaner.clean($0) } }
+        for k in TitleCleaner.clocks(clean.map { $0?.clock }) { clean[k]!.putBack() }
+        return clean.enumerated().map { i, c in
+            guard let c else { return nil }
+            if i + 1 < files.count, real >= 3, isEncoreCall(c.title, files[i].seconds) { return c }
             if c.title.utf8.count == 1, c.title.utf8.first!.isUpper, real >= 3, real * 10 >= present * 6 { return c }
             return c.title.isEmpty || TitleCleaner.isGeneric(c.title) || !c.title.utf8.contains(where: \.isWord) ? nil : c
         }
@@ -396,6 +398,9 @@ enum Songs {
 
     private static let asking: Set<String> = ["who", "whos", "what", "whats", "when", "where", "wheres", "why", "which", "whose", "how", "hows", "is", "isn", "are", "aren", "am", "was", "were", "do", "don", "does", "doesn", "did", "didn", "have", "haven", "has", "had", "can", "could", "will", "won", "would", "wouldn", "should", "shall", "may", "ain", "aint", "isnt", "dont", "didnt", "cant", "wont", "you", "ya", "remember", "anybody", "anyone", "ready", "got", "want", "est", "que", "qui", "quoi", "wer", "wo", "warum", "quien", "donde", "por", "right", "really", "ok", "huh", "eh", "if",
         "whod", "whatd", "whered", "howd", "me", "my", "we", "she", "he", "they", "tu", "te", "toi", "moi", "vous", "quand", "comment", "pourquoi", "combien", "ou", "mi", "ti", "chi", "cosa", "come", "quando", "perche", "como", "cuando", "quiere", "du", "sie", "ich", "wie", "wann", "ist", "bist", "hast", "sind"]
+
+    /// The crowd calling the band back: a short track that is called "Encore" and nothing else. A longer one is the encore itself, whose song has no name.
+    static func isEncoreCall(_ s: String, _ seconds: Double?) -> Bool { ["encore", "encores", "encore call"].contains(foldKey(s)) && (seconds.map { $0 < 150 } ?? false) }
 
     private static let betweenSongs: Set<String> = ["tuning", "banter", "crowd", "intro", "introduction", "introductions", "band introductions", "band intros", "stage banter", "applause", "encore break", "crowd noise", "talk", "talking", "stage announcements", "announcements", "announcer", "tape flip", "noise", "dead air", "band intro"]
     static func isBetweenSongs(_ s: String) -> Bool {

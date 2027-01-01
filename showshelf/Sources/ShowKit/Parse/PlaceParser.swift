@@ -7,6 +7,8 @@ struct ParsedPlace: Sendable {
     var cityFilled = false
     /// The room's name stands on its own beside a town or state, so it needn't look like a room.
     var placed = false
+    /// "some club near Tulsa": the writer says there was a room and that nobody knows its name. No other word may stand in for it.
+    var unknownRoom = false
     /// How much this looks like a place rather than any other words.
     var strength: Int {
         (knownVenue ? 3 : 0) + (venueWord ? 2 : 0) + (knownCity ? 2 : 0) + (place.region != nil && !cityFilled ? 2 : 0) + (place.country != nil && !cityFilled ? 1 : 0)
@@ -20,6 +22,7 @@ enum PlaceParser {
         s = withoutCutEnd(withoutLeadIn(oneSentence(s)))
         if let p = corrected(s) { return p }
         if let p = hedge(s) { return p }
+        if let p = vague(s) { return p }
         s = NameParser.withoutGear(s)
         if s.lowercased().hasPrefix("somewhere in "), let r = Gazetteer.region(String(s.dropFirst(13))) {
             var out = ParsedPlace(); out.place.region = r.code; return out
@@ -333,6 +336,53 @@ enum PlaceParser {
     }
 
     private static let cutters = [" w/", " w. ", " w ", " with ", " feat. ", " feat ", " featuring ", " opening for ", " opener for ", " supporting ", " taped by ", " recorded by ", " broadcast on ", " aired on ", " presented by "]
+    private static let anyRoom: Set<String> = ["club", "bar", "venue", "place", "hall", "joint", "theater", "theatre", "dive", "pub", "festival", "fest", "church", "basement", "house", "barn", "gym", "room", "cafe", "coffeehouse", "coffee", "shop", "tavern", "party", "park", "field", "warehouse", "spot", "loft", "school", "college", "campus", "nightclub", "town"]
+    private static let anyKind: Set<String> = ["small", "little", "tiny", "big", "local", "old", "music", "jazz", "rock", "folk", "blues", "punk", "nameless", "unnamed", "unknown", "outdoor", "private", "downtown", "random", "college", "high", "other", "smoky", "dingy"]
+    private static let beside: Set<String> = ["near", "in", "outside", "by", "around", "at", "on", "off", "close", "north", "south", "east", "west", "nearby"]
+    /// "some club near Tulsa, OK", "somewhere in Ohio", "a small bar outside Austin": the town counts, the room is unknown. nil for a room that is called so: "Somewhere Else Tavern".
+    static func saysRoomUnknown(_ line: String) -> Bool {
+        guard line.utf8.count < 120 else { return false }
+        return splitOn(" - ", tidy(line)).contains { l in
+            let b = Bytes(l.utf8), c = b.firstIndex(of: 58)
+            var s = l
+            if let c, c < 20, ["venue", "location", "place", "where"].contains(foldKey(string(b[..<c]))) { s = string(Bytes(b[(c + 1)...])) }
+            // "Wilco 1994-07-20 some club near Tulsa"
+            if let h = DateScanner.scan(s).last(where: \.isComplete) { s = string(Bytes(Bytes(s.utf8)[h.range.upperBound...])) }
+            return vague(trim(s, " ,;-.|:@!"))?.unknownRoom == true
+        }
+    }
+    private static func vague(_ s: String) -> ParsedPlace? {
+        var parts = splitOn(",", s).map { trim($0) }
+        for i in parts.indices.prefix(4) {
+            let t = parts[i].split(separator: " ").map(String.init), k = t.map(foldKey)
+            guard let first = k.first, Gazetteer.venue(parts[i]) == nil, !Gazetteer.isCity(parts[i]) else { continue }
+            var n = 1
+            if first != "somewhere" {
+                guard ["some", "unknown", "unnamed", "unidentified", "random"].contains(first) || first == "a" || first == "an" else { continue }
+                while n < k.count, anyKind.contains(k[n]), !anyRoom.contains(k[n]) || n + 1 < k.count && anyRoom.contains(k[n + 1]) { n += 1 }
+                let noun = n
+                while n < k.count, anyRoom.contains(k[n]) { n += 1 }
+                guard n > noun else { continue }
+                // "A Bar in Denver" is called that; "a bar in Denver" isn't called anything.
+                if first == "a" || first == "an", t[1..<n].contains(where: { $0.utf8.first?.isUpper == true }) { continue }
+            }
+            guard n == k.count || beside.contains(k[n]) else { continue }
+            // "Somewhere, TX" is somewhere in Texas.
+            while n < k.count, beside.contains(k[n]) || ["of", "to", "the"].contains(k[n]) { n += 1 }
+            parts[i] = t[n...].joined(separator: " ")
+            var out = ParsedPlace(); out.unknownRoom = true
+            let rest = parts.filter { !$0.isEmpty }.joined(separator: ", ")
+            if !rest.isEmpty {
+                let p = parse(rest)
+                if !p.cityFilled { out.place.city = p.place.city; out.knownCity = p.knownCity }
+                out.place.region = p.place.region; out.place.country = p.place.country
+                if out.place.city == nil, out.place.region == nil, out.place.country == nil, let r = Gazetteer.region(rest) { out.place.region = r.code }
+            }
+            return out
+        }
+        return nil
+    }
+
     /// Takes remarks off the end: "Fox Theatre w/ Guest", "Winterland early show", "Donington 88".
     private static func clean(_ raw: String) -> String {
         var s = trim(properName(raw), "\"*~_=:")

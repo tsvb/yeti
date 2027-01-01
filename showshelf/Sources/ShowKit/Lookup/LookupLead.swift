@@ -124,13 +124,13 @@ extension Lookup {
         }
         guard d.isComplete else {
             if !isChecked, let old, s.date.certainty > .unsure, !covers(old, d) { s.date.certainty = .unsure; return dispute(.date, old.text, d.text, &s) }
-            guard isChecked else { return suggest(.date, d.text, "Is \(Facts.spoken(d)) right?", s.date.certainty, &s) }
+            guard isChecked else { return suggest(.date, d.text, Facts.asked(d), s.date.certainty, &s) }
             // A month is less than the day we had, whatever it is worth against it.
             if let old, old.isComplete, s.date.certainty > .unsure { s.date.certainty = .unsure; return dispute(.date, old.text, d.text, &s) }
             if let old, covers(old, d) == false, covers(d, old) { return }
             s.date = Finding(d, .unsure, evidence: [label])
             s.questions.removeAll { $0.topic == .date }
-            return ask(Question(.date, "Which day was this show? All we can tell is \(d.text)."), &s)
+            return ask(Question(.date, "Which day was this show? All we can tell: \(Facts.spoken(d))."), &s)
         }
         if isChecked {
             if let old, s.date.certainty > .unsure, !covers(old, d), rival.isOutranked(f.quote, by: s.date, nil) { s.date.certainty = .unsure; return dispute(.date, old.text, d.text, &s) }
@@ -138,7 +138,7 @@ extension Lookup {
         } else if let old, s.date.certainty > .unsure {
             s.date.certainty = .unsure
             return dispute(.date, old.text, d.text, &s)
-        } else { return suggest(.date, d.text, "Is \(Facts.spoken(d)) right?", s.date.certainty, &s) }
+        } else { return suggest(.date, d.text, Facts.asked(d), s.date.certainty, &s) }
         s.questions.removeAll { $0.topic == .date }
     }
 

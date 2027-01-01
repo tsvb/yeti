@@ -65,13 +65,29 @@ enum DateScanner {
     static func monthNumber(_ w: String) -> Int? { w.utf8.count > 2 ? monthNames[w] : nil }
     private static let monthNames: [String: Int] = {
         var t: [String: Int] = [:]
-        let rows = ["january jan januar janvier enero gennaio januari janeiro stycznia ledna января Ιανουαρίου ιανουαρίου", "february feb febr februar fevrier febrero febbraio februari fevereiro lutego unora февраля Φεβρουαρίου φεβρουαρίου",
-                    "march mar marz mars marzo maart mrz marco marts marca brezna марта Μαρτίου μαρτίου", "april apr avril abril aprile kwietnia dubna апреля Απριλίου απριλίου", "may mai mayo maggio mei maio maj maja kvetna мая Μαΐου μαΐου Μαίου", "june jun juni juin junio giugno junho czerwca cervna июня Ιουνίου ιουνίου",
-                    "july jul juli juillet julio luglio julho lipca cervence июля Ιουλίου ιουλίου", "august aug aout agosto augustus augusti sierpnia srpna августа Αυγούστου αυγούστου", "september sep sept septembre septiembre settembre setembro wrzesnia zari сентября Σεπτεμβρίου σεπτεμβρίου",
-                    "october oct okt oktober octobre octubre ottobre outubro pazdziernika rijna октября Οκτωβρίου οκτωβρίου", "november nov novembre noviembre novembro listopada listopadu ноября Νοεμβρίου νοεμβρίου", "december dec dez dezember decembre diciembre dicembre dezembro grudnia prosince декабря Δεκεμβρίου δεκεμβρίου"]
+        let rows = ["january jan jaen janv ene jaenner janner januar janvier enero gennaio januari janeiro stycznia ledna января Ιανουαρίου ιανουαρίου", "february feb fev fevr febr februar fevrier febrero febbraio februari fevereiro lutego unora февраля Φεβρουαρίου φεβρουαρίου",
+                    "march mar maerz marz mars marzo maart mrz marco marts marca brezna марта Μαρτίου μαρτίου", "april apr abr avr avril abril aprile kwietnia dubna апреля Απριλίου απριλίου", "may mai mayo maggio mei maio maj maja kvetna мая Μαΐου μαΐου Μαίου", "june jun giu juni juin junio giugno junho czerwca cervna июня Ιουνίου ιουνίου",
+                    "july jul juil juli juillet julio luglio julho lipca cervence июля Ιουλίου ιουλίου", "august aug aout agosto augustus augusti sierpnia srpna августа Αυγούστου αυγούστου", "september sep sept sett septembre septiembre settembre setembro wrzesnia zari сентября Σεπτεμβρίου σεπτεμβρίου",
+                    "october oct okt oktober octobre octubre ottobre outubro pazdziernika rijna октября Οκτωβρίου οκτωβρίου", "november nov novembre noviembre novembro listopada listopadu ноября Νοεμβρίου νοεμβρίου", "december dec dez dic desember dezember decembre diciembre dicembre dezembro grudnia prosince декабря Δεκεμβρίου δεκεμβρίου"]
         for (i, row) in rows.enumerated() { for w in row.split(separator: " ") { t[foldKey(String(w))] = i + 1 } }
         return t
     }()
+
+    /// "12 set 1987", "3-gen-98", "20/ago/2001": short months that are also words. Only between a day and a year, all three set apart alike.
+    private static let wordMonths: [String: Int] = ["gen": 1, "sty": 1, "lut": 2, "kwi": 4, "mag": 5, "cze": 6, "lug": 7, "lip": 7, "ago": 8, "aou": 8, "sie": 8, "set": 9, "wrz": 9, "ott": 10, "out": 10, "paz": 10, "lis": 11, "des": 12, "gru": 12]
+    private static func wordMonth(_ b: Bytes, _ i: Int, _ day: Num) -> DateHit? {
+        guard day.digits < 3, day.end + 1 < b.count, case let sep = b[day.end], isSep(sep), let (w, end) = word(b, day.end + 1), end < b.count else { return nil }
+        // "15 de set de 1997", "15 set. 1997"
+        var name = w, at = end
+        if w == "de", b[end] == 32, let (x, e) = word(b, end + 1) { name = x; at = e; if let (of, z) = word(b, gap(b, e)), of == "de" || of == "del" { at = z } }
+        guard let m = wordMonths[name], at < b.count else { return nil }
+        var k = at
+        if sep == 32, b[k] == 46, k + 1 < b.count { k += 1 }
+        guard b[k] == sep, let y = number(b, k + 1), boundary(b, y.end), y.end >= b.count || !b[y.end].isLetter, y.digits == 4 || y.digits == 2 && sep != 32 else { return nil }
+        // "2 set 1999" and "3 gen 1999" count sets and copies.
+        guard w == "de" || sep != 32 || day.value > 4, let d = make(fullYear(y.value, digits: y.digits), m, day.value) else { return nil }
+        return DateHit(range: i..<y.end, readings: [.init(date: d, style: .named)])
+    }
 
     /// "Feburary 9, 1999", "12 Magio 1987": one slip in a long month name, with a year not far behind it.
     private static func misspelled(_ w: String, _ b: Bytes, _ end: Int) -> Int? {
@@ -242,6 +258,7 @@ enum DateScanner {
             }
             i += 1
         }
+        hits.removeAll { !$0.monthDay.isEmpty && isRating(b, $0.range) }
         // "Labor Day weekend 1999, Sunday Sept 5"
         if b.count < 200, hits.count < 5, !hits.contains(where: \.isComplete), case let y = hits.filter(\.isYearOnly), y.count == 1, case let m = hits.indices.filter({ !hits[$0].monthDay.isEmpty }), m.count == 1, b[hits[m[0]].range].contains(where: \.isLetter) {
             hits[m[0]].readings = hits[m[0]].monthDay.compactMap { md in make(y[0].readings[0].date.year, md.0, md.1).map { DateReading(date: $0, style: .named) } }
@@ -256,9 +273,27 @@ enum DateScanner {
         return hits
     }
 
+    private static let qualities: Set<String> = ["audience", "aud", "soundboard", "sbd", "quality", "sound", "sq", "rating", "rated", "grade", "graded", "score", "overall", "performance", "good", "great", "excellent", "vg", "ex", "fair", "poor", "fm", "matrix", "qualitat", "qualite", "qualita", "calidad", "qualidade", "kwaliteit"]
+    /// "audience 7/10", "Quality: 4/5", "sound 8.5/10": marks out of five or ten. Without the word about quality in front it may be a day.
+    private static func isRating(_ b: Bytes, _ r: Range<Int>) -> Bool {
+        let n = string(b[r]).split { !$0.isNumber }.compactMap { Int($0) }
+        guard n.count == 2, b[r].allSatisfy({ $0.isDigit || $0 == 47 || $0 == 46 }) else { return false }
+        var of = n[1], e = r.upperBound
+        // "8.5/10": the mark has a decimal.
+        if b[r].contains(46) { guard e < b.count, b[e] == 47, let x = number(b, e + 1) else { return false }; of = x.value; e = x.end }
+        guard of == 5 || of == 10, n[0] <= of, e >= b.count || !(b[e].isDigit || b[e] == 47 || b[e] == 45) else { return false }
+        // "SBD 7/10 1982" has a year.
+        if let y = number(b, gap(b, e)), y.digits == 4, years.contains(y.value) { return false }
+        let front = string(b[..<r.lowerBound])
+        guard let w = words(front).last, let end = Bytes(front.utf8).lastIndex(where: { $0.isWord }), front.utf8.count - end < 5 else { return false }
+        return qualities.contains(w)
+    }
+
     /// "Halloween 2003", "New Year's Eve '99", "NYE 2002"
     private static func holiday(_ b: Bytes, _ i: Int, _ w: String, _ end: Int) -> DateHit? {
         let day: (Int, Int), from: Int
+        // "the night before Halloween 2003" is another night.
+        if i > 3, let b4 = Optional(words(string(b[max(0, i - 24)..<i]))), let last = b4.last, last == "before" || last == "after" || last == "pre" || last == "post" || b4.suffix(2) == ["eve", "of"] { return nil }
         if w == "halloween" { day = (10, 31); from = end }
         else if w == "nye" { day = (12, 31); from = end }
         else if w == "new", case let l = b[i..<min(b.count, i + 16)].map(\.lower), let e = find("eve", in: l), e < 12, find("year", in: l) == 4 { day = (12, 31); from = i + e + 3 }
@@ -290,8 +325,16 @@ enum DateScanner {
         for i in w.indices {
             if i + 3 < w.count, let n = count(w[i]), let day = dayNames[w[i + 1]], case let k = ["of", "in"].contains(w[i + 2]) ? i + 3 : i + 2, let m = monthNumber(w[k]), let y = year(from: k + 1, within: 1) { return nth(n, day, m, y) }
             if i + 3 < w.count, let m = monthNumber(w[i]), w[i + 1] == "the", let d = ordinalValue(w[i + 2]), let y = year(from: i + 3, within: 1) { return make(y, m, d) }
-            guard feastStarts.contains(w[i]) else { continue }
-            for (name, m, d) in feasts { let n = name.count; if i + n < w.count, Array(w[i..<(i + n)]) == name, let y = year(from: i + n, within: 1) { return d > 0 ? make(y, m, d) : nth(-d / 10, -d % 10, m, y) } }
+            guard let (feast, end) = feast(w, i) else { continue }
+            // "Halloween show 1999", "1999 Thanksgiving"
+            var k = end, step = 0
+            if k < w.count, w[k] == "eve" { step = -1; k += 1 }
+            else if i > 1, w[i - 1] == "of", w[i - 2] == "eve" || w[i - 2] == "eves" { step = -1 }
+            else if i > 1, ["night", "day"].contains(w[i - 2]), w[i - 1] == "before" || w[i - 1] == "after" { step = w[i - 1] == "before" ? -1 : 1 }
+            else if i > 0, ["before", "after", "pre", "post", "near", "around"].contains(w[i - 1]) { return nil }
+            if k < w.count, ["night", "show", "concert", "gig", "evening"].contains(w[k]) { k += 1 }
+            guard let y = year(from: k, within: 1) ?? (k >= w.count && i > 0 && w[i - 1].utf8.count == 4 ? year(from: i - 1, within: 1) : nil), let d = feast(y) else { return nil }
+            return step < 0 ? before(d, 1) : step > 0 ? after(d) : d
         }
         return nil
     }
@@ -300,12 +343,50 @@ enum DateScanner {
         if d > 0, d < 3, ["st", "nd", "rd", "th"].contains(String(s.dropFirst(d))) { return Int(s.prefix(d)).flatMap { (1...31).contains($0) ? $0 : nil } }
         return d == 0 && (s.hasSuffix("th") || s.hasSuffix("st") || s == "second" || s == "third") ? numberWords[s] : nil
     }
-    /// A negative day is a count and a weekday: -44 is the fourth Thursday, -91 the last Monday.
-    private static let feasts: [([String], Int, Int)] = [(["christmas", "eve"], 12, 24), (["xmas", "eve"], 12, 24), (["christmas", "day"], 12, 25), (["xmas", "day"], 12, 25), (["boxing", "day"], 12, 26), (["new", "year", "s", "day"], 1, 1), (["new", "years", "day"], 1, 1),
-        (["valentine", "s", "day"], 2, 14), (["valentines", "day"], 2, 14), (["st", "patrick", "s", "day"], 3, 17), (["st", "patricks", "day"], 3, 17), (["st", "paddy", "s", "day"], 3, 17), (["groundhog", "day"], 2, 2),
-        (["thanksgiving"], 11, -44), (["thanksgiving", "day"], 11, -44), (["labor", "day"], 9, -11), (["memorial", "day"], 5, -91)]
+    private static func after(_ d: ShowDate) -> ShowDate? {
+        guard let m = d.month, let k = d.day else { return nil }
+        return make(d.year, m, k + 1) ?? make(d.year, m + 1, 1) ?? make(d.year + 1, 1, 1)
+    }
 
-    private static let feastStarts = Set(feasts.map { $0.0[0] })
+    /// The feast that begins at `i`, its longest name, and where it ends
+    private static func feast(_ w: [String], _ i: Int) -> ((Int) -> ShowDate?, Int)? {
+        guard let all = feasts[w[i]], let f = all.first(where: { Array(w[i...].prefix($0.name.count)) == $0.name }) else { return nil }
+        return (f.day, i + f.name.count)
+    }
+    private struct Feast { var name: [String]; var day: @Sendable (Int) -> ShowDate? }
+    /// "12/25" is a day, "9/1Mon" the first Monday of September, "5/9Mon" the last one in May, "-47" days before Easter. Only names of one night:
+    /// "Christmas 1994" and "Mardi Gras 1999" can be any night of a season.
+    private static let feasts: [String: [Feast]] = {
+        let table = ["christmas eve|xmas eve=12/24", "christmas day|xmas day|christmas night|xmas night=12/25", "boxing day=12/26", "new year s eve|new years eve|new year eve|hogmanay|silvester|nochevieja|nye=12/31", "new year s day|new years day=1/1",
+                     "valentine s day|valentines day|valentine s|valentines|st valentine s day=2/14", "st patrick s day|st patricks day|saint patrick s day|st paddy s day|st paddys day|st patty s day|st pattys day|st pat s day|paddy s day|st patrick s|st patricks|st paddy s=3/17",
+                     "groundhog day=2/2", "april fools|april fool s|april fools day|april fool s day|april fools s day=4/1", "earth day=4/22", "cinco de mayo=5/5", "independence day|fourth of july|4th of july=7/4", "canada day|dominion day=7/1", "bastille day=7/14",
+                     "halloween|hallowe en|all hallows eve=10/31", "all saints day|all saint s day=11/1", "day of the dead|dia de los muertos|dia de muertos|all souls day=11/2", "guy fawkes day|guy fawkes night|bonfire night=11/5", "veterans day|veteran s day|armistice day|remembrance day=11/11",
+                     "australia day=1/26", "burns night=1/25", "leap day=2/29", "flag day=6/14", "juneteenth=6/19", "may day=5/1",
+                     "thanksgiving|thanksgiving day|turkey day=11/4Thu", "black friday=11/4Thu+", "labor day=9/1Mon", "memorial day=5/9Mon", "columbus day=10/2Mon", "mlk day|martin luther king day|martin luther king jr day=1/3Mon",
+                     "presidents day|president s day=2/3Mon", "mother s day|mothers day=5/2Sun", "father s day|fathers day=6/3Sun", "easter|easter sunday=0", "good friday=-2", "easter monday=1", "fat tuesday|mardi gras day|shrove tuesday=-47", "ash wednesday=-46"]
+        let weekdays = ["Sun": 0, "Mon": 1, "Thu": 4]
+        var out: [String: [Feast]] = [:]
+        for row in table {
+            let (names, rule) = { ($0[0], $0[1]) }(splitOn("=", row)), part = splitOn("/", rule)
+            let day: @Sendable (Int) -> ShowDate?
+            if part.count == 1, let n = Int(rule) { day = { easter($0).flatMap { shifted($0, n) } } }
+            else if let m = Int(part[0]), let d = Int(part[1]) { day = { make($0, m, d) } }
+            else if let m = Int(part[0]), let n = Int(part[1].prefix(1)), let wd = weekdays[String(part[1].dropFirst().prefix(3))] {
+                let isNext = part[1].hasSuffix("+")
+                // Until 1970 Memorial Day was always May 30.
+                day = { y in if m == 5, n == 9, y < 1971 { return make(y, 5, 30) }; return nth(n, wd, m, y).flatMap { isNext ? after($0) : $0 } }
+            } else { continue }
+            for n in names.split(separator: "|") { let w = n.split(separator: " ").map(String.init); out[w[0], default: []].append(Feast(name: w, day: day)) }
+        }
+        return out.mapValues { $0.sorted { $0.name.count > $1.name.count } }
+    }()
+    private static func shifted(_ d: ShowDate, _ n: Int) -> ShowDate? { n <= 0 ? before(d, -n) : (0..<n).reduce(d as ShowDate?) { x, _ in x.flatMap(after) } }
+    /// The Western one
+    private static func easter(_ y: Int) -> ShowDate? {
+        let a = y % 19, b = y / 100, c = y % 100, h = (19 * a + b - b / 4 - (b - (b + 8) / 25 + 1) / 3 + 15) % 30
+        let l = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7, m = (a + 11 * h + 22 * l) / 451, s = h + l - 7 * m + 114
+        return make(y, s / 31, s % 31 + 1)
+    }
 
     /// A day without a year, given the year it must be: "Fri 8/5" in 2011
     static func withYear(_ s: String, _ y: Int) -> String {
@@ -331,7 +412,7 @@ enum DateScanner {
 
     private static func fromDigit(_ b: Bytes, _ i: Int, _ ranges: Bool) -> DateHit? {
         guard let a = number(b, i) else { return nil }
-        if let r = roman(b, i, (a.value, a.digits, a.end)) { return r }
+        if let r = roman(b, i, (a.value, a.digits, a.end)) ?? wordMonth(b, i, a) { return r }
         // 19770508, or 770508 right after a band's initials
         if a.digits == 8, boundary(b, a.end) {
             if let d = make(fullYear(a.value / 10000, digits: 4), a.value / 100 % 100, a.value % 100) { return DateHit(range: i..<a.end, readings: [.init(date: d, style: .iso)]) }

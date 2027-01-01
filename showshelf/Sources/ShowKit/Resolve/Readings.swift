@@ -345,8 +345,10 @@ enum Readings {
         let cut = t.map(remark), few = cut.count { $0 != nil }
         if few * 2 <= t.count || few == t.count { for i in t.indices { if let c = cut[i] { t[i] = string(Bytes(t[i].utf8)[..<c]) } } }
         let bare = Siblings.strip(t.map { trim($0) })
+        var clean = items.indices.map { TitleCleaner.clean(bare[$0] ?? t[$0]) }
+        for k in TitleCleaner.clocks(clean.map(\.clock)) { clean[k].putBack() }
         return Reading(tracks: items.indices.map { i in
-            let c = TitleCleaner.clean(bare[i] ?? t[i])
+            let c = clean[i]
             return TextTrack(title: trim(c.title, "*~=|<>_+-:;,"), segue: c.segue, note: c.note, set: items[i].set, disc: items[i].disc, seconds: times[i] ?? c.seconds)
         }, counted: counted, skipped: skipped)
     }

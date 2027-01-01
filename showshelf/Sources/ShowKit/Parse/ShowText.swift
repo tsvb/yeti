@@ -13,6 +13,7 @@ struct TextTrack: Hashable, Sendable {
     var side: Int?
     /// Last heading above this line that wasn't a set or disc, for files holding several bands.
     var heading: String?
+    var clock: Clock?
 }
 
 struct TrackList: Sendable {
@@ -631,6 +632,10 @@ enum ShowTextParser {
             if let long { out.lists.append(TrackList(tracks: Array(long.tracks.prefix(known.files)), numbered: false)) }
         }
         for i in out.lists.indices {
+            for k in TitleCleaner.clocks(out.lists[i].tracks.map(\.clock)) {
+                let c = out.lists[i].tracks[k].clock!
+                out.lists[i].tracks[k].title = c.text + " " + out.lists[i].tracks[k].title; out.lists[i].tracks[k].seconds = c.seconds; out.lists[i].tracks[k].clock = nil
+            }
             Songs.dropClosing(&out.lists[i].tracks)
             if Songs.isOpening(out.lists[i].tracks) { out.lists[i].tracks.removeFirst() }
         }
@@ -1406,7 +1411,7 @@ enum ShowTextParser {
             // "Sleeping Giant (NOT HERE, drive died before I copied it)"
             let b = Bytes(c.title.utf8)
             if b.last == 41, let o = b.lastIndex(of: 40), o > 2, case let k = foldKey(string(b[(o + 1)...])), ["not here", "missing", "not recorded", "incomplete"].contains(where: { k == $0 || k.hasPrefix($0 + " ") }) { c.title = trim(string(b[..<o])); c.note = c.note ?? string(b[(o + 1)..<(b.count - 1)]) }
-            return TextTrack(title: c.title, segue: c.segue, note: c.note, set: set, disc: disc, number: number, seconds: c.seconds, fileName: file, showOfDay: day, filler: filler, side: side, heading: heading)
+            return TextTrack(title: c.title, segue: c.segue, note: c.note, set: set, disc: disc, number: number, seconds: c.seconds, fileName: file, showOfDay: day, filler: filler, side: side, heading: heading, clock: c.clock)
         }
         func addSplit(_ text: String) {
             let c = TitleCleaner.clean(text, footnotes: keys)

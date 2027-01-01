@@ -59,8 +59,7 @@ enum Facts {
     static func date(_ votes: [DateVote], partial: [(ShowDate, String)], habit: DateHabit, place: Place?) -> (Finding<ShowDate>, [Question]) {
         guard !votes.isEmpty else {
             if let p = partial.max(by: { ($0.0.month == nil ? 0 : 1) < ($1.0.month == nil ? 0 : 1) }) {
-                let what = p.0.month == nil ? "\(p.0.year)" : p.0.text
-                return (Finding(p.0, .unsure, evidence: [p.1]), [Question(.date, "Which day was this show? All we can tell is \(what).")])
+                return (Finding(p.0, .unsure, evidence: [p.1]), [Question(.date, "Which day was this show? All we can tell: \(spoken(p.0)).")])
             }
             return (.unknown, [Question(.date, "When was this show?")])
         }
@@ -111,8 +110,14 @@ enum Facts {
     }
 
     private static let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    /// "Is May 8, 1977 right?", "Was this show in May 1977?"
+    static func asked(_ d: ShowDate) -> String {
+        guard let m = d.month, (1...12).contains(m) else { return "Was this show sometime in \(d.year)?" }
+        return d.day == nil ? "Was this show in \(months[m - 1]) \(d.year)?" : "Is \(spoken(d)) right?"
+    }
     static func spoken(_ d: ShowDate) -> String {
-        guard let m = d.month, let day = d.day, m >= 1, m <= 12 else { return d.text }
+        guard let m = d.month, (1...12).contains(m) else { return "sometime in \(d.year)" }
+        guard let day = d.day else { return "\(months[m - 1]) \(d.year), day unknown" }
         return "\(months[m - 1]) \(day), \(d.year)"
     }
 }

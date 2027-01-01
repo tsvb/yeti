@@ -7,6 +7,14 @@ struct CleanTitle: Hashable, Sendable {
     /// Footnote marks taken off the end: "*", "^", "1".
     var marks: [String] = []
     var seconds: Double?
+    /// The time that stood in front, in case it is part of the name: "7:30 Train"
+    var clock: Clock?
+    mutating func putBack() { if let c = clock { title = trim(c.text + " " + title); seconds = c.seconds; clock = nil } }
+}
+struct Clock: Hashable, Sendable {
+    var text: String
+    /// The length behind the name, if there is one too
+    var seconds: Double?
 }
 
 enum TitleCleaner {
@@ -37,7 +45,9 @@ enum TitleCleaner {
             else if b[0] == 62 { out.segueBefore = true; set(b[1...]); again = true }
             else if b.starts(with: [47, 47]) { notes.append("cut"); set(b[2...]); again = true }
             else if b[0] == 45 || b[0] == 44 || b[0] == 58 || b[0] == 59 || b[0] == 61 { set(b[1...]); again = true }
-            else if let (sec, end) = time(b, 0), end >= b.count || !b[end].isWord { if out.seconds == nil { out.seconds = sec }; set(b[end...]); again = b.count > 0 }
+            // "3:05 AM Blues"
+            else if let (_, end) = time(b, 0), end < b.count, b[end] == 32, ["am", "pm", "a m", "p m", "o clock"].contains(where: { foldKey(string(b[end...])) == $0 || foldKey(string(b[end...])).hasPrefix($0 + " ") }) { break }
+            else if let (sec, end) = time(b, 0), end >= b.count || !b[end].isWord { if out.clock == nil, out.seconds == nil, b[0].isDigit { out.clock = Clock(text: string(b[..<end])) }; if out.seconds == nil { out.seconds = sec }; set(b[end...]); again = b.count > 0 }
             else if b[0] == 42 || b[0] == 94, b.count > 1, b[1] != 42 || footnotes["**"] != nil {
                 if footnotes[string([b[0]])] != nil { out.marks.append(string([b[0]])) }
                 set(b[1...]); again = true
@@ -61,6 +71,7 @@ enum TitleCleaner {
             if last == 58, n > 1 { set(b[..<(n - 1)]); continue }
             if let start = timeAtEnd(b) {
                 if out.seconds == nil { out.seconds = time(b, start.0)?.0 }
+                if out.clock != nil, out.clock!.seconds == nil { out.clock!.seconds = time(b, start.0)?.0 }
                 if start.1 == 0 { break }
                 set(b[..<start.1]); continue
             }
@@ -81,7 +92,7 @@ enum TitleCleaner {
                 }
                 // "Mindless Dribble (dyslexic)": a small remark behind a title in capitals
                 let small = last == 41 && !inner.utf8.contains(where: \.isUpper) && !inner.utf8.contains(32) && inner.utf8.contains(where: \.isLower) && !isPartOfTitle(inner) && b[..<o].contains(where: \.isUpper) && !b[..<o].split(separator: 32).contains { $0.first?.isLower == true }
-                if small || isNote(inner) || (last == 93 && !isPartOfTitle(inner)) { notes.insert(inner, at: 0); set(b[..<o]); continue }
+                if small || isNote(inner) || Songs.isBetweenSongs(inner) && isGeneric(string(trimmed(b[..<o]))) || (last == 93 && !isPartOfTitle(inner)) { notes.insert(inner, at: 0); set(b[..<o]); continue }
                 break
             }
             // "Slow Boat (Live": the name was cut short, or lost its last mark.
@@ -109,6 +120,9 @@ enum TitleCleaner {
         // "Me and My Uncle"" → balanced quotes only
         if b.count > 2, b[0] == 34, b.last == 34 { set(b[1..<(b.count - 1)]) }
         out.title = withApostrophes(string(b))
+        if let c = out.clock, isClock(c.text), !out.title.isEmpty, NameTables.title(key: foldKey(c.text + " " + out.title), band: nil) != .unknown { out.putBack() }
+        // "Track 05 (banter)": the remark is all it says.
+        if let n = notes.first(where: Songs.isBetweenSongs), !Songs.isUnnamed(out.title), isGeneric(out.title) { out.title = n.prefix(1).uppercased() + n.dropFirst(); notes.removeAll { $0 == n } }
         for m in out.marks { if let f = footnotes[m], !notes.contains(f) { notes.append(f) } }
         out.note = notes.isEmpty ? nil : notes.joined(separator: "; ")
         return out
@@ -286,8 +300,14 @@ enum TitleCleaner {
         return absent.contains { k == $0 || k.hasPrefix($0) } && !words(k).contains { ["start", "beginning", "end", "ending", "intro", "first", "last"].contains($0) }
     }
 
+    private static let fileWords: Set<String> = ["file", "files", "track", "tracks", "tracked", "disc", "discs", "cd", "cds", "flac", "wav", "mp3"]
+    private static let howFiled: Set<String> = ["one", "single", "two", "three", "2", "3", "4", "1", "same", "both", "all", "as", "on", "in", "into", "across", "split", "joined", "merged", "combined", "together", "separate", "continuous", "a", "the", "this", "is", "next", "previous", "last", "missing", "long", "between", "over", "of", "continues", "ends", "starts", "only"]
+    /// "(one file)", "(split across two tracks)", "(tracked together)"
+    private static func isAboutFiles(_ w: [String]) -> Bool { w.count > 1 && w.contains(where: fileWords.contains) && w.allSatisfy { fileWords.contains($0) || howFiled.contains($0) } }
+
     static func isNote(_ inner: String) -> Bool {
         let k = string(inner.utf8.map(\.lower))
+        if isAboutFiles(words(inner)) { return true }
         if onceMore.contains(k) && !inner.utf8.contains(where: \.isUpper) || saysAbsent(inner) { return true }
         // "(they made us sing it)", "(again bc the first one the mic cut)", "(Marsh cover - whole place lost it)"
         if inner.utf8.first?.isLower == true, case let w = words(inner), w.count >= 3 {
@@ -323,6 +343,18 @@ enum TitleCleaner {
             return true
         }
         return noteEnds.contains { k.hasSuffix($0) } || (["soundcheck", "tuning", "crowd", "aborted", "bustout", "bust out", "ftp", "ltp", "sbd", "aud", "encore", "e", "filler"].contains(k))
+    }
+
+    /// "7:30", "12:15": an hour of the day, written the way nobody writes a length among lengths like "05:32"
+    static func isClock(_ s: String) -> Bool {
+        let p = s.split(separator: ":")
+        return p.count == 2 && p[0].utf8.first != 48 && (Int(p[0]).map { (1...12).contains($0) } ?? false) && p[1].utf8.count == 2 && p[1].utf8.allSatisfy(\.isDigit)
+    }
+    /// Lengths stand in front of every song or of none. Where one title alone begins with a time, the time is part of it. For each title what stood in front of it:
+    /// the ones to put back.
+    static func clocks(_ all: [Clock?]) -> [Int] {
+        let on = all.indices.filter { all[$0] != nil }
+        return all.count > 2 && on.count * 3 <= all.count && on.allSatisfy { isClock(all[$0]!.text) } ? on : []
     }
 
     private static func isPartOfTitle(_ inner: String) -> Bool {
