@@ -30,6 +30,11 @@ enum DateDoubts {
         "is wrong", "was wrong", "are wrong", "not right", "isn t right", "incorrect", "mislabeled", "klopt niet", "stimmt nicht", "ist falsch", "esta mal", "no es correcta", "esta errada", "esta errado", "e sbagliata", "est fausse", "n est pas la bonne", "nie zgadza", "stammer inte", "stemmer ikke",
     ]
 
+    /// "9 nov (2019? or the year before)"
+    static func doubtsYear(_ text: String, _ year: Int) -> Bool {
+        splitLines(text).prefix(12).contains { l in l.utf8.count < 200 && l.contains("\(year)?") }
+    }
+
     /// "11 or 12 june 2001", "12 ou 13 mai": the writer leaves two days open.
     static func leavesTwoDays(_ s: String) -> Bool {
         let w = words(s)

@@ -13,6 +13,8 @@ import Testing
         #expect(!DateDoubts.leavesTwoDays("Tin Owls Do or Die 5 sept 2001") && !DateDoubts.leavesTwoDays("2 of 3 Tin Owls 5 sept 2001"))
     }
 
+    @Test func aYearWithAQuestionMark() { #expect(DateDoubts.doubtsYear("tin owls, leeds\n9 nov (2019? or the year before)", 2019) && !DateDoubts.doubtsYear("tin owls 2019\nReady? Go", 2019)) }
+
     @Test func sentAndDownloaded() {
         #expect(DateDoubts.isSent("AUD-20190622-WA0003") && DateDoubts.isSent("WhatsApp Audio 2018-03-05 at 9.14.40 PM") && !DateDoubts.isSent("walk 20190622"))
         #expect(DateDoubts.isDownload("Tin Owls - Long Road [qZ3x_TmPa8c]") && !DateDoubts.isDownload("Long Road [live version]") && !DateDoubts.isDownload("Long Road [remastered1]"))

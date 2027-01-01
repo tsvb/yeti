@@ -789,7 +789,7 @@ final class Draft {
         } }
         if votes.isEmpty { for t in unit.texts.prefix(4) where !t.isSidecar {
             if let d = Asides.lastNight(t.string) { votes.append(DateVote(dates: [d], styles: [.named], weight: 2.5, label: "text file")); break }
-            if let h = Asides.only(t.string), !unit.isSlice { add(h, 2, "text file"); break }
+            if let h = Asides.only(t.string), !unit.isSlice, !texts.contains(where: { $0.aired.contains { $0.dates == h.dates } }) { add(h, 2, "text file"); break }
         } }
         // "June 5th" in the notes: the year stands elsewhere, or it tells which way round the figures go.
         for t in texts where t.date?.isComplete != true && !t.monthDays.isEmpty {
@@ -1037,7 +1037,7 @@ final class Draft {
                 dateQ = [Question(.date, "The notes speak of another day too. Was this show on \(Facts.spoken(d))?", choices: [d.text])]
             }
         }
-        if date.certainty > .unsure, let d = date.value, fixed == nil, texts.contains(where: \.doubtsDate) || Self.asksDate(unit.folder) || DateDoubts.leavesTwoDays(splitPath(unit.folder).last ?? "") {
+        if date.certainty > .unsure, let d = date.value, fixed == nil, texts.contains(where: \.doubtsDate) || Self.asksDate(unit.folder) || DateDoubts.leavesTwoDays(splitPath(unit.folder).last ?? "") || notes.contains(where: { DateDoubts.doubtsYear($0, d.year) }) {
             let near = texts.flatMap { Array($0.allDates) + ($0.date?.dates ?? []) }.filter { $0 != d && $0.year == d.year && $0.month == d.month }
             date.certainty = .unsure
             dateQ = [Question(.date, "The notes say this date isn't certain. Is \(Facts.spoken(d)) right?", choices: ([d] + Set(near).sorted()).map(\.text))]
