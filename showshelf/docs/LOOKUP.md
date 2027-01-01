@@ -30,7 +30,7 @@ One show per request. `Authorization: Bearer <signed StoreKit transaction for th
 }
 ```
 `files` are the audio files in the sorter's order, `n` from 1. A tag that is the same on every file is sent once, in `sharedTags`.
-`nearby` is at most 12 names of neighboring folders. Notes are cut at 24 KB each and 60 KB together, and `cut` says so. `asking` lists the open topics, by their names in `Question.Topic`.
+`nearby` is at most 12 names of neighboring folders, the nearest; for a folder that is only a number ("Tape 17"), also the one band's folder among them. Notes are cut at 24 KB each and 60 KB together, and `cut` says so. `asking` lists the open topics, by their names in `Question.Topic`.
 Tag values are always strings, numbers included (`"track": "3"`). `sharedTags`, `nearby`, `notes`, `asking`, and a file's `seconds` and `tags` may be left out.
 A field not named here is refused as `badRequest`, so nothing extra can be sent by mistake.
 Going over a limit is `tooLarge`: 400 files, 400 folders, 50 notes, 40 tags in one set, 24 KB in one tag, 64 bytes in a tag's name, 1 KB in one path.

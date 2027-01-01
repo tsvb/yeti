@@ -58,6 +58,8 @@ test("a song without a name leaves the others", () => {
   const { answer, dropped } = check((a) => { a.songs[1] = { file: 2, title: null, basis: "stated", quote: "Slow Ferry" }; });
   assert.deepEqual(answer.songs, [good().songs[0], { file: 2, title: null, basis: "guess", quote: "" }, good().songs[2]]);
   assert.equal(dropped, 0);
+  const one = check((a) => { for (const n of [1, 2]) a.songs[n] = { file: n + 1, title: null, basis: "guess", quote: "" }; });
+  assert.deepEqual([one.answer.songs?.map((s) => s.title), one.dropped], [["Copper Wire", null, null], 0], "one disc lines up, the rest does not");
   assert.equal(check((a) => { for (const s of a.songs) s.title = null; }).answer.songs, null, "no name at all is no list");
 });
 

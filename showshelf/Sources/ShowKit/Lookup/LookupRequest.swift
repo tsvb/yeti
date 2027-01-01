@@ -100,7 +100,9 @@ public enum Lookup {
     private static func top(_ homes: Set<String>) -> String? { homes.contains("") ? nil : homes.min { ($0.utf8.count, $0) < ($1.utf8.count, $1) } }
 
     private static func nearby(_ own: [String], _ homes: Set<String>, _ files: [InputFile]) -> [String] {
-        guard let me = top(homes) else { return [] }
+        guard var me = top(homes) else { return [] }
+        // "Box/Tape 27" can be a part of the show "Box", or one tape of forty: with other shows beside it, it is the folder itself that has neighbors.
+        if own.count == 1, me != own[0], files.contains(where: { f in f.audio != nil && f.path.hasPrefix(me + "/") && !own.contains(Grouping.dirName(f.path).0) && Grouping.dirName(f.path).0 != me }) { me = own[0] }
         let above = Grouping.dirName(me).0, start = above.isEmpty ? "" : above + "/"
         var names = Set<String>()
         for f in files where f.path.utf8.starts(with: start.utf8) && isSendable(f.path) {
@@ -110,7 +112,23 @@ public enum Lookup {
         names.subtract(own); names.subtract(homes)
         let sorted = names.sorted(), at = sorted.firstIndex { $0 > me } ?? sorted.count
         let after = min(max(6, 12 - at), sorted.count - at)
-        return Array(sorted[max(0, at - (12 - after))..<(at + after)])
+        var out = Array(sorted[max(0, at - (12 - after))..<(at + after)])
+        // "Tape 17" among forty tapes, and only "Wilco tapes, 1-40" says whose they are.
+        guard isBare(Grouping.dirName(me).1), sorted.count > out.count else { return out }
+        func band(_ path: String) -> String? {
+            let name = Grouping.dirName(path).1, b = NameParser.parse(name).bands
+            if b.count == 1, Gazetteer.band(b[0]) != nil { return b[0] }
+            return Gazetteer.bandPrefix(words(name)).flatMap { $0.0.isCommonWord ? nil : $0.0.name }
+        }
+        let naming = sorted.filter { band($0) != nil }
+        if Set(naming.compactMap(band)).count == 1, !out.contains(where: { band($0) != nil }) { out.removeLast(); out.append(naming[0]); out.sort() }
+        return out
+    }
+
+    /// "0017", "Tape 17", "box 3 side b": a number or a label, and nobody's name
+    private static func isBare(_ name: String) -> Bool {
+        let w = words(name)
+        return w.contains { $0.utf8.contains(where: \.isDigit) } && w.allSatisfy { $0.utf8.allSatisfy(\.isDigit) || $0.utf8.count == 1 || Draft.shelfWords.contains($0) || ["no", "nr", "box", "reel", "dat", "cdr", "cd", "c90", "c60", "cassette", "vol"].contains($0) }
     }
 
     // MARK: Notes

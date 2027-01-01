@@ -105,6 +105,19 @@ struct LookupRequestTests {
         #expect(r.nearby.count == 12 && r.nearby.last == "Box 3/mk91-10-30")
     }
 
+    @Test func theOneNeighborThatNamesTheBandIsSent() throws {
+        func nearby(_ mine: String, _ others: [String]) throws -> [String] {
+            let all = ([mine] + (1...30).filter { $0 != 17 }.map { "Tape \($0 + 10)" } + others).flatMap { f in (1...3).map { song("Box/\(f)/t0\($0).flac") { $0.artist = nil } } }
+            var s = show(); for i in s.tracks.indices { s.tracks[i].file = "Box/\(mine)/t0\(i + 1).flac" }
+            s.folders = ["Box/\(mine)"]; s.textFile = nil
+            return try #require(Lookup.request(for: s, in: all)).nearby
+        }
+        #expect(try nearby("Tape 27", ["Wilco, all of these"]).contains("Box/Wilco, all of these"))
+        #expect(try nearby("Tape 27", ["Wilco, all of these"]).count == 12)
+        #expect(try !nearby("Tape 27", ["Wilco tapes", "Phish tapes"]).contains { $0.contains("Wilco") }, "one of two bands")
+        #expect(try !nearby("Spring tour, Ohio", ["Wilco, all of these"]).contains { $0.contains("Wilco") }, "no bare number")
+    }
+
     @Test func aFlyerOneFolderUpComesAfterOurOwnNotes() throws {
         let flyer = note("Box 3/a flyer.txt", "tonight"), rootNote = note("todo.txt", "call the bank")
         func sent(_ more: [InputFile]) throws -> [String] { try #require(Lookup.request(for: show(), in: files() + more)).notes.map(\.text) }
@@ -385,6 +398,13 @@ struct LookupMergeTests {
             #expect(s.tracks.map(\.title.value) == ["Copper Wire", nil, "Tin Roof Waltz"] && s.tracks.map(\.title.certainty) == [.sure, .unsure, .likely])
             #expect(s.questions.map(\.text) == ["What is the song in “t02.flac” called?"])
         }
+    }
+
+    /// One disc lines up with its list, the other doesn't.
+    @Test func aPartOfTheSongsIsUsed() throws {
+        let s = try lead(songs([1, 2, 3], ["Copper Wire", nil, nil]), show(questions: [Question(.songs, "?")]))
+        #expect(s.tracks.map(\.title.value) == ["Copper Wire", nil, nil] && s.tracks.map(\.title.certainty) == [.likely, .unsure, .unsure] && s.questions.map(\.topic) == [.songs])
+        #expect(try lead(songs([1, 2, 3], ["Copper Wire", nil, nil]), show(titles: [.unknown, Finding("Slow Ferry", .sure), Finding("Waltz", .likely)])).tracks.map(\.title.value) == ["Copper Wire", "Slow Ferry", "Waltz"])
     }
 
     // MARK: Rules on trial
