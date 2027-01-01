@@ -283,6 +283,7 @@ final class LibraryStore {
             shelves[id] = shelf
             reports[id] = shelf.report
             absorbFolders(inside: id)
+            await divideShows(in: id)
             await markOldAnswers(in: id)
             revision += 1
             await rebuild()
@@ -438,8 +439,30 @@ final class LibraryStore {
     }
 
     func showLookupAnswers() async {
+        for id in folders.map(\.id) { await divideShows(in: id) }
         revision += 1
         await rebuild()
+    }
+
+    /// A folder that an answer calls several shows becomes those shows, where the files' names say which is whose.
+    private func divideShows(in folderID: UUID) async {
+        guard let lookups, let before = shelves[folderID] else { return }
+        let files = files
+        let after = await Self.offMain { () -> FolderShelf? in
+            let answers = lookups.answers.filter { $0.key.folderID == folderID && $0.value.reply.contains == .severalShows }
+            guard !answers.isEmpty else { return nil }
+            var shelf = before, inputs: [InputFile]?
+            for show in before.result.shows where !show.isSorted {
+                guard let answer = answers[.init(folderID: folderID, paths: Set(show.tracks.map(\.file)))] else { continue }
+                let found = inputs ?? Self.readBefore(in: folderID, files)
+                inputs = found
+                if let parts = Lookup.split(answer.reply, show, request: answer.request, in: found) { shelf.divide(show, into: parts) }
+            }
+            guard shelf.result != before.result else { return nil }
+            try? files.save(shelf, Self.shelfName(folderID))
+            return shelf
+        }
+        if let after, shelves[folderID]?.result == before.result { shelves[folderID] = after }
     }
 
     /// A show may be asked about again only when what would be sent has changed.

@@ -41,13 +41,13 @@ extension CLI {
         return 0
     }
 
-    static func lookupMerge(_ path: String, replies: URL, every: Bool, detail: Bool, out: (String) -> Void) -> Int32 {
+    static func lookupMerge(_ path: String, replies: URL, every: Bool, more: URL? = nil, detail: Bool, out: (String) -> Void) -> Int32 {
         guard let corpus = corpus(path, out: out) else { return 1 }
         struct Rule { var name: String, disagreement: Lookup.Disagreement, after = ScoreReport(), nowWrong = 0, nowAsked = 0 }
         var rules = [Rule(name: "A: ask", disagreement: .ask), Rule(name: "C: reader leads", disagreement: .readerLeads)]
         if every { rules.insert(Rule(name: "B: replace", disagreement: .replaceWeaker), at: 1) }
         let tally = LookupTally()
-        var before = ScoreReport(), wanted = 0, merged = 0, unanswered = 0, unreadable = 0, said: [Lookup.Claim: Int] = [:]
+        var before = ScoreReport(), wanted = 0, merged = 0, unanswered = 0, unreadable = 0, said: [Lookup.Claim: Int] = [:], divided = 0, asked = 0
         for (i, c) in corpus.cases.enumerated() {
             let files = c.files.map(\.input), old = Sorter.sort(files)
             var pairs: [(Int, LookupReply, LookupRequest)] = []
@@ -68,8 +68,27 @@ extension CLI {
             }
             if every { tally.read(old, was, Dictionary(pairs.map { ($0.0, ($0.1, $0.2)) }, uniquingKeysWith: { a, _ in a }), files, c, detail: detail, out: out) }
             for r in rules.indices {
-                var new = old
-                for (k, reply, request) in pairs { new.shows[k] = Lookup.merge(reply, into: new.shows[k], request: request, disagreement: rules[r].disagreement) }
+                var new = old, parts: [SortedShow] = []
+                for (k, reply, request) in pairs {
+                    // Several shows after all: each is a show of its own, and is looked up by itself when it is still unsure.
+                    if rules[r].disagreement == .readerLeads, let split = Lookup.split(reply, old.shows[k], request: request, in: files) {
+                        divided += 1
+                        new.shows[k] = split[0]; parts += split.dropFirst()
+                        continue
+                    }
+                    new.shows[k] = Lookup.merge(reply, into: new.shows[k], request: request, disagreement: rules[r].disagreement)
+                }
+                new.shows += parts
+                for k in new.shows.indices where !new.shows[k].isSorted && !old.shows.contains(where: { $0.id == new.shows[k].id }) {
+                    let name = fileName(path, i, new.shows[k])
+                    guard let request = Lookup.request(for: new.shows[k], in: files) else { continue }
+                    if let data = try? Data(contentsOf: replies.appendingPathComponent(name)), let reply = try? JSONDecoder().decode(LookupReply.self, from: data) {
+                        new.shows[k] = Lookup.merge(reply, into: new.shows[k], request: request)
+                    } else if let more {
+                        let encoder = JSONEncoder(); encoder.outputFormatting = .sortedKeys
+                        do { try FileManager.default.createDirectory(at: more, withIntermediateDirectories: true); try encoder.encode(request).write(to: more.appendingPathComponent(name)); asked += 1 } catch { out("Can't write to \(more.path): \(error)") }
+                    }
+                }
                 let now = Scoring.score(new, files: files, answers: c.answer)
                 rules[r].after += now
                 if detail {
@@ -90,6 +109,7 @@ extension CLI {
             }
         }
         out("\(every ? "Shows" : "Unsure shows"): \(wanted). Replies merged: \(merged). No reply: \(unanswered). Replies that couldn't be used: \(unreadable).")
+        if divided > 0 { out("Divided into several shows: \(divided). New requests written: \(asked).") }
         out("\nBEFORE")
         let code = totals(before, unreadable: 0, out: out)
         guard code == 0 else { return code }

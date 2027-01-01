@@ -89,6 +89,24 @@ private final class PretendLookup: @unchecked Sendable {
 }
 
 @MainActor struct InterfaceLookupTests {
+    @Test func aFolderOfTwoShowsBecomesTwo() async throws {
+        let folder = try TestFolder()
+        for name in ["early_1", "early_2", "early_3", "late_1", "late_2", "late_3", "late_4"] { try folder.write("Open 0/\(name).flac", "Open 0|\(name)") }
+        let rig = try await LookupRig(folder: folder) { request, _ in request.files.count == 7 ? LookupReply(contains: .severalShows) : LookupReply() }
+        try await rig.library.addFolder(folder.root)
+        let whole = try #require(rig.library.shows.first)
+        rig.model.start()
+        try await rig.wait { rig.library.shows.count == 2 && !rig.model.isRunning }
+        #expect(Set(rig.library.shows.map(\.show.tracks.count)) == [3, 4] && !rig.library.shows.contains { $0.id == whole.id })
+        let ids = Set(rig.library.shows.map(\.id))
+        // Still two after a new scan that found something else, and after a relaunch.
+        try folder.addShow("Other", songs: ["a", "b"])
+        await rig.library.rescan()
+        #expect(rig.library.shows.count == 3 && ids.isSubset(of: rig.library.shows.map(\.id)))
+        let again = try await LookupRig(folder: rig.folder, isAllowed: false)
+        #expect(ids.isSubset(of: again.library.shows.map(\.id)))
+    }
+
     @Test func nothingIsSentBeforePermission() async throws {
         let rig = try await LookupRig(open: 2, isAllowed: false)
         #expect(!rig.model.isOn && rig.model.waiting == 2)

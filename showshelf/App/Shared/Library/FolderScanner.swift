@@ -213,6 +213,17 @@ extension FolderShelf {
         }
     }
 
+    /// Puts the shows a folder held in the place of the one it was taken for. What the listener did to that one stays with the first.
+    mutating func divide(_ whole: SortedShow, into parts: [SortedShow]) {
+        guard let index = result.shows.firstIndex(where: { $0.id == whole.id }), let first = parts.first else { return }
+        let ids = Set(parts.map(\.id)), added = addedAt[whole.id], former = Set((formerIDs[whole.id] ?? []) + [whole.id]).subtracting(ids)
+        result.shows.replaceSubrange(index...index, with: parts)
+        addedAt[whole.id] = nil
+        formerIDs[whole.id] = nil
+        for id in ids { addedAt[id] = added }
+        formerIDs[first.id] = former.sorted()
+    }
+
     /// Whether this scan reached the folder at `prefix`, whose own scan found `inner`.
     func covers(_ inner: FolderShelf, at prefix: String) -> Bool {
         guard !inner.result.shows.isEmpty || !inner.result.loose.isEmpty else { return true }
