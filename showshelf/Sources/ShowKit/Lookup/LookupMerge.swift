@@ -332,7 +332,13 @@ struct SentText {
         let runs = quote.utf8.split { !$0.isDigit }.map { string(Bytes($0)) }
         func two(_ n: Int) -> String { n % 100 < 10 ? "0\(n % 100)" : "\(n % 100)" }
         // "041009"
-        if let m = d.month, let day = d.day, runs.contains(where: { r in ["\(d.year)", two(d.year)].contains { [$0 + two(m) + two(day), two(m) + two(day) + $0, two(day) + two(m) + $0].contains(r) } }) { return true }
+        if let m = d.month, let day = d.day {
+            let month = two(m), number = two(day)
+            for year in ["\(d.year)", two(d.year)] {
+                let ways: [String] = [year + month + number, month + number + year, number + month + year]
+                if ways.contains(where: runs.contains) { return true }
+            }
+        }
         let hits = DateScanner.scan(tidy(quote)) + [NameParser.parse(quote).date].compactMap(\.self), read = hits.flatMap(\.dates)
         if read.contains(where: { Lookup.covers(d, $0) }) { return true }
         // Another date, unless the day is a number of its own beside it: "2, 3, 4 September 2011".
