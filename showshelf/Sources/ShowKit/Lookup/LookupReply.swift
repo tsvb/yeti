@@ -54,11 +54,10 @@ extension Lookup {
     /// What a checked statement does to a likely fact it disagrees with. In the app the reader leads; the others are there to be measured against.
     package enum Disagreement: Sendable { case ask, replaceWeaker, readerLeads }
 
-    /// `roomGuess` is on trial and off in the app: see `settlesByName`.
-    package static func merge(_ reply: LookupReply, into show: SortedShow, request: LookupRequest, disagreement: Disagreement, roomGuess: Bool = false) -> SortedShow {
+    package static func merge(_ reply: LookupReply, into show: SortedShow, request: LookupRequest, disagreement: Disagreement) -> SortedShow {
         // A show whose files have changed since it was sent is another question.
         guard reply.version == 1, Set(request.files.map(\.path)) == Set(show.tracks.map(\.file)) else { return show }
-        if disagreement == .readerLeads { return lead(reply, show, request, roomGuess: roomGuess) }
+        if disagreement == .readerLeads { return lead(reply, show, request) }
         var out = show
         switch reply.contains {
         case .notAShow: return show

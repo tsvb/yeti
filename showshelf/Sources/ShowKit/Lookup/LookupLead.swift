@@ -2,7 +2,7 @@
 /// A guess can name the band, no more than likely, and only suggests the rest. What the reader can't see stays the sorter's: which files belong together, copies,
 /// early or late, the files' order, and which title goes with which file.
 extension Lookup {
-    static func lead(_ reply: LookupReply, _ show: SortedShow, _ request: LookupRequest, roomGuess: Bool = false) -> SortedShow {
+    static func lead(_ reply: LookupReply, _ show: SortedShow, _ request: LookupRequest) -> SortedShow {
         guard reply.contains != .notAShow else { return show }
         var s = show
         let sent = SentText(request)
@@ -10,9 +10,7 @@ extension Lookup {
         rival.isShaky = isShaky(show, reply, request)
         leadBand(reply.band, sent, rival, &s)
         leadDate(reply.date, sent, rival, &s)
-        if roomGuess, settlesByName(reply.place, sent, request, s), let p = place(reply.place!) {
-            s.place = Finding(p, .likely, evidence: [guessLabel]); s.questions.removeAll { $0.topic == .venue }
-        } else { leadPlace(reply.place, sent, rival, &s) }
+        leadPlace(reply.place, sent, rival, &s)
         leadSongs(reply.songs, sent, rival, request, &s)
         // A band that was only a guess and turned down is a choice of the question now. The same reply merged again must not find it there and take it.
         if clean(reply.band?.value, 120) != nil, s.band.certainty == .unsure, !isDisputed(.band, s), !s.band.evidence.contains(label) { s.band.evidence.append(label) }
@@ -186,15 +184,6 @@ extension Lookup {
             return dispute(.venue, written(old), written(p), &s)
         } else { return suggest(.venue, written(p), "Was this at \(written(p))?", s.place.certainty, &s) }
         s.questions.removeAll { $0.topic == .venue }
-    }
-
-    /// A guessed room whose every word stands in the folder's own name, in a town that nothing here speaks against.
-    private static func settlesByName(_ f: LookupReply.Location?, _ sent: SentText, _ request: LookupRequest, _ s: SortedShow) -> Bool {
-        guard let f, f.basis == .guess, s.place.certainty == .unsure, !isDisputed(.venue, s), let p = place(f), let room = p.venue, let c = p.city, isOnMap(c), !sent.isElsewhere(p) else { return false }
-        let w = words(room).filter { $0 != "the" }, own = Set(request.folders.compactMap { splitPath($0).last }.flatMap(words))
-        guard !w.isEmpty, w.joined().utf8.count > 4, own.isSuperset(of: w), s.band.value.map({ Set(words($0)).isSuperset(of: w) }) != true else { return false }
-        guard let old = s.place.value else { return true }
-        return !differ(Place(city: old.city, region: old.region, country: old.country), Place(city: p.city, region: p.region, country: p.country)) && old.venue.map { PlaceResolver.sameVenue($0, room) || Set(words($0)).isSubset(of: w) } != false
     }
 
     private static func isOnMap(_ city: String) -> Bool { DateScanner.monthNumber(foldKey(city)) == nil && Draft.isTown(city) }

@@ -446,22 +446,6 @@ struct LookupMergeTests {
         #expect(try go(quote: "not in the text").questions.count == 2)
     }
 
-    /// On trial, and off in the app.
-    @Test func aGuessedRoomInTheFoldersNameSettlesOnlyWhenAsked() throws {
-        func go(_ folder: String, _ room: String, _ ours: Place? = nil, trial: Bool = true) throws -> SortedShow {
-            var s = show(place: Finding(ours, .unsure)); s.folders = [folder]; s.questions = [Question(.venue, "Where was this?")]
-            let files = s.tracks.indices.map { i -> InputFile in s.tracks[i].file = "\(folder)/t0\(i + 1).flac"; return InputFile(path: s.tracks[i].file, size: 1, audio: AudioInfo()) }
-            let request = try #require(Lookup.anyRequest(for: s, in: files))
-            return Lookup.merge(LookupReply(place: .init(venue: room, city: "Chicago", region: "IL", .guess, quote: nil)), into: s, request: request, disagreement: .readerLeads, roomGuess: trial)
-        }
-        #expect(try go("mk91 Fennimore Hall", "The Fennimore Hall").place.certainty == .likely)
-        #expect(try go("mk91 Fennimore Hall", "Fennimore Hall", Place(venue: "Fennimore")).place.certainty == .likely)
-        #expect(try go("mk91 Fennimore Hall", "Fennimore Hall", trial: false).place.certainty == .unsure)
-        #expect(try go("mk91 Fennimore", "Fennimore Hall").place.certainty == .unsure)
-        #expect(try go("mk91 Fennimore Hall", "Fennimore Hall", Place(venue: "Fennimore Hall", city: "Denver", region: "CO")).place.certainty == .unsure)
-        #expect(try go("mk91 Fennimore Hall", "Fennimore Hall", Place(venue: "Copper Room")).place.certainty == .unsure)
-    }
-
     @Test func aTownNobodyKnowsYieldsToOneOnTheMap() throws {
         func go(_ ours: String, _ state: String? = nil, _ theirs: String = "Chicago") throws -> SortedShow {
             try lead(place(theirs, .known, region: "IL"), show(place: Finding(Place(venue: "Fennimore Hall", city: ours, region: state), .likely, evidence: ["folder name"])))
@@ -736,9 +720,9 @@ struct LookupCommandTests {
         #expect(!after.1.contains("B: replace") && after.1.contains("SIDE BY SIDE") && after.1.contains("now WRONG: 0"))
 
         // The same songs with a page: a show that needs no help.
-        let page = "Wilco\\nFennimore Hall, Dunmore, OH\\n1991-11-02\\n\\n1. Copper Wire\\n2. Slow Ferry\\n3. Tin Roof Waltz"
+        let page = "Marlow Kites\\nFennimore Hall, Dunmore, OH\\n1991-11-02\\n\\n1. Copper Wire\\n2. Slow Ferry\\n3. Tin Roof Waltz"
         let sorted = dir.appendingPathComponent("sorted.json").path, all = dir.appendingPathComponent("all").path
-        try Data(#"{"cases":[{"name":"SECRET NAME","files":[\#(list),{"path":"zq91-11-02/info.txt","size":9,"textString":"\#(page)"}],"answer":{"shows":[{"folders":["zq91-11-02"],"band":"Wilco","date":"1991-11-02","venue":"Fennimore Hall","city":"Dunmore","songs":["Copper Wire","Slow Ferry","Tin Roof Waltz"]}]}}]}"#.utf8).write(to: URL(fileURLWithPath: sorted))
+        try Data(#"{"cases":[{"name":"SECRET NAME","files":[\#(list),{"path":"zq91-11-02/info.txt","size":9,"textString":"\#(page)"}],"answer":{"shows":[{"folders":["zq91-11-02"],"band":"Marlow Kites","date":"1991-11-02","venue":"Fennimore Hall","city":"Dunmore","songs":["Copper Wire","Slow Ferry","Tin Roof Waltz"]}]}}]}"#.utf8).write(to: URL(fileURLWithPath: sorted))
         #expect(run("lookup-ask", sorted, "--out", dir.appendingPathComponent("unsure").path).1.contains("Requests written: 0"))
         #expect(run("lookup-ask", sorted, "--out", all, "--every").1.contains("Requests written: 1"))
         let file = try #require(try FileManager.default.contentsOfDirectory(atPath: all).first), sent = URL(fileURLWithPath: all).appendingPathComponent(file)

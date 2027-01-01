@@ -13,7 +13,6 @@ enum CLI {
           showsort lookup-ask <cases.json> --out <dir>                one request file for each show it isn't sure of
           showsort lookup-merge <cases.json> --replies <dir> [--detail]   the score before and after the replies, which have the requests' names: rule A asks about each disagreement, C lets the reply lead, as the app does; then how many facts of the replies alone are right, wrong, or not in the sheet
             A folder the reply calls several shows is divided where the files' names say how; --out <dir> writes a request for each new show that is unsure.
-          --room-guess adds rule D, on trial: a guessed room settles the question when the folder's name holds all its words.
           With --every, for measuring only, both take sorted shows too, and lookup-merge adds rule B: better evidence replaces a likely fact.
 
         Nothing in the folder is ever changed.
@@ -23,7 +22,7 @@ enum CLI {
     static func run(_ arguments: [String], out: (String) -> Void) -> Int32 {
         var args = arguments
         func flag(_ name: String) -> Bool { if let i = args.firstIndex(of: name) { args.remove(at: i); return true }; return false }
-        let json = flag("--json"), csv = flag("--csv"), detail = flag("--detail"), guesses = flag("--guesses"), every = flag("--every"), roomGuess = flag("--room-guess")
+        let json = flag("--json"), csv = flag("--csv"), detail = flag("--detail"), guesses = flag("--guesses"), every = flag("--every")
         var output: String?
         if let i = args.firstIndex(of: "-o"), i + 1 < args.count { output = args[i + 1]; args.removeSubrange(i...i + 1) }
         func folder(_ name: String) -> URL? {
@@ -41,7 +40,6 @@ enum CLI {
             return answers(args[0], to: output, csv: csv || !json && AnswerCSV.isName(output), out: out)
         case ("score", 2): return score(args[0], args[1], csv: csv || !json && AnswerCSV.isName(args[1]), out: out)
         case ("signals", 1...): return signals(args, out: out)
-        case ("likely", 1...): return likely(args, out: out)
         // For scripts/names.py: each line of the input as the tables look it up.
         case ("rooms", 1): out(NameLookup.rooms(args[0])); return 0
         case ("coverage", 1...): return coverage(args, out: out)
@@ -52,7 +50,7 @@ enum CLI {
             return lookupAsk(args[0], to: requests, every: every, out: out)
         case ("lookup-merge", 1):
             guard let replies else { out(usage); return 2 }
-            return lookupMerge(args[0], replies: replies, every: every, roomGuess: roomGuess, more: requests, detail: detail, out: out)
+            return lookupMerge(args[0], replies: replies, every: every, more: requests, detail: detail, out: out)
         case ("help", _), ("--help", _), ("-h", _): out(usage); return 0
         default: out(usage); return 2
         }
@@ -88,36 +86,6 @@ enum CLI {
         out("")
         out("Asked, but right if every guess were accepted: \(g.right) of \(g.asked)")
         for t in [Question.Topic.band, .date, .venue, .songs, .order, .duplicate, .grouping] { if let k = g.kinds[t] { out("  " + t.rawValue.padding(toLength: 19, withPad: " ", startingAt: 0) + pad(k.right) + " of " + "\(k.asked)") } }
-    }
-
-    // MARK: likely
-
-    /// What it would cost and bring to ask about every show in which one kind of fact is only likely.
-    private static func likely(_ paths: [String], out: (String) -> Void) -> Int32 {
-        struct Row { var right = 0, wrong = 0, own = 0 }
-        let topics: [(String, Question.Topic, (SortedShow) -> Bool)] = [
-            ("band", .band, { $0.band.certainty == .likely }), ("date", .date, { $0.date.certainty == .likely }),
-            ("venue", .venue, { $0.place.certainty == .likely && $0.place.value?.venue != nil }), ("town", .venue, { $0.place.certainty == .likely && $0.place.value?.city != nil }),
-            ("songs", .songs, { $0.tracks.contains { $0.title.certainty == .likely } })]
-        out("set\tshows\tsorted right\tsorted wrong\t" + topics.map { "\($0.0): right shows sent / wrong ones caught (wrong in this fact)" }.joined(separator: "\t"))
-        for path in paths {
-            guard let d = FileManager.default.contents(atPath: path), let corpus = try? JSONDecoder().decode(Corpus.self, from: d) else { out("Can't read \(path)"); return 1 }
-            var total = 0, right = 0, wrong = 0, rows = topics.map { _ in Row() }
-            for c in corpus.cases {
-                let files = c.files.map(\.input), result = Sorter.examine(files, askingLikelyBands: false).result
-                for n in Scoring.score(result, files: files, answers: c.answer).shows {
-                    if n.answer != nil { total += 1 }
-                    guard let s = result.shows.first(where: { $0.id == n.show }), s.isSorted, n.outcome == .right || n.outcome == .confidentlyWrong else { continue }
-                    let isWrong = n.outcome == .confidentlyWrong
-                    if isWrong { wrong += 1 } else { right += 1 }
-                    for (i, t) in topics.enumerated() where t.2(s) {
-                        if isWrong { rows[i].wrong += 1; if n.problems.contains(where: { $0.topic == t.1 }) { rows[i].own += 1 } } else { rows[i].right += 1 }
-                    }
-                }
-            }
-            out("\((path as NSString).lastPathComponent)\t\(total)\t\(right)\t\(wrong)\t" + rows.map { "\($0.right) / \($0.wrong) (\($0.own))" }.joined(separator: "\t"))
-        }
-        return 0
     }
 
     // MARK: signals
