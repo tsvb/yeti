@@ -68,7 +68,14 @@ private final class PretendLookup: @unchecked Sendable {
 
     private static var scanner: FolderScanner {
         var scanner = FolderScanner.fake()
-        let sort = scanner.sort
+        let sort = scanner.sort, readTags = scanner.readTags
+        // The pretend sorter is sure of the date and the room, so the files say them: what nobody wrote down is asked about.
+        scanner.readTags = { url, size in
+            var info = try readTags(url, size)
+            info?.tags.date = "1977-05-08"
+            info?.tags.venue = "Barton Hall"
+            return info
+        }
         scanner.sort = { files in
             var result = sort(files)
             for index in result.shows.indices where result.shows[index].folders[0].hasPrefix("Open") {
@@ -250,7 +257,13 @@ private final class PretendLookup: @unchecked Sendable {
         show.place = .unknown
         for index in show.tracks.indices { show.tracks[index].title.certainty = .sure }
         show.questions = [Question(.date, "When was this show?", choices: ["2012-07-08"])]
-        let request = try #require(Lookup.request(for: show, in: show.tracks.map { InputFile(path: $0.file, size: 1, audio: AudioInfo()) }))
+        // The band and the songs stand in the files, so only the date and the place are open.
+        let files = show.tracks.map { track in
+            var audio = AudioInfo()
+            (audio.tags.artist, audio.tags.title) = (show.band.value, track.title.value)
+            return InputFile(path: track.file, size: 1, audio: audio)
+        }
+        let request = try #require(Lookup.request(for: show, in: files))
         let found = Lookup.merge(LookupReply(date: .init("2012-08-07", .guess, quote: ""), place: .init(venue: "Copperwick Room", city: "Port Ansel", region: "CA", .guess, quote: "")),
                                  into: show, request: request)
         #expect(found.date.value == nil && found.place.value == nil)
