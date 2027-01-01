@@ -382,9 +382,8 @@ struct LookupMergeTests {
         }
         let s = try go("Easton")
         #expect(s.place.value == Place(venue: "Fennimore Hall", city: "Wexton") && s.place.certainty == .likely && s.questions.isEmpty)
-        // "Dunmore" is what the page says, and the reply's town is only known.
-        #expect(try go("Dunmore").place.certainty == .unsure)
-        // Both are written down.
+        // Also when ours stands in the text: the reader saw that too.
+        #expect(try go("Dunmore").place.value?.city == "Wexton" && go("Dunmore").questions.isEmpty)
         #expect(try go("Dunmore", .stated, more: [note("\(folder)/x.txt", "Wexton")]).place.value?.city == "Wexton")
     }
 
