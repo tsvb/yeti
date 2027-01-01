@@ -36,6 +36,7 @@ enum TextFileDecoding {
 
     /// "ÊÈÍÎ" → "КИНО": tags written in Cyrillic or Greek and read as Latin letters.
     static func repairAlphabet(_ s: String) -> String {
+        if let t = repairCentral(s) { return t }
         var run = 0, found = false
         for u in s.unicodeScalars { if u.value >= 0xC0, u.value <= 0xFF { run += 1; if run >= 3 { found = true; break } } else { run = 0 } }
         guard found, !s.unicodeScalars.contains(where: { $0.value > 0xFF && $0.value != 0x2116 }) else { return s }
@@ -161,17 +162,24 @@ enum TextFileDecoding {
 
     /// Picks the old 8-bit character set whose reading looks most like words.
     private static func singleByte(_ b: Bytes) -> String {
-        let tables = [cp1252High, macRomanHigh, cp437High, CharsetData.central.unicodeScalars.map { UInt16(truncatingIfNeeded: $0.value) }]
-        var score = [2, 0, -2, -1]
+        let tables = [cp1252High, macRomanHigh, cp437High, central, cp852High]
+        var score = [2, 0, -2, -1, -3]
         if b.contains(13), !b.contains(10) { score[1] += 3 }
         for i in b.indices where b[i] >= 0x80 {
             let before = i > 0 ? b[i - 1] : 32, after = i + 1 < b.count ? b[i + 1] : 32
             // The same odd byte in a row is a box drawn in DOS.
             if b[i] == before, b[i] == after, b[i] >= 0xB0, b[i] <= 0xDF { score[2] += 4; continue }
-            for t in 0..<4 { score[t] += fit(tables[t][Int(b[i]) - 0x80], before, after) }
+            for t in tables.indices { score[t] += fit(tables[t][Int(b[i]) - 0x80], before, after) }
         }
         let best = score.indices.max { score[$0] < score[$1] || (score[$0] == score[$1] && $0 > $1) } ?? 0
+        if best == 0 || best == 1 && b.contains(10), isCentral(b) { return read(b, Array(CharsetData.central.unicodeScalars)) }
         var out = String.UnicodeScalarView()
+        // The Turkish set is the western one with six letters changed.
+        if best == 0, isTurkish(b) {
+            let changed: [UInt8: Unicode.Scalar] = [0xD0: "Ğ", 0xDD: "İ", 0xDE: "Ş", 0xF0: "ğ", 0xFD: "ı", 0xFE: "ş"]
+            for c in b { if c < 0x80 { out.append(Unicode.Scalar(c)) } else if let u = changed[c] ?? Unicode.Scalar(tables[0][Int(c) - 0x80]) { out.append(u) } }
+            return String(out)
+        }
         // The Icelandic Mac set puts its own letters over a few symbols.
         let icelandic = best == 1 && zip(b, b.dropFirst()).contains { ($0.isLower || $0 >= 0x80) && ($1 == 0xDD || $1 == 0xDF || $1 == 0xE0) }
         let thorns: [UInt8: Unicode.Scalar] = [0xA0: "Ý", 0xDC: "Ð", 0xDD: "ð", 0xDE: "Þ", 0xDF: "þ", 0xE0: "ý"]
@@ -181,6 +189,33 @@ enum TextFileDecoding {
             else if let u = Unicode.Scalar(tables[best][Int(c) - 0x80]) { out.append(u) }
         }
         return String(out)
+    }
+
+    private static let central = CharsetData.central.unicodeScalars.map { UInt16(truncatingIfNeeded: $0.value) }
+
+    /// "S èerty nejsou žerty", "Olda je pøítel mùj": no western language writes these letters beside each other, and Czech or Croatian read with the wrong set does.
+    private static func isCentral(_ b: Bytes) -> Bool {
+        let seen = Set(b.filter { $0 >= 0x80 })
+        // Scandinavian, French, German
+        if !seen.isDisjoint(with: [0xE5, 0xC5, 0xEA, 0xE0, 0xE7, 0xFB, 0xF1, 0xE3, 0xF5]) { return false }
+        let hooks = !seen.isDisjoint(with: [0x8A, 0x8E, 0x9A, 0x9E]), odd = seen.intersection([0xE8, 0xC8, 0xF8, 0xD8, 0xEC, 0xCC, 0xF9, 0xD9, 0xE6, 0xC6, 0xF2, 0xD2, 0xEF, 0xF0])
+        return hooks && !odd.isEmpty || !seen.isDisjoint(with: [0xF8, 0xEC, 0xF9]) && !seen.isDisjoint(with: [0xED, 0xFD]) && seen.isDisjoint(with: [0xF0, 0xE6])
+    }
+
+    /// "Biz Size Aþýk Olduk": Icelandic has these letters too, and hardly a line of it goes without á, í, ó, ú or é.
+    private static func isTurkish(_ b: Bytes) -> Bool {
+        b.count { [0xF0, 0xFD, 0xFE, 0xDD, 0xDE, 0xD0].contains($0) } > 1 && !b.contains { [0xE1, 0xED, 0xF3, 0xFA, 0xE9, 0xE6, 0xC1, 0xCD, 0xD3, 0xDA, 0xC6].contains($0) }
+    }
+
+    /// The same in a tag or a file's name, where the letters are known but for the set they were read with
+    private static func repairCentral(_ s: String) -> String? {
+        guard s.unicodeScalars.contains(where: { $0.value >= 0xC0 }) else { return nil }
+        var b = Bytes()
+        for u in s.unicodeScalars {
+            guard let c: UInt8 = u.value < 0x80 || (0xA0...0xFF).contains(u.value) ? UInt8(u.value) : [0x160: 0x8A, 0x17D: 0x8E, 0x161: 0x9A, 0x17E: 0x9E, 0x2019: 0x92, 0x2013: 0x96][u.value] else { return nil }
+            b.append(c)
+        }
+        return isCentral(b) ? read(b, Array(CharsetData.central.unicodeScalars)) : nil
     }
 
     private static func fit(_ v: UInt16, _ before: UInt8, _ after: UInt8) -> Int {
@@ -372,3 +407,15 @@ let cp437High: [UInt16] = [
 ] + [UInt16](repeating: 0x2500, count: 48) + [
     0x3B1, 0xDF, 0x393, 0x3C0, 0x3A3, 0x3C3, 0xB5, 0x3C4, 0x3A6, 0x398, 0x3A9, 0x3B4, 0x221E, 0x3C6, 0x3B5, 0x2229,
     0x2261, 0xB1, 0x2265, 0x2264, 0x2320, 0x2321, 0xF7, 0x2248, 0xB0, 0x2219, 0xB7, 0x221A, 0x207F, 0xB2, 0x25A0, 0xA0]
+
+/// DOS code page for Polish, Czech, Hungarian and their neighbors.
+let cp852High: [UInt16] = [
+    0xC7, 0xFC, 0xE9, 0xE2, 0xE4, 0x16F, 0x107, 0xE7, 0x142, 0xEB, 0x150, 0x151, 0xEE, 0x179, 0xC4, 0x106,
+    0xC9, 0x139, 0x13A, 0xF4, 0xF6, 0x13D, 0x13E, 0x15A, 0x15B, 0xD6, 0xDC, 0x164, 0x165, 0x141, 0xD7, 0x10D,
+    0xE1, 0xED, 0xF3, 0xFA, 0x104, 0x105, 0x17D, 0x17E, 0x118, 0x119, 0xAC, 0x17A, 0x10C, 0x15F, 0xAB, 0xBB,
+    0x2500, 0x2500, 0x2500, 0x2500, 0x2500, 0xC1, 0xC2, 0x11A, 0x15E, 0x2500, 0x2500, 0x2500, 0x2500, 0x17B, 0x17C, 0x2500,
+    0x2500, 0x2500, 0x2500, 0x2500, 0x2500, 0x2500, 0x102, 0x103, 0x2500, 0x2500, 0x2500, 0x2500, 0x2500, 0x2500, 0x2500, 0xA4,
+    0x111, 0x110, 0x10E, 0xCB, 0x10F, 0x147, 0xCD, 0xCE, 0x11B, 0x2500, 0x2500, 0x2500, 0x2500, 0x162, 0x16E, 0x2500,
+    0xD3, 0xDF, 0xD4, 0x143, 0x144, 0x148, 0x160, 0x161, 0x154, 0xDA, 0x155, 0x170, 0xFD, 0xDD, 0x163, 0xB4,
+    0xAD, 0x2DD, 0x2DB, 0x2C7, 0x2D8, 0xA7, 0xF7, 0xB8, 0xB0, 0xA8, 0x2D9, 0x171, 0x158, 0x159, 0x25A0, 0xA0,
+]

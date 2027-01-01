@@ -19,3 +19,30 @@ func pageIsMended(_ raw: String, _ want: String) { #expect(Repair.page(raw) == w
 
 @Test(arguments: ["", "=", "{", "{\"", "{\"a\":[", "[[", "{{", "]]", "0", "l0/", "=2", "=20", "a=\nb=\n", "&lt;/", "**"])
 func brokenPagesDontTrap(_ s: String) { for t in [s, s + s, s + "\n" + s + "\n" + s] { _ = Repair.page(t) } }
+
+/// Pages from computers of other countries, whose letters were kept under other numbers.
+struct OldLetterTests {
+    @Test(arguments: [
+        ("Žluťák\nPříliš tichý kůň\nDěvče z lázní\nČerný vlak\n", "cp1250"), ("Kůň a hvězda, 3. března 1988\nPřítel můj\n", "cp1250"), ("Ćuk na grani\nšarena kiša, što će biti\n", "cp1250"),
+        ("giriş\nYağmur altında\nKış güneşi\n", "cp1254"), ("Łódź nocą\nDeszczowa pieśń\nMała wieża\nŻółty liść\n", "cp852"),
+        ("Père Lachaise, à côté\nMême les garçons\n", "cp1252"), ("Più in là\nPerché no, città\n", "cp1252"), ("Því miður\nÞað er gott\nSkýin í norðri\n", "cp1252"), ("På fjellet\nSøvnløs natt ved fjæra\n", "cp1252"), ("El niño perdió aquí\nMañana será otro día\n", "cp1252"), ("Forsvunnið ljóð\nØðr\n", "cp1252"),
+    ])
+    func aPageIsReadWithItsOwnSet(_ text: String, _ set: String) throws {
+        #expect(TextFileDecoding.plain(try bytes(text, set)) == text)
+    }
+
+    @Test func aTagReadWithTheWrongSetIsPutRight() {
+        #expect(tidy("Pøítel mùj") == "Přítel můj" && tidy("Ti si moj šeæer") == "Ti si moj šećer")
+        #expect(tidy("Søvnløs natt") == "Søvnløs natt" && tidy("Così è più in là") == "Così è più in là")
+        #expect(tidy("Père à côté") == "Père à côté" && tidy("Aquí què") == "Aquí què")
+    }
+
+    private func bytes(_ text: String, _ set: String) throws -> [UInt8] {
+        let high: [UInt16] = set == "cp852" ? cp852High : set == "cp1250" ? CharsetData.central.unicodeScalars.map { UInt16($0.value) } : cp1252High
+        return try text.unicodeScalars.map { u in
+            if u.value < 0x80 { return UInt8(u.value) }
+            if set == "cp1254", let c: UInt8 = ["Ğ": 0xD0, "İ": 0xDD, "Ş": 0xDE, "ğ": 0xF0, "ı": 0xFD, "ş": 0xFE][u] { return c }
+            return UInt8(try #require(high.firstIndex(of: UInt16(u.value))) + 128)
+        }
+    }
+}
