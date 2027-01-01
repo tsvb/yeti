@@ -34,6 +34,14 @@ struct StandInTests {
         #expect(s.place.value?.venue == room)
     }
 
+    /// A room's name alone says little about where it stood.
+    @Test(arguments: [("The Roxy", nil, nil), ("L'Olympia, France", "Paris", "France"), ("The Roxy, CA", "West Hollywood", "USA"), ("Lisdoonvarna, Co. Clare", "Lisdoonvarna", "Ireland"), ("St. Johns Church", nil, nil), ("Paris Theatre", nil, nil), ("Dublin Castle", nil, nil), ("Cat's Cradle", "Carrboro", "USA"),
+                      ("Jammin Java, Vienna", "Vienna", nil), ("Arena, Vienna", "Vienna", "Austria"), ("Peterborough", "Peterborough", nil), ("Commodore Ballroom, Vancouver", "Vancouver", "Canada")] as [(String, String?, String?)])
+    func aTownIsNotGuessedFromACommonName(_ line: String, _ city: String?, _ country: String?) {
+        let p = PlaceParser.parse(line).place
+        #expect(p.city == city && p.country == country, "\(p)")
+    }
+
     @Test(arguments: [("Wilco 1996", "Wilco 1996", 1996, nil), ("Wilco May 1996", "Wilco May 1996", 1996, 5), ("Wilco - Summer 96", "Summer 96", 1996, nil), ("Wilco 1996", "Tapes", 1996, nil),
                       ("Wilco/1984", "1984", 0, nil), ("Wilco (1995)", "Wilco (1995)", 0, nil), ("Wilco (1995)", "Wilco", 0, nil)] as [(String, String, Int, Int?)])
     func aYearOrAMonthIsEnoughForAShow(_ folder: String, _ album: String, _ year: Int, _ month: Int?) {

@@ -204,7 +204,13 @@ enum PlaceParser {
             let t = clean(text)
             if !t.isEmpty { out.append(Part(t, bracketed: bracketed)) }
         }
-        return out.count > 12 ? Array(out.prefix(12)) : out
+        // "Lisdoonvarna, Co. Clare": a county is neither the town nor the room.
+        out.removeAll(where: isCounty)
+        return Array(out.prefix(12))
+    }
+    private static func isCounty(_ p: Part) -> Bool {
+        p.keys.count == 2 && ["co", "county"].contains(p.keys[0]) && ["clare", "cork", "kerry", "galway", "mayo", "sligo", "donegal", "dublin", "wicklow", "wexford", "waterford", "kilkenny", "tipperary", "limerick", "kildare", "meath", "westmeath", "louth", "antrim", "down", "armagh",
+            "derry", "londonderry", "tyrone", "fermanagh", "cavan", "monaghan", "longford", "leitrim", "roscommon", "offaly", "laois", "carlow", "durham"].contains(p.keys[1])
     }
 
     static func split(_ s: String) -> [String] { cut(s).map(\.0) }
@@ -740,7 +746,9 @@ enum PlaceParser {
             for n in [3, 2, 1] where w.count > n {
                 let c = w[..<n].joined(separator: " ")
                 guard Gazetteer.isCity(c) else { continue }
-                if out.place.region != nil || out.place.country != nil || Gazetteer.foreignCountry(c) != nil && Gazetteer.hasVenueWord(words(v)) || Gazetteer.lendsItsName(c) && Gazetteer.venue(startingWith: w[n...].joined(separator: " "), in: c) != nil || Gazetteer.lendsItsName(c) && w[n...].allSatisfy({ Gazetteer.hasVenueWord([foldKey($0)]) || foldKey($0) == "civic" || foldKey($0) == "memorial" }) {
+                // "St. Johns Church", "Paris Theatre" (London), "Dublin Castle" (Camden): a room may be named for a saint or a town far away.
+                let isNamesake = foldKey(w[0]) == "st" || w.count == n + 1 && ["theatre", "theater", "castle", "church", "arms", "hotel", "cafe", "bar", "pub", "club", "house", "tavern", "street", "road"].contains(foldKey(w[n]))
+                if out.place.region != nil || out.place.country != nil || !isNamesake && Gazetteer.foreignCountry(c) != nil && Gazetteer.hasVenueWord(words(v)) || Gazetteer.lendsItsName(c) && Gazetteer.venue(startingWith: w[n...].joined(separator: " "), in: c) != nil || Gazetteer.lendsItsName(c) && w[n...].allSatisfy({ Gazetteer.hasVenueWord([foldKey($0)]) || foldKey($0) == "civic" || foldKey($0) == "memorial" }) {
                     out.place.city = c; out.knownCity = true
                     if Gazetteer.lendsItsName(c), Gazetteer.venue(startingWith: w[n...].joined(separator: " "), in: c) != nil { out.knownVenue = true }
                     break
@@ -748,7 +756,18 @@ enum PlaceParser {
             }
         }
         if out.place.country == nil, out.place.region == nil, let c = out.place.city, let r = Gazetteer.areaRegion(c) { out.place.region = r }
-        if out.place.country == nil, out.place.region == nil, let c = out.place.city, let land = Gazetteer.foreignCountry(c) { out.place.country = land }
+        if out.place.country == nil, out.place.region == nil, let c = out.place.city, let land = Gazetteer.foreignCountry(c), case let where_ = homeland(c, land, room: out.place.venue) { out.place.region = where_.region; out.place.country = where_.country }
+    }
+
+    /// "Jammin Java, Vienna" is in Virginia, and "Peterborough" could be in England or Ontario.
+    private static func homeland(_ city: String, _ land: String, room: String?) -> (region: String?, country: String?) {
+        let all = NameTables.towns(key: foldKey(city)), mine = all.filter { $0.country == land }.map(\.size).max()
+        guard all.count > 1, let mine else { return (nil, land) }
+        if let room {
+            let there = Set(NameTables.rooms(key: Gazetteer.venueKey(room)).map(\.town)), hits = all.filter { there.contains($0.id) }
+            if let h = hits.first { return hits.contains { $0.country != h.country || $0.region != h.region } ? (nil, hits.contains { $0.country == land } ? land : nil) : h.country == land ? (nil, land) : (h.region, h.region == nil ? h.country : nil) }
+        }
+        return (nil, mine < 3 && all.contains { $0.country != land && $0.size >= mine } ? nil : land)
     }
 
     /// Adds town and state from a room everyone knows, when what's written doesn't contradict it.
@@ -769,6 +788,8 @@ enum PlaceParser {
         }
         // A name in the local script comes out in full, and so does "930club".
         if Gazetteer.isNickname(venue) || !(p.place.venue ?? "").utf8.contains(where: { $0.isLower || $0.isUpper || $0.isDigit }) { p.place.venue = Gazetteer.withoutTown(known) }
+        // A bare "Roxy" or "Olympia" stands in a dozen towns.
+        if p.place.city == nil, p.place.region == nil, p.place.country == nil || p.place.country != known.country, Gazetteer.isCommonRoom(venue) { return }
         if p.place.city == nil, p.place.region == nil || p.place.region == known.region {
             p.place.city = known.city; p.place.region = known.region; p.cityFilled = true
             if p.place.country == nil { p.place.country = known.country }

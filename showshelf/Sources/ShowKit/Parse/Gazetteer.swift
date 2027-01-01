@@ -166,6 +166,8 @@ enum Gazetteer {
         // "930club", "7thStEntry"
         return venues[k] ?? (k.utf8.count > 6 && !k.utf8.contains(32) ? oneWord[k] : nil)
     }
+    /// Rooms by this very name are known in ten towns or more.
+    static func isCommonRoom(_ s: String) -> Bool { Set(NameTables.rooms(key: venueKey(s)).map(\.town)).count >= 10 }
     private static let oneWord: [String: Venue] = {
         var out: [String: Venue] = [:]
         for (k, v) in venues where k.split(separator: " ").count > 1 {

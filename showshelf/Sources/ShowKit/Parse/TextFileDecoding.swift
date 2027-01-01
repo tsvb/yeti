@@ -263,7 +263,9 @@ enum TextFileDecoding {
         "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": " ", "rsquo": "'", "lsquo": "'", "ldquo": "\"",
         "rdquo": "\"", "ndash": "-", "mdash": "-", "hellip": "...", "rarr": "->", "eacute": "é", "egrave": "è", "agrave": "à",
         "uuml": "ü", "ouml": "ö", "auml": "ä", "ntilde": "ñ", "oacute": "ó", "iacute": "í", "aacute": "á", "ccedil": "ç", "szlig": "ß",
-        "aring": "å", "oslash": "ø", "ecirc": "ê", "ocirc": "ô", "uacute": "ú", "copy": "", "reg": ""]
+        "aring": "å", "oslash": "ø", "ecirc": "ê", "ocirc": "ô", "uacute": "ú", "copy": "", "reg": "", "trade": "",
+        "Auml": "Ä", "Ouml": "Ö", "Uuml": "Ü", "Eacute": "É", "Egrave": "È", "Agrave": "À", "Aacute": "Á", "Oacute": "Ó", "Ccedil": "Ç", "Ntilde": "Ñ", "Aring": "Å", "Oslash": "Ø", "AElig": "Æ", "aelig": "æ", "iuml": "ï", "euml": "ë",
+        "acirc": "â", "icirc": "î", "ucirc": "û", "ugrave": "ù", "igrave": "ì", "ograve": "ò", "atilde": "ã", "otilde": "õ", "middot": "·", "bull": "•", "laquo": "\"", "raquo": "\"", "acute": "'", "deg": "°", "sect": "§", "times": "x", "frac12": "1/2"]
 
     private static let inlineTags: Set<String> = ["b", "i", "u", "s", "em", "strong", "br", "p", "font", "span", "a", "small", "big", "sup", "sub", "div", "li", "td", "tr", "center", "pre", "tt", "h1", "h2", "h3", "h4"]
     /// "<b>Hey &amp; Now</b>", "Don%27t": a name copied out of a page or an address.
