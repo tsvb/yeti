@@ -163,6 +163,31 @@ enum DateScanner {
         return (foldKey(string(b[i..<j])), j)
     }
 
+    /// The day in brackets behind a date: "(土)", "（토）"
+    private static func bracketedDay(_ b: Bytes, _ i: Int) -> Int? {
+        let open = b[i] == 40 ? 1 : b[i...].starts(with: [0xEF, 0xBC, 0x88]) ? 3 : 0
+        guard open > 0, i + open + 3 < b.count, b[i + open + 3] == 41 || b[(i + open + 3)...].starts(with: [0xEF, 0xBC, 0x89]) else { return nil }
+        return shortDays[string(b[(i + open)..<(i + open + 3)])]
+    }
+    private static let shortDays = ["sunday": "日일", "monday": "月월", "tuesday": "火화", "wednesday": "水수", "thursday": "木목", "friday": "金금", "saturday": "土토"]
+        .reduce(into: [String: Int]()) { out, day in for c in day.value { out[String(c)] = dayNames[day.key] } }
+
+    /// "平成11年6月26日", and "H11.6.26" in a line that is Japanese anyway: years counted from the emperor's first.
+    private static func japanese(_ b: Bytes, _ i: Int) -> DateHit? {
+        var start = 0, before = 0
+        if i >= 6, let y = ["昭和": 1925, "平成": 1988, "令和": 2018][string(b[(i - 6)..<i])] { start = i - 6; before = y }
+        else if i >= 1, i < 2 || !b[i - 2].isWord, let y = [83: 1925, 72: 1988, 82: 2018][Int(b[i - 1])], b.contains(where: { (0xE3...0xE9).contains($0) }) { start = i - 1; before = y }
+        else { return nil }
+        var at = i, parts: [Int] = []
+        for m in ["年", "月", "日"] {
+            guard let n = number(b, at), n.digits < 3 else { return nil }
+            parts.append(n.value); at = n.end
+            if b[at...].starts(with: Bytes(m.utf8)) { at += 3 } else if parts.count < 3 { guard at < b.count, isSep(b[at]) else { return nil }; at += 1 }
+        }
+        guard parts[0] > 0, parts[0] < 65, let d = make(before + parts[0], parts[1], parts[2]) else { return nil }
+        return DateHit(range: start..<at, readings: [.init(date: d, style: .iso)])
+    }
+
     /// 1996年3月30日
     private static func eastAsian(_ b: Bytes, _ i: Int) -> DateHit? {
         let marks = [Bytes("年".utf8), Bytes("月".utf8), Bytes("日".utf8)]
@@ -242,8 +267,9 @@ enum DateScanner {
         var i = 0
         while i < b.count {
             let c = b[i]
+            if c == 40 || c == 0xEF, let d = bracketedDay(b, i) { days.append((i, d)); i += 1; continue }
             if c.isDigit {
-                if let hit = eastAsian(b, i) ?? fromDigit(b, i, ranges) { hits.append(hit); i = max(hit.range.upperBound, i + 1); continue }
+                if let hit = japanese(b, i) ?? eastAsian(b, i) ?? fromDigit(b, i, ranges) { hits.append(hit); i = max(hit.range.upperBound, i + 1); continue }
                 while i < b.count, b[i].isDigit { i += 1 }
                 continue
             }
