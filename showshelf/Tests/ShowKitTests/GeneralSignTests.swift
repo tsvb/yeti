@@ -75,4 +75,10 @@ struct GeneralSignTests {
 
     @Test(arguments: [("H11.6.26 (土)", "1999-06-26"), ("平成11年6月26日", "1999-06-26"), ("昭和62年7月4日", "1987-07-04"), ("令和元年", nil), ("05/06/1999（土）", "1999-06-05"), ("Hall H11.6.26", "2026-06-11")] as [(String, String?)])
     func japaneseDates(_ text: String, _ day: String?) { #expect(DateScanner.scan(text).first(where: \.isComplete)?.dates.first?.text == day) }
+
+    @Test func aFamousNameBehindTheBand() throws {
+        let s = try one("KABELBRUG_Wilco", "kabelbrug / Wilco / Utrecht\n1994-07-19\(songs)")
+        #expect(s.band.certainty == .unsure && s.questions.contains { $0.topic == .band })
+        #expect(try one("Paradiso - Wilco", "Wilco\n1994-07-19\nParadiso, Amsterdam\(songs)").band.certainty > .unsure, "a room that is known")
+    }
 }

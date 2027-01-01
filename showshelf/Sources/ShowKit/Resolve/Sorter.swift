@@ -723,6 +723,13 @@ final class Draft {
         return e
     }
 
+    private func standsFirst(_ venue: String, before band: String) -> Bool {
+        let v = words(venue).joined(separator: " "), k = Gazetteer.bandKey(band)
+        let name = foldKey(splitPath(unit.folder).last ?? "")
+        guard !v.isEmpty, !k.isEmpty, let at = Bytes(name.utf8).firstRange(of: Bytes(v.utf8)) else { return false }
+        return Gazetteer.bandKey(string(Bytes(name.utf8)[at.upperBound...])).hasPrefix(k)
+    }
+
     private func dateVotes() -> ([DateVote], [(ShowDate, String)]) {
         var votes: [DateVote] = [], partial: [(ShowDate, String)] = []
         func add(_ h: DateHit?, _ w: Double, _ label: String) {
@@ -988,6 +995,12 @@ final class Draft {
         if band.value == nil, unit.bill == nil, place.evidence == ["folder name"], own?.place?.knownVenue != true, place.certainty > .unsure { place.certainty = .unsure }
         // Band or room: while that is open, both are.
         if band.certainty == .unsure, let v = place.value?.venue, bandQ.first?.choices.contains(v) == true { place.certainty = .unsure }
+        // "KABELBRUG_dBs", "kabelbrug / dB's / utrecht": the band stands first, so a famous name behind one nobody knows may be the room's.
+        if band.certainty > .unsure, place.certainty > .unsure, let b = band.value, let v = place.value?.venue, PlaceParser.parse(v).strength < 2, standsFirst(v, before: b) {
+            band.certainty = .unsure; place.certainty = .unsure
+            questions.removeAll { $0.topic == .band }; questions.append(Question(.band, "Is this \(b) or \(v)?", choices: [b, v]))
+            placeQ = [Question(.venue, "Was this show at \(v) or \(b)?", choices: [v, b])]
+        }
         let parent = splitPath(unit.folder).dropLast().joined(separator: "/")
         // The same day in two years: a slip of the pen in the notes, when the folder and its files agree or the notes name a year still to come.
         if fixed == nil, let f = own?.date, f.isComplete, f.dates.count == 1, let d = f.dates.first {
