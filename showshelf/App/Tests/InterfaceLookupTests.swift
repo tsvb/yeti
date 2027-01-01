@@ -309,7 +309,7 @@ private final class PretendLookup: @unchecked Sendable {
     @Test func whatTheLookupReplacedCanBePutBackForGood() async throws {
         let rig = try await LookupRig { request, turn in
             var reply = try await PretendLookup.band(request, turn)
-            reply.place = .init(venue: "Cedar Room", .stated, quote: "Cedar Room")
+            reply.place = .init(venue: "Cedar Room", city: "Ithaca", .known, quote: "Cedar Room")
             return reply
         }
         try rig.folder.addShow("Open Cedar Room", songs: ["First", "Second"])
