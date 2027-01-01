@@ -170,7 +170,10 @@ extension Lookup {
         for song in songs {
             // One file with several songs: their names joined, for one track or for just as many.
             let on = s.tracks.indices.filter { s.tracks[$0].file == request.files[song.file - 1].path }
-            let names = (song.title.map { $0.utf8.count > 8000 ? [] : splitOn(" > ", $0) } ?? []).compactMap { clean($0, 200) }.filter { !TitleCleaner.isGeneric($0) }
+            let names = (song.title.map { $0.utf8.count > 8000 ? [] : splitOn(" > ", $0) } ?? []).compactMap { clean($0, 200) }.filter { n in
+                // "X" says nothing by itself, but a name both have read is one.
+                !Songs.isUnnamed(n) && (!TitleCleaner.isGeneric(n) || on.contains { s.tracks[$0].title.certainty > .unsure && s.tracks[$0].title.value == n })
+            }
             if names.isEmpty { continue }
             guard on.count == 1 || on.count == names.count else { return nil }
             for (k, i) in on.enumerated() { out[i] = (on.count == 1 ? names.joined(separator: " > ") : names[k], song.basis, song.quote) }
@@ -470,11 +473,26 @@ struct SentText {
             let bits = splitOn("(", l).flatMap { splitOn(",", $0) }, asked = bits.filter { $0.utf8.contains(63) }
             return PlaceParser.isHedged(splitOn("?", l).joined(separator: " ")) || !bits.contains { !$0.utf8.contains(63) && find(text, in: Self.fold($0).1) != nil } || asked.contains { let w = words($0); return w.count < 2 || w[0] == "or" }
         }
-        if !lines.isEmpty, lines.allSatisfy(isOpen) { return true }
+        if !lines.isEmpty, lines.allSatisfy({ isOpen(Self.withoutDoubtedYear($0)) }) { return true }
         return own.contains { l in
             let k = " " + foldKey(l) + " "
             return l.utf8.count < 300 && [" venue ", " location ", " where "].contains(where: k.contains) && [" not sure ", " unsure ", " no idea ", " don t know ", " dont know ", " may be wrong ", " might be wrong "].contains(where: k.contains)
         }
+    }
+
+    /// "Fox Theatre, Boston, 1975 (?)": what follows the year is about the date.
+    static func withoutDoubtedYear(_ l: String) -> String {
+        var b = Bytes(l.utf8), i = 0
+        while i + 4 < b.count {
+            guard b[i].isDigit, i == 0 || !b[i - 1].isDigit, b[i..<(i + 4)].allSatisfy(\.isDigit), !b[i + 4].isDigit, b[i] == 49 && b[i + 1] == 57 || b[i] == 50 && b[i + 1] == 48 else { i += 1; continue }
+            i += 4
+            var e = i
+            while e < b.count, b[e] == 32 { e += 1 }
+            guard e < b.count else { break }
+            if b[e] == 63 { while e < b.count, b[e] == 63 { b[e] = 32; e += 1 } }
+            else if b[e] == 40, let z = b[e...].firstIndex(of: 41), case let inside = string(Bytes(b[e...z])), PlaceParser.isHedged(inside), PlaceParser.parse(string(Bytes(b[(e + 1)..<z]))).strength == 0 { b.removeSubrange(e...z) }
+        }
+        return string(b)
     }
 
     /// The town stands somewhere in the text, or the quote has it in a short form.

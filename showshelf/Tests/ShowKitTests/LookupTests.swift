@@ -446,6 +446,61 @@ struct LookupMergeTests {
         #expect(try go(quote: "not in the text").questions.count == 2)
     }
 
+    @Test func aTownNobodyKnowsYieldsToOneOnTheMap() throws {
+        func go(_ ours: String, _ state: String? = nil, _ theirs: String = "Chicago") throws -> SortedShow {
+            try lead(place(theirs, .known, region: "IL"), show(place: Finding(Place(venue: "Fennimore Hall", city: ours, region: state), .likely, evidence: ["folder name"])))
+        }
+        for ours in ["October", "Grand Street", "Side B"] {
+            let s = try go(ours)
+            #expect(s.place.value == Place(venue: "Fennimore Hall", city: "Chicago", region: "IL") && s.place.certainty == .likely && s.questions.isEmpty, "\(ours)")
+        }
+        // Written with its state it is a town, and the page names it.
+        #expect(try go("Dunmore", "PA").place.certainty == .unsure)
+        // Theirs is on no map either.
+        #expect(try go("Side B", nil, "Wexfordshire Falls").place.value?.city != "Side B")
+    }
+
+    @Test(arguments: ["Unidentified", "Unknown", "Unknown (new song?)", "unidentified song #2", "Unknown Instrumental", "[unknown]", "Unnamed jam"])
+    func aWordForNoTitleIsNone(said: String) throws {
+        let mine = [Finding(said, Certainty.sure, evidence: ["text file"]), .unknown, .unknown]
+        for reply in [said, nil] {
+            let s = try lead(songs([1, 2, 3], [reply, "Slow Ferry", "Tin Roof Waltz"]), show(titles: mine))
+            #expect(s.tracks.map(\.title.value) == [nil, "Slow Ferry", "Tin Roof Waltz"] && s.questions.map(\.topic) == [.songs], "\(reply ?? "nil")")
+        }
+    }
+
+    @Test func aTitleWithAQuestionMarkIsAskedAbout() throws {
+        let s = try lead(R(songs: [.init(file: 1, "Copper Wire?", .stated, quote: "1. Copper Wire"), .init(file: 2, "Who Do You Trust?", .stated, quote: "2. Slow Ferry"), .init(file: 3, "Tin Roof Waltz", .stated, quote: "3. Tin Roof Waltz")]), show())
+        #expect(s.tracks.map(\.title.certainty) == [.unsure, .likely, .likely] && s.tracks[0].title.value == "Copper Wire?" && s.questions.map(\.topic) == [.songs])
+        #expect(Songs.isUnnamed("Unknown Legend") == false && Songs.isUnnamed("Unknown Soldier") == false)
+    }
+
+    @Test func aTitleOfOneLetterBothReadStays() throws {
+        let s = try lead(songs([1, 2, 3], ["X", "Slow Ferry", "Tin Roof Waltz"]), show(titles: [Finding("X", .likely, evidence: ["text file"]), .unknown, .unknown]))
+        #expect(s.tracks[0].title.value == "X" && s.questions.isEmpty)
+        #expect(try lead(songs([1, 2, 3], ["X", "Slow Ferry", "Tin Roof Waltz"]), show()).tracks[0].title.value == nil)
+    }
+
+    /// One file, and its list went on into the last line of the page.
+    @Test func aClosingRemarkIsNoSong() throws {
+        func go(_ last: String, _ reply: String = "Copper Wire > Slow Ferry > Tin Roof Waltz") throws -> [String?] {
+            var s = show(titles: [])
+            s.tracks = ["Copper Wire", "Slow Ferry", "Tin Roof Waltz", last].enumerated().map { SortedTrack(number: $0 + 1, title: Finding($1, .likely, evidence: ["text file"]), file: "\(folder)/t01.flac") }
+            return try lead(R(songs: [.init(file: 1, reply, .stated, quote: "1. Copper Wire")]), s).tracks.map(\.title.value)
+        }
+        #expect(try go("Thanks to the crew for letting us tape") == ["Copper Wire", "Slow Ferry", "Tin Roof Waltz"])
+        #expect(try go("Glass Harbor").count == 4, "a song the reader missed")
+        #expect(try go("Thanks to the crew for letting us tape", "Copper Wire > Glass Harbor > Tin Roof Waltz").count == 4)
+    }
+
+    @Test func aDoubtedYearIsNotADoubtedVenue() throws {
+        func go(_ line: String) throws -> Certainty {
+            try lead(R(place: .init(venue: "Harbor Tent", city: "Easton", .stated, quote: "Harbor Tent")), show(), [note("\(folder)/x.txt", line)]).place.certainty
+        }
+        for l in ["Harbor Tent, Easton, 1975?", "Harbor Tent, Easton 1975 (?)", "Harbor Tent, Easton, 1975 (summer?)", "Harbor Tent, Easton 1975??"] { #expect(try go(l) == .likely, "\(l)") }
+        for l in ["Harbor Tent??, Easton, 1975", "Harbor Tent?, Easton 1975", "1975, Harbor Tent?", "Harbor Tent, Easton, 1975 (or Casino Hall?)", "maybe Harbor Tent, Easton 1975?"] { #expect(try go(l) == .unsure, "\(l)") }
+    }
+
     // MARK: Guesses
 
     private let guess = R(band: .init("Marlow Kites", .guess, quote: ""), date: .init("1991-11-02", .guess, quote: ""), place: .init(venue: "Fennimore Hall", city: "Dunmore", .guess, quote: ""))

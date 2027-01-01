@@ -126,13 +126,15 @@ extension Lookup {
 
     private static func leadPlace(_ f: LookupReply.Location?, _ sent: SentText, _ rival: Rival, _ s: inout SortedShow) {
         guard !isDisputed(.venue, s) else { return }
-        let old = s.place.value ?? Place()
+        var old = s.place.value ?? Place()
         guard let f, var p = place(f) else {
             if s.place.certainty > .unsure, !deserves(s.place, rival) { s.place.certainty = .unsure; unsupported(.venue, &s) }
             return
         }
         // Said once and left open: only the customer answers it.
         if s.place.certainty == .unsure, s.place.evidence.contains(label), s.questions.contains(where: { $0.topic == .venue }) { return }
+        // "October" or "Grand Street" read as a town doesn't stand against one that is on the map. "Mariaville, NY" does.
+        if let c = old.city, let d = p.city, old.region.flatMap(Gazetteer.region) == nil, !isOnMap(c), isOnMap(d), !sent.isElsewhere(p), sent.holds(f.quote) { old.city = nil; old.region = nil; old.country = nil }
         func isTown(_ a: Place, _ b: Place) -> Bool { !differ(Place(city: a.city, region: a.region), Place(city: b.city, region: b.region)) }
         let room = old.venue.flatMap { x in p.venue.map { PlaceResolver.sameVenue(x, $0) || isTown(old, p) && isReworded(x, $0, f.quote) } }
         let isRespelled = room == true && !PlaceResolver.sameVenue(old.venue!, p.venue!)
@@ -184,10 +186,13 @@ extension Lookup {
         s.questions.removeAll { $0.topic == .venue }
     }
 
+    private static func isOnMap(_ city: String) -> Bool { DateScanner.monthNumber(foldKey(city)) == nil && Draft.isTown(city) }
+
     // MARK: Songs
 
     private static func leadSongs(_ songs: [LookupReply.Song]?, _ sent: SentText, _ rival: Rival, _ request: LookupRequest, _ s: inout SortedShow) {
         guard !isDisputed(.songs, s) else { return }
+        dropRemarks(songs, request, &s)
         guard let said = titles(songs, request, s) else {
             // A list that doesn't fit the files says nothing about them.
             // Nor does no list at all when some song has no name anywhere: the reader gives every name or none.
@@ -208,8 +213,13 @@ extension Lookup {
             let t = s.tracks[i].title, old = t.value
             // The reader has names for others and none for this one: ours stands only when sure.
             guard let n = said[i] else {
-                if t.certainty == .likely { s.tracks[i].title = .unknown }
+                if t.certainty == .likely || old.map(Songs.isUnnamed) == true { s.tracks[i].title = .unknown }
                 if s.tracks[i].title.certainty == .unsure { unnamed.append(i) }
+                continue
+            }
+            // "Bertha?": whoever wrote it wasn't sure either.
+            if Songs.isDoubted(n.title) {
+                if t.certainty == .unsure || old.map({ foldKey($0) == foldKey(n.title) }) != false { s.tracks[i].title = Finding(old ?? n.title, .unsure, evidence: t.evidence); open = true }
                 continue
             }
             let isSame = old.map { foldKey($0) == foldKey(n.title) || Songs.similar(foldKey($0), foldKey(n.title)) >= 0.7 || isReworded($0, n.title, n.quote) } ?? false
@@ -230,6 +240,18 @@ extension Lookup {
             ask(Question(.songs, unnamed.count == 1 ? "What is the song in “\(name)” called?" : "\(unnamed.count) songs have no name yet, the first in “\(name)”. What are they called?"), &s)
         }
         else { s.questions.removeAll { $0.topic == .songs } }
+    }
+}
+
+extension Lookup {
+    /// One long file's list read to the end of the page, closing remark and all, and the reader names the same songs without it.
+    private static func dropRemarks(_ songs: [LookupReply.Song]?, _ request: LookupRequest, _ s: inout SortedShow) {
+        guard let songs, isEveryFile(songs.map(\.file), request), let last = s.tracks.last, let song = songs.first(where: { request.files[$0.file - 1].path == last.file }) else { return }
+        let on = s.tracks.indices.filter { s.tracks[$0].file == last.file }, names = splitOn(" > ", song.title ?? "").compactMap { clean($0, 200) }
+        guard names.count > 1, on.count > names.count, on.last! - on[0] == on.count - 1,
+              zip(on, names).allSatisfy({ i, n in s.tracks[i].title.value.map { Songs.similar(foldKey($0), foldKey(n)) >= 0.7 } ?? false }),
+              on.dropFirst(names.count).allSatisfy({ s.tracks[$0].title.value.map(Songs.isRemark) ?? false }) else { return }
+        s.tracks.removeLast(on.count - names.count)
     }
 }
 

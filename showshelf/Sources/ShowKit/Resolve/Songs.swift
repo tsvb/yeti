@@ -315,7 +315,22 @@ enum Songs {
     static func isUnnamed(_ s: String) -> Bool {
         let k = foldKey(s)
         return ["unknown", "unknown song", "unknown title", "unidentified", "unidentified song", "unknown tune", "unknown track", "unknown instrumental", "untitled", "title unknown", "song unknown", "id", "tba", "tbd", "unk", "no title", "dont know", "not sure", "no idea", "unbekannt", "inconnu", "desconocido", "sconosciuto", "onbekend", "okand"].contains(k)
-            || ["new song", "new", "new one", "new tune", "instrumental", "jam", "song", "title", "cover"].contains(k) && (s.utf8.contains(63) || s.utf8.first == 40 || s.utf8.first == 91)
+            || isNameless(s) || ["new song", "new", "new one", "new tune", "instrumental", "jam", "song", "title", "cover"].contains(k) && (s.utf8.contains(63) || s.utf8.first == 40 || s.utf8.first == 91)
+    }
+
+    /// "Unknown (new song?)", "Unidentified #2", "Unknown instrumental jam": the word, and only what kind of thing it was. Not "Unknown Legend".
+    private static func isNameless(_ s: String) -> Bool {
+        let w = foldKey(s).split(separator: " ").map(String.init)
+        guard let first = w.first, ["unknown", "unidentified", "unnamed"].contains(first) else { return false }
+        return w.dropFirst().allSatisfy { kinds.contains($0) || $0.utf8.allSatisfy(\.isDigit) }
+    }
+    private static let kinds: Set<String> = ["song", "songs", "title", "titles", "tune", "track", "instrumental", "jam", "new", "original", "cover", "number", "piece", "one", "maybe", "possibly", "a", "or", "no"]
+
+    /// "Thanks to the crew for letting us tape": what somebody wrote under the list.
+    static func isRemark(_ s: String) -> Bool {
+        let w = foldKey(s).split(separator: " ").map(String.init)
+        guard w.count > 3, NameTables.title(key: w.joined(separator: " "), band: nil) == .unknown else { return false }
+        return w.contains { ["thanks", "thank", "enjoy", "recorded", "taped", "tape", "tapes", "taper", "recording", "transferred", "transfer", "seeded", "uploaded", "upload", "trade", "source", "mics", "missing", "cuts", "cut", "circulates", "crew"].contains($0) }
     }
 
     /// "Track 04" in fourth place, "XXX", "N/A", "Song Title", "null": something had to stand there, and it names nothing.
@@ -346,9 +361,13 @@ enum Songs {
         if ["something", "new one", "newer one", "old one", "slow one", "cover tune", "cover song", "a cover", "some cover", "new tune", "another new one", "some instrumental", "help me with this one"].contains(k) || w.count > 2 && w[0] == "some" && w[w.count - 1] == "one" { return true }
         guard s.hasSuffix("?") || s.hasSuffix("?)") else { return false }
         if s.hasSuffix("??") || s.hasSuffix("(?)") { return true }
-        // "Who Are You?", "Is It Like Today?", "Remember?": songs do ask.
+        // "Who Are You?", "Is It Like Today?": songs do ask. "Bertha?" doesn't.
+        if !w.contains(where: asking.contains) { return true }
         return w.count < 5 && NameTables.title(key: k, band: nil) == .unknown && (["jam", "instrumental", "blues", "reel", "medley", "drums", "song", "tune", "cover"].contains { w.contains($0) })
     }
+
+    private static let asking: Set<String> = ["who", "whos", "what", "whats", "when", "where", "wheres", "why", "which", "whose", "how", "hows", "is", "isn", "are", "aren", "am", "was", "were", "do", "don", "does", "doesn", "did", "didn", "have", "haven", "has", "had", "can", "could", "will", "won", "would", "wouldn", "should", "shall", "may", "ain", "aint", "isnt", "dont", "didnt", "cant", "wont", "you", "ya", "remember", "anybody", "anyone", "ready", "got", "want", "est", "que", "qui", "quoi", "wer", "wo", "warum", "quien", "donde", "por", "right", "really", "ok", "huh", "eh", "if",
+        "whod", "whatd", "whered", "howd", "me", "my", "we", "she", "he", "they", "tu", "te", "toi", "moi", "vous", "quand", "comment", "pourquoi", "combien", "ou", "mi", "ti", "chi", "cosa", "come", "quando", "perche", "como", "cuando", "quiere", "du", "sie", "ich", "wie", "wann", "ist", "bist", "hast", "sind"]
 
     private static let betweenSongs: Set<String> = ["tuning", "banter", "crowd", "intro", "introduction", "introductions", "band introductions", "band intros", "stage banter", "applause", "encore break", "crowd noise", "talk", "talking", "stage announcements", "announcements", "announcer", "tape flip", "noise", "dead air", "band intro"]
     static func isBetweenSongs(_ s: String) -> Bool {
