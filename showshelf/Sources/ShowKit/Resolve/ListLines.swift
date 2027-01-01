@@ -2,8 +2,12 @@
 /// folder or night is evidence for that show; the rest of the list is about others.
 struct ListLines {
     struct Line { var path: String, text: String, rest: String, dates: [ShowDate], isByFolder: Bool }
-    private struct Entry { var text: String, key: String, words: [String], date: DateHit? }
-    private struct List { var path: String, entries: [Entry] }
+    private struct Entry { var at: Int, text: String, key: String, words: [String], date: DateHit? }
+    private struct List {
+        var path: String, entries: [Entry], lines: [String]
+        /// Where the part begins about what the writer is still looking for.
+        var wishes: Set<Int>
+    }
     private var lists: [List] = []
 
     /// Only pages with this many dated lines, or lines for as many folders, are lists.
@@ -29,20 +33,21 @@ struct ListLines {
     var isEmpty: Bool { lists.isEmpty }
 
     private static func read(_ page: String, _ path: String) -> List? {
-        var out: [Entry] = [], isWanted = false
-        for l in splitLines(page).prefix(20_000) {
+        var out: [Entry] = [], isWanted = false, wishes = Set<Int>()
+        let lines = Array(splitLines(page).prefix(20_000))
+        for (at, l) in lines.enumerated() {
             let text = trim(l)
             if text.isEmpty { continue }
             guard text.utf8.count > 5, text.utf8.count < 400 else { continue }
             let key = foldKey(text), w = key.split(separator: " ").map(String.init)
             let date = DateScanner.scan(text).filter { $0.isComplete && !$0.isRange }
             // "Still looking for:" holds until the next heading.
-            if date.isEmpty, w.count < 6, w.contains(where: wanted.contains) { isWanted = true; continue }
+            if date.isEmpty, w.count < 6, w.contains(where: wanted.contains) { isWanted = true; wishes.insert(at); continue }
             if date.isEmpty, w.count < 6, text.utf8.last == 58 { isWanted = false }
             if isWanted || w.contains(where: wanted.contains) { continue }
-            out.append(Entry(text: text, key: " " + key + " ", words: w, date: date.count == 1 ? date[0] : nil))
+            out.append(Entry(at: at, text: text, key: " " + key + " ", words: w, date: date.count == 1 ? date[0] : nil))
         }
-        return out.count >= least ? List(path: path, entries: out) : nil
+        return out.count >= least ? List(path: path, entries: out, lines: lines, wishes: wishes) : nil
     }
 
     /// The page without what its writer is still looking for; nil when there is no such part.
@@ -121,12 +126,30 @@ struct ListLines {
         return out
     }
 
-    /// The same for one show, as the notes of a request: list by list, the matching lines alone.
-    func lines(for folders: [String], _ date: ShowDate?) -> [(path: String, text: String)] {
-        let keys = Set(folders.map { foldKey(splitPath($0).last { NameParser.part($0)?.stem.isEmpty != true } ?? "") }).filter { !$0.isEmpty }
+    /// For the notes of a request: of each list its heading and the whole part about this show, from its line to the next show's. `others` are the other shows' folders.
+    /// Where we can't tell that another show begins, the part goes on: too much is better than half a song list.
+    func parts(about folders: [String], _ date: ShowDate?, others: [String]) -> [(path: String, text: String)] {
+        func keys(_ f: [String]) -> Set<String> { Set(f.map { foldKey(splitPath($0).last { NameParser.part($0)?.stem.isEmpty != true } ?? "") }).filter { !$0.isEmpty } }
+        let mine = keys(folders), theirs = keys(others).subtracting(mine)
+        /// "T014" and "T022" are written alike.
+        func shape(_ e: Entry) -> String? { e.words.first.flatMap { w in w.utf8.contains(where: \.isDigit) && w.utf8.contains(where: \.isLetter) ? string(Bytes(w.utf8.map { $0.isDigit ? 48 : 97 })) : nil } }
+        func starts(_ e: Entry, _ k: String) -> Bool { e.key.hasPrefix(" " + k + " ") && Self.rest(e.text, e.key, k) != nil }
         return lists.compactMap { l in
-            let mine = l.entries.filter { e in keys.contains { Self.rest(e.text, e.key, $0) != nil } || date.map { d in e.date?.dates.contains(d) ?? false } ?? false }.prefix(6)
-            return mine.isEmpty ? nil : (l.path, mine.map(\.text).joined(separator: "\n"))
+            func isMine(_ e: Entry) -> Bool { mine.contains { Self.rest(e.text, e.key, $0) != nil } || date.map { d in e.date?.dates.contains(d) ?? false } ?? false }
+            let hits = l.entries.filter(isMine).prefix(6)
+            guard !hits.isEmpty else { return nil }
+            let shapes = Set(hits.compactMap(shape)), own = Set(hits.map(\.at))
+            let ends = l.wishes.union(l.entries.filter { e in !own.contains(e.at) && (isMine(e) || e.date != nil || shape(e).map(shapes.contains) ?? false || theirs.contains { starts(e, $0) }) }.map(\.at))
+            var kept = Set(0..<min(12, ends.union(own).min()!))
+            for at in own {
+                // Its name or day can stand above the line, in the same paragraph.
+                var top = at
+                while top > 0, !trim(l.lines[top - 1]).isEmpty, !ends.contains(top - 1), !own.contains(top - 1) { top -= 1 }
+                kept.formUnion((top == 0 || trim(l.lines[top - 1]).isEmpty ? top : at)...at)
+                kept.formUnion(at..<(ends.union(own).filter { $0 > at }.min() ?? l.lines.count))
+            }
+            let all = kept.sorted()
+            return (l.path, all.indices.map { (($0 > 0 && all[$0 - 1] != all[$0] - 1) ? "\n" : "") + l.lines[all[$0]] }.joined(separator: "\n"))
         }
     }
 }
