@@ -32,7 +32,8 @@ struct DemoApp {
     }
 
     /// Where an element is once it has stopped moving. A bar sliding in reports an endless frame at first.
-    private func settled(_ element: XCUIElement) -> CGRect {
+    @discardableResult
+    func settled(_ element: XCUIElement) -> CGRect {
         var frame = element.frame
         for _ in 0..<40 {
             Thread.sleep(forTimeInterval: 0.25)

@@ -64,13 +64,19 @@ final class PathTests: XCTestCase {
             return XCTFail("The answer is not something a person can switch on")
         }
         XCTAssertEqual(toggle.label, "I don’t know the band", "VoiceOver has to say what the switch is for")
+        // A switch still sliding up with its sheet takes no touch.
+        demo.settled(toggle)
         #if os(iOS)
         // The element is the whole row, but only the switch at its end takes a touch.
         toggle.switches.firstMatch.tap()
         #else
         toggle.click()
         #endif
-        XCTAssertFalse(demo.expect("edit-band").isEnabled, "There is nothing to type once the answer is that nobody knows")
+        let field = demo.expect("edit-band")
+        let isOff = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == false"), object: field)
+        let result = XCTWaiter.wait(for: [isOff], timeout: 10)
+        print("STATE: unknown-band after the touch has value \(toggle.value ?? "none")")
+        XCTAssertEqual(result, .completed, "There is nothing to type once the answer is that nobody knows")
         demo.press("save-edit")
         XCTAssertTrue(demo.element("save-edit").waitForNonExistence(timeout: 10))
         // On the show's own page, behind the sheet.
