@@ -587,6 +587,8 @@ enum DateScanner {
         let e = ordinal(b, d.end)
         var isRange = false, lastDay: Int?
         var k = gap(b, e)
+        // "Viña del Mar, 12 de agosto de 1994"
+        if j > end, b[end..<j].contains(44), words(string(b[e..<min(b.count, e + 20)])).prefix(2).contains(where: { monthNumber($0) != nil }) { return nil }
         // "May 8-9, 1977"
         if k > e, let r = number(b, k), r.digits <= 2, r.value > d.value, r.value <= 31 {
             let k2 = gap(b, ordinal(b, r.end))

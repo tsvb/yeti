@@ -822,7 +822,7 @@ final class Draft {
             else if let last = comps.last, let (a, b) = DateScanner.seasonYears(last), a == b { partial.append((ShowDate(a), "folder name")) }
         }
         if votes.contains(where: { $0.label != "tags" }), unit.texts.contains(where: { !$0.isSidecar && Asides.distrustsTags($0.string) }) { votes.removeAll { $0.label == "tags" }; return (votes, partial) }
-        if let d = tags.date { let h = DateScanner.scan(d).first; if h?.isComplete == true { add(h, 1.5, "tags") } else { add(h, 1, "tags") } }
+        if let d = tags.date, !unit.files.contains(where: { DateDoubts.isDownload($0.stem) }) { let h = DateScanner.scan(d).first; if h?.isComplete == true { add(h, 1.5, "tags") } else { add(h, 1, "tags") } }
         return (votes, partial)
     }
 
@@ -1025,7 +1025,19 @@ final class Draft {
         }
         if fixed != nil, date.certainty == .sure { date.certainty = .likely }
         // The person who had the tape says they don't know.
-        if date.certainty > .unsure, let d = date.value, fixed == nil, texts.contains(where: \.doubtsDate) || Self.asksDate(unit.folder) {
+        let notes = unit.texts.filter { !$0.isSidecar }.map(\.string)
+        if date.certainty > .unsure, let d = date.value, fixed == nil {
+            let from = Set(dv.filter { $0.dates.contains(d) }.map(\.label)).subtracting(["text file"])
+            if unit.files.contains(where: { DateDoubts.isSent($0.stem) }), from == ["file names"] {
+                let told = dv.filter { $0.label == "text file" && !$0.dates.contains(d) }.flatMap(\.dates)
+                date.certainty = .unsure
+                dateQ = [Question(.date, "\(Facts.spoken(d)) is the day these files were sent. Was the show that day?", choices: (told + [d]).map(\.text))]
+            } else if notes.contains(where: DateDoubts.speaksOfAnotherDay) {
+                date.certainty = .unsure
+                dateQ = [Question(.date, "The notes speak of another day too. Was this show on \(Facts.spoken(d))?", choices: [d.text])]
+            }
+        }
+        if date.certainty > .unsure, let d = date.value, fixed == nil, texts.contains(where: \.doubtsDate) || Self.asksDate(unit.folder) || DateDoubts.leavesTwoDays(splitPath(unit.folder).last ?? "") {
             let near = texts.flatMap { Array($0.allDates) + ($0.date?.dates ?? []) }.filter { $0 != d && $0.year == d.year && $0.month == d.month }
             date.certainty = .unsure
             dateQ = [Question(.date, "The notes say this date isn't certain. Is \(Facts.spoken(d)) right?", choices: ([d] + Set(near).sorted()).map(\.text))]
@@ -1088,7 +1100,9 @@ final class Draft {
         for f in [own, album].compactMap({ $0 }) { if source.kind == .unknown { source.kind = f.kind }; if source.shnid == nil { source.shnid = f.shnid } }
         hashes = files.map(\.info.audioHash)
         let art = unit.images.first { let k = foldKey($0); return k.contains("cover") || k.contains("folder") || k.contains("front") } ?? unit.images.first
-        show = SortedShow(id: identity(files), band: band, date: date, showOfDay: unit.showOfDay ?? own?.showOfDay ?? texts.first?.showOfDay ?? parents.first?.showOfDay ?? album?.showOfDay ?? Self.showTold(texts.first.flatMap { t in unit.texts.first { $0.path == t.path } }.map { splitLines($0.string) } ?? []),
+        // "early/1994-06-11 …" is a shelf of early music or early years.
+        let shelfTime = own?.date?.isComplete == true && words(splitPath(unit.folder).dropLast().last ?? "").count == 1 ? nil : parents.first?.showOfDay
+        show = SortedShow(id: identity(files), band: band, date: date, showOfDay: unit.showOfDay ?? own?.showOfDay ?? texts.first?.showOfDay ?? shelfTime ?? album?.showOfDay ?? Self.showTold(texts.first.flatMap { t in unit.texts.first { $0.path == t.path } }.map { splitLines($0.string) } ?? []),
                           place: tidyPlace(place), tracks: tracks, order: order.certainty, source: source, folders: unit.dirs, textFile: texts.first.flatMap { $0.path.isEmpty ? nil : $0.path }, artwork: art, questions: questions)
         show.duplicates = repeated
 
