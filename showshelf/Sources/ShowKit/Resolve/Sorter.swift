@@ -45,7 +45,7 @@ public enum Sorter {
         for u in units {
             let d = Draft(u)
             for d in d.partition().map({ $0.map { Draft($0) } }) ?? [d] {
-                if d.isShow { if let a = d.tags.artist, signers.contains(Gazetteer.bandKey(a)) { d.signer = true }; d.decide(habits, neighbors: neighbors, siblings: BandResolver.shelfMark(d.unit.folder).flatMap { beside[$0] } ?? [], nights: festival(d.unit.folder)); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
+                if d.isShow || d.isLeftFolder(beside: units) { if let a = d.tags.artist, signers.contains(Gazetteer.bandKey(a)) { d.signer = true }; d.decide(habits, neighbors: neighbors, siblings: BandResolver.shelfMark(d.unit.folder).flatMap { beside[$0] } ?? [], nights: festival(d.unit.folder)); d.doubtRecord(); drafts.append(d) } else { loose += d.unit.files.map(\.path) }
             }
         }
         let slots = Slots.proved(drafts.map(\.slotEntry))
@@ -571,6 +571,32 @@ final class Draft {
         // One or two stray songs are not a show.
         return unit.files.count > 2 || LooseSongs.isPair(unit.files, tags) || unit.files.contains { ($0.seconds ?? 0) > 1500 }
     }
+
+    private var isOtherRecord = false
+
+    /// A whole folder of sound that is no show by its signs, and no record, podcast or memo either: better one show that asks than songs nobody asks about.
+    func isLeftFolder(beside units: [Unit]) -> Bool {
+        let parts = splitPath(unit.folder)
+        guard !unit.isSlice, let last = parts.last, !units.contains(where: { $0 !== unit && ($0.folder == unit.folder || $0.folder.hasPrefix(unit.folder + "/")) }) else { return false }
+        let said = Set((parts + unit.files.map(\.stem) + [tags.album, tags.artist].compactMap { $0 }).flatMap(words)), named = words(last).filter { !Self.shelfWords.contains($0) && $0.utf8.contains(where: \.isLetter) }
+        guard !named.isEmpty, said.isDisjoint(with: Self.spoken) else { return false }
+        guard let a = tags.album, Songs.tagTitles(unit.files).compactMap({ $0 }).count * 2 > unit.files.count else { return true }
+        // The tags name a record that the folder knows nothing of, and the folder names a band: the wrong disc came up when it was ripped.
+        guard unit.files.count > 2, let own, let who = tags.artist, !own.bands.isEmpty else { return false }
+        isOtherRecord = !own.bands.contains { Facts.related($0, who) } && Set(named).isDisjoint(with: words(a) + words(who))
+        return isOtherRecord
+    }
+    /// What such a record's tags say about the night is only worth a question.
+    func doubtRecord() {
+        guard isOtherRecord, let a = tags.album, let who = tags.artist else { return }
+        for i in show.tracks.indices where show.tracks[i].title.certainty > .unsure { show.tracks[i].title.certainty = .unsure }
+        if show.place.evidence == ["tags"] { show.place = .unknown }
+        let isOpen = show.place.value == nil
+        show.questions.removeAll { $0.topic == .songs || $0.topic == .venue && isOpen }
+        if isOpen { show.questions.append(Question(.venue, "Where was this show?")) }
+        show.questions.append(Question(.songs, "The song names are those of “\(a)” by \(who). Are they right?"))
+    }
+    private static let spoken: Set<String> = ["podcast", "podcasts", "episode", "episodes", "audiobook", "audiobooks", "audiobuch", "hörbuch", "chapter", "lecture", "lectures", "sermon", "ringtone", "ringtones", "samples", "loops", "effects", "memo", "memos", "voicemail", "voicemails", "lesson", "lessons", "demo", "demos"]
 
     // MARK: Votes
 

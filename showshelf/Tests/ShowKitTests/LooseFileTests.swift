@@ -84,4 +84,24 @@ struct LooseFileTests {
             }
         }
     }
+
+    @Test(arguments: ["Wilco bootleg/long jam", "Trent's birthday/tape", "Kites at the barn/one|Kites at the barn/two", "old drive/Unknown band/song"])
+    func aWholeFolderThatIsNoShowIsOneThatAsks(_ names: String) throws {
+        let r = tagged(names.split(separator: "|").map(String.init)), s = try #require(r.shows.first)
+        #expect(r.shows.count == 1 && r.loose.isEmpty && s.date.certainty == .unsure && s.questions.contains { $0.topic == .date })
+    }
+    @Test(arguments: ["Downloads/song", "Music/one|Music/two", "one|two", "Voice Memos/meeting", "Podcasts/Kite Talk/Episode 3", "Audiobooks/Kites/chapter 1|Audiobooks/Kites/chapter 2"])
+    func whatIsPlainlyNoShowStaysLoose(_ names: String) {
+        #expect(tagged(names.split(separator: "|").map(String.init)).shows.isEmpty)
+    }
+    @Test func filesBesideShowsAreNoFolderOfTheirOwn() {
+        #expect(tagged(["Wilco/a", "Wilco/Wilco 1999-07-19/01 Hey Marie", "Wilco/Wilco 1999-07-19/02 Slow Boat", "Wilco/Wilco 1999-07-19/03 Tin Roof"]).loose == ["Wilco/a.mp3"])
+    }
+    /// The wrong disc came up when it was ripped: the folder names another band than the tags.
+    @Test func anotherRecordsTagsInABandsFolder() throws {
+        let r = tagged(numbered, in: "Ripped/Wilco Denver/", artist: "Hot Tuna", album: "Burgers"), s = try #require(r.shows.first)
+        #expect(r.loose.isEmpty && s.tracks.allSatisfy { $0.title.certainty == .unsure } && s.questions.contains { $0.topic == .songs })
+        #expect(tagged(numbered, in: "Ripped/Hot Tuna - Burgers/", artist: "Hot Tuna", album: "Burgers").shows.isEmpty)
+        #expect(tagged(numbered, in: "Ripped/Burgers/", artist: "Hot Tuna", album: "Burgers").shows.isEmpty)
+    }
 }
