@@ -77,6 +77,7 @@ public enum Sorter {
         Draft.consult(ListLines(files), drafts)
         Draft.borrowTowns(drafts)
         Draft.suggestBands(drafts)
+        Draft.doubtMalformed(drafts)
         return (drafts, loose)
     }
 
