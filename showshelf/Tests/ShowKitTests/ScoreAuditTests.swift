@@ -86,6 +86,16 @@ private func faults(_ edit: (inout AnswerShow) -> Void) -> Int {
     let misfiled: (inout SortedShow) -> Void = { $0.tracks[0].file = "A/t2.x"; $0.tracks[1].file = "A/t1.x" }
     #expect(one(misfiled) == .confidentlyWrong)
     #expect(one { misfiled(&$0); $0.order = .unsure } == .confidentlyWrong)
+    // Each title on its own file, in an order the sorter itself asks about: a question, not a mistake. Claimed, or with a wrong title, it is one.
+    let moved: (inout SortedShow) -> Void = { $0.tracks.swapAt(0, 1); $0.tracks[0].number = 1; $0.tracks[1].number = 2 }
+    #expect(one { moved(&$0); $0.order = .unsure; $0.questions = [Question(.order, "?")] } == .askedForHelp)
+    #expect(one { moved(&$0); $0.order = .likely } == .confidentlyWrong)
+    #expect(one { moved(&$0); $0.order = .unsure; $0.tracks[2].title.value = "Dark Hollow" } == .confidentlyWrong)
+    // One title unknown besides: the lists differ, yet no title is on a wrong file.
+    let partly: (inout SortedShow) -> Void = { moved(&$0); $0.tracks[2].title = .unknown }
+    #expect(one { partly(&$0); $0.order = .unsure } == .askedForHelp)
+    #expect(one { partly(&$0); $0.order = .likely } == .confidentlyWrong)
+    #expect(one({ partly(&$0); $0.order = .unsure }, { $0.songFiles = nil }) == .confidentlyWrong, "nothing says which file is which")
     var a = answer()
     a.songFiles = nil
     var s = show()

@@ -496,6 +496,13 @@ private struct Marker {
             m.add(.songs, settled, "wanted \(wanted.count) songs, got \(tracks.count)")
             return
         }
+        var isByFile = false
+        // A show that asks about its order claims none: each title is held against the song on its own file, not the one at its place.
+        if s.order == .unsure, let files = tied?.map(Self.tidy), Set(files).count == files.count, Set(files) == Set(tracks.map(\.file)), files.count == tracks.count {
+            let at = Dictionary(uniqueKeysWithValues: files.enumerated().map { ($1, $0) })
+            tracks.sort { at[$0.file]! < at[$1.file]! }
+            isByFile = true
+        }
         // A title the sheet lists as just as right stands for the one in `songs`.
         if let also = a.songsAlso {
             func fits(_ w: String?, _ v: String) -> Bool { w.flatMap { also[$0] }?.contains { Names.sameSong($0, v) } ?? false }
@@ -521,7 +528,7 @@ private struct Marker {
             else { unsure += 1 }
         }
         if !wrong.isEmpty {
-            let sameSongs = !wanted.contains(nil) && wanted.map { Names.song($0!) }.sorted() == tracks.map { Names.song($0.title.value ?? "") }.sorted()
+            let sameSongs = !isByFile && !wanted.contains(nil) && wanted.map { Names.song($0!) }.sorted() == tracks.map { Names.song($0.title.value ?? "") }.sorted()
             if sameSongs { m.add(.order, s.order > .unsure, "right songs, wrong order") }
             else { m.add(.songs, true, wrong.map { "wanted \($0.0 ?? "unknown"), got \($0.1)" }.joined(separator: "; ")) }
         }
