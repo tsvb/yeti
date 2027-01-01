@@ -36,6 +36,13 @@ test("a quote that was not sent makes the fact a guess with no quote", () => {
   assert.equal(check((a) => { a.band.basis = "guess"; a.band.quote = ""; }).dropped, 0, "a guess needs no quote");
 });
 
+test("one character can be a whole title", () => {
+  const r = sample(); r.files[2].path = "03 鶴.flac";
+  const a: any = good(); a.songs[2] = { file: 3, title: "鶴", basis: "stated", quote: "鶴" }; a.songs[0].quote = "C";
+  const { songs } = checkAnswer(a, checkRequest(r), now).answer;
+  assert.deepEqual([songs?.[2]?.basis, songs?.[0]?.basis], ["stated", "guess"]);
+});
+
 test("every file is named once or there are no songs, and the same for the order", () => {
   const broken: ((a: any) => void)[] = [
     (a) => a.songs.pop(), (a) => { a.songs[2].file = 2; }, (a) => { a.songs[2].file = 4; }, (a) => { a.songs[2].file = 0; },

@@ -68,6 +68,16 @@ struct LookupSplitTests {
         #expect(s.map { $0.tracks.map { String($0.file.suffix(7).prefix(2)) } } == [["01", "03", "05", "07"], ["02", "04", "06"]] && s[0].band.value == "Paper Lanterns")
     }
 
+    /// Which band came first is open for the whole folder, and for neither part.
+    @Test func eachPartHasItsOwnOrder() throws {
+        func orders(_ paths: [String]) throws -> [Certainty] {
+            var w = try whole(paths, page); w.show.order = .unsure
+            return try #require(Lookup.split(R(contains: .severalShows, shows: both), w.show, request: w.request, in: w.files)).map { Lookup.merge($0.reply, into: $0.show, request: $0.request).order }
+        }
+        #expect(try orders((1...3).map { "box 3/KITES \($0) x\($0)" } + (1...4).map { "box 3/PL \($0) x\($0)" }) == [.likely, .likely])
+        #expect(try orders(["kiwi", "apple", "plum", "pear", "fig", "lime", "date"].map { "box 3/" + $0 }) == [.unsure, .unsure])
+    }
+
     @Test func onlyAWholeDivisionCounts() throws {
         func says(_ files: [[Int]], _ contains: R.Contains = .severalShows) throws -> Bool { try split(R(contains: contains, shows: files.map { .init(files: $0) })) != nil }
         #expect(try says([[1, 2, 3], [4, 5, 6, 7]]))

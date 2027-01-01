@@ -338,6 +338,25 @@ struct LookupMergeTests {
         R(songs: zip(files, titles).map { .init(file: $0, $1, .stated, quote: quote ?? $1) })
     }
 
+    /// We counted four songs in the second file and the reader two: its list isn't lost for that, unless we know where they begin.
+    @Test func theReadersCountOfTheSongsInAFileStands() throws {
+        func go(_ starts: [Double?]) throws -> SortedShow {
+            var s = show()
+            let second = s.tracks[1]
+            s.tracks.replaceSubrange(1...1, with: starts.map { var t = second; t.startSeconds = $0; return t })
+            for i in s.tracks.indices { s.tracks[i].number = i + 1 }
+            return try lead(songs([1, 2, 3], ["Copper Wire", "Slow Ferry > Karl", "Tin Roof Waltz"], quote: "Slow Ferry"), s)
+        }
+        let s = try go([nil, nil, nil, nil])
+        #expect(s.tracks.map(\.title.value) == ["Copper Wire", "Slow Ferry", "Karl", "Tin Roof Waltz"] && s.tracks.map(\.number) == [1, 2, 3, 4] && s.questions.isEmpty)
+        #expect(try go([0, 60, 120, 180]).tracks.count == 6)
+        // Names we are sure of aren't given up for a shorter list.
+        var t = show(titles: ["Copper Wire", "Slow Ferry", "Karl", "Drums", "Tin Roof Waltz"].map { Finding($0, .sure, evidence: ["text file"]) })
+        for i in 1...4 { t.tracks[i].file = "\(folder)/t0\(i < 4 ? 2 : 3).flac" }
+        t.questions = []
+        #expect(try lead(songs([1, 2, 3], ["Copper Wire", "Slow Ferry > Karl", "Tin Roof Waltz"], quote: "Slow Ferry"), t) == t)
+    }
+
     @Test func songsAreUsedWhenEveryFileIsNamedOnce() throws {
         let s = try merged(songs([3, 1, 2], ["Tin Roof Waltz", "Copper Wire", "Slow Ferry"]), show(questions: [Question(.songs, "?")]))
         #expect(s.tracks.map(\.title.value) == ["Copper Wire", "Slow Ferry", "Tin Roof Waltz"] && s.questions.isEmpty)
@@ -488,7 +507,7 @@ struct LookupMergeTests {
         s.tracks = [1, 1, 2, 3].enumerated().map { SortedTrack(number: $0 + 1, title: .unknown, file: "\(folder)/t0\($1).flac") }
         let r = try merged(songs([1, 2, 3], ["Copper Wire > Slow Ferry", "Tin Roof Waltz", "Drums"], quote: "Copper Wire"), s)
         #expect(r.tracks.map(\.title.value) == ["Copper Wire", "Slow Ferry", "Tin Roof Waltz", "Drums"])
-        #expect(try merged(songs([1, 2, 3], ["Copper Wire", "Tin Roof Waltz", "Drums"], quote: "Copper Wire"), s) == s, "the count doesn't fit")
+        #expect(try merged(songs([1, 2, 3], ["Copper Wire", "Tin Roof Waltz", "Drums"], quote: "Copper Wire"), s).tracks.map(\.title.value) == ["Copper Wire", "Tin Roof Waltz", "Drums"])
     }
 
 

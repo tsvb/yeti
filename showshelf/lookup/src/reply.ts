@@ -50,6 +50,8 @@ const clean = (s: string, limit: number) => {
   const t = s.trim();
   return t && t.length <= limit && !hidden.test(t) ? t : null;
 };
+/** A whole title: "鶴". A single letter would be found anywhere. */
+const oneWord = /^[\p{Script=Han}\p{Script=Hangul}]$/u;
 /** As the app compares quotes: ignoring case and spacing. */
 const squash = (s: string) => s.toLowerCase().replace(/[\s\p{Cc}\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]+/gu, "");
 
@@ -72,7 +74,7 @@ export function checkAnswer(json: unknown, r: ShowRequest, now: Date): { answer:
     ...r.files.flatMap((f) => [f.path, ...Object.values(f.tags)]),
     ...r.notes.flatMap((n) => [n.path, n.text]),
   ].map(squash);
-  const wasSent = (quote: string) => { const q = squash(quote); return q.length > 1 && sent.some((s) => s.includes(q)); };
+  const wasSent = (quote: string) => { const q = squash(quote); return (q.length > 1 || oneWord.test(q)) && sent.some((s) => s.includes(q)); };
 
   const evidence = <B extends PlaceBasis>(f: Record<string, unknown>, kinds: readonly B[]): { basis: B | "guess"; quote: string } => {
     const basis = kinds.find((k) => k === f.basis);

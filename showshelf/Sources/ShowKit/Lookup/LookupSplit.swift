@@ -38,6 +38,12 @@ extension Lookup {
             return (name.utf8.lastIndex(of: 46).map { String(name[..<$0]) } ?? name, f.size, f.audio!)
         })
         s.tracks = whole.tracks.sorted { $0.number < $1.number }.filter { mine.contains($0.file) }
+        // "SLEEP 1 …" beside "YOB 1 …": which came first is open, and each alone is numbered.
+        if s.order == .unsure, case let alone = Sorter.sort(audio).shows, alone.count == 1, alone[0].order > .unsure, Set(alone[0].tracks.map(\.file)) == mine {
+            let place = Dictionary(alone[0].tracks.map { ($0.file, $0.number) }, uniquingKeysWith: min)
+            s.tracks = s.tracks.enumerated().sorted { (place[$0.element.file]!, $0.offset) < (place[$1.element.file]!, $1.offset) }.map(\.element)
+            s.order = .likely
+        }
         for i in s.tracks.indices { s.tracks[i].number = i + 1; s.tracks[i].title.certainty = .unsure }
         s.folders = whole.folders.filter { d in mine.contains { $0.hasPrefix(d + "/") } || d.isEmpty }
         s.showOfDay = showOfDay.flatMap { ["early", "late"].contains($0) ? $0 : nil }

@@ -138,7 +138,25 @@ extension Lookup {
         }
     }
 
+    /// A file we took for six songs, in which the reader finds five: while our names for them are open and we don't know where they begin, its count stands.
+    private static func count(_ songs: [LookupReply.Song]?, _ sent: SentText, _ request: LookupRequest, _ s: inout SortedShow) {
+        guard let songs, isEveryFile(songs.map(\.file), request) else { return }
+        var isOther = false
+        for song in songs where song.basis == .stated && sent.holds(song.quote) {
+            let file = request.files[song.file - 1].path, on = s.tracks.indices.filter { s.tracks[$0].file == file }, names = names(song)
+            guard on.count > 1, !names.isEmpty, names.count != on.count, on.last! - on[0] == on.count - 1, on.contains(where: { s.tracks[$0].title.certainty == .unsure }), on.dropFirst().allSatisfy({ s.tracks[$0].startSeconds == nil }) else { continue }
+            var first = s.tracks[on[0]]
+            first.title = .unknown; first.note = nil; first.startSeconds = nil
+            var more = [SortedTrack](repeating: first, count: names.count)
+            for i in more.indices.dropFirst() { more[i].seconds = nil }
+            s.tracks.replaceSubrange(on[0]...on.last!, with: more)
+            isOther = true
+        }
+        if isOther { for i in s.tracks.indices { s.tracks[i].number = i + 1 } }
+    }
+
     private static func takeSongs(_ songs: [LookupReply.Song]?, _ sent: SentText, _ request: LookupRequest, _ s: inout SortedShow) {
+        count(songs, sent, request, &s)
         let said = titles(songs, request, s)
         // A list that doesn't fit the files says nothing about them.
         if said == nil, songs?.contains(where: { !names($0).isEmpty }) == true { return }
