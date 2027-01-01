@@ -204,3 +204,46 @@ private func faults(_ edit: (inout AnswerShow) -> Void) -> Int {
     #expect(run([], [x, y, AnswerShow(folders: ["B"], duplicateOf: "A")], files).sheetFaults.count == 1)
     #expect(run([], [x, y, AnswerShow(folders: ["B"], duplicateOf: "A/t2.x")], files).sheetFaults.isEmpty)
 }
+
+/// The kinder yardstick forgives wording, and no wrong song.
+struct FairScoreTests {
+    /// One title a file; nil where the app has none.
+    private func outcome(_ given: [String?], _ songs: [String?], talk: [Int]? = nil, on files: [Int]? = nil, fair: Bool = true) -> ShowScore.Outcome {
+        var s = show(), a = answer()
+        s.tracks = given.enumerated().map { SortedTrack(number: $0.offset + 1, title: $0.element.map { Finding($0, .likely) } ?? .unknown, file: "A/t\($0.offset + 1).x") }
+        if given.contains(nil) { s.questions = [Question(.songs, "?")] }
+        a.songs = songs; a.notSongs = talk; a.songFiles = files?.map { "A/t\($0).x" }
+        return Scoring.score(SortResult(shows: [s]), files: audio("A", given.count), answers: AnswerSheet(shows: [a]), fair: fair).shows[0].outcome
+    }
+
+    @Test func separatorsInsideATitle() {
+        #expect(outcome(["One Trip/The Noise", "Deal"], ["One Trip The Noise", "Deal"]) == .right)
+        #expect(outcome(["One Trip/The Noise", "Deal"], ["One Trip The Noise", "Deal"], fair: false) == .confidentlyWrong)
+        #expect(outcome(["3 a.m. > Deal > Bertha"], ["3 AM", "Deal", "Bertha"]) == .right)
+        #expect(outcome(["One Trip/The Voice", "Deal"], ["One Trip The Noise", "Deal"]) == .confidentlyWrong)
+        #expect(outcome(["4 a.m. > Deal > Bertha"], ["3 AM", "Deal", "Bertha"]) == .confidentlyWrong)
+    }
+
+    @Test func talkInALongFile() {
+        let songs = ["Bertha", "the organ quits", "Deal"]
+        #expect(outcome(["Bertha > Deal"], songs, talk: [1]) == .right && outcome(["Bertha > Deal"], songs, talk: [1], fair: false) == .confidentlyWrong)
+        #expect(outcome(["Intro > Bertha > Crowd noise > Deal"], ["Bertha", "Deal"]) == .right)
+        #expect(outcome(["Bertha > Deal"], songs) == .confidentlyWrong, "the sheet calls it a song")
+        #expect(outcome(["Bertha > Sugaree"], songs, talk: [1]) == .confidentlyWrong)
+        #expect(outcome(["Bertha > Sugaree > Deal"], songs, talk: [1]) == .confidentlyWrong)
+        #expect(outcome(["Bertha > Crowd Surfing > Deal"], ["Bertha", "Deal"]) == .confidentlyWrong)
+        #expect(outcome(["Deal > Bertha"], songs, talk: [1]) == .confidentlyWrong)
+        #expect(outcome(["Bertha"], songs, talk: [1]) == .confidentlyWrong)
+    }
+
+    @Test func aFileWithoutANameBesideJoinedOnes() {
+        let songs: [String?] = ["Bertha", "Deal", nil]
+        #expect(outcome(["Bertha > Deal", nil], songs) == .rightlyUnknown && outcome(["Bertha > Deal", nil], songs, fair: false) != .rightlyUnknown)
+        #expect(outcome(["Bertha > Sugaree", nil], songs) != .rightlyUnknown)
+        #expect(outcome([nil, "Bertha > Deal"], songs) != .rightlyUnknown)
+        #expect(outcome(["Bertha > Deal", "Sugaree"], songs) == .confidentlyWrong, "nobody knows that one")
+        #expect(outcome(["Bertha", nil], ["Bertha", "Deal", "Sugaree"]) != .rightlyUnknown, "it has names")
+        // Right songs, one of them on the wrong file
+        #expect(outcome(["Bertha > Crowd", "Deal > Sugaree"], ["Bertha", "Deal", "Sugaree"], on: [1, 1, 2]) == .confidentlyWrong)
+    }
+}

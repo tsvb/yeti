@@ -41,7 +41,7 @@ extension CLI {
         return 0
     }
 
-    static func lookupMerge(_ path: String, replies: URL, every: Bool, doubt: Bool, detail: Bool, out: (String) -> Void) -> Int32 {
+    static func lookupMerge(_ path: String, replies: URL, every: Bool, doubt: Bool, fair: Bool, detail: Bool, out: (String) -> Void) -> Int32 {
         guard let corpus = corpus(path, out: out) else { return 1 }
         let tally = LookupTally()
         var after = ScoreReport(), nowWrong = 0, nowAsked = 0
@@ -58,7 +58,7 @@ extension CLI {
                 pairs.append((k, reply, request))
                 merged += 1
             }
-            let was = Scoring.score(old, files: files, answers: c.answer)
+            let was = Scoring.score(old, files: files, answers: c.answer, fair: fair)
             before += was
             for (k, reply, request) in pairs {
                 guard let x = was.shows.first(where: { $0.show == old.shows[k].id }), let n = x.answer else { continue }
@@ -81,7 +81,7 @@ extension CLI {
             joined += new.shows.count - together.count
             if detail { for g in together where g.from.count > 1 { out("TOGETHER \(c.name) \(g.show.folders) copies: \(g.show.duplicates.map(\.folder))") } }
             new.shows = together.map(\.show)
-            let now = Scoring.score(new, files: files, answers: c.answer)
+            let now = Scoring.score(new, files: files, answers: c.answer, fair: fair)
             after += now
             if detail {
                 for y in now.shows where y.outcome == .confidentlyWrong || y.outcome == .askedForHelp {

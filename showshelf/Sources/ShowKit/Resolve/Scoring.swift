@@ -167,13 +167,17 @@ public enum Scoring {
     }
 
     /// `labels` names each entry in the sheet's faults, for sheets whose entries aren't simply counted.
-    public static func score(_ result: SortResult, files: [InputFile], answers: AnswerSheet, labels: [String]? = nil) -> ScoreReport {
+    /// `fair` forgives three faults of the sheet's wording, never a wrong song: spaces and separators within a title, talk left out of
+    /// or added to the joined list of a long file, and a file without a name beside files that hold several.
+    public static func score(_ result: SortResult, files: [InputFile], answers: AnswerSheet, labels: [String]? = nil, fair: Bool = false) -> ScoreReport {
         var marker = Marker(result, files, answers, labels)
+        marker.fair = fair
         return marker.run()
     }
 }
 
 private struct Marker {
+    var fair = false
     typealias Topic = Question.Topic
     let app: [SortedShow], answers: [AnswerShow]
     let codec: [String: AudioInfo]
@@ -477,6 +481,38 @@ private struct Marker {
         return ends.contains(words.count)
     }
 
+    /// A title with its songs run together, letters only. A file whose song has no name stands as a sign of its own.
+    private static let noName = "\u{1}"
+    private static func pieces(_ title: String) -> [String] { title.split { ">/;→".contains($0) }.map { Names.songWords(String($0)).joined() }.filter { !$0.isEmpty } }
+
+    /// Every song there, in order, under one of its spellings. Talk may be missing on either side.
+    private static func holdsAll(_ tracks: [SortedTrack], _ a: AnswerShow, _ tied: [String]?) -> Bool {
+        // Where the sheet says which song is on which file, each file is held to its own.
+        if let files = tied?.map(tidy), tracks.count > 1, files.count == a.songs?.count, Set(files) == Set(tracks.map(\.file)), Set(files).count == tracks.count {
+            return tracks.allSatisfy { t in
+                let mine = files.indices.filter { files[$0] == t.file }
+                var part = a
+                part.songs = mine.map { a.songs![$0] }
+                part.notSongs = mine.indices.filter { a.notSongs?.contains(mine[$0]) == true }
+                return holdsAll([t], part, nil)
+            }
+        }
+        let talk = Set(a.notSongs ?? [])
+        func given(talk isKept: Bool) -> String {
+            tracks.map { t in t.title.value.map { $0.split { ">/;→".contains($0) }.map(String.init).filter { isKept || !Names.isOnlyTalk($0) }.flatMap(pieces).joined() } ?? noName }.joined()
+        }
+        return [true, false].contains { isKept in
+            let have = Array(given(talk: isKept).utf8)
+            var ends: Set<Int> = [0]
+            for (i, song) in (a.songs ?? []).enumerated() {
+                let all = song.map { s in ([s] + (a.songsAlso?[s] ?? [])).map { pieces($0).joined() }.filter { !$0.isEmpty } } ?? [noName]
+                let isOptional = talk.contains(i) || song.map(Names.isOnlyTalk) == true
+                ends = Set(ends.flatMap { e in all.filter { have[e...].starts(with: $0.utf8) }.map { e + $0.utf8.count } + (isOptional ? [e] : []) })
+            }
+            return ends.contains(have.count)
+        }
+    }
+
     private func songs(_ a: AnswerShow, _ s: SortedShow, untracked: Bool, tied: [String]?, _ m: inout Mark) {
         var tracks = s.tracks.enumerated().sorted { ($0.element.number, $0.offset) < ($1.element.number, $1.offset) }.map(\.element)
         guard let wanted = a.songs else {
@@ -493,8 +529,17 @@ private struct Marker {
                 if !settled { m.add(.songs, false, "right but unsure") }
                 return
             }
+            if fair, untracked, Self.holdsAll(tracks, a, tied) {
+                let named = tracks.filter { $0.title.value != nil }
+                if named.count < tracks.count { m.admitted.insert(.songs) }
+                if s.order == .unsure || named.contains(where: { $0.title.certainty == .unsure }) { m.add(.songs, false, "right but unsure") }
+                return
+            }
             m.add(.songs, settled, "wanted \(wanted.count) songs, got \(tracks.count)")
             return
+        }
+        if fair {
+            for (i, w) in wanted.enumerated() { if let w, let v = tracks[i].title.value, Names.words(v).joined() == Names.words(w).joined(), !Names.words(w).isEmpty { tracks[i].title.value = w } }
         }
         var isByFile = false
         // A show that asks about its order claims none: each title is held against the song on its own file, not the one at its place.
@@ -679,6 +724,11 @@ enum Names {
         "announcements", "announcer", "interview", "speech", "soundcheck", "intermission", "setbreak", "silence", "ansage", "countdown", "commentary", "dialogue", "monologue", "tune", "tuneup"]
     /// Wording that can't pass for a song. "Bertha" on a tuning track is a false song, whatever the sheet allows.
     static func isTalk(_ title: String) -> Bool { !talk.isDisjoint(with: words(title)) }
+
+    /// "crowd noise", "tuning and banter": nothing else in it, unlike "Crowd Surfing".
+    static func isOnlyTalk(_ title: String) -> Bool {
+        isTalk(title) && words(title).allSatisfy { talk.contains($0) || ["and", "the", "a", "of", "with", "stage", "band", "between", "songs", "more"].contains($0) }
+    }
 
     // MARK: Bands
 
