@@ -160,7 +160,8 @@ extension Draft {
         guard !strange.isEmpty else { return }
         let paths = Set(strange.map(\.path)), labels = Set(strange.map(\.label)).subtracting(texts.filter { !paths.contains($0.path) }.map(\.label))
         // Custom tells how a date is read, not whose it is.
-        func only(_ all: [String]) -> Bool { let e = all.filter { !Rival.isCustom($0) }; return !e.isEmpty && e.allSatisfy(labels.contains) }
+        func isCustom(_ e: String) -> Bool { ["how the other folders write dates", "an American venue", "the country it was played in"].contains(e) }
+        func only(_ all: [String]) -> Bool { let e = all.filter { !isCustom($0) }; return !e.isEmpty && e.allSatisfy(labels.contains) }
         func mark(_ t: Question.Topic) { if signals[t]?.isEmpty == false, !signals[t]!.contains(where: { $0.name == "stray" }) { signals[t]!.append(("stray", "y")) } }
         if only(show.band.evidence) { mark(.band) }
         // A weekday or a slip of the pen that helped to read the page's date came from the page too.

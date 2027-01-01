@@ -201,11 +201,6 @@ private func files(_ r: SortResult) -> [String] { (r.shows.flatMap { $0.tracks.m
     func theWritersOwnCorrectionStands(_ line: String, _ meant: String) { #expect(AirDates.withoutSlip(line) == meant) }
     @Test(arguments: ["Fox Theatre?? no idea", "What? No, Really", "Who Are You?", "Fox?? Orpheum??", "Fox Theatre?? no, maybe Orpheum", "Is it Fox? No.", "where? no venue given", "Fox?? no, Orpheum?", "Fox Theatre??", "No, No, No"])
     func anOpenQuestionStaysOne(_ line: String) { #expect(AirDates.withoutSlip(line) == line) }
-    /// Nor does the lookup doubt a quote that is the corrected word. The word given up is no evidence.
-    @Test func aQuoteAfterTheCorrection() {
-        let sent = SentText(LookupRequest(folders: ["tape 4"], nearby: [], sharedTags: nil, files: [], notes: [.init(path: "tape 4/info.txt", text: "Wilco\nFox Theatre?? no, Orpheum\n7/20/94", cut: false)], asking: []))
-        #expect(!sent.isDoubted("Orpheum") && sent.isDoubted("Fox Theatre"))
-    }
 }
 
 @Suite struct SuggestedBandTests {

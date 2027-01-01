@@ -44,7 +44,7 @@ extension Lookup {
     /// What the reply says holds for every file, so each part gets it where it has no answer itself: the place, and the day when something else still tells the parts
     /// apart. Only what the text bears out; a guess would be the same guess twice.
     private static func carry(_ reply: LookupReply, _ request: LookupRequest, times: [String]?, isTold: Bool, nights: [Set<ShowDate?>], _ out: inout [SortedShow]) {
-        let sent = SentText(request), told = reply.date.flatMap { f in f.value.flatMap(day).flatMap { $0.isComplete && isChecked(f, $0, sent) ? $0 : nil } }
+        let sent = SentText(request), told = reply.date.flatMap { f in f.value.flatMap(day).flatMap { $0.isComplete && f.basis == .stated && sent.holds(f.quote, date: $0) ? $0 : nil } }
         if let times {
             for i in out.indices {
                 if times[i] == "early" || times[i] == "late" { out[i].showOfDay = times[i] }
@@ -54,10 +54,8 @@ extension Lookup {
         }
         let isTold = isTold && (times == nil || Set(out.map(\.showOfDay)).count == out.count && !out.contains { $0.showOfDay == nil })
         for i in out.indices {
-            var rival = Rival(out[i], request)
-            rival.isShaky = true
-            if isTold, told != nil, nights[i] == [nil], out[i].date.certainty == .unsure { leadDate(reply.date, sent, rival, &out[i]) }
-            if let p = reply.place, p.basis == .stated, sent.holds(p.quote), out[i].place.certainty == .unsure { leadPlace(p, sent, rival, &out[i]) }
+            if isTold, told != nil, nights[i] == [nil], out[i].date.certainty == .unsure { takeDate(reply.date, sent, &out[i]) }
+            if let p = reply.place, p.basis == .stated, sent.holds(p.quote), out[i].place.certainty == .unsure { takePlace(p, sent, &out[i]) }
         }
     }
 

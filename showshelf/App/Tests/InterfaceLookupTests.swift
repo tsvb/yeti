@@ -216,7 +216,7 @@ private final class PretendLookup: @unchecked Sendable {
         #expect(!second.model.isRunning && second.pretend.sent.isEmpty)
     }
 
-    @Test func aGuessedBandIsUsedAndMarkedAsAGuess() async throws {
+    @Test func aGuessedBandIsOnlyTheFirstSuggestion() async throws {
         let rig = try await LookupRig(open: 1) { request, turn in
             var reply = try await PretendLookup.band(request, turn)
             reply.band = .init("Orchard Static", .guess, quote: "")
@@ -225,8 +225,8 @@ private final class PretendLookup: @unchecked Sendable {
         rig.model.start()
         try await rig.finish()
         let show = try #require(rig.library.shows.first)
-        #expect(show.show.band == Finding("Orchard Static", .likely, evidence: [Lookup.guessLabel]), "“How We Know” lists the evidence")
-        #expect(show.isSettled && show.isLookedUp && rig.model.waiting == 0)
+        #expect(show.show.band.value == nil && !show.isSettled && show.isLookedUp && rig.model.waiting == 0)
+        #expect(LookQuestions.all(for: show.show).first?.choices.first?.answer == .band("Orchard Static"))
     }
 
     /// Put in quotation marks that are nowhere, it is no more than a suggestion.
