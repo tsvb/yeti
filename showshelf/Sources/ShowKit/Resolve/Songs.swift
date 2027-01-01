@@ -333,6 +333,34 @@ enum Songs {
         return w.contains { ["thanks", "thank", "enjoy", "recorded", "taped", "tape", "tapes", "taper", "recording", "transferred", "transfer", "seeded", "uploaded", "upload", "trade", "source", "mics", "missing", "cuts", "cut", "circulates", "crew"].contains($0) }
     }
 
+    private static let onStage: Set<String> = ["intro", "introduction", "introductions", "tuning", "crowd", "banter", "talk", "talking", "speech", "applause", "encore", "jam", "drums", "announcement", "announcements", "soundcheck", "instrumental", "noodling", "story"]
+    /// What stands under the last song and is no song: "enjoy!", "please don't sell this", "see you at the next one".
+    @discardableResult
+    static func dropClosing(_ t: inout [TextTrack]) -> Bool {
+        let n = t.count
+        while t.count > 3, let last = t.last, last.number == nil, isClosing(last.title, after: t.dropLast().map(\.title), isOdd: t.dropLast().allSatisfy { $0.number != nil }) { t.removeLast() }
+        return t.count < n
+    }
+    /// What stands above the first song and is none: "(from memory)". Left in, it would stand on the first file and move every title by one.
+    static func isOpening(_ t: [TextTrack]) -> Bool {
+        guard t.count > 3, let s = t.first, s.number == nil, s.title.hasPrefix("("), s.title.hasSuffix(")"), s.title.dropFirst().first?.isLowercase == true else { return false }
+        return words(s.title).count > 1 && Set(words(s.title)).isDisjoint(with: onStage) && t.dropFirst().allSatisfy { $0.title.contains(where: \.isUppercase) }
+    }
+    /// `isOdd`: every line but this one has a number.
+    static func isClosing(_ s: String, after others: [String], isOdd: Bool = false) -> Bool {
+        let w = foldKey(s).split(separator: " ").map(String.init), k = " " + w.joined(separator: " ") + " "
+        let isSmall = s.first?.isLowercase == true && others.count(where: { $0.first?.isLowercase != true }) * 5 >= others.count * 4
+        guard !w.isEmpty, isOdd || isSmall || s.hasSuffix("!") || NameTables.title(key: w.joined(separator: " "), band: nil) == .unknown else { return false }
+        if w.allSatisfy({ ["enjoy", "enjoyed", "the", "show", "music", "it", "this", "all", "everyone", "everybody", "folks", "and", "share", "peace", "please", "one", "have", "fun", "cheers"].contains($0) }), w.contains("enjoy") { return true }
+        func says(_ m: String...) -> Bool { m.contains { k.contains(" " + $0 + " ") } }
+        // Nobody sings about what may be done with a tape.
+        if says("not for sale", "never sell", "never sold", "do not sell", "don t sell", "dont sell", "no selling", "not sell", "do not trade", "don t trade", "dont trade", "trade freely", "share freely", "do not encode", "don t convert", "support the band", "support the artist", "support the artists", "buy the album", "hope you enjoy", "hope u enjoy", "hope you like", "hope ya enjoy",
+                "thanks for listening", "thanks for downloading", "thank you for listening", "sorry about the", "sorry for the") { return true }
+        if w.count > 3, says("thanks to", "thank you to", "many thanks", "big thanks", "special thanks", "thanks go", "thanks again") || (says("thanks for", "enjoy") && w.count > 4) { return true }
+        // A sentence in small letters under names in capitals
+        return isSmall && w.count > 4 && NameTables.title(key: w.joined(separator: " "), band: nil) == .unknown
+    }
+
     /// "Track 04" in fourth place, "XXX", "N/A", "Song Title", "null": something had to stand there, and it names nothing.
     /// `place`: every number the song goes by. A song of that name by this very band stays.
     static func isStandIn(_ s: String, place: [Int], band: String?) -> Bool {

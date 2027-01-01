@@ -630,6 +630,10 @@ enum ShowTextParser {
             }
             if let long { out.lists.append(TrackList(tracks: Array(long.tracks.prefix(known.files)), numbered: false)) }
         }
+        for i in out.lists.indices {
+            Songs.dropClosing(&out.lists[i].tracks)
+            if Songs.isOpening(out.lists[i].tracks) { out.lists[i].tracks.removeFirst() }
+        }
         // "BIODTL", "PITB": when the writer shortens three or more, he surely means these.
         for i in out.lists.indices where out.lists[i].tracks.count(where: { shortened[$0.title] != nil }) >= 3 {
             for k in out.lists[i].tracks.indices { if let t = shortened[out.lists[i].tracks[k].title] { out.lists[i].tracks[k].title = t } }

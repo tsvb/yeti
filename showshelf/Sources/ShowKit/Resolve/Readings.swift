@@ -41,6 +41,8 @@ enum Readings {
         // A clean list with a number for every file leaves nothing to try, and most shows have one.
         if all.contains(where: { r in r.counted == 1 && r.others == 0 && r.tracks.allSatisfy { tidiness($0.title) > 0.9 && $0.title.utf8.allSatisfy { $0.isWord || $0 == 32 || $0 == 39 } } }) { return all.map { (reading: $0, worth: worth($0, lengths, band)) }.sorted { $0.worth > $1.worth } }
         for p in pages.prefix(3) { all += proposals(Array(p.prefix(400)), n, facts) }
+        // A count that only comes out with the writer's goodbye in it doesn't come out.
+        all.removeAll { var t = $0.tracks; return Songs.dropClosing(&t) || !$0.isKnown && Songs.isOpening($0.tracks) }
         return all.map { (reading: $0, worth: worth($0, lengths, band)) }.sorted { $0.worth > $1.worth }
     }
 

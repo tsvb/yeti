@@ -107,3 +107,38 @@ private func files(_ r: SortResult) -> [String] { (r.shows.flatMap { $0.tracks.m
         }
     }
 }
+
+@Suite struct ClosingRemarkTests {
+    private func titles(_ remark: String, files: Int, numbered: Bool = true, gap: Bool = false) -> [String?] {
+        let songs = ["Long Road", "Two Trains", "Juliette", "Dixie Chicken", "Tin Roof", "Slow Ferry"]
+        let list = songs.enumerated().map { numbered ? "\($0 + 1). \($1)" : $1 }.joined(separator: "\n")
+        let r = sorted((1...files).map { "Wilco 1999-07-19/0\($0)" }, page: "Wilco\n1999-07-19\nEbbets Field, Denver, CO\n\n" + list + (gap ? "\n\n" : "\n") + remark + "\n")
+        return r.shows.first?.tracks.map { $0.title.certainty > .unsure ? $0.title.value : nil } ?? []
+    }
+    private static let remarks = ["enjoy!", "please don't sell this", "please do not sell, trade freely", "what a great night this was, hope you like it", "this is a great show and the sound is pretty good.", "thanks to the band for letting us tape", "Thanks for listening!", "see you at the next one", "never sell, always share",
+                                  "sorry about the cuts", "hope u enjoy", "i was standing by the left stack all night", "best show i've seen in years!", "don't trade this as mp3"]
+    @Test(arguments: remarks) func aGoodbyeIsNoSong(_ remark: String) {
+        for (numbered, gap) in [(true, false), (false, false), (true, true), (false, true)] {
+            #expect(titles(remark, files: 6, numbered: numbered, gap: gap) == ["Long Road", "Two Trains", "Juliette", "Dixie Chicken", "Tin Roof", "Slow Ferry"], "\(numbered) \(gap)")
+            #expect(titles(remark, files: 7, numbered: numbered, gap: gap).allSatisfy { $0 == nil }, "six songs for seven files: nobody knows which goes where")
+        }
+    }
+    /// The remark above the list goes with the one below: kept, it would put every title on the next file.
+    @Test func aRemarkAboveTheListIsNoSongEither() {
+        func titles(_ top: String, files: Int) -> [String?] {
+            sorted((1...files).map { "Wilco 1999-07-19/0\($0)" }, page: "Wilco\n1999-07-19\nEbbets Field, Denver, CO\n\n\(top)\n\ni) Long Road\nii) Two Trains\niii) Juliette\niv) Tin Roof\n\nmail me if I got one wrong\n").shows.first?.tracks.map { $0.title.certainty > .unsure ? $0.title.value : nil } ?? []
+        }
+        for top in ["(from memory)", "(as i remember it)"] { #expect(titles(top, files: 5).allSatisfy { $0 == nil } && titles(top, files: 4) == ["Long Road", "Two Trains", "Juliette", "Tin Roof"], "\(top)") }
+        func opens(_ s: String) -> Bool { Songs.isOpening([TextTrack(title: s)] + ["Long Road", "Two Trains", "Juliette"].enumerated().map { TextTrack(title: $1, number: $0 + 1) }) }
+        #expect(opens("(from memory)") && !opens("(band intro)") && !opens("(tuning and crowd)") && !opens("(Slow Ferry)") && !opens("Long Road (from memory)"))
+    }
+    // Names that sound like talk, and songs in small letters
+    @Test(arguments: ["Kite", "when you awake", "she said so", "play it loud", "Thank You", "Please Don't Go", "Enjoy Yourself", "I'm Sorry", "See You Later, Alligator"])
+    func aSongStaysOne(_ song: String) {
+        #expect(titles(song, files: 7).last??.lowercased() == song.lowercased())
+        #expect(!Songs.isClosing(song, after: ["long road", "two trains", "juliette"]))
+    }
+    @Test func aListInSmallLettersIsNoTalk() {
+        #expect(!Songs.isClosing("i was standing by the river", after: ["long road", "two trains", "juliette", "tin roof"]))
+    }
+}
