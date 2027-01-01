@@ -80,6 +80,45 @@ enum ShowParts {
         }
     }
 
+    /// "DISC 1 OF 2" on the label inside. `total` is nil when it only says "DISC 1".
+    struct Label: Hashable { var n: Int, total: Int? }
+
+    private static let discs: Set<String> = ["cd", "cdr", "disc", "disk", "disco", "disque", "disch"]
+    /// The one disc these pages speak of. A page that lists them all says nothing about which this is.
+    static func label(_ pages: [String]) -> Label? {
+        var found = Set<Label>()
+        for line in pages.flatMap({ $0.split { $0 == "\n" || $0 == "\r\n" || $0 == "\r" } }) where line.utf8.count < 400 {
+            let k = pieces(line.split(separator: "/", omittingEmptySubsequences: false).joined(separator: " of "))
+            for i in k.indices.dropLast() where discs.contains(k[i]) || k[i] == "tape" {
+                guard let n = smallNumber(k[i + 1]), (1...12).contains(n) else { continue }
+                let total = i + 3 < k.count && ["of", "di", "de", "von", "van", "sur", "av", "z"].contains(k[i + 2]) ? smallNumber(k[i + 3]).flatMap { (max(n, 2)...12).contains($0) ? $0 : nil } : nil
+                if total != nil || discs.contains(k[i]) { found.insert(Label(n: n, total: total)) }
+            }
+        }
+        guard let n = found.first?.n, found.allSatisfy({ $0.n == n }) else { return nil }
+        let totals = Set(found.compactMap(\.total))
+        return totals.count > 1 ? nil : Label(n: n, total: totals.first)
+    }
+
+    /// Whether the second disc follows the first by their labels. One of them has to say how many there are.
+    private static func follows(_ a: Label, _ b: Label) -> Bool {
+        guard b.n == a.n + 1, let total = a.total ?? b.total else { return false }
+        return b.n <= total && (a.total == nil || b.total == nil || a.total == b.total)
+    }
+
+    /// The folder and those before and after it whose labels go on counting: "CD_0231" says disc 1 of 2, and "CD_0232" disc 2 of 2.
+    static func chain(_ dir: String, among all: Set<String>, label: (String) -> Label?) -> [String] {
+        let up = Grouping.dirName(dir).0
+        guard !dir.isEmpty, let own = label(dir) else { return [dir] }
+        let row = all.union([dir]).filter { Grouping.dirName($0).0 == up }.sorted { Names.naturallyBefore($0, $1) }
+        guard let at = row.firstIndex(of: dir) else { return [dir] }
+        var first = at, last = at, l = own
+        while first > 0, l.n > 1, let b = label(row[first - 1]), follows(b, l) { first -= 1; l = b }
+        l = own
+        while last + 1 < row.count, let b = label(row[last + 1]), follows(l, b) { last += 1; l = b }
+        return Array(row[first...last])
+    }
+
     /// In one folder, or in folders that stand side by side.
     static func areNeighbors(_ a: [String], _ b: [String]) -> Bool {
         let x = Set(a.map { Grouping.dirName($0).0 }), y = Set(b.map { Grouping.dirName($0).0 })

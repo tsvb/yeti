@@ -9,8 +9,9 @@ extension Lookup {
     }
 
     /// `answered`: the shows that a reply was merged into. `divided`: those that must stay apart, because a reply cut them from one folder or the listener separated them.
-    /// The order stays, and a joined show stands where its first part stood.
-    public static func gather(_ shows: [SortedShow], answered: Set<String>, divided: Set<String> = []) -> [Gathered] {
+    /// The order stays, and a joined show stands where its first part stood. `requests`: what was sent, for the labels of discs in it.
+    public static func gather(_ found: [SortedShow], answered: Set<String>, divided: Set<String> = [], requests: [LookupRequest] = []) -> [Gathered] {
+        let chains = labeled(found, requests), shows = dated(found, chains)
         var all: [Gathered?] = shows.map { Gathered(show: $0, from: [$0.id]) }
         let isKnown = shows.map { s in s.band.certainty > .unsure && s.date.certainty > .unsure && s.date.value?.isComplete == true && !s.tracks.isEmpty }
         var nights: [String: [Int]] = [:]
@@ -19,8 +20,8 @@ extension Lookup {
         for (_, night) in nights.sorted(by: { $0.value[0] < $1.value[0] }) where night.count > 1 && night.contains(where: { answered.contains(shows[$0].id) }) {
             hideCopies(night, shows, answered, &all, &isCopy)
             let left = night.filter { !isCopy.contains($0) }
-            for group in groups(left, { a, b in mayBeOne(shows[a], shows[b], answered, divided) }) where group.count > 1 {
-                let order = group.count < 13 ? ShowParts.places(group.map { shows[$0].tracks.map(\.file) }) : nil
+            for group in groups(left, { a, b in mayBeOne(shows[a], shows[b], answered, divided, chains) }) where group.count > 1 {
+                let order = group.count < 13 ? inChain(group.map { shows[$0] }, chains) ?? ShowParts.places(group.map { shows[$0].tracks.map(\.file) }) : nil
                 let isOnePlace = group.allSatisfy { a in group.allSatisfy { b in !isElsewhere(shows[a].place, shows[b].place) } }
                 if let order, isOnePlace, !group.contains(where: { all[$0]!.show.questions.contains { $0.topic == .duplicate } }) {
                     let parts = zip(order, group).sorted { $0.0 < $1.0 }.map(\.1)
@@ -50,6 +51,44 @@ extension Lookup {
         }
     }
 
+    private static func folder(_ s: SortedShow) -> String? {
+        let d = Set(s.tracks.map { Grouping.dirName($0.file).0 })
+        return d.count == 1 ? d.first : nil
+    }
+
+    /// Folders in a row whose labels say "disc 1 of 2" and "disc 2 of 2".
+    private static func labeled(_ shows: [SortedShow], _ requests: [LookupRequest]) -> [[String]] {
+        var pages: [String: [String: String]] = [:]
+        for n in requests.flatMap(\.notes) { pages[Grouping.dirName(n.path).0, default: [:]][n.path] = n.text }
+        let labels = pages.compactMapValues { ShowParts.label($0.sorted { $0.key < $1.key }.map(\.value)) }
+        guard labels.count > 1 else { return [] }
+        let all = Set(shows.flatMap { $0.tracks.map { Grouping.dirName($0.file).0 } })
+        return Set(labels.keys.filter(all.contains).map { ShowParts.chain($0, among: all) { labels[$0] } }).filter { $0.count > 1 }.sorted { $0[0] < $1[0] }
+    }
+
+    private static func inChain(_ shows: [SortedShow], _ chains: [[String]]) -> [Int]? {
+        let d = shows.compactMap(folder)
+        guard d.count == shows.count, let c = chains.first(where: { c in d.allSatisfy(c.contains) }) else { return nil }
+        let n = d.map { c.firstIndex(of: $0)! }
+        return Set(n).count == n.count && n.max()! - n.min()! == n.count - 1 ? n : nil
+    }
+
+    /// Only disc 1's label carries the date. Disc 2 has no other, as long as its own guess doesn't differ and the band is the same.
+    private static func dated(_ shows: [SortedShow], _ chains: [[String]]) -> [SortedShow] {
+        var out = shows
+        for c in chains {
+            let discs = shows.indices.filter { i in folder(shows[i]).map(c.contains) ?? false }
+            let known = Set(discs.filter { shows[$0].date.certainty > .unsure }.map { shows[$0].date.value }), bands = Set(discs.map { Gazetteer.bandKey(shows[$0].band.value ?? "") })
+            guard discs.count == c.count, bands.count == 1, discs.allSatisfy({ shows[$0].band.certainty > .unsure }), known.count == 1, let day = known.first ?? nil, day.isComplete else { continue }
+            guard discs.allSatisfy({ i in shows[i].date.value.map { covers($0, day) } ?? true }) else { continue }
+            for i in discs where out[i].date.certainty == .unsure {
+                out[i].date = Finding(day, .likely, evidence: ["the label of the disc beside it"])
+                out[i].questions.removeAll { $0.topic == .date }
+            }
+        }
+        return out
+    }
+
     private static func groups(_ n: [Int], _ isOne: (Int, Int) -> Bool) -> [[Int]] {
         var out: [[Int]] = []
         for i in n { if let k = out.firstIndex(where: { $0.allSatisfy { isOne($0, i) } }) { out[k].append(i) } else { out.append([i]) } }
@@ -57,7 +96,7 @@ extension Lookup {
     }
 
     /// Side by side, not said to be two, and not the same songs twice.
-    private static func mayBeOne(_ a: SortedShow, _ b: SortedShow, _ answered: Set<String>, _ divided: Set<String>) -> Bool {
+    private static func mayBeOne(_ a: SortedShow, _ b: SortedShow, _ answered: Set<String>, _ divided: Set<String>, _ chains: [[String]]) -> Bool {
         guard a.showOfDay == b.showOfDay, !divided.contains(a.id), !divided.contains(b.id), answered.contains(a.id) || answered.contains(b.id),
               // A part that still waits for its own answer must stay one that can be asked about.
               [a, b].allSatisfy({ $0.isSorted || answered.contains($0.id) }) else { return false }
@@ -67,7 +106,7 @@ extension Lookup {
         let p = titles(a), q = titles(b), both = Set(p).intersection(q).count
         guard both * 3 < max(1, min(Set(p).count, Set(q).count)) else { return false }
         // Without names to compare, side B and another tape of side A look the same, unless they say which they are.
-        return p.count * 2 > a.tracks.count && q.count * 2 > b.tracks.count || ShowParts.sayPart(x) && ShowParts.sayPart(y)
+        return p.count * 2 > a.tracks.count && q.count * 2 > b.tracks.count || ShowParts.sayPart(x) && ShowParts.sayPart(y) || inChain([a, b], chains) != nil
     }
 
     private static func isElsewhere(_ a: Finding<Place>, _ b: Finding<Place>) -> Bool {

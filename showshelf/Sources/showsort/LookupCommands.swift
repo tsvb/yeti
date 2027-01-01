@@ -77,7 +77,7 @@ extension CLI {
                 cut.formUnion(shows.map(\.id))
             }
             new.shows += more
-            let together = Lookup.gather(new.shows, answered: answered.union(cut), divided: cut)
+            let together = Lookup.gather(new.shows, answered: answered.union(cut), divided: cut, requests: pairs.map(\.2))
             joined += new.shows.count - together.count
             if detail { for g in together where g.from.count > 1 { out("TOGETHER \(c.name) \(g.show.folders) copies: \(g.show.duplicates.map(\.folder))") } }
             new.shows = together.map(\.show)

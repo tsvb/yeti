@@ -647,6 +647,30 @@ struct LookupGatherTests {
         #expect(gather(a, open).count == 2, "it still waits for its own answer")
     }
 
+    /// "CD_0231" and "CD_0232": only the labels inside tell.
+    @Test func labelsThatCountOn() throws {
+        func page(_ folder: String, _ text: String) -> InputFile { note("\(folder)/label.txt", text) }
+        func run(_ a: String, _ b: String, second dir: String = "Box/CD_0232", date: Finding<ShowDate> = .unknown) throws -> (sent: Int, shows: [Lookup.Gathered]) {
+            let one = part("Box/CD_0231/", first)
+            var two = part("\(dir)/", second)
+            two.date = date
+            two.questions = [Question(.date, "When?")]
+            let files = (one.tracks + two.tracks).map { song($0.file) } + [page("Box/CD_0231", a), page(dir, b), song("Box/CD_0240/1.flac"), page("Box/CD_0240", "CD 2 OF 2")]
+            let request = try #require(Lookup.request(for: two, in: files))
+            return (request.notes.count, Lookup.gather([one, two], answered: [two.id], requests: [request]))
+        }
+        let a = "KITES 2 NOV 91\nDISC 1 OF 2 (2 = 0232)\nCopper Wire, Slow Ferry", b = "KITES DISC 2 OF 2\nBlue Kitchen"
+        let good = try run(a, b)
+        #expect(good.sent == 2 && good.shows.count == 1 && good.shows[0].show.tracks.count == 5 && good.shows[0].show.isSorted && good.shows[0].show.date.value == ShowDate(1991, 11, 2))
+        #expect(try run(a, "KITES CD 2").shows.count == 1 && run("DISC 1/2", "DISC 2/2").shows.count == 1)
+        #expect(try run(a, b, date: Finding(ShowDate(1991, 11, 3), .unsure)).shows.count == 2, "its own guess says another day")
+        #expect(try run(a, b, date: Finding(ShowDate(1991, 11, 3), .likely)).shows.count == 2)
+        #expect(try run("CD 1", "CD 2").shows.count == 2, "nobody says how many")
+        #expect(try run(a, "DISC 1 OF 2").shows.count == 2 && run("DISC 1 OF 3", b).shows.count == 2 && run("DISC 1 OF 2\nDISC 2 OF 2", b).shows.count == 2)
+        let far = try run(a, b, second: "Box/CD_0250")
+        #expect(far.sent == 1 && far.shows.count == 2, "another disc lies between")
+    }
+
     @Test func fileNumbersThatRunOn() {
         var a = part("Kites/", first), b = part("Kites/", second)
         for i in b.tracks.indices { b.tracks[i].file = "Kites/0\(i + 4).flac" }

@@ -177,7 +177,16 @@ public enum Lookup {
             if !left.isEmpty { texts = left }
         }
         // The fuller note may lie beside the copy that was put away, or beside side A of this side B.
-        let dirs = Set(files.lazy.filter { $0.audio != nil }.map { Grouping.dirName($0.path).0 }), sides = ShowParts.others(of: Set(mine.map { Grouping.dirName($0).0 }).sorted(), among: dirs)
+        let dirs = Set(files.lazy.filter { $0.audio != nil }.map { Grouping.dirName($0.path).0 }), own = Set(mine.map { Grouping.dirName($0).0 })
+        var sides = ShowParts.others(of: own.sorted(), among: dirs)
+        if own.count == 1 {
+            sides.formUnion(ShowParts.chain(own.first!, among: dirs) { d in
+                ShowParts.label(files.filter { $0.audio == nil && ($0.text?.count ?? 0) < 20_000 && Grouping.dirName($0.path).0 == d }.compactMap { f in
+                    let e = stem(f.path).1
+                    return sidecars.contains(e) ? nil : f.text.map { TextFileDecoding.decode($0, ext: e) }
+                })
+            }.filter { !own.contains($0) })
+        }
         var kin = Self.homes(Set(copies.map { Grouping.dirName($0).0 }).union(sides).sorted()).subtracting(homes)
         kin.remove("")
         var borrowed = Set<String>()

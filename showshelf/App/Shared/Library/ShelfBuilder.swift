@@ -54,7 +54,7 @@ struct ShelfBuilder: Sendable {
     /// but what the listener has corrected stays as it is.
     private func filled(_ source: Source, _ answers: [LookupAnswer.Place: LookupAnswer]) -> [Base] {
         let shelf = source.shelf
-        var bases: [Base] = [], own: [String: SortedShow] = [:], answered: Set<String> = [], settled: Set<String> = []
+        var bases: [Base] = [], requests: [LookupRequest] = [], own: [String: SortedShow] = [:], answered: Set<String> = [], settled: Set<String> = []
         var apart = Set(shelf.divided?.flatMap(\.parts) ?? [])
         for show in shelf.result.shows {
             let answer = show.isSorted || answers.isEmpty ? nil : answers[.init(folderID: source.folder.id, paths: Set(show.tracks.map(\.file)))]
@@ -64,13 +64,13 @@ struct ShelfBuilder: Sendable {
                               formerIDs: former, isAvailable: source.isAvailable, isLookedUp: answer?.isOld == false,
                               replaced: answer == nil ? nil : ReplacedFacts(before: show, after: filled)))
             own[show.id] = show
-            if answer != nil { answered.insert(show.id) }
+            if let answer { answered.insert(show.id); requests.append(answer.request) }
             if answer?.staysApart == true { apart.insert(show.id) }
             if former.union([show.id]).contains(where: { listener[$0]?.hasEdit == true }) { settled.insert(show.id) }
         }
         guard !answered.isEmpty else { return bases }
         let byID = Dictionary(bases.map { ($0.show.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let together = Lookup.gather(bases.map(\.show).filter { !settled.contains($0.id) }, answered: answered, divided: apart)
+        let together = Lookup.gather(bases.map(\.show).filter { !settled.contains($0.id) }, answered: answered, divided: apart, requests: requests)
         return bases.filter { settled.contains($0.show.id) } + together.compactMap { found in
             let parts = found.from.compactMap { byID[$0] }
             guard var base = byID[found.show.id] ?? parts.first else { return nil }
