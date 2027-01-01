@@ -400,6 +400,21 @@ enum Songs {
     private static let asking: Set<String> = ["who", "whos", "what", "whats", "when", "where", "wheres", "why", "which", "whose", "how", "hows", "is", "isn", "are", "aren", "am", "was", "were", "do", "don", "does", "doesn", "did", "didn", "have", "haven", "has", "had", "can", "could", "will", "won", "would", "wouldn", "should", "shall", "may", "ain", "aint", "isnt", "dont", "didnt", "cant", "wont", "you", "ya", "remember", "anybody", "anyone", "ready", "got", "want", "est", "que", "qui", "quoi", "wer", "wo", "warum", "quien", "donde", "por", "right", "really", "ok", "huh", "eh", "if",
         "whod", "whatd", "whered", "howd", "me", "my", "we", "she", "he", "they", "tu", "te", "toi", "moi", "vous", "quand", "comment", "pourquoi", "combien", "ou", "mi", "ti", "chi", "cosa", "come", "quando", "perche", "como", "cuando", "quiere", "du", "sie", "ich", "wie", "wann", "ist", "bist", "hast", "sind"]
 
+    /// "Bis - Paper Lantern", "EC Paper Lantern" at the end of the night, and no title before them so: the song without the word.
+    static func encores(_ titles: [String?]) -> [(Int, String)] {
+        func plain(_ s: String) -> String? {
+            let w = s.split(separator: " ", maxSplits: 1).map(String.init)
+            guard w.count == 2 else { return nil }
+            let k = foldKey(w[0]), word = String(k.prefix { !("0"..."9").contains($0) }), rest = trim(w[1], " -–:")
+            guard !rest.isEmpty, ["ec", "enc", "encore", "bis", "zugabe", "rappel", "toegift", "앵콜", "앙코르", "アンコール"].contains(word) else { return nil }
+            let isMarked = word != k || w[0].hasSuffix(":") || w[1].hasPrefix("- ") || w[1].hasPrefix("– ") || w[1].hasPrefix(": ") || w[0] == "EC" || word.utf8.first! > 0x7F
+            return isMarked ? rest : nil
+        }
+        let read = titles.map { $0.flatMap(plain) }
+        guard titles.count > 2, let first = read.firstIndex(where: { $0 != nil }), first > 0, first * 2 >= titles.count, read[first...].count(where: { $0 == nil }) < 3 else { return [] }
+        return read.enumerated().compactMap { i, t in t.map { (i, $0) } }
+    }
+
     /// The crowd calling the band back: a short track that is called "Encore" and nothing else. A longer one is the encore itself, whose song has no name.
     static func isEncoreCall(_ s: String, _ seconds: Double?) -> Bool { ["encore", "encores", "encore call"].contains(foldKey(s)) && (seconds.map { $0 < 150 } ?? false) }
 

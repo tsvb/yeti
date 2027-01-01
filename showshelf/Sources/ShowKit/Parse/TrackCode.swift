@@ -187,8 +187,35 @@ enum FileNames {
         }, bandKeys: [])
     }
 
+    /// "A000 Long Road", "A126 Weather", "B000 Tin Roof": the side of a cassette, and where the deck's counter stood. And "트랙1", "дорожка 2": the word for a track in other scripts.
+    private static func withoutCounts(_ names: [String]) -> [String]? {
+        func numbered(_ n: Int, _ rest: String) -> String { (n < 10 ? "0" : "") + "\(n)" + (rest.isEmpty ? "" : " " + rest) }
+        if names.count > 2, case let read = names.compactMap({ n -> (side: UInt8, count: Int, rest: String)? in
+            let b = Bytes(n.utf8)
+            guard b.count > 5, (65...72).contains(b[0]), b[1...3].allSatisfy(\.isDigit), [32, 95, 45, 46].contains(b[4]), b[5...].contains(where: { $0.isLetter || $0 >= 0x80 }) else { return nil }
+            return (b[0], Int(string(Bytes(b[1...3])))!, trim(string(Bytes(b[4...])), " _-."))
+        }), read.count == names.count {
+            var sides: [UInt8: [Int]] = [:]
+            for r in read { sides[r.side, default: []].append(r.count) }
+            if sides[65] != nil, sides.values.allSatisfy({ Set($0).count == $0.count && $0.min()! < 10 }), sides.values.contains(where: { $0.max()! > $0.count + 9 }) {
+                let order = read.indices.sorted { (read[$0].side, read[$0].count) < (read[$1].side, read[$1].count) }
+                var out = names
+                for (k, i) in order.enumerated() { out[i] = numbered(k + 1, read[i].rest) }
+                return out
+            }
+        }
+        var out: [String] = []
+        for n in names {
+            guard let w = ["트랙", "トラック", "трек", "дорожка", "κομμάτι", "曲目", "音轨", "音軌"].first(where: { n.lowercased().hasPrefix($0) }) else { return nil }
+            let b = Bytes(trim(String(n.dropFirst(w.count)), " _-.").utf8), d = b.prefix { $0.isDigit }
+            guard !d.isEmpty, d.count < 4, d.count == b.count || !b[d.count].isWord, let v = Int(string(Bytes(d))) else { return nil }
+            out.append(numbered(v, trim(string(Bytes(b[d.count...])), " _-.")))
+        }
+        return names.isEmpty ? nil : out
+    }
+
     private static func parted(_ names: [String], bandKeys: Set<String>) -> [ParsedFileName] {
-        var names = names
+        var names = withoutCounts(names) ?? names
         // "Fleetwood", "Fleetwood 2" … "Fleetwood 6": the first has no number.
         if names.count > 2, let one = names.min(by: { $0.utf8.count < $1.utf8.count }), one.utf8.last?.isDigit == false, let at = names.firstIndex(of: one),
            case let rest = names.compactMap({ n -> Int? in n.hasPrefix(one) && n != one ? Int(trim(String(n.dropFirst(one.count)), " _-()")) : nil }), rest.count == names.count - 1, Set(rest) == Set(2...names.count) || Set(rest) == Set(1..<names.count) {

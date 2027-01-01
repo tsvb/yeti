@@ -1070,6 +1070,7 @@ final class Draft {
 
         var source = texts.first?.source ?? SourceInfo()
         polish(&band, &tracks)
+        for (i, t) in Songs.encores(tracks.map(\.title.value)) { tracks[i].title.value = t; if tracks[i].set == nil { tracks[i].set = .encore(1) } }
         for i in tracks.indices {
             guard let t = tracks[i].title.value, Songs.isStandIn(t, place: [i + 1] + [files.indices.contains(i) ? files[i].name.code?.track : nil, files.indices.contains(i) ? files[i].info.tags.track : nil].compactMap { $0 }, band: band.value) else { continue }
             tracks[i].title = .unknown
