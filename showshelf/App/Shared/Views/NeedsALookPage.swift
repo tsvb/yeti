@@ -56,6 +56,8 @@ struct NeedsALookPage: View {
             VStack(spacing: 10) {
                 ForEach(question?.choices ?? [], id: \.self) { choice in
                     Button { settle(item, with: choice.answer) } label: { wide(Text(choice.label)) }
+                        .disabled(choice.answer == .regroup && !app.mayRegroup(item))
+                        .accessibilityIdentifier(choice.answer == .regroup ? "regroup" : "choice")
                 }
                 if !isUnknown(question, in: item.show) {
                     Button { pass(item, question) } label: { wide(Text("It’s right as it is")) }.accessibilityIdentifier("right-as-is")
@@ -119,6 +121,11 @@ struct NeedsALookPage: View {
     }
 
     private func settle(_ item: ShelfShow, with answer: LookQuestion.Answer) {
+        if answer == .regroup {
+            app.regroup(item.id)
+            isQuestionFocused = true
+            return
+        }
         var edit = app.savedEdit(for: item.id) ?? ShowEdit()
         LookQuestions.apply(answer, to: &edit)
         app.apply(edit, to: item.id)

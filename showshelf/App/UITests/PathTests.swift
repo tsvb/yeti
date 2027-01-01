@@ -96,6 +96,46 @@ final class PathTests: XCTestCase {
         demo.expect("save-edit")
     }
 
+    @MainActor func testSeparateAShowAndPutItBack() {
+        continueAfterFailure = false
+        let demo = DemoApp()
+        demo.press("show-1-0")
+        demo.expect("show-page")
+        func choose(_ title: String) {
+            #if os(macOS)
+            demo.app.menuBars.menuBarItems["Show"].click()
+            let item = demo.app.menuBars.menuItems[title]
+            #else
+            demo.press("more")
+            let item = demo.app.buttons[title]
+            #endif
+            XCTAssertTrue(item.waitForExistence(timeout: 10), "“\(title)” is not in the show's menu")
+            #if os(macOS)
+            item.click()
+            #else
+            demo.settled(item)
+            item.tap()
+            #endif
+        }
+        // Its first part has seven songs, so the eighth goes with the other.
+        demo.expect("track-7")
+        choose("Separate into 2 Shows")
+        choose("Put Back as One Show")
+        choose("Separate into 2 Shows")
+    }
+
+    @MainActor func testPutBackADividedShowFromItsQuestion() {
+        continueAfterFailure = false
+        let demo = DemoApp(screen: "needslook")
+        demo.expect("question")
+        for _ in 0..<10 where !demo.element("regroup").waitForExistence(timeout: 2) { demo.press("ask-later") }
+        let button = demo.expect("regroup")
+        XCTAssertTrue(button.label.contains("Put Back as One Show") || button.title.contains("Put Back as One Show"), "It says “\(button.label)”")
+        demo.press("regroup")
+        // Both halves asked. The one show made of them has nothing left to ask.
+        XCTAssertTrue(demo.element("regroup").waitForNonExistence(timeout: 10), "The question came back")
+    }
+
     @MainActor func testTheFourthShowAsksForThePurchase() {
         continueAfterFailure = false
         let demo = DemoApp(screen: "unlock")

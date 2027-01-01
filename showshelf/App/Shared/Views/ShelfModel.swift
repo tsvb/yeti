@@ -145,7 +145,7 @@ final class ShelfModel {
 
     func show(_ id: String) -> ShelfShow? {
         #if DEBUG
-        if let demo { return demo.shows.first { $0.id == id } }
+        if let demo { return demo.show(id) }
         #endif
         return library.show(id: id)
     }
@@ -231,6 +231,15 @@ final class ShelfModel {
         if let demo { return demo.setFavorite(on, id) }
         #endif
         library.setFavorite(on, showID: id)
+    }
+    /// The folder is read and sorted again, so it has to be there, and one reading at a time is enough.
+    func mayRegroup(_ show: ShelfShow) -> Bool { show.isAvailable && scan == .idle }
+    /// Takes a joined show apart, or puts a divided one back together.
+    func regroup(_ id: String) {
+        #if DEBUG
+        if let demo { return demo.regroup(id) }
+        #endif
+        Task { await library.regroup(id) }
     }
     /// Read off the main thread: the picture may be on a sleeping or network drive.
     func artwork(for id: String) async -> Data? {

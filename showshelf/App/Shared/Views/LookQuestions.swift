@@ -4,7 +4,8 @@ import ShowKit
 /// One plain question about one show, with answers that can be tapped.
 struct LookQuestion: Hashable, Identifiable {
     struct Choice: Hashable { var label: String; var answer: Answer }
-    enum Answer: Hashable { case band(String), date(ShowDate), place(Place) }
+    /// `regroup`: take this show apart, or put it back together.
+    enum Answer: Hashable { case band(String), date(ShowDate), place(Place), regroup }
     var id: Int
     var topic: Question.Topic
     var text: String
@@ -32,9 +33,11 @@ enum LookQuestions {
             asked.append(Question(.order, String(localized: "Are the songs in the right order?")))
         }
         return asked.enumerated().map { index, question in
-            LookQuestion(id: index, topic: question.topic, text: question.text, choices: question.choices.compactMap { choice in
-                answer(choice, topic: question.topic, show: show).map { .init(label: label(choice, $0), answer: $0) }
-            })
+            var choices = question.choices.compactMap { choice in
+                answer(choice, topic: question.topic, show: show).map { LookQuestion.Choice(label: label(choice, $0), answer: $0) }
+            }
+            if question.topic == .grouping, let origin = show.origin { choices = [.init(label: ShelfText.regroup(origin), answer: .regroup)] }
+            return LookQuestion(id: index, topic: question.topic, text: question.text, choices: choices)
         }
     }
 
@@ -49,11 +52,13 @@ enum LookQuestions {
         }
     }
 
+    /// Not for `regroup`, which corrects nothing in the show itself.
     static func apply(_ answer: LookQuestion.Answer, to edit: inout ShowEdit) {
         switch answer {
         case .band(let name): edit.band = name; edit.unknown?.remove(.band)
         case .date(let date): edit.date = date; edit.unknown?.remove(.date)
         case .place(let place): edit.place = place; edit.unknown?.subtract([.place, .venue])
+        case .regroup: break
         }
         if edit.unknown?.isEmpty == true { edit.unknown = nil }
     }

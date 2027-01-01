@@ -89,6 +89,11 @@ enum ShelfText {
         }
     }
 
+    /// The one thing that can be done about a show made of several, or cut from one.
+    static func regroup(_ origin: ShowOrigin) -> String {
+        origin.kind == .joined ? String(localized: "Separate into \(origin.parts.count) Shows") : String(localized: "Put Back as One Show")
+    }
+
     /// A set of a show, in running order.
     struct TrackGroup: Identifiable, Hashable {
         var id: Int

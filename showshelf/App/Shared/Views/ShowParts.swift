@@ -162,6 +162,11 @@ struct ShowActions: View {
             app.setFavorite(!item.isFavorite, item.id)
         }
         Button("Edit Details…", systemImage: "pencil") { app.sheet = .edit(item.id) }
+        if let origin = item.show.origin {
+            Button(ShelfText.regroup(origin), systemImage: origin.kind == .joined ? "square.split.2x1" : "square") { app.regroup(item.id) }
+                .disabled(!app.mayRegroup(item))
+                .accessibilityIdentifier("regroup")
+        }
         #if os(macOS)
         if !app.isSample(item) { Toggle("Copy to iPhone", isOn: Binding { app.wantedOnPhone.contains(item.id) } set: { app.setWanted($0, item.id) }) }
         #endif

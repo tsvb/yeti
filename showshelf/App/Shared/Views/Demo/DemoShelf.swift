@@ -24,7 +24,9 @@ final class DemoShelf {
     var pairingPayload: String?
     var wanted: Set<String> = []
     var onPhone: Set<String> = []
-    @ObservationIgnored private let found: [String: ShelfShow]
+    @ObservationIgnored private var found: [String: ShelfShow]
+    /// The show to open for an id that is gone since a show was taken apart or put back.
+    private var became: [String: String] = [:]
 
     static func fromLaunchArguments() -> DemoShelf? {
         ProcessInfo.processInfo.arguments.contains("-demo") ? DemoShelf() : nil
@@ -107,6 +109,30 @@ final class DemoShelf {
             ([ShelfText.spoken(item.show), ShelfText.spine(item.show.date.value)] + item.show.tracks.map(ShelfText.title))
                 .contains { $0.localizedCaseInsensitiveContains(text) }
         }
+    }
+
+    func show(_ id: String) -> ShelfShow? { shows.first { $0.id == id } ?? became[id].flatMap { now in shows.first { $0.id == now } } }
+
+    /// Stands in for the engine, which needs real folders: the parts take their own songs, or the whole takes them all.
+    func regroup(_ id: String) {
+        guard let item = show(id), let origin = item.show.origin else { return }
+        let old = origin.kind == .joined ? [item] : shows.filter { $0.show.origin == origin }
+        let tracks = old.flatMap(\.show.tracks), groups = origin.kind == .joined ? origin.parts : [origin.parts.flatMap { $0 }]
+        let name = String(item.id.prefix { $0 != "+" })
+        let new = groups.enumerated().map { number, files in
+            var part = item
+            part.show.id = groups.count > 1 ? "\(name)+\(number + 1)" : name
+            part.show.tracks = files.compactMap { file in tracks.first { $0.file == file } }
+            for index in part.show.tracks.indices { part.show.tracks[index].number = index + 1 }
+            part.show.questions.removeAll { $0.topic == .grouping }
+            part.show.origin = ShowOrigin(origin.kind == .joined ? .divided : .joined, parts: origin.parts)
+            return part
+        }
+        guard let first = new.first, let index = shows.firstIndex(where: { $0.id == old[0].id }) else { return }
+        for show in new { found[show.id] = show; became[show.id] = nil }
+        for show in old { became[show.id] = first.id }
+        shows.insert(contentsOf: new, at: index)
+        shows.removeAll { show in old.contains { $0.id == show.id } }
     }
 
     func setFavorite(_ on: Bool, _ id: String) {
@@ -204,7 +230,10 @@ final class DemoShelf {
         shelf[4].show.place.evidence = []
         shelf[4].isConfirmed = true
 
-        // Three that need a person.
+        // One that was made of two folders
+        if let two = shelf.firstIndex(where: { $0.id == "1-0" }) { shelf[two].show.origin = origin(.joined, shelf[two].show, first: 7) }
+
+        // Four that need a person.
         var who = item("look-band", folder: drive, band: nil, date: ShowDate(1996, 3, 2), place: places[2], seed: 23)
         who.show.questions = [Question(.band, "Who is playing? The folder is only named “96-03-02 board”.", choices: ["Gristmill Telegraph", "Orchard Static"])]
         var when = item("look-date", folder: drive, band: "Low Pines Committee", date: ShowDate(2012, 7, 8), place: places[5], seed: 27)
@@ -214,7 +243,23 @@ final class DemoShelf {
         var order = item("look-songs", folder: drive, band: "Velvet Tollbooth", date: ShowDate(1984, 9, 1), place: places[3], seed: 31)
         order.show.order = .unsure
         order.show.tracks[4].title = .unknown
-        return shelf + [who, when, order]
+        // One folder that became two shows
+        let whole = item("look-parts", folder: drive, band: "Orchard Static", date: ShowDate(1980, 4, 19), place: places[6], seed: 35).show
+        let cut = origin(.divided, whole, first: 6)
+        let halves = cut.parts.enumerated().map { number, files in
+            var part = item("look-parts+\(number + 1)", folder: drive, band: "Orchard Static", date: ShowDate(1980, 4, 19), place: places[6], seed: 35)
+            part.show.tracks.removeAll { !files.contains($0.file) }
+            for index in part.show.tracks.indices { part.show.tracks[index].number = index + 1 }
+            part.show.origin = cut
+            part.show.questions = [Question(.grouping, "The folder beside this one has the same name but for a number. Are they parts of one show?")]
+            return part
+        }
+        return shelf + [who, when, order] + halves
+    }
+
+    private static func origin(_ kind: ShowOrigin.Kind, _ show: SortedShow, first count: Int) -> ShowOrigin {
+        let files = show.tracks.map(\.file)
+        return ShowOrigin(kind, parts: [Array(files.prefix(count)), Array(files.dropFirst(count))])
     }
 
     private static func item(_ id: String, folder: UUID, band: String?, date: ShowDate, place: Place, seed: Int, isAvailable: Bool = true) -> ShelfShow {
