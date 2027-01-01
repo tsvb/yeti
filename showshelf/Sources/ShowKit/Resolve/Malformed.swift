@@ -22,6 +22,15 @@ extension Draft {
             show.place.certainty = .unsure
             open(Question(.venue, "“\(v)” may be only a part of the venue's name. Where was this show?", choices: [v]))
         }
+        if show.place.certainty > .unsure, let p = show.place.value, let v = p.venue, Self.isNoRoom(v, band: show.band.value) {
+            show.place.certainty = .unsure
+            open(Question(.venue, "Is “\(v)” the venue's name, or is more than that in it?", choices: [v]))
+        }
+        // No town in Maine is called "Zoë".
+        if show.place.certainty > .unsure, let p = show.place.value, let c = p.city, p.region.flatMap(Gazetteer.region)?.country == "USA", c.utf8.contains(where: { $0 > 127 }), !Self.isTown(c) {
+            show.place.certainty = .unsure
+            open(Question(.venue, "Where was this show?"))
+        }
         var odd = show.tracks.indices.filter { i in show.tracks[i].title.certainty > .unsure && show.tracks[i].title.value.map(Self.isNumberOrMark) ?? false }
         // "Gesamt 45:17" under a list of start times
         if let t = show.tracks.last, show.tracks.count > 1, t.title.certainty > .unsure, let start = t.startSeconds, start > 0, let end = unit.files.first(where: { $0.path == t.file })?.seconds, start > end - 5 { odd.append(show.tracks.count - 1) }
@@ -35,6 +44,31 @@ extension Draft {
 
     /// "10", "?? a slow one". Songs are called "1999" and "1949", so only a number that could count them.
     static func isNumberOrMark(_ t: String) -> Bool { t.hasPrefix("??") || (1...3).contains(t.utf8.count) && Int(t.utf8.last == 46 ? String(t.dropLast()) : t).map { $0 < 100 } ?? false }
+
+    /// "Packed", "Najaar", "One Side", "Whelans, first gig back after everything", "Ann Lee in der Stadthalle": written where a room stands, and more or less than one.
+    static func isNoRoom(_ venue: String, band: String?) -> Bool {
+        if Gazetteer.venue(venue) != nil || !NameTables.rooms(key: Gazetteer.venueKey(venue)).isEmpty { return false }
+        let raw = venue.split(separator: " ").map(String.init), w = words(venue)
+        guard let first = w.first, let last = w.last else { return true }
+        if w.allSatisfy({ noRoom.contains($0) || $0.utf8.allSatisfy(\.isDigit) && w.count > 1 }) { return true }
+        if w.count == 1, kinds.contains(first) { return true }
+        if w.count > 1, ["in", "and", "und", "et", "with", "mit", "avec", "con", "met", "og", "och", "same"].contains(first) || ["here", "there", "again", "yesterday", "tonight"].contains(last) { return true }
+        // "uNK", "SAT": three letters that no list knows, and not written like a name
+        if w.count == 1, first.utf8.count < 4, first.utf8.allSatisfy(\.isLetter), !(raw[0].first!.isUppercase && raw[0].dropFirst().allSatisfy(\.isLowercase)) { return true }
+        if let c = raw.firstIndex(where: { $0.hasSuffix(",") }), c + 1 < raw.count, raw[c + 1].first?.isLowercase == true { return true }
+        // "Ann Lee in der Stadthalle", "the Night Owls at Mill Chapel"
+        if let i = raw.indices.dropFirst().first(where: { ["in", "im", "at", "w", "na", "dans", "au", "op"].contains(raw[$0]) }), i + 1 < raw.count {
+            if let b = band, Facts.related(raw[..<i].joined(separator: " "), b) || Facts.related(b, raw[..<i].joined(separator: " ")) { return true }
+            if Gazetteer.hasVenueWord(words(raw[(i + 1)...].joined(separator: " "))), !Gazetteer.hasVenueWord(words(raw[..<i].joined(separator: " "))) { return true }
+        }
+        return false
+    }
+    private static let noRoom: Set<String> = [
+        "spring", "summer", "autumn", "fall", "winter", "najaar", "voorjaar", "zomer", "herfst", "lente", "fruhjahr", "fruhling", "sommer", "herbst", "printemps", "ete", "automne", "hiver", "primavera", "verano", "otono", "invierno", "estate", "autunno", "inverno", "var", "sommar", "host", "vinter", "jaro", "leto", "podzim", "zima", "lato", "jesien", "wiosna",
+        "tour", "packed", "crowded", "sold", "out", "full", "empty", "house", "one", "both", "side", "sides", "only", "outdoor", "outdoors", "indoors", "outside", "inside", "free", "gratis", "here", "there", "unk", "unknown", "unbekannt", "onbekend", "inconnu", "desconocido",
+        "gig", "show", "concert", "live", "party", "private", "session", "night", "day", "weekend", "the", "a", "my", "our", "very", "first", "second", "last", "great", "good", "awesome", "amazing", "raining", "rain", "cold", "hot", "windy",
+    ]
+    private static let kinds: Set<String> = ["inn", "club", "hall", "theatre", "theater", "venue", "room", "bar", "pub", "stage", "tent"]
 
     // No word that a room's name begins with: "De Oosterpoort", "Zum Anker", "On Broadway"
     private static let before: Set<String> = ["at", "near", "from", "au", "aux", "im", "beim", "bei", "nel", "nella", "presso", "ao", "em", "op", "bij", "te", "w", "we", "pa", "ved", "hos", "ve", "в", "у", "на"]
