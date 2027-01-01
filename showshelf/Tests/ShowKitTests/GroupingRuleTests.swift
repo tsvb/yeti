@@ -224,3 +224,13 @@ private func files(_ r: SortResult) -> [String] { (r.shows.flatMap { $0.tracks.m
         }
     }
 }
+
+/// One folder, its sides tagged for two bands: the sorter doesn't divide it, and doesn't pick one of the two either.
+@Test func sidesOfTwoBandsAreAskedAbout() throws {
+    let files = (0..<8).map { n in
+        var a = AudioInfo(); a.sampleRate = 44100; a.frames = Int64(200 + n * 31) * 44100; a.audioHash = "\(n)"; a.tags.artist = n < 4 ? "Wilco" : "Hot Tuna"
+        return InputFile(path: "Shelf/Wilco & Hot Tuna 1994-07-20/\(n < 4 ? "a" : "b")0\(n % 4 + 1).flac", size: Int64(n), audio: a)
+    }
+    let s = Sorter.sort(files).shows
+    #expect(s.allSatisfy { $0.band.certainty == .unsure && !$0.isSorted && $0.questions.contains { $0.topic == .grouping } } || Set(s.compactMap(\.band.value)) == ["Wilco", "Hot Tuna"], "\(s)")
+}

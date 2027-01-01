@@ -2,30 +2,28 @@
 /// folder or night is evidence for that show; the rest of the list is about others.
 struct ListLines {
     struct Line { var path: String, text: String, rest: String, dates: [ShowDate], isByFolder: Bool }
-    private struct Entry { var at: Int, text: String, key: String, words: [String], date: DateHit? }
-    private struct List {
-        var path: String, entries: [Entry], lines: [String]
-        /// Where the part begins about what the writer is still looking for.
-        var wishes: Set<Int>
-    }
+    private struct Entry { var text: String, key: String, words: [String], date: DateHit? }
+    private struct List { var path: String, entries: [Entry] }
     private var lists: [List] = []
 
     /// Only pages with this many dated lines, or lines for as many folders, are lists.
     private static let least = 4
     private static let wanted: Set<String> = ["want", "wants", "wanted", "wish", "wishlist", "looking", "seeking", "iso", "need", "needed", "lost", "gone", "sold", "missing"]
+    /// Made by programs, for programs.
+    private static let sidecars: Set<String> = ["md5", "ffp", "st5", "sfv", "cue", "m3u", "m3u8", "log"]
 
-    /// `isAll`: every page that looks like a list, wherever it lies. Else those in folders without songs, or called a list.
-    init(_ files: [InputFile], isAll: Bool = false) {
+    /// The pages that look like a list, in folders without songs or called a list.
+    init(_ files: [InputFile]) {
         let texts = files.filter { $0.audio == nil && ($0.text?.count ?? 0) > 40 && $0.text!.count < 1_000_000 }
         guard !texts.isEmpty else { return }
         var playing = Set<String>()
-        if !isAll { for f in files where f.audio != nil { playing.insert(Grouping.dirName(f.path).0) } }
+        for f in files where f.audio != nil { playing.insert(Grouping.dirName(f.path).0) }
         for f in texts {
             let (dir, name) = Grouping.dirName(f.path), dot = name.utf8.lastIndex(of: 46), stem = dot.map { String(name[..<$0]) } ?? name
             let ext = dot.map { string(name.utf8[name.utf8.index(after: $0)...].map(\.lower)) } ?? ""
-            guard !Lookup.sidecars.contains(ext), !words(stem).contains(where: Self.wanted.contains) else { continue }
+            guard !Self.sidecars.contains(ext), !words(stem).contains(where: Self.wanted.contains) else { continue }
             let called = words(stem).contains { w in ["list", "catalog", "catalogue", "tapelist", "inventory", "index", "tapes", "shows"].contains(w) || w.hasSuffix("list") }
-            guard isAll || called || !playing.contains(dir) else { continue }
+            guard called || !playing.contains(dir) else { continue }
             if let l = Self.read(TextFileDecoding.decode(f.text!, ext: ext), f.path) { lists.append(l) }
         }
     }
@@ -33,21 +31,20 @@ struct ListLines {
     var isEmpty: Bool { lists.isEmpty }
 
     private static func read(_ page: String, _ path: String) -> List? {
-        var out: [Entry] = [], isWanted = false, wishes = Set<Int>()
-        let lines = Array(splitLines(page).prefix(20_000))
-        for (at, l) in lines.enumerated() {
+        var out: [Entry] = [], isWanted = false
+        for l in splitLines(page).prefix(20_000) {
             let text = trim(l)
             if text.isEmpty { continue }
             guard text.utf8.count > 5, text.utf8.count < 400 else { continue }
             let key = foldKey(text), w = key.split(separator: " ").map(String.init)
             let date = DateScanner.scan(text).filter { $0.isComplete && !$0.isRange }
             // "Still looking for:" holds until the next heading.
-            if date.isEmpty, w.count < 6, w.contains(where: wanted.contains) { isWanted = true; wishes.insert(at); continue }
+            if date.isEmpty, w.count < 6, w.contains(where: wanted.contains) { isWanted = true; continue }
             if date.isEmpty, w.count < 6, text.utf8.last == 58 { isWanted = false }
             if isWanted || w.contains(where: wanted.contains) { continue }
-            out.append(Entry(at: at, text: text, key: " " + key + " ", words: w, date: date.count == 1 ? date[0] : nil))
+            out.append(Entry(text: text, key: " " + key + " ", words: w, date: date.count == 1 ? date[0] : nil))
         }
-        return out.count >= least ? List(path: path, entries: out, lines: lines, wishes: wishes) : nil
+        return out.count >= least ? List(path: path, entries: out) : nil
     }
 
     /// The page without what its writer is still looking for; nil when there is no such part.
@@ -125,33 +122,6 @@ struct ListLines {
         }
         return out
     }
-
-    /// For the notes of a request: of each list its heading and the whole part about this show, from its line to the next show's. `others` are the other shows' folders.
-    /// Where we can't tell that another show begins, the part goes on: too much is better than half a song list.
-    func parts(about folders: [String], _ date: ShowDate?, others: [String]) -> [(path: String, text: String)] {
-        func keys(_ f: [String]) -> Set<String> { Set(f.map { foldKey(splitPath($0).last { NameParser.part($0)?.stem.isEmpty != true } ?? "") }).filter { !$0.isEmpty } }
-        let mine = keys(folders), theirs = keys(others).subtracting(mine)
-        /// "T014" and "T022" are written alike.
-        func shape(_ e: Entry) -> String? { e.words.first.flatMap { w in w.utf8.contains(where: \.isDigit) && w.utf8.contains(where: \.isLetter) ? string(Bytes(w.utf8.map { $0.isDigit ? 48 : 97 })) : nil } }
-        func starts(_ e: Entry, _ k: String) -> Bool { e.key.hasPrefix(" " + k + " ") && Self.rest(e.text, e.key, k) != nil }
-        return lists.compactMap { l in
-            func isMine(_ e: Entry) -> Bool { mine.contains { Self.rest(e.text, e.key, $0) != nil } || date.map { d in e.date?.dates.contains(d) ?? false } ?? false }
-            let hits = l.entries.filter(isMine).prefix(6)
-            guard !hits.isEmpty else { return nil }
-            let shapes = Set(hits.compactMap(shape)), own = Set(hits.map(\.at))
-            let ends = l.wishes.union(l.entries.filter { e in !own.contains(e.at) && (isMine(e) || e.date != nil || shape(e).map(shapes.contains) ?? false || theirs.contains { starts(e, $0) }) }.map(\.at))
-            var kept = Set(0..<min(12, ends.union(own).min()!))
-            for at in own {
-                // Its name or day can stand above the line, in the same paragraph.
-                var top = at
-                while top > 0, !trim(l.lines[top - 1]).isEmpty, !ends.contains(top - 1), !own.contains(top - 1) { top -= 1 }
-                kept.formUnion((top == 0 || trim(l.lines[top - 1]).isEmpty ? top : at)...at)
-                kept.formUnion(at..<(ends.union(own).filter { $0 > at }.min() ?? l.lines.count))
-            }
-            let all = kept.sorted()
-            return (l.path, all.indices.map { (($0 > 0 && all[$0 - 1] != all[$0] - 1) ? "\n" : "") + l.lines[all[$0]] }.joined(separator: "\n"))
-        }
-    }
 }
 
 extension Draft {
@@ -163,6 +133,11 @@ extension Draft {
         let about = lists.about(drafts.map { ($0.unit.folder, $0.show.date.value) })
         // A list whose row was already read as this show's note is no second witness.
         for (i, lines) in about { for l in lines where !(drafts[i].unit.isSlice && l.isByFolder) && !drafts[i].unit.texts.contains(where: { $0.path == l.path }) { drafts[i].hear(l) } }
+    }
+
+    /// Whether the two can be one date, the first only less complete.
+    private static func covers(_ d: ShowDate, _ other: ShowDate) -> Bool {
+        d.year == other.year && (d.month == nil || d.month == other.month) && (d.day == nil || d.day == other.day)
     }
 
     private func hear(_ l: ListLines.Line) {
@@ -201,7 +176,7 @@ extension Draft {
             let d = l.isByFolder ? l.dates[0] : show.date.value!
             if let old = show.date.value {
                 if old == d { if l.dates.count == 1 || show.date.certainty == .unsure && l.isByFolder { settle(\.date, .date) } }
-                else if Lookup.covers(old, d) || show.questions.contains(where: { $0.topic == .date && $0.choices.contains(d.text) }) { fill(\.date, .date, d) }
+                else if Self.covers(old, d) || show.questions.contains(where: { $0.topic == .date && $0.choices.contains(d.text) }) { fill(\.date, .date, d) }
                 else if show.date.certainty < .sure { differ(\.date, .date, old, d, "the night", { $0.text }) }
             } else { fill(\.date, .date, d) }
         }
@@ -211,7 +186,7 @@ extension Draft {
                     // "Toronto Larrys" on the folder, "Larry's Hideaway, Toronto" in the list
                     if show.place.certainty == .unsure, p.place.city != nil, old.city == nil { fill(\.place, .venue, p.place) } else { settle(\.place, .venue) }
                 }
-                else if show.place.certainty < .sure { differ(\.place, .venue, old, p.place, "where it was", Lookup.written) }
+                else if show.place.certainty < .sure { differ(\.place, .venue, old, p.place, "where it was", Self.written) }
             } else if p.knownVenue || p.place.city != nil && p.venueWord {
                 var q = p.place
                 if let old = show.place.value { q.city = q.city ?? old.city; q.region = q.region ?? old.region; q.country = q.country ?? old.country }

@@ -43,15 +43,4 @@ struct CopyTests {
         let cut = [Double](repeating: 300, count: 8)
         #expect(Sorter.sort(folder("Shows/Little Feat 1973-07-19", cut) + folder("Shows/Hot Tuna 1971-07-03", cut)).shows.count == 2)
     }
-
-    @Test func aReaderCantHear() throws {
-        let files = first + folder("Incoming/Little Feat 1973-07-19", lengths.map { $0 + 0.9 })
-        var s = try #require(Sorter.sort(files).shows.first)
-        s.band.certainty = .sure; s.date.certainty = .sure; s.place.certainty = .sure; s.order = .sure
-        for i in s.tracks.indices { s.tracks[i].title.certainty = .sure }
-        s.questions = [Question(.duplicate, "Is this a second copy?")]
-        #expect(!s.isSorted && Lookup.request(for: s, in: files) == nil)
-        s.questions.append(Question(.band, "Who?"))
-        #expect(Lookup.request(for: s, in: files) != nil)
-    }
 }

@@ -55,24 +55,6 @@ private struct Folder: ~Copyable {
     #expect(broken.0 == 2 && !broken.1.contains("Secret"))
 }
 
-/// `--doubt`: a question for what is only likely, and for a venue that is nowhere a name of its own. Off, nothing changes.
-@Test func doubtAsksAboutWhatIsOnlyLikely() {
-    func show(_ note: String, band: Certainty = .sure, place: Certainty = .sure) -> ([InputFile], SortedShow) {
-        let files = [InputFile(path: "box/01 Fennimore Hall.flac", size: 5, audio: AudioInfo()), InputFile(path: "box/x.txt", size: 5, text: Array(note.utf8))]
-        return (files, SortedShow(id: "a", band: Finding("Marlow Kites", band), date: Finding(ShowDate(1991, 11, 2), .sure), place: Finding(Place(venue: "Fennimore Hall", city: "Dunmore"), place),
-                                  tracks: [SortedTrack(number: 1, title: Finding("Copper Wire", .likely), file: files[0].path)], order: .sure, folders: ["box"]))
-    }
-    func asked(_ x: ([InputFile], SortedShow)) -> [Question.Topic] { Doubt.doubted(x.1, x.0).questions.map(\.topic) }
-    let plain = show("Marlow Kites\nFennimore Hall, Dunmore")
-    #expect(Doubt.doubted(plain.1, plain.0) == plain.1)
-    #expect(asked(show("Fennimore Hall, Dunmore", band: .likely)) == [.band])
-    #expect(asked(show("Fennimore Hall, Dunmore", place: .likely)) == [.venue])
-    // In a sentence and in a file's name only.
-    let loose = show("we got to Fennimore Hall late")
-    #expect(asked(loose) == [.venue] && !Doubt.doubted(loose.1, loose.0).isSorted)
-    #expect(Doubt.sort(plain.0, false) == Sorter.sort(plain.0))
-}
-
 @Test func cliCorpusFormat() throws {
     let f = try Folder()
     let json = #"{"cases":[{"name":"one","files":[{"path":"a/1.flac","size":5,"audio":{"codec":"flac","tags":{"other":{},"hasPicture":false}}},{"path":"a/x.txt","size":2,"textString":"é"},{"path":"a/y.txt","size":2,"textBase64":"//4="}],"answer":{"shows":[{"folders":["a"],"band":"X","date":null,"venue":null,"city":null,"region":null,"songs":["Y"],"duplicateOf":null}]}}]}"#

@@ -36,14 +36,4 @@ struct ListLineTests {
         let s = try #require(sort(files("Music/a/1973-07-19") + files("Music/a/1980-01-20", seed: 2) + [list("Lists/tapes.txt", rows.map { "x" + $0 })], "Music/a/1973-07-19"))
         #expect(s.band.certainty == .unsure)
     }
-
-    /// The owner's rule: the lines about this show, never the list.
-    @Test func onlyTheMatchingLinesAreSent() throws {
-        for path in ["Music/tape list.txt", "Lists/tapes.txt"] {
-            let all = files("Music/box 3") + files("Music/box 4", seed: 2) + [list(path, rows)]
-            let s = SortedShow(id: "x", band: .unknown, date: .unknown, place: .unknown, tracks: (1...5).map { SortedTrack(number: $0, title: .unknown, file: "Music/box 3/0\($0).flac") }, order: .sure, folders: ["Music/box 3"])
-            let r = try #require(Lookup.request(for: s, in: all))
-            #expect(r.notes.map(\.text) == [rows[0]] && r.notes.first?.path == path)
-        }
-    }
 }

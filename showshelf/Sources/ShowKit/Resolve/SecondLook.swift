@@ -51,12 +51,15 @@ extension Draft {
         }
     }
 
+    /// "Alder Hall, Fenwick, OR", for a question.
+    static func written(_ p: Place) -> String { [p.venue, p.city, p.city == nil ? nil : p.region ?? p.country].compactMap(\.self).joined(separator: ", ") }
+
     private func doubtPlace() {
         guard show.place.certainty > .unsure, let p = show.place.value else { return }
         // The folder and the album each name a place, and nothing else says which it was.
         if let a = own?.place, let b = album?.place, !show.place.evidence.contains(where: { $0 == "text file" || $0 == "cue sheet" }), Self.isElsewhere(a, b) {
             show.place.certainty = .unsure
-            return ask(.venue, "The folder says “\(Lookup.written(a.place))”, and the album says “\(Lookup.written(b.place))”. Where was this show?", [Lookup.written(a.place), Lookup.written(b.place)])
+            return ask(.venue, "The folder says “\(Self.written(a.place))”, and the album says “\(Self.written(b.place))”. Where was this show?", [Self.written(a.place), Self.written(b.place)])
         }
         // "Midnight Parade" in the album and nowhere a hall of that name: what somebody called the recording.
         if let v = p.venue, isTitle(v) {
@@ -66,7 +69,7 @@ extension Draft {
         // "Mariaville, NY" is written the way towns are.
         if let c = p.city, p.region.flatMap(Gazetteer.region) == nil, p.country == nil, !Self.isTown(c) {
             show.place.certainty = .unsure
-            ask(.venue, "“\(c)” isn't a town this app knows. Was this show at “\(Lookup.written(p))”?", [Lookup.written(p)])
+            ask(.venue, "“\(c)” isn't a town this app knows. Was this show at “\(Self.written(p))”?", [Self.written(p)])
         }
     }
 
