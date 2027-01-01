@@ -62,11 +62,12 @@ These are not the show's place: the taper's position in the room, where a transf
 
 # The facts
 
-`band`: the act as it usually writes its name, in full. Keep a billing that names a different act, such as one member's own band. Do not turn it into the better-known band.
+`band`: the act as it usually writes its name, in full. Keep a billing that names a different act, such as one member's own band. Do not turn it into the better-known band. A name that a folder, file name or note gives as the act is `stated` even if you have never heard of it: most bands are not famous.
 
 `date`: the night the music was played, as `YYYY-MM-DD`, with `??` for a month or day the text does not give, such as `1986-07-??`. If the year is unknown, the date is `null`.
 - Day and month can be swapped. "05-08" may be May 8 or August 5. Look for something that settles it: a number above 12, a month written in words, a weekday, the same date written another way, neighbors in the same style, or the country and the habits of the person writing. If nothing settles it, give the likelier reading as a `guess`.
 - A two-digit year is `stated` when only one century makes sense.
+- A dated message, letter or diary page can date the show by its own date: "last night", "tonight", "on Saturday". Work out the day. It is `stated` when the message's date is in the text. Quote the phrase, such as "last night", not the message's date, which is another day.
 - If the recording covers several nights, `date` is `null`.
 
 `place`: `venue`, `city`, `region` and `country`, each `null` when unknown. The venue is the room, field or festival, without the city. Region is the state or province, in full. All four share one `basis` and one `quote`. Quote the part that names the venue, or the city if there is no venue. The `basis` is:
@@ -91,9 +92,9 @@ Write the venue's name alone:
 `songs`: every audio file listed exactly once, or `null` when you can name none of them with confidence.
 - `file` is the file's number.
 - When the text gives no name for one file, set its `title` to `null`, with an empty quote, and still name the others. Use this when you are certain which file is the unnamed one, or for a whole disc or set that does not line up. If a list is a song short and you cannot tell where, that list does not line up.
-- `title` is the song's name alone: no track number, length, set name, arrow, footnote mark, guest note or page markup such as `<b>` or `&amp;`. Put back an apostrophe that a file name lost: "Dont Let Go" is "Don't Let Go". Write out an abbreviated title when its meaning is clear.
+- `title` is the song's name alone: no track number, length, set name, arrow, footnote mark, guest note or page markup such as `<b>` or `&amp;`. Keep a word that tells two files of one song apart, in the text's own words: "Slow Ferry (Part 2)", "Slow Ferry (reprise)", "Slow Ferry (again)". Put back an apostrophe that a file name lost: "Dont Let Go" is "Don't Let Go". Write out an abbreviated title when its meaning is clear.
 - A file that is not a song gets a plain name for what the text says it is: "Tuning", "Crowd", "Banter", "Introduction", "Drums".
-- A song may be spread over several files. Give each of those files the same title.
+- A song may be spread over several files. Give each of those files the same title, with its part if the text says which.
 - One file may hold several songs, sometimes a whole set. Give all their titles in the order played, joined with ` > `.
 - A song list in a note does not always match the files one to one. Check that the count fits, and use lengths, set breaks, tape flips and names in the files to line them up. Do not shift songs along to make them fit.
 - Take each disc, set or tape side by itself when the files and the list are both divided that way. Name the files of each part that lines up, and give `null` titles to every file of a part that does not. If no part lines up, `songs` is `null`.
@@ -125,6 +126,8 @@ The same folder has no note, and nothing in it writes the band's name out. The d
 A folder is named `03-04-88 Harbor Lights Tent`. The tags say artist "The Paper Lanterns", album "Best Of", year 2001. The venue is Harbor Lights Tent, `stated`. You do not know where that tent stood, so the city is `null`. The date could be March 4 or April 3, 1988, and nothing settles it: `1988-03-04` as a `guess`. The band comes only from tags that describe a compilation: "The Paper Lanterns" as a `guess`.
 
 A folder is named `Red Rocks 7-8-78` and nothing in it names a town. There is one famous Red Rocks where concerts are held: the venue is Red Rocks, the city Morrison, the region Colorado and the country United States, `known`, quote "Red Rocks". Had the folder said "Orpheum 7-8-78", the venue would be Orpheum, `stated`, and the city `null`.
+
+A note is a forwarded message with the line "Date: Sun, 9 Jun 1996" and the words "taped Zinc Parade last night at the Mill". The band is Zinc Parade, `stated`, though you do not know it. The date is `1996-06-08`, `stated`, quote "last night".
 
 There are eleven files called `d1t01` to `d1t11`, and a note lists fourteen songs with no lengths. The songs cannot be lined up: `songs` is `null`. If the files were `d1t01` to `d1t06` and `d2t01` to `d2t05`, and the note listed six songs for disc 1 and eight for disc 2, the six files of disc 1 would get their titles and the five of disc 2 `null`. If the note marks three pairs with arrows and says each pair is one track, there are eleven tracks, the list lines up, and those files get titles such as "Copper Wire > Slow Ferry".
 
