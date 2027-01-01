@@ -61,6 +61,8 @@ extension Draft {
             if let b = band, Facts.related(raw[..<i].joined(separator: " "), b) || Facts.related(b, raw[..<i].joined(separator: " ")) { return true }
             if Gazetteer.hasVenueWord(words(raw[(i + 1)...].joined(separator: " "))), !Gazetteer.hasVenueWord(words(raw[..<i].joined(separator: " "))) { return true }
         }
+        // "Copper Café na Dlouhé": the street is no part of the name
+        if let i = raw.indices.dropFirst().first(where: { ["na", "v", "ve", "przy", "ul.", "på", "aan"].contains(raw[$0]) }), i + 1 < raw.count, Gazetteer.hasVenueWord(words(raw[..<i].joined(separator: " "))) { return true }
         return false
     }
     private static let noRoom: Set<String> = [

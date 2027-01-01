@@ -13,6 +13,13 @@ extension Draft {
         let fields = at.filter { Self.fields.contains(foldKey(name($0))) }
         if fields.count > 1 { return ask(at, "“\(name(fields[0]))” and “\(name(fields[1]))” look like headings. What are the songs called?") }
         if unit.texts.contains(where: { !$0.isSidecar && Self.saysUnlisted($0.string) }) { return ask(at, "The notes say that a song isn't on their list. Do the names stand beside the right files?") }
+        // "Winter Coat Track", "Kitchen Radio Track"; "Slow Boat, wow", "Half a Mile, wow"
+        if at.count > 3, let last = words(name(at[0])).last, ["track", "tracks", "song", "titel", "take", "file", "audio", "live"].contains(last), at.allSatisfy({ let w = words(name($0)); return w.count > 1 && w.last == last }) { return ask(at, "Every name here ends in “\(last)”. Does that belong to the songs?") }
+        let tails = at.compactMap { i -> String? in let p = splitOn(", ", name(i)); return p.count > 1 && p.last!.first?.isLowercase == true && words(p.last!).count == 1 ? p.last : nil }
+        if let tail = tails.first(where: { t in tails.count { $0 == t } > 1 }) { let which = at.filter { name($0).hasSuffix(", " + tail) }; return ask(which, "“\(name(which[0]))”: does “\(tail)” belong to the song?") }
+        // "Sharon > Tallboy, Junior, One Arm, Rock": the songs of half a set
+        let lists = at.filter { i in name(i).utf8.count(where: { $0 == 44 }) > 2 && name(i).contains(" > ") || name(i).utf8.count(where: { $0 == 44 }) > 4 }
+        if let i = lists.first { return ask(lists, "“\(name(i))” looks like several songs. Which are in this file?") }
         let asides = at.filter { Self.isAside(name($0)) }
         if let i = asides.first { ask(asides, "Is “\(name(i))” a song, or a remark?") }
         // "Ladder Club 12.m4a", 46 minutes

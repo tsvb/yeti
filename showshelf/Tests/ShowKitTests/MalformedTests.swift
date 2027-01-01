@@ -34,7 +34,7 @@ struct MalformedTests {
         #expect(rooms.value == "Wilco" && rooms.certainty == .unsure && bands.certainty > .unsure)
     }
 
-    @Test(arguments: ["Packed", "Najaar", "One Side", "uNK", "In Copper Lantern, back after a year", "Copper Lantern, second time there", "and the Choir in Mill Chapel", "Sleeper Ladder in der Stadthalle", "the Lantern here"])
+    @Test(arguments: ["Packed", "Najaar", "One Side", "uNK", "In Copper Lantern, back after a year", "Copper Lantern, second time there", "and the Choir in Mill Chapel", "Sleeper Ladder in der Stadthalle", "the Lantern here", "Copper Café na Dlouhé"])
     func whatStandsWhereARoomStands(_ v: String) { #expect(Draft.isNoRoom(v, band: "Sleeper Ladder")) }
 
     @Test(arguments: ["Copper Lantern", "Fox", "The Inn at Mill Creek", "Summer Hall", "Winterland", "Lantern Hall, Studio B", "Church in the Wildwood", "Spring Street Theatre", "013"])

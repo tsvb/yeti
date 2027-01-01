@@ -12,6 +12,14 @@ import Testing
     @Test(arguments: ["Long Road", "1999", "Side by Side", "On the B Side of Town", "Track of a Tear", "3x5", "25 or 6 to 4", "99 Ladders", "Seven Nights", "Cara Mia"])
     func aSong(_ s: String) { #expect(!Draft.isFileName(s)) }
 
+    private func sorted(_ titles: [String]) -> SortResult {
+        let fs = titles.enumerated().map { i, t -> InputFile in var a = AudioInfo(); a.sampleRate = 44100; a.frames = Int64(210 + i * 17) * 44100; return InputFile(path: "Tin Owls 1985-06-15/0\(i + 1) \(t).flac", size: Int64(i), audio: a) }
+        return Sorter.sort(fs)
+    }
+    @Test(arguments: [["Long Road, wow", "Harbor", "Weather, wow", "Ladder"], ["Long Road", "Harbor > Weather, Ladder, Kite, Sleeper", "Lantern"]])
+    func moreThanASong(_ t: [String]) { #expect(sorted(t).shows.allSatisfy { $0.questions.contains { $0.topic == .songs } }) }
+    @Test func onlySongs() { #expect(sorted(["Blue Moon", "Harvest Moon", "New Moon", "Shine On Moon"]).shows.allSatisfy { !$0.questions.contains { $0.text.contains("ends in") } }) }
+
     @Test func anAside() { #expect(Draft.isAside("last one, ask Joe") && Draft.isAside("slow one, no idea") && !Draft.isAside("Ladder, Ladder, Harbor") && !Draft.isAside("Oh Mother, Ask")) }
 
     @Test func aSongThatIsNotListed() {
