@@ -251,6 +251,14 @@ final class ShelfModel {
         return library.isDivided(id)
     }
     func putBackAsOne(_ id: String) { Task { await library.putBackAsOne(id) } }
+    /// How many shows the online lookup joined into this one. 0 for any other show.
+    func joinedParts(_ id: String) -> Int {
+        #if DEBUG
+        if demo != nil { return 0 }
+        #endif
+        return library.joinedParts(id)
+    }
+    func separate(_ id: String) { Task { await library.separate(id) } }
     /// Read off the main thread: the picture may be on a sleeping or network drive.
     func artwork(for id: String) async -> Data? {
         #if DEBUG

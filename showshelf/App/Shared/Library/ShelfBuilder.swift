@@ -14,6 +14,8 @@ struct ShelfBuilder: Sendable {
         var isAvailable: Bool
         var isLookedUp = false
         var replaced: ReplacedFacts?
+        /// The shows it was joined from, in order, because the answers showed them to be one. Empty for any other show.
+        var parts: [String] = []
 
         func shelfShow(_ entry: ListenerEntry?) -> ShelfShow {
             let edit = entry.map { $0.edit(for: show, tracks: tracks) } ?? ShowEdit()
@@ -53,6 +55,7 @@ struct ShelfBuilder: Sendable {
     private func filled(_ source: Source, _ answers: [LookupAnswer.Place: LookupAnswer]) -> [Base] {
         let shelf = source.shelf
         var bases: [Base] = [], own: [String: SortedShow] = [:], answered: Set<String> = [], settled: Set<String> = []
+        var apart = Set(shelf.divided?.flatMap(\.parts) ?? [])
         for show in shelf.result.shows {
             let answer = show.isSorted || answers.isEmpty ? nil : answers[.init(folderID: source.folder.id, paths: Set(show.tracks.map(\.file)))]
             let filled = answer.flatMap { lookups?.fill(show, from: $0) } ?? show
@@ -62,19 +65,21 @@ struct ShelfBuilder: Sendable {
                               replaced: answer == nil ? nil : ReplacedFacts(before: show, after: filled)))
             own[show.id] = show
             if answer != nil { answered.insert(show.id) }
+            if answer?.staysApart == true { apart.insert(show.id) }
             if former.union([show.id]).contains(where: { listener[$0]?.hasEdit == true }) { settled.insert(show.id) }
         }
         guard !answered.isEmpty else { return bases }
         let byID = Dictionary(bases.map { ($0.show.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let together = Lookup.gather(bases.map(\.show).filter { !settled.contains($0.id) }, answered: answered, divided: Set(shelf.divided?.flatMap(\.parts) ?? []))
+        let together = Lookup.gather(bases.map(\.show).filter { !settled.contains($0.id) }, answered: answered, divided: apart)
         return bases.filter { settled.contains($0.show.id) } + together.compactMap { found in
             let parts = found.from.compactMap { byID[$0] }
             guard var base = byID[found.show.id] ?? parts.first else { return nil }
             if byID[found.show.id] == nil {
                 // A joined show has no question of its own to send: each part had its answer.
                 base.isLookedUp = true
-                if var before = own[found.from[0]] {
-                    before.tracks = found.from.flatMap { own[$0]?.tracks ?? [] }
+                base.parts = found.parts
+                if var before = found.parts.first.flatMap({ own[$0] }) {
+                    before.tracks = found.parts.flatMap { own[$0]?.tracks ?? [] }
                     for index in before.tracks.indices { before.tracks[index].number = index + 1 }
                     base.replaced = ReplacedFacts(before: before, after: found.show)
                 }

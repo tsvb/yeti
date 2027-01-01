@@ -106,6 +106,19 @@ struct ListenerEntry: Codable, Hashable, Sendable {
         self.folderID = folderID
     }
 
+    /// What it says about one part of a show that is being separated. nil when that is nothing.
+    func share(of part: [TrackKey], folderID: UUID) -> ListenerEntry? {
+        func isHere(_ track: TrackKey) -> Bool { part.contains { $0.soundsLike(track) || $0.sitsWith(track) } }
+        // Kept from before the parts were joined: it is about the one it was made for.
+        guard tracks.contains(where: isHere) else { return nil }
+        var mine = self
+        mine.titles = titles.filter { isHere($0.track) }
+        mine.order = order.map { $0.filter(isHere) }.flatMap { $0.isEmpty ? nil : $0 }
+        mine.tracks = part
+        mine.folderID = folderID
+        return mine.hasEdit || mine.isFavorite ? mine : nil
+    }
+
     /// When the folder these tracks were in becomes part of a larger one.
     func moved(under prefix: String, folderID: UUID) -> ListenerEntry {
         func move(_ key: TrackKey) -> TrackKey { TrackKey(hash: key.hash, path: prefix + "/" + key.path, start: key.start) }

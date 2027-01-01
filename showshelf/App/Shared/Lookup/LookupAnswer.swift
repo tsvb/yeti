@@ -11,6 +11,8 @@ struct LookupAnswer: Codable, Hashable, Sendable {
     var isOld = false
     /// The listener put a divided folder back together: whatever the reply says, it is one show. nil in answers kept before this existed.
     var isOneShow: Bool?
+    /// The listener separated a show that was joined from this one and others: it is never joined again. nil likewise.
+    var staysApart: Bool?
 
     var place: Place { Place(folderID: folderID, paths: Set(request.files.map(\.path))) }
     /// The recording it belongs to.
@@ -58,7 +60,9 @@ final class LookupArchive: @unchecked Sendable {
         if let known = lock.withLock({ filled[answer.id] }), known.show == show, known.answer == answer { return known.result }
         var reply = answer.reply
         if answer.isOneShow == true, reply.contains == .severalShows { reply.contains = .oneShow; reply.shows = nil }
-        let result = Lookup.merge(reply, into: show, request: answer.request)
+        var result = Lookup.merge(reply, into: show, request: answer.request)
+        // Whether it belongs to its neighbor has been answered.
+        if answer.staysApart == true { result.questions.removeAll { $0.topic == .grouping } }
         lock.withLock { filled[answer.id] = (show, answer, result) }
         return result
     }
@@ -67,7 +71,7 @@ final class LookupArchive: @unchecked Sendable {
     func keep(_ answer: LookupAnswer) throws {
         try lock.withLock {
             var answer = answer, answers = load()
-            if let known = answers[answer.place] { answer.id = known.id; answer.isOneShow = answer.isOneShow ?? known.isOneShow }
+            if let known = answers[answer.place] { answer.id = known.id; answer.isOneShow = answer.isOneShow ?? known.isOneShow; answer.staysApart = answer.staysApart ?? known.staysApart }
             answers[answer.place] = answer
             held = answers
             try files.save(answer, name(answer))

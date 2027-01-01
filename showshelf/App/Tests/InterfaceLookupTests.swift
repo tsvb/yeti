@@ -166,6 +166,56 @@ private final class PretendLookup: @unchecked Sendable {
         try isOne(try await LookupRig(folder: rig.folder, isAllowed: false).library)
     }
 
+    @Test func aJoinedShowCanBeSeparated() async throws {
+        let rig = try await twoSides(), sides = rig.library.shows.map(\.id), before = try files(rig.folder.root)
+        #expect(sides.allSatisfy { rig.library.joinedParts($0) == 0 })
+        try await look(rig)
+        let joined = try #require(rig.library.shows.first)
+        #expect(rig.library.joinedParts(joined.id) == 2)
+        rig.library.setFavorite(true, showID: joined.id)
+        var edit = ShowEdit()
+        edit.titles = [2: "On side A", 5: "On side B"]
+        rig.library.apply(edit, to: joined.id)
+        #expect(rig.library.joinedParts(joined.id) == 2, "a correction takes nothing apart")
+        await rig.library.separate(joined.id)
+        func isApart(_ library: LibraryStore) throws {
+            let a = try #require(library.shows.first { $0.show.folders == ["Open - lato A"] }), b = try #require(library.shows.first { $0.show.folders == ["Open - lato B"] })
+            #expect(Set([a.id, b.id]).isSubset(of: sides) && a.isFavorite && b.isFavorite && library.currentID(for: joined.id) == a.id)
+            #expect(a.show.tracks.map(\.title.value) == ["lato A song 1", "On side A", "lato A song 3"] && b.show.tracks.map(\.title.value) == ["lato B song 1", "On side B", "lato B song 3"])
+            #expect([a, b].allSatisfy { library.joinedParts($0.id) == 0 && $0.isLookedUp } && library.waitingForLookup.isEmpty)
+            #expect(![a, b].contains { $0.show.questions.contains { $0.topic == .grouping } })
+        }
+        #expect(rig.library.shows.count == 2)
+        try isApart(rig.library)
+        // For good: with nothing typed over them, after a scan, when the same answers come again, and after a relaunch.
+        for id in sides { rig.library.clearEdit(for: id) }
+        await rig.library.rescan()
+        #expect(rig.library.shows.count == 2)
+        for answer in (rig.library.lookups?.answers ?? [:]).values {
+            rig.library.keep(LookupAnswer(folderID: answer.folderID, request: answer.request, reply: answer.reply))
+        }
+        await rig.library.showLookupAnswers()
+        try rig.folder.addShow("Other", songs: ["a", "b"])
+        await rig.library.rescan()
+        #expect(Set(sides).isSubset(of: rig.library.shows.map(\.id)) && rig.library.shows.count == 3)
+        try rig.folder.remove("Other")
+        let again = try await LookupRig(folder: rig.folder, isAllowed: false)
+        #expect(Set(sides).isSubset(of: again.library.shows.map(\.id)) && again.library.show(id: joined.id)?.show.folders == ["Open - lato A"])
+        #expect(rig.pretend.sent.count == 2 && again.library.waitingForLookup.isEmpty)
+        #expect(try files(rig.folder.root) == before)
+    }
+
+    /// A favorite from before the sides were joined goes back to its own side.
+    @Test func aFavoriteGoesBackToItsSide() async throws {
+        let rig = try await twoSides()
+        let side = try #require(rig.library.shows.first { $0.show.folders == ["Open - lato B"] })
+        rig.library.setFavorite(true, showID: side.id)
+        try await look(rig)
+        #expect(rig.library.shows.map(\.isFavorite) == [true])
+        await rig.library.separate(side.id)
+        #expect(rig.library.shows.filter(\.isFavorite).map(\.id) == [side.id] && rig.library.shows.count == 2)
+    }
+
     /// Whoever has typed over one side has looked at it.
     @Test func aSideTheListenerCorrectedStaysAShow() async throws {
         let rig = try await twoSides()

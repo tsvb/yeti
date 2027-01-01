@@ -494,6 +494,41 @@ final class LibraryStore {
         await rebuild()
     }
 
+    /// How many sides or discs the online lookup joined into this show. 0 for any other show.
+    func joinedParts(_ showID: String) -> Int { bases[currentID(for: showID)]?.parts.count ?? 0 }
+
+    /// The listener says that a joined show is several after all. They stay apart, also after a new scan, and nothing is asked again.
+    func separate(_ showID: String) async {
+        let id = currentID(for: showID)
+        guard let parts = bases[id]?.parts, !parts.isEmpty else { return }
+        var own: [(id: String, folderID: UUID, tracks: [TrackKey])] = []
+        // The same recording may stand in two folders; then it is joined in both.
+        for (folderID, var shelf) in shelves {
+            let shows = parts.compactMap { part in shelf.result.shows.first { $0.id == part } }
+            guard shows.count == parts.count else { continue }
+            for show in shows {
+                if var answer = lookups?.answers[.init(folderID: folderID, paths: Set(show.tracks.map(\.file)))] {
+                    answer.staysApart = true
+                    keep(answer)
+                }
+                if !own.contains(where: { $0.id == show.id }) { own.append((show.id, folderID, shelf.tracks(of: show))) }
+            }
+            // Whoever still knows the joined show finds the first part.
+            shelf.formerIDs[parts[0]] = Set((shelf.formerIDs[parts[0]] ?? []) + [id]).sorted()
+            shelves[folderID] = shelf
+            do { try files.save(shelf, Self.shelfName(folderID)) } catch { recordsProblem = "Your changes couldn’t be saved: \(error.localizedDescription)" }
+        }
+        if let entry = listener[id] {
+            listener[id] = nil
+            for part in own where listener[part.id] == nil {
+                listener[part.id] = entry.share(of: part.tracks, folderID: part.folderID)
+            }
+            saveListener()
+        }
+        revision += 1
+        await rebuild()
+    }
+
     /// A show may be asked about again only when what would be sent has changed.
     private func markOldAnswers(in folderID: UUID) async {
         guard let lookups, let shows = shelves[folderID]?.result.shows else { return }

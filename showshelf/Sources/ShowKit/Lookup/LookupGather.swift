@@ -4,9 +4,11 @@ extension Lookup {
         public var show: SortedShow
         /// Ids of the shows it was made from: one, its parts in order, or the show and its copies.
         public var from: [String]
+        /// Ids of the sides or discs it was joined from, in order. Empty when nothing was joined.
+        public var parts: [String] = []
     }
 
-    /// `answered`: the shows that a reply was merged into. `divided`: those cut from one folder because a reply said so; they are never joined again.
+    /// `answered`: the shows that a reply was merged into. `divided`: those that must stay apart, because a reply cut them from one folder or the listener separated them.
     /// The order stays, and a joined show stands where its first part stood.
     public static func gather(_ shows: [SortedShow], answered: Set<String>, divided: Set<String> = []) -> [Gathered] {
         var all: [Gathered?] = shows.map { Gathered(show: $0, from: [$0.id]) }
@@ -22,7 +24,7 @@ extension Lookup {
                 let isOnePlace = group.allSatisfy { a in group.allSatisfy { b in !isElsewhere(shows[a].place, shows[b].place) } }
                 if let order, isOnePlace, !group.contains(where: { all[$0]!.show.questions.contains { $0.topic == .duplicate } }) {
                     let parts = zip(order, group).sorted { $0.0 < $1.0 }.map(\.1)
-                    all[group[0]] = Gathered(show: joined(parts.map { all[$0]!.show }), from: parts.flatMap { all[$0]!.from })
+                    all[group[0]] = Gathered(show: joined(parts.map { all[$0]!.show }), from: parts.flatMap { all[$0]!.from }, parts: parts.map { shows[$0].id })
                     for i in group.dropFirst() { all[i] = nil }
                 } else if order != nil || isOnePlace {
                     // Parts of one show in two places: one of the two is misread, and nothing says which.
