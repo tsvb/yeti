@@ -12,6 +12,8 @@ import Testing
     @Test(arguments: ["Long Road", "1999", "Side by Side", "On the B Side of Town", "Track of a Tear", "3x5", "25 or 6 to 4", "99 Ladders", "Seven Nights", "Cara Mia"])
     func aSong(_ s: String) { #expect(!Draft.isFileName(s)) }
 
+    @Test func anAside() { #expect(Draft.isAside("last one, ask Joe") && Draft.isAside("slow one, no idea") && !Draft.isAside("Ladder, Ladder, Harbor") && !Draft.isAside("Oh Mother, Ask")) }
+
     @Test func aSongThatIsNotListed() {
         #expect(Draft.saysUnlisted("Pit\nWeather\n\ntrack 4 isn't on the list, never found out") && !Draft.saysUnlisted("On the List\nPit"))
     }

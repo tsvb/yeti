@@ -13,10 +13,13 @@ extension Draft {
         let fields = at.filter { Self.fields.contains(foldKey(name($0))) }
         if fields.count > 1 { return ask(at, "“\(name(fields[0]))” and “\(name(fields[1]))” look like headings. What are the songs called?") }
         if unit.texts.contains(where: { !$0.isSidecar && Self.saysUnlisted($0.string) }) { return ask(at, "The notes say that a song isn't on their list. Do the names stand beside the right files?") }
+        let asides = at.filter { Self.isAside(name($0)) }
+        if let i = asides.first { ask(asides, "Is “\(name(i))” a song, or a remark?") }
         // "Ladder Club 12.m4a", 46 minutes
         let long = at.filter { i in
+            if Self.isFileName(name(i)) { return true }
             guard show.tracks[i].title.evidence == ["file names"], let f = unit.files.first(where: { $0.path == show.tracks[i].file }) else { return false }
-            return Self.isFileName(name(i)) || unit.files.count < 4 && (f.seconds ?? 0) >= 900 && (name(i).utf8.contains(where: \.isDigit) || words(name(i)).count > 3)
+            return unit.files.count < 4 && (f.seconds ?? 0) >= 900 && (name(i).utf8.contains(where: \.isDigit) || words(name(i)).count > 3)
         }
         if let i = long.first { ask(long, "Is “\(name(i))” a song, or only what the file is called?") }
     }
@@ -26,22 +29,29 @@ extension Draft {
         let w = words(t), gear = w.count(where: NameParser.isGear)
         let chain = splitOn(">", t).map { trim($0) }.filter { !$0.isEmpty }
         if chain.count > 2, chain.count(where: { p in p.utf8.contains(where: \.isDigit) && p.utf8.contains(where: \.isLetter) }) * 2 > chain.count { return true }
-        return gear > 1 && w.count > 1 || gear == 1 && w.count > 3 && t.contains(",") && w.contains { ["mic", "mics", "micros", "micro", "mikes", "mikrofon", "microphone", "microfono", "microfone", "mikrofoner", "recorder", "deck", "preamp"].contains($0) }
+        return gear > 1 && gear * 3 >= w.count || gear > 0 && w.count > 3 && t.contains(",") && w.contains { ["mic", "mics", "micros", "micro", "mikes", "mikrofon", "microphone", "microfono", "microfone", "mikrofoner", "recorder", "deck", "preamp"].contains($0) }
     }
 
     /// "kazetta B oldal", "lado A", "An78a1", "IMG audio 0708", "whole thing", "23rd"
     static func isFileName(_ t: String) -> Bool {
         let w = words(t)
         guard let first = w.first else { return false }
-        if (w.count < 4 ? zip(w, w.dropFirst()).map { ($0, $1) } : []).contains(where: { a, b in sideWords.contains(a) && b.utf8.count == 1 && b.utf8.first!.isLetter || sideWords.contains(b) && a.utf8.count == 1 && a.utf8.first!.isLetter && a != "a" }) { return true }
+        if (w.count < 4 ? zip(w, w.dropFirst()).map { ($0, $1) } : []).contains(where: { a, b in sideWords.contains(a) && a != "part" && ["a", "b", "c", "d"].contains(b) || sideWords.contains(b) && a.utf8.count == 1 && a.utf8.first!.isLetter && a != "a" }) { return true }
         if ["img", "vid", "aud", "ptt", "rec", "dsc", "mov", "zoom"].contains(first), t.utf8.contains(where: \.isDigit) { return true }
         let k = " " + w.joined(separator: " ") + " "
-        if [" whole thing ", " full set ", " full show ", " whole show ", " whole set ", " entire show ", " entire set ", " full concert ", " set completo ", " show completo ", " concierto completo ", " ganzes konzert ", " hele concert ", " concert complet "].contains(where: k.contains) { return true }
+        if w.count < 7, [" whole thing ", " full set ", " full show ", " whole show ", " whole set ", " entire show ", " entire set ", " full concert ", " set completo ", " show completo ", " concierto completo ", " ganzes konzert ", " hele concert ", " concert complet "].contains(where: k.hasPrefix) { return true }
         if w.count == 1, DateScanner.ordinalValue(first) != nil, first.utf8.first!.isDigit { return true }
         // Letters and figures in turns
         var turns = 0, last: Bool?
         for c in first.utf8 { if last != c.isDigit { turns += 1; last = c.isDigit } }
         return w.count == 1 && turns > 2 && first.utf8.count(where: \.isDigit) > 2
+    }
+
+    /// "last one, ask Joe", "slow one, no idea"
+    static func isAside(_ t: String) -> Bool {
+        guard let c = t.utf8.lastIndex(of: 44) else { return false }
+        let w = words(String(t[c...]))
+        return w.count > 1 && w.count < 6 && (w[0] == "ask" || [["no", "idea"], ["not", "sure"], ["dont", "know"], ["don", "t"], ["need", "to"], ["check", "with"], ["geen", "idee"], ["keine", "ahnung"], ["ni", "idea"], ["sais", "pas"]].contains(Array(w.prefix(2))))
     }
 
     static func saysUnlisted(_ text: String) -> Bool {

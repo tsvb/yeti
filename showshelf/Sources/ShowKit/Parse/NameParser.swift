@@ -64,7 +64,7 @@ enum NameParser {
         func partAt(_ k: Int) -> (PartName, Int)? {
             let t = toks[k].key, next = k + 1 < toks.count ? toks[k + 1].key : ""
             if discWords.contains(t), let n = smallNumber(next), n > 0, n < 40 { return (PartName(stem: "", disc: n), 2) }
-            if ["part", "disc", "disk", "cd", "side"].contains(t), next.utf8.count == 1, let c = next.utf8.first, (97...100).contains(c) { return (PartName(stem: "", disc: Int(c - 96)), 2) }
+            if ["part", "disc", "disk", "cd", "side", "seite", "lato", "lado", "face", "cara", "kant", "sida", "strana", "strona", "puoli"].contains(t), next.utf8.count == 1, let c = next.utf8.first, (97...100).contains(c) { return (PartName(stem: "", disc: Int(c - 96)), 2) }
             if t == "set", let n = smallNumber(next), n > 0, n < 9 { return (PartName(stem: "", set: .set(n)), 2) }
             if next == "set" || next == "half", let n = smallNumber(t), n > 0, n < (next == "half" ? 3 : 9) { return (PartName(stem: "", set: .set(n)), 2) }
             if t == "encore" || t == "encores" { return (PartName(stem: "", set: .encore(1)), 1) }
@@ -78,6 +78,8 @@ enum NameParser {
             if used >= toks.count || (!isLetterD && DateScanner.scan(b).allSatisfy { !$0.isComplete }) { return p }
         }
         guard toks.count >= 3 || (toks.count == 2 && false) else { return nil }
+        // "… 21-12-85 - lato A (ottima)"
+        if b.last == 41, let open = b.lastIndex(of: 40), open > 3, !b[open...].contains(where: \.isDigit), case let front = trim(string(b[..<open])), let side = words(front).dropLast().last, Draft.sideWords.contains(side), let p = part(front), !p.stem.isEmpty, p.disc != nil { return p }
         for back in [2, 1] where toks.count > back {
             let at = toks.count - back
             guard case (var p, let used)? = partAt(at), used == back, toks[at].key != "volume", toks[at].key != "part" else { continue }

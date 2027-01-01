@@ -89,4 +89,9 @@ struct SidesTests {
         let apart = Sorter.sort(disc(1, "TIN OWLS\nMADISON 3-15-85\nDISC 1 OF 2\n") + disc(2, "QUARRY\nMILWAUKEE 3-18-85\nDISC 2 OF 2\n"))
         #expect(apart.shows.count == 2)
     }
+
+    @Test func aSideWithARemark() {
+        #expect(NameParser.part("Tin Owls - Leeds 21-12-85 - lato B (ottima, incompleto)").map { [$0.stem, "\($0.disc ?? 0)"] } == ["Tin Owls - Leeds 21-12-85", "2"])
+        #expect(NameParser.part("Tin Owls - Leeds 21-12-85 (audience)") == nil)
+    }
 }
