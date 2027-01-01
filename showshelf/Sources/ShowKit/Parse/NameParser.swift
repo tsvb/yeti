@@ -407,9 +407,9 @@ enum NameParser {
                     let inner = string(b[(i + 1)..<e]), k = foldKey(inner), w = k.split(separator: " ").map(String.init)
                     if let d = showOfDay(k) { f.showOfDay = d; if w.count < 5 { out.append(32); i = e + 1; continue } }
                     let hasDate = DateScanner.scan(inner).contains { $0.isComplete || $0.isYearOnly }
-                    // "(no audience)", "(3rd gen)", "(w/ opener)": a remark in small letters about anything but the place
+                    // "(no audience)", "(3rd gen)", "(w/ opener)", "(ottima)": a remark in small letters about anything but the place
                     let sure = PlaceParser.parse(inner)
-                    if !hasDate, !sure.knownVenue, !sure.knownCity, Gazetteer.band(inner) == nil, isAboutCopy(w) || (w.count > 1 && !inner.utf8.contains(where: \.isUpper) && s.utf8.contains(where: \.isUpper) && sure.strength < 2) {
+                    if !hasDate, !sure.knownVenue, !sure.knownCity, Gazetteer.band(inner) == nil, isAboutCopy(w) || ((w.count > 1 || w.count == 1 && e == b.count - 1 && b[..<i].allSatisfy { $0 != 40 }) && !inner.utf8.contains(where: \.isUpper) && s.utf8.contains(where: \.isUpper) && sure.strength < 2) {
                         for t in w { if let k = sourceKind(t), f.kind == .unknown { f.kind = k } }
                         out.append(32); i = e + 1; continue
                     }

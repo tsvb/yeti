@@ -57,4 +57,9 @@ struct GeneralSignTests {
         #expect(go("The Copper Room", "The Silver Room, Denver, CO").place.value?.city == nil)
         #expect(go("The Copper Room", "The Copper Room, Denver, CO", band: "Wilco").place.value?.city == nil)
     }
+
+    @Test func aRemarkInBracketsIsNoRoom() throws {
+        #expect(try one("Wilco - Denver 1994-07-19 - Side A (crackly)", stem: "0% Song").place.value?.venue == nil)
+        #expect(try one("Wilco 1994-07-19 (Copper Room)").place.value?.venue == "Copper Room")
+    }
 }
