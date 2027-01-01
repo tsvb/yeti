@@ -513,6 +513,13 @@ enum Grouping {
 
     /// "rre01…05, dvk01…04": each label counts from one.
     private static func byFamily(_ u: Unit) -> [Unit] {
+        if !u.isSlice, u.texts.allSatisfy(\.isSidecar), let parts = LooseSongs.byBand(u.files, folder: u.folder) {
+            return parts.map { files in
+                let s = slice(u, files), parsed = FileNames.parse(files.map(\.stem))
+                for i in s.files.indices { s.files[i].name = parsed[i] }
+                return s
+            }
+        }
         var groups: [String: [AudioFile]] = [:], order: [String] = []
         func label(_ f: AudioFile) -> String { f.dir + "|" + f.name.family }
         func album(_ f: AudioFile) -> String { foldKey((f.info.tags.albumArtist ?? f.info.tags.artist ?? "") + "|" + (f.info.tags.album ?? "")) }

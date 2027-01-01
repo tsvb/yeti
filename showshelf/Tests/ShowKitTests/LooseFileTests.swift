@@ -40,6 +40,38 @@ struct LooseFileTests {
         #expect(asks(["wb tape side 4", "wb tape side 9"]), "some are missing, or it is no count")
     }
 
+    private func tagged(_ names: [String], in folder: String = "", artist: String? = nil, album: String? = nil) -> SortResult {
+        Sorter.sort(names.enumerated().map { n, name in
+            var f = file(folder + name + ".mp3", 200 + n * 31)
+            f.audio!.tags.artist = artist; f.audio!.tags.album = album
+            if artist != nil { f.audio!.tags.title = name.split(separator: " ").dropFirst().joined(separator: " ") }
+            return f
+        })
+    }
+    private let numbered = ["01 Hey Marie", "02 Slow Boat", "03 Tin Roof", "04 Harvest Song"]
+
+    @Test(arguments: ["Wilco - 01 - Hey Marie|Wilco - 02 - Slow Boat|Wilco - 03 - Tin Roof", "01 Wilco - Hey Marie|02 Wilco - Slow Boat|03 Wilco - Tin Roof", "01 - Hey Marie - Wilco|02 - Slow Boat - Wilco|03 - Tin Roof - Wilco", "Wilco - 01 - Hey Marie|Wilco - 02 - Slow Boat"])
+    func oneBandsNumberedSongsAreAShow(_ names: String) throws {
+        let r = tagged(names.split(separator: "|").map(String.init)), s = try #require(r.shows.first)
+        #expect(r.loose.isEmpty && s.band.value == "Wilco" && s.date.value == nil && s.questions.contains { $0.topic == .date } && s.tracks.first?.title.value == "Hey Marie")
+    }
+
+    @Test func aRecordStaysOut() {
+        for folder in ["", "Wilco/Being There/"] { #expect(tagged(numbered, in: folder, artist: "Wilco", album: "Being There").shows.isEmpty) }
+        #expect(tagged(numbered, in: "Wilco/Wilco/", artist: "Wilco", album: "Wilco").shows.isEmpty)
+        // No title, but the name of a tape
+        for album in ["Tape 3", "Disc 1", "Wilco misc live stuff"] { #expect(tagged(numbered, artist: "Wilco", album: album).shows.count == 1, "\(album)") }
+        #expect(tagged(["Hey Marie", "Slow Boat"]).shows.isEmpty)
+    }
+
+    @Test func twoBandsInOneHeap() throws {
+        let a = ["Hey Marie", "Slow Boat", "Tin Roof"].enumerated().map { file("Downloads/Wilco - 0\($0 + 1) - \($1).mp3", 200 + $0 * 31) }
+        let b = ["Copper Wire", "Blue Kitchen", "Long Road"].enumerated().map { file("Downloads/Hot Tuna - 0\($0 + 1) - \($1).mp3", 210 + $0 * 41) }
+        #expect(Set(Sorter.sort(a + b).shows.map(\.band.value)) == ["Wilco", "Hot Tuna"])
+        let r = Sorter.sort(a + [file("Downloads/voice memo.mp3", 20), file("Downloads/ringtone.mp3", 9)])
+        #expect(r.shows.map(\.band.value) == ["Wilco"] && r.loose.count == 2)
+    }
+
     /// Splitting by bytes must give what the library gives.
     @Test func splitAsTheLibraryDoes() {
         for t in ["", " ", "a b", "  a  b ", "caf\u{E9} b", "a \u{301}b c", "a\r\nb", "a \r\n b", "\u{600} a", "日本 a", "👩‍👩‍👧 x y", "e\u{301} b,c , d"] {

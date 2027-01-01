@@ -236,6 +236,8 @@ final class Draft {
             let shared = trim(l, "-_.,")
             if shared.utf8.count > 3 { let f = NameParser.parse(shared, context: context); lead = f }
         }
+        if tags.artist == nil, own?.bands.isEmpty != false, own?.bandGuess == nil, parents.allSatisfy(\.bands.isEmpty), lead.map({ $0.bands.isEmpty && $0.bandGuess == nil && $0.place == nil && $0.date == nil }) ?? true,
+           let b = LooseSongs.front(u.files.map(\.stem)).flatMap(Gazetteer.band) { var f = NameFacts(); f.bands = [b.name]; lead = f }
         // "Wilco - Hey Marie (Bottom Line 2-20-95)", "Wilco - Slow Boat (Bottom Line 2-20-95)": what stands around the titles is about the show.
         if u.files.count > 2, own?.place == nil, lead?.place == nil, let ends = Self.around(u.files.map(\.stem)) {
             let f = NameParser.parse(ends.front + " - " + ends.back, context: context)
@@ -529,6 +531,7 @@ final class Draft {
             if let year, DateScanner.years.contains(year), a.utf8.last?.isDigit == true, !said.isEmpty, left.isSubset(of: ["spring", "summer", "fall", "autumn", "winter", "tour", "run"]) { return true }
             if own?.date?.isYearOnly == true, !left.isEmpty, left.isSubset(of: ["tapes", "tape", "shows", "show", "bootlegs", "boots", "recordings", "concerts", "gigs"]) { return true }
         }
+        if let a = tags.album, LooseSongs.isNoTitle(album: a, artist: tags.artist) { return true }
         // A phone's own recordings are nobody's album.
         if signer || Self.isDevice(tags.artist, unit.folder), unit.files.count > 2 { return true }
         // "Концерт в Киеве", "Konzert Köln"
@@ -539,7 +542,7 @@ final class Draft {
         let named = Songs.tagTitles(unit.files).compactMap { $0 }.count
         if let a = tags.album, named * 2 > unit.files.count, !(Self.isDevice(tags.artist, unit.folder) && words(a).allSatisfy(Self.shelfWords.contains)) { return false }
         // One or two stray songs are not a show.
-        return unit.files.count > 2 || unit.files.contains { ($0.seconds ?? 0) > 1500 }
+        return unit.files.count > 2 || LooseSongs.isPair(unit.files, tags) || unit.files.contains { ($0.seconds ?? 0) > 1500 }
     }
 
     // MARK: Votes
