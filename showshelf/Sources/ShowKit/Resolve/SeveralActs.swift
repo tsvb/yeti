@@ -81,7 +81,7 @@ extension Draft {
         guard (1...5).contains(k.count), rest.utf8.count > 1, !rest.contains("/"), !rest.contains(">"), !rest.utf8.contains(where: \.isDigit), ShowTextParser.heading(rest).set == nil, Set(k).isDisjoint(with: noAct) else { return nil }
         return (label, rest)
     }
-    private static let sideWords: Set<String> = ["side", "seite", "strana", "str", "strona", "lato", "lado", "face", "cara", "kant", "sida", "side a", "puoli", "oldal", "yuz", "сторона", "πλευρα", "tape", "disc", "disk", "cd", "set", "part", "files", "archivos", "dateien", "fichiers"]
+    static let sideWords: Set<String> = ["side", "seite", "strana", "str", "strona", "lato", "lado", "face", "cara", "kant", "sida", "side a", "puoli", "oldal", "yuz", "сторона", "πλευρα", "tape", "disc", "disk", "cd", "set", "part", "files", "archivos", "dateien", "fichiers"]
     private static let noAct: Set<String> = ["first", "second", "third", "early", "late", "blank", "empty", "leer", "min", "minutes", "same", "continued", "cont", "rest", "missing", "show", "set", "encore", "songs", "interview", "filler", "soundcheck", "band", "both", "acoustic", "electric", "master", "only", "tape", "disc", "recorded", "audience", "soundboard"]
 
     /// The names, when they are names of two acts at least: no song of the night, no place, no set, and not one of them twice.

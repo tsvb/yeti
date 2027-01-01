@@ -145,6 +145,25 @@ enum Grouping {
         return out
     }
 
+    private static func ofMany(_ files: [InputFile], _ dirs: Set<String>) -> [String: Home] {
+        var said: [String: (n: Int, of: Int, words: Set<String>)] = [:]
+        for f in files { if let t = f.text, !t.isEmpty, t.count < 20_000, case let (dir, name) = dirName(f.path), dirs.contains(dir), case let (st, ext) = stem(name) {
+            let page = TextFile(path: f.path, dir: dir, stem: st, ext: ext, bytes: t)
+            if page.isSidecar { continue }
+            let head = splitLines(page.string).filter { $0.utf8.contains(where: \.isWord) }.prefix(5).map(words)
+            for w in head { for i in w.indices where i + 3 < w.count && ["disc", "disk", "cd", "tape", "reel", "part"].contains(w[i]) && w[i + 2] == "of" {
+                if let n = Int(w[i + 1]), let m = Int(w[i + 3]), n > 0, n <= m, (2...4).contains(m) { said[dir] = (n, m, Set(head.prefix(3).flatMap { $0 }.filter { $0.utf8.count > 3 && !["disc", "disk", "tape", "reel", "part"].contains($0) && Int($0) == nil })) }
+            } }
+        } }
+        var out: [String: Home] = [:]
+        let beside = Dictionary(grouping: dirs, by: { dirName($0).0 }).mapValues { $0.sorted() }
+        for (d, a) in said where a.n == 1 {
+            guard let row = beside[dirName(d).0], let i = row.firstIndex(of: d), i + a.of <= row.count, case let all = Array(row[i..<(i + a.of)]), all.enumerated().allSatisfy({ k, e in said[e].map { $0.n == k + 1 && $0.of == a.of && !$0.words.isDisjoint(with: a.words) } ?? false }) else { continue }
+            for (k, e) in all.enumerated() { out[e] = Home(folder: d, key: d, format: "", part: PartName(stem: "", disc: k + 1)) }
+        }
+        return out
+    }
+
     static func units(_ files: [InputFile]) -> [Unit] {
         var homes: [String: Home] = [:]
         let numbered = numberedFolders(files)
@@ -174,6 +193,12 @@ enum Grouping {
             guard n.max()! >= list.count + 4 || n.min()! > 2, n.count == list.count, !top.utf8.contains(where: \.isDigit) else { continue }
             for (d, _) in list { homes[d] = Home(folder: d, key: d, format: "", part: nil) }
         }
+        // "Reel 07/side A", "Reel 07/side B" among reels that are shows of their own: still the two sides of one.
+        func alone(_ d: String) -> Home {
+            let (up, n) = dirName(d)
+            guard let p = NameParser.part(n), p.stem.isEmpty, NameParser.part(dirName(up).1)?.stem.isEmpty == true, dirs.contains(where: { $0 != d && dirName($0).0 == up && NameParser.part(dirName($0).1)?.stem.isEmpty == true }) else { return Home(folder: d, key: d, format: "", part: nil) }
+            return Home(folder: up, key: up, format: "", part: p)
+        }
         // "… A" and "… B": the shared name is the show's, whichever folder it is read from.
         var open: Set<String> = []
         for (d, p) in DiscFolders.find(files, open: &open) where homes[d] == nil || homes[d]!.part == nil {
@@ -183,8 +208,10 @@ enum Grouping {
         for (d, main) in DiscFolders.guests(files) { let h = home(main); homes[main] = h; homes[d] = h }
         for (key, list) in pages where list.count > 1 {
             guard list.values.contains(where: { a in list.values.contains { $0.isDisjoint(with: a) } }) else { continue }
-            for f in files where f.audio != nil || f.text != nil { let d = dirName(f.path).0; if home(d).key == key, home(d).part != nil { homes[d] = Home(folder: d, key: d, format: "", part: nil) } }
+            for f in files where f.audio != nil || f.text != nil { let d = dirName(f.path).0; if home(d).key == key, home(d).part != nil { homes[d] = alone(d) } }
         }
+        // "DISC 1 OF 2" in one folder's page and "DISC 2 OF 2" in the next one's, and both name the same band or room
+        for (d, h) in ofMany(files, dirs) where homes[d]?.part == nil { homes[d] = h }
         // "Tape 29", "Tape 30" under a list that gives each number a night of its own
         let folders = Set(files.lazy.filter { $0.audio != nil }.map { dirName($0.path).0 })
         var above: [String: [String]] = [:]

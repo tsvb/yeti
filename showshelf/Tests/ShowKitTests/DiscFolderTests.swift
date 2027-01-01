@@ -61,3 +61,32 @@ struct DiscFolderTests {
         #expect(Sorter.sort([1, 2, 3].map { file("Little Feat", $0) } + [1, 2, 3].map { file("Little Feat & Bonnie Raitt", $0, 95) }).shows.count == 2)
     }
 }
+
+/// Sides and discs whose names don't go together by themselves
+struct SidesTests {
+    private func file(_ path: String, _ n: Int) -> InputFile { var a = AudioInfo(); a.sampleRate = 44100; a.frames = Int64(210 + n * 17) * 44100; return InputFile(path: path, size: Int64(n), audio: a) }
+    private func page(_ path: String, _ s: String) -> InputFile { InputFile(path: path, size: 9, text: Array(s.utf8)) }
+
+    @Test(arguments: ["Side", "lato", "Seite"])
+    func aSideInFrontOfTheNumber(_ word: String) throws {
+        let names = ["A - 1", "A - 2", "A - 3", "B - 1", "B - 2", "B - 3"]
+        let r = Sorter.sort(names.enumerated().map { file("Tin Owls 1985-06-15/\(word) \($1).mp3", $0 + 1) } + [page("Tin Owls 1985-06-15/list.txt", "Tin Owls\n1985-06-15\n\n\(word) A\n1. Long Road\n2. Weather\n3. Harbor\n\n\(word) B\n1. Sleeper\n2. Kite\n3. Ladder\n")])
+        #expect(r.shows.count == 1 && r.shows[0].tracks.map(\.title.value) == ["Long Road", "Weather", "Harbor", "Sleeper", "Kite", "Ladder"] && r.shows[0].order > .unsure)
+    }
+
+    @Test func twoSidesOfOneReelAmongManyReels() {
+        func reel(_ n: String, _ day: Int, _ sides: [String]) -> [InputFile] {
+            sides.flatMap { s in (1...3).map { file("Reels/Reel \(n)\(s)/x_0\($0).wav", day * 20 + $0 + s.utf8.count * 7 + (s.hasSuffix("B") ? 5 : 0)) } } + [page("Reels/Reel \(n)/label.txt", "Tin Owls\nTown Hall, Madison, WI\nJuly \(day) 1962\n")]
+        }
+        let r = Sorter.sort(reel("03", 22, ["/side A", "/side B"]) + reel("07", 24, [""]) + reel("11", 27, [""]))
+        #expect(r.shows.count == 3 && r.shows.contains { $0.folders.count == 2 && $0.tracks.count == 6 }, "\(r.shows.map(\.folders))")
+    }
+
+    @Test func thePagesCountTheDiscs() {
+        func disc(_ n: Int, _ s: String) -> [InputFile] { (1...4).map { file("CD_041\(n)/0\($0) Track.flac", n * 10 + $0) } + [page("CD_041\(n)/label.txt", s)] }
+        let r = Sorter.sort(disc(1, "TIN OWLS\nTOWN HALL MADISON 3-15-85\nDISC 1 OF 2\nLong Road, Weather, Harbor, Kite\n") + disc(2, "TIN OWLS TOWN HALL DISC 2 OF 2\nSleeper, Ladder, Lantern, Snow Day\n") + disc(3, "QUARRY\nTOWN HALL MADISON 7-14-84\nONE DISC\n"))
+        #expect(r.shows.count == 2 && r.shows.contains { $0.tracks.count == 8 }, "\(r.shows.map(\.folders))")
+        let apart = Sorter.sort(disc(1, "TIN OWLS\nMADISON 3-15-85\nDISC 1 OF 2\n") + disc(2, "QUARRY\nMILWAUKEE 3-18-85\nDISC 2 OF 2\n"))
+        #expect(apart.shows.count == 2)
+    }
+}

@@ -14,7 +14,7 @@ enum Piles {
         var order: [String] = [], groups: [String: [AudioFile]] = [:]
         for f in files {
             let l = label(f.stem)
-            guard l.utf8.count > 1, l.utf8.count < 40, !words(l).allSatisfy(parts.contains) else { return nil }
+            guard l.utf8.count > 1, l.utf8.count < 40, !words(l).allSatisfy(parts.contains), !isSide(l) else { return nil }
             if groups[l] == nil { order.append(l); if order.count > 200 { return nil } }
             groups[l, default: []].append(f)
         }
@@ -29,6 +29,9 @@ enum Piles {
         }
         return order.map { ($0, groups[$0]!) }
     }
+
+    /// "side a", "lato b"
+    static func isSide(_ s: String) -> Bool { let w = words(s); return w.count == 2 && Draft.sideWords.contains(w[0]) && w[1].utf8.count < 3 }
 
     /// "tape01a", "tape01b", "tape02a": files called after the tape they came from
     static func byTape(_ files: [AudioFile], _ texts: [TextFile]) -> [(files: [AudioFile], text: TextFile?, page: String?)]? {

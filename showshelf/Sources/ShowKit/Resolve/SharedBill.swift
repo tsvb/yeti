@@ -2,6 +2,7 @@
 enum SharedBill {
     /// Whose each part is. `marks`: what the files of each part have in front of their numbers. nil unless every mark is a different name on one line of `lines`.
     static func names(_ marks: [String], lines: [String]) -> [String]? {
+        if marks.contains(where: Piles.isSide) { return nil }
         let marks = marks.map { string(Bytes(foldKey($0).utf8.filter(\.isLetter))) }
         guard (2...6).contains(marks.count), Set(marks).count == marks.count, marks.allSatisfy({ $0.utf8.count > 1 }) else { return nil }
         func read(_ pieces: [String]) -> [String]? {

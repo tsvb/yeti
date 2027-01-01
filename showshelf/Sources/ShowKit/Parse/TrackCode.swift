@@ -204,6 +204,14 @@ enum FileNames {
                 return out
             }
         }
+        // "lato A - 1", "Side B - 03 Weather": the side is no name of its own.
+        if names.count > 2, case let sides = names.compactMap({ n -> String? in
+            let p = n.split(separator: " ", maxSplits: 2).map(String.init)
+            guard p.count == 3, ["side", "seite", "lato", "lado", "face", "cara", "kant", "sida", "strona", "strana", "oldal", "puoli"].contains(foldKey(p[0])), p[1].utf8.count == 1, let c = p[1].utf8.first?.lower, (97...104).contains(c) else { return nil }
+            let b = Bytes(trim(p[2], " -_.").utf8), d = b.prefix { $0.isDigit }
+            guard !d.isEmpty, d.count < 3, d.count == b.count || !b[d.count].isWord, let v = Int(string(Bytes(d))) else { return nil }
+            return "d\(c - 96)t" + numbered(v, trim(string(Bytes(b[d.count...])), " _-."))
+        }), sides.count == names.count, Set(sides).count == sides.count { return sides }
         var out: [String] = []
         for n in names {
             guard let w = ["트랙", "トラック", "трек", "дорожка", "κομμάτι", "曲目", "音轨", "音軌"].first(where: { n.lowercased().hasPrefix($0) }) else { return nil }
