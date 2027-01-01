@@ -55,6 +55,8 @@ extension Lookup {
         package init(rawValue: Int) { self.rawValue = rawValue }
         /// A likely title for a file the reader leaves unnamed, while it names others, is withdrawn.
         package static let emptyTitles = Self(rawValue: 1)
+        /// The same room in two towns: the reader's leads, unless only ours stands in the text.
+        package static let sameVenueTown = Self(rawValue: 2)
     }
     /// The ones the app uses.
     static let inUse: Trials = []

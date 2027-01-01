@@ -404,6 +404,19 @@ struct LookupMergeTests {
         #expect(s.tracks.map(\.title.value) == ["Copper Wire", nil, "Tin Roof Waltz"] && s.questions.map(\.topic) == [.songs])
     }
 
+    @Test func theSameRoomInAnotherTownFollowsTheReader() throws {
+        func go(_ t: Lookup.Trials, _ city: String, reply: String = "Wexton", _ basis: R.Basis = .known, more: [InputFile] = []) throws -> SortedShow {
+            try trial(t, place(reply, basis), show(place: Finding(Place(venue: "Fennimore Hall", city: city), .likely, evidence: ["text file"])), more)
+        }
+        #expect(try go([], "Easton").place.certainty == .unsure)
+        let s = try go(.sameVenueTown, "Easton")
+        #expect(s.place.value == Place(venue: "Fennimore Hall", city: "Wexton") && s.place.certainty == .likely && s.questions.isEmpty)
+        // "Dunmore" is what the page says, and the reply's town is only known.
+        #expect(try go(.sameVenueTown, "Dunmore").place.certainty == .unsure)
+        // Both are written down.
+        #expect(try go(.sameVenueTown, "Dunmore", .stated, more: [note("\(folder)/x.txt", "Wexton")]).place.value?.city == "Wexton")
+    }
+
     // MARK: Venue and town
 
     private let hall = Finding(Place(venue: "Fennimore Hall"), .unsure, evidence: ["text file"])
