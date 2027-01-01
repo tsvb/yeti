@@ -229,7 +229,7 @@ enum DateScanner {
         guard b.count > 8, b.count < 300, !hits.contains(where: \.isComplete) else { return hits }
         let toks = foldKey(string(b)).split(separator: " ").map(String.init)
         // Both end in a year: one in figures, the other in words.
-        if b.contains(where: \.isDigit), let d = namedDay(toks) { return [DateHit(range: 0..<b.count, readings: [.init(date: d, style: .named)])] }
+        if b.contains(where: \.isDigit), let d = namedDay(toks, b) { return [DateHit(range: 0..<b.count, readings: [.init(date: d, style: .named)])] }
         if b.count > 12, let s = inFigures(toks), let h = scanFigures(s, ranges).first(where: \.isComplete) {
             var whole = h; whole.range = 0..<b.count
             return [whole]
@@ -311,7 +311,7 @@ enum DateScanner {
     }
 
     /// "the second Sunday in May 1977", "Christmas Eve 1994", "Labor Day '82", "March the 9th, 2007"
-    private static func namedDay(_ w: [String]) -> ShowDate? {
+    private static func namedDay(_ w: [String], _ b: Bytes) -> ShowDate? {
         func year(from i: Int, within: Int) -> Int? {
             for k in i..<min(w.count, i + within) where w[k].utf8.count == 4 || w[k].utf8.count == 2 && k == i {
                 if let v = Int(w[k]), let y = fullYear(v, digits: w[k].utf8.count), years.contains(y) { return y }
@@ -334,6 +334,8 @@ enum DateScanner {
             else if i > 0, ["before", "after", "pre", "post", "near", "around"].contains(w[i - 1]) { return nil }
             if k < w.count, ["night", "show", "concert", "gig", "evening"].contains(w[k]) { k += 1 }
             guard let y = year(from: k, within: 1) ?? (k >= w.count && i > 0 && w[i - 1].utf8.count == 4 ? year(from: i - 1, within: 1) : nil), let d = dayOf(y) else { return nil }
+            // "NYE 01 - Long Road" counts songs; "NYE '01 - Long Road" and "NYE 01" give the year.
+            if k + 1 < w.count, w[k].utf8.count == 2, w[k] < "32", find("'" + w[k], in: b) == nil { return nil }
             return step < 0 ? before(d, 1) : step > 0 ? after(d) : d
         }
         return nil

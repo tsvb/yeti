@@ -20,10 +20,10 @@ private func days(_ s: String) -> [String] { DateScanner.scan(tidy(s)).filter(\.
 
     @Test(arguments: [("Thanksgiving 1994", "1994-11-24"), ("Thanksgiving Eve 1994", "1994-11-23"), ("the night before Thanksgiving 1990", "1990-11-21"), ("Halloween Eve 2003", "2003-10-30"), ("Eve of Halloween 2003", "2003-10-30"), ("Halloween show 1999", "1999-10-31"), ("1999 Halloween", "1999-10-31"),
                       ("St. Paddy's Day '92", "1992-03-17"), ("Cinco de Mayo 1992", "1992-05-05"), ("Fourth of July 1976", "1976-07-04"), ("Independence Day eve 1989", "1989-07-03"), ("Easter Sunday 1977", "1977-04-10"), ("Fat Tuesday 1995", "1995-02-28"), ("Memorial Day 1969", "1969-05-30"),
-                      ("Memorial Day 1977", "1977-05-30"), ("Labor Day '82", "1982-09-06"), ("Mother's Day 1971", "1971-05-09"), ("New Year's Eve eve 1990", "1990-12-30"), ("New Year's Eve 1990", "1990-12-31"), ("Black Friday 2008", "2008-11-28"), ("MLK Day 1994", "1994-01-17")])
+                      ("Memorial Day 1977", "1977-05-30"), ("Labor Day '82", "1982-09-06"), ("Mother's Day 1971", "1971-05-09"), ("New Year's Eve eve 1990", "1990-12-30"), ("New Year's Eve 1990", "1990-12-31"), ("Black Friday 2008", "2008-11-28"), ("Thanksgiving 94 Long Road", "1994-11-24"), ("Thanksgiving '03 Ebbets Field", "2003-11-27"), ("Thanksgiving 03", "2003-11-27"), ("MLK Day 1994", "1994-01-17")])
     func holidays(_ text: String, _ day: String) { #expect(days(text) == [day]) }
     /// A season, a count, or a night nobody can name
-    @Test(arguments: ["Christmas 1994", "Mardi Gras 1999", "Halloween 3", "before Halloween 1999", "Thanksgiving", "Easter tour 1977"])
+    @Test(arguments: ["Christmas 1994", "Mardi Gras 1999", "Halloween 3", "before Halloween 1999", "Thanksgiving", "Easter tour 1977", "NYE 01 - Long Road", "Halloween 03 Juliette", "Easter Sunday 02 - Two Trains", "Thanksgiving 01 - Long Road", "New Year's Eve 02 - Two Trains"])
     func noNightOfTheirOwn(_ text: String) { #expect(days(text).isEmpty) }
 
     @Test(arguments: ["audience 7/10", "Quality: 4/5", "SBD 9/10", "sound 8.5/10", "very good 9/10", "aud - 8/10, a few cuts"])
