@@ -1,23 +1,19 @@
 /// The app's rule, "the reader leads" (C in `lookup-merge`): on a show the sorter is unsure of, its facts are the second opinion.
-/// A guess fills and settles nothing, and what the reader can't see stays the sorter's: which files belong together, copies,
+/// A guess can name the band, no more than likely, and only suggests the rest. What the reader can't see stays the sorter's: which files belong together, copies,
 /// early or late, the files' order, and which title goes with which file.
 extension Lookup {
-    static func lead(_ reply: LookupReply, _ show: SortedShow, _ request: LookupRequest, _ trials: Trials) -> SortedShow {
+    static func lead(_ reply: LookupReply, _ show: SortedShow, _ request: LookupRequest) -> SortedShow {
         guard reply.contains != .notAShow else { return show }
         var s = show
         let sent = SentText(request)
         var rival = Rival(show, request)
         rival.isShaky = isShaky(show, reply, request)
-        leadBand(reply.band, sent, rival, trials, &s)
-        leadDate(reply.date, sent, rival, trials, &s)
-        leadPlace(reply.place, sent, rival, trials, &s)
-        leadSongs(reply.songs, sent, rival, request, trials, &s)
-        // A guess that was turned down is a choice of the question now. The same reply merged again must not find it there and take it.
-        if trials.contains(.takeGuesses) {
-            if reply.band?.value != nil, s.band.certainty == .unsure, !s.band.evidence.contains(label) { s.band.evidence.append(label) }
-            if reply.date?.value != nil, s.date.certainty == .unsure, !s.date.evidence.contains(label) { s.date.evidence.append(label) }
-            if reply.place != nil, s.place.certainty == .unsure, !s.place.evidence.contains(label) { s.place.evidence.append(label) }
-        }
+        leadBand(reply.band, sent, rival, &s)
+        leadDate(reply.date, sent, rival, &s)
+        leadPlace(reply.place, sent, rival, &s)
+        leadSongs(reply.songs, sent, rival, request, &s)
+        // A band that was only a guess and turned down is a choice of the question now. The same reply merged again must not find it there and take it.
+        if clean(reply.band?.value, 120) != nil, s.band.certainty == .unsure, !isDisputed(.band, s), !s.band.evidence.contains(label) { s.band.evidence.append(label) }
         if s.order == .unsure, let order = reply.order, isEveryFile(order, request) {
             if played(order, request, s).map(\.number) == s.tracks.map(\.number).sorted() { s.order = .likely; s.questions.removeAll { $0.topic == .order } }
             else { mergeOrder(order, request, &s) }
@@ -65,18 +61,9 @@ extension Lookup {
         suggest(topic, value(s, topic), "Is this right? The online lookup found nothing to support it.", .unsure, &s)
     }
 
-    // MARK: Guesses
-
-    /// Likely at most, and marked. `isPossible`: nothing here contradicts it. Our own candidates for the answer must have it among them.
-    private static func takesGuess<V>(_ f: Finding<V>, _ topic: Question.Topic, _ rival: Rival, _ trials: Trials, _ s: SortedShow, isPossible: Bool, _ isOurs: (String) -> Bool) -> Bool {
-        guard trials.contains(.takeGuesses), f.certainty == .unsure, !f.evidence.contains(label), !rival.isShaky, isPossible else { return false }
-        let ours = s.questions.filter { $0.topic == topic }.flatMap(\.choices)
-        return ours.isEmpty || ours.contains(where: isOurs)
-    }
-
     // MARK: Facts
 
-    private static func leadBand(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival, _ trials: Trials, _ s: inout SortedShow) {
+    private static func leadBand(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival, _ s: inout SortedShow) {
         guard !isDisputed(.band, s) else { return }
         guard let f, let name = clean(f.value, 120) else {
             if s.band.certainty > .unsure, !deserves(s.band, rival) { s.band.certainty = .unsure; unsupported(.band, &s) }
@@ -84,12 +71,10 @@ extension Lookup {
         }
         let old = s.band.value, isSame = old.map { Facts.related($0, name) || isReworded($0, name, f.quote) } ?? false
         if f.basis == .stated, sent.holds(f.quote) {
-            if let old, !isSame, !trials.contains(.takeDisagreements), rival.isOutranked(f.quote, by: s.band, old) { s.band.certainty = .unsure; return dispute(.band, old, name, &s) }
             s.band = isSame ? agreed(s.band, isForeign(old!) && !isForeign(name) ? old! : name) : Finding(name, .likely, evidence: [label])
-        } else if takesGuess(s.band, .band, rival, trials, s, isPossible: (old == nil || isSame || s.questions.contains { $0.topic == .band && $0.choices.contains { Facts.related($0, name) } }) && !sent.hasOtherBand(than: name), { Facts.related($0, name) }) {
+        } else if f.basis == .guess, isPossible(name, isSame: isSame, sent, rival, s) {
             s.band = Finding(isSame ? old! : name, .likely, evidence: [guessLabel])
         } else if isSame {
-            // A guess settles nothing, not even beside another guess.
             return suggest(.band, old!, "Is this band “\(old!)”?", s.band.certainty, &s)
         } else if let old, s.band.certainty > .unsure {
             s.band.certainty = .unsure
@@ -98,21 +83,25 @@ extension Lookup {
         s.questions.removeAll { $0.topic == .band }
     }
 
-    private static func leadDate(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival, _ trials: Trials, _ s: inout SortedShow) {
+    /// Whether a guess may answer who played: it is open, and nothing here speaks against the name. Our own candidates must have it among them.
+    /// Not for a statement whose quote is nowhere: that one is only suggested.
+    private static func isPossible(_ name: String, isSame: Bool, _ sent: SentText, _ rival: Rival, _ s: SortedShow) -> Bool {
+        guard s.band.certainty == .unsure, !s.band.evidence.contains(label), !rival.isShaky, !sent.hasOtherBand(than: name) else { return false }
+        let ours = s.questions.filter { $0.topic == .band }.flatMap(\.choices)
+        return ours.isEmpty ? s.band.value == nil || isSame : ours.contains { Facts.related($0, name) }
+    }
+
+    private static func leadDate(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival, _ s: inout SortedShow) {
         guard !isDisputed(.date, s) else { return }
         guard let f, let d = f.value.flatMap(day) else {
             if s.date.certainty > .unsure, !deserves(s.date, rival) { s.date.certainty = .unsure; unsupported(.date, &s) }
             return
         }
         let old = s.date.value
-        func takes() -> Bool {
-            takesGuess(s.date, .date, rival, trials, s, isPossible: (old.map { covers($0, d) } ?? true || s.questions.contains { $0.topic == .date && $0.choices.contains(d.text) }) && !sent.isAnotherDay(than: d), { day($0).map { covers($0, d) } ?? false })
-        }
         let isChecked = f.basis == .stated && (sent.holds(f.quote, date: d) || sent.holdsInPieces(f.quote, date: d) || sent.settles(f.quote, date: d))
         if let old, old.isComplete, covers(d, old) {
             // The reader says as much or less, and nothing else.
             if d.isComplete, isChecked { s.date = agreed(s.date, old); s.questions.removeAll { $0.topic == .date } }
-            else if d.isComplete, takes() { s.date = Finding(d, .likely, evidence: [guessLabel]); s.questions.removeAll { $0.topic == .date } }
             else if d.isComplete { suggest(.date, old.text, "Is \(Facts.spoken(old)) right?", s.date.certainty, &s) }
             return
         }
@@ -128,8 +117,6 @@ extension Lookup {
         if isChecked {
             if let old, s.date.certainty > .unsure, !covers(old, d), rival.isOutranked(f.quote, by: s.date, nil) { s.date.certainty = .unsure; return dispute(.date, old.text, d.text, &s) }
             s.date = Finding(d, .likely, evidence: [label])
-        } else if takes() {
-            s.date = Finding(d, .likely, evidence: [guessLabel])
         } else if let old, s.date.certainty > .unsure {
             s.date.certainty = .unsure
             return dispute(.date, old.text, d.text, &s)
@@ -137,7 +124,7 @@ extension Lookup {
         s.questions.removeAll { $0.topic == .date }
     }
 
-    private static func leadPlace(_ f: LookupReply.Location?, _ sent: SentText, _ rival: Rival, _ trials: Trials, _ s: inout SortedShow) {
+    private static func leadPlace(_ f: LookupReply.Location?, _ sent: SentText, _ rival: Rival, _ s: inout SortedShow) {
         guard !isDisputed(.venue, s) else { return }
         let old = s.place.value ?? Place()
         guard let f, var p = place(f) else {
@@ -154,7 +141,8 @@ extension Lookup {
         // A town the reader knows from the room, whatever the reply calls it
         let isSupplied = p.city.map { c in f.basis == .known || !sent.names(c, f.quote) } ?? false
         let isAgainst = room != false && !isTown(old, p), isElsewhere = sent.isElsewhere(p)
-        let leads = trials.contains(.takeDisagreements), isTownTheirs = (trials.contains(.sameVenueTown) || leads && s.place.certainty == .likely) && room == true && isAgainst && p.city != nil && !isElsewhere && !(isSupplied && old.city.map(sent.holds) ?? false)
+        // The same room in two towns: theirs, unless they only know it and ours stands in the text.
+        let isTownTheirs = room == true && isAgainst && p.city != nil && !isElsewhere && !(isSupplied && old.city.map(sent.holds) ?? false)
         if isNamed, isSupplied, !isTownTheirs, isAgainst || isElsewhere {
             if room == true, isAgainst { s.place.certainty = .unsure; return dispute(.venue, written(old), written(p), &s) }
             p.city = nil; p.region = nil; p.country = nil
@@ -177,7 +165,6 @@ extension Lookup {
             return
         }
         if isNamed {
-            if old.venue != nil, !isSame, !isTownTheirs, !leads, rival.isOutranked(f.quote, by: s.place, old.venue) { s.place.certainty = .unsure; return dispute(.venue, written(old), written(p), &s) }
             let had = s.place
             s.place = isSame && old.venue != nil ? agreed(s.place, p) : Finding(p, .likely, evidence: evidence(s.place, keep: isSame))
             if isSupplied, had.certainty != .sure || old.city == nil { s.place.certainty = .likely }
@@ -188,8 +175,6 @@ extension Lookup {
                 let others = isSame || old.venue == nil ? [] : [written(old)]
                 return ask(Question(.venue, p.city == nil ? "Which town is \(venue) in? Without one, the venue can stand alone." : "Is this the \(venue) in \(p.city!)? No text names the town.", choices: [written(p)] + others), &s)
             }
-        } else if p.city != nil, takesGuess(s.place, .venue, rival, trials, s, isPossible: (isSame || old.venue == nil && old.city == nil) && !isElsewhere && !sent.isDoubted(f.quote), { $0 == written(old) || find(Gazetteer.venueKey(venue), in: Bytes(Gazetteer.venueKey($0).utf8)) != nil }) {
-            s.place = Finding(p, .likely, evidence: [guessLabel])
         } else if isSame, old.venue != nil {
             return suggest(.venue, written(p), "Was this at \(written(p))?", s.place.certainty, &s)
         } else if s.place.certainty > .unsure {
@@ -201,7 +186,7 @@ extension Lookup {
 
     // MARK: Songs
 
-    private static func leadSongs(_ songs: [LookupReply.Song]?, _ sent: SentText, _ rival: Rival, _ request: LookupRequest, _ trials: Trials, _ s: inout SortedShow) {
+    private static func leadSongs(_ songs: [LookupReply.Song]?, _ sent: SentText, _ rival: Rival, _ request: LookupRequest, _ s: inout SortedShow) {
         guard !isDisputed(.songs, s) else { return }
         guard let said = titles(songs, request, s) else {
             // A list that doesn't fit the files says nothing about them.
@@ -221,9 +206,9 @@ extension Lookup {
         var open = false, unnamed: [Int] = [], clash: (String, String)?
         for i in s.tracks.indices {
             let t = s.tracks[i].title, old = t.value
-            // No name anywhere for this one; the others keep theirs.
+            // The reader has names for others and none for this one: ours stands only when sure.
             guard let n = said[i] else {
-                if t.certainty == .likely, trials.contains(.emptyTitles) { s.tracks[i].title = .unknown }
+                if t.certainty == .likely { s.tracks[i].title = .unknown }
                 if s.tracks[i].title.certainty == .unsure { unnamed.append(i) }
                 continue
             }
@@ -253,13 +238,6 @@ extension SentText {
     func hasOtherBand(than name: String) -> Bool {
         let known = (titled.flatMap { NameParser.parse($0).bands } + artists).filter { NameLookup.isKnown(band: $0, listed: true) }
         return !known.isEmpty && !known.contains { Facts.related($0, name) }
-    }
-    /// The show's own folder or tags give a date or a year that isn't this one, or a weekday it wasn't.
-    func isAnotherDay(than d: ShowDate) -> Bool {
-        let hits = titled.flatMap { DateScanner.scan(tidy($0)) }.filter { !$0.dates.isEmpty }
-        if hits.contains(where: { h in !h.isRange && !h.dates.contains { Lookup.covers($0, d) } }) { return true }
-        let days = Set(titled.flatMap { words($0).filter(DateScanner.isFullDayName).compactMap(DateScanner.dayNumber) })
-        return !days.isEmpty && !days.contains { $0 == DateScanner.weekday(d) }
     }
 }
 

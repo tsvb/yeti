@@ -42,38 +42,22 @@ public struct LookupReply: Sendable, Hashable, Codable {
 
 extension Lookup {
     static let label = "online lookup"
-    /// The evidence of a fact that rests on a guess alone.
+    /// The evidence of a band that rests on a guess alone.
     public static let guessLabel = "online lookup's guess"
 
     /// The reply is evidence to be checked, never the truth: docs/LOOKUP.md, "What the engine does with a reply". `show` comes from the
     /// sorter; the customer's corrections are laid over the result, so they always win. Merging the same reply again changes nothing.
     public static func merge(_ reply: LookupReply, into show: SortedShow, request: LookupRequest) -> SortedShow {
-        merge(reply, into: show, request: request, disagreement: .readerLeads, trials: inUse)
+        merge(reply, into: show, request: request, disagreement: .readerLeads)
     }
-
-    /// Rules on trial, each measured alone and together by `lookup-merge`. Only under `readerLeads`.
-    package struct Trials: OptionSet, Sendable {
-        package let rawValue: Int
-        package init(rawValue: Int) { self.rawValue = rawValue }
-        /// A likely title for a file the reader leaves unnamed, while it names others, is withdrawn.
-        package static let emptyTitles = Self(rawValue: 1)
-        /// The same room in two towns: the reader's leads, unless only ours stands in the text.
-        package static let sameVenueTown = Self(rawValue: 2)
-        /// A quoted band, venue or town leads over what we read in a note too, and over a likely town.
-        package static let takeDisagreements = Self(rawValue: 4)
-        /// A guess answers an open band, date or venue that nothing here contradicts.
-        package static let takeGuesses = Self(rawValue: 8)
-    }
-    /// The ones the app uses.
-    static let inUse: Trials = []
 
     /// What a checked statement does to a likely fact it disagrees with. In the app the reader leads; the others are there to be measured against.
     package enum Disagreement: Sendable { case ask, replaceWeaker, readerLeads }
 
-    package static func merge(_ reply: LookupReply, into show: SortedShow, request: LookupRequest, disagreement: Disagreement, trials: Trials = []) -> SortedShow {
+    package static func merge(_ reply: LookupReply, into show: SortedShow, request: LookupRequest, disagreement: Disagreement) -> SortedShow {
         // A show whose files have changed since it was sent is another question.
         guard reply.version == 1, Set(request.files.map(\.path)) == Set(show.tracks.map(\.file)) else { return show }
-        if disagreement == .readerLeads { return lead(reply, show, request, trials) }
+        if disagreement == .readerLeads { return lead(reply, show, request) }
         var out = show
         switch reply.contains {
         case .notAShow: return show

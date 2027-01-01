@@ -137,13 +137,42 @@ private final class PretendLookup: @unchecked Sendable {
         #expect(!second.model.isRunning && second.pretend.sent.isEmpty)
     }
 
-    @Test func aGuessIsOnlyTheFirstSuggestionAndIsNotAskedForAgain() async throws {
-        let rig = try await LookupRig(open: 1) { _, _ in LookupReply(band: .init("Orchard Static", .guess, quote: "")) }
+    @Test func aGuessedBandIsUsedAndMarkedAsAGuess() async throws {
+        let rig = try await LookupRig(open: 1) { request, turn in
+            var reply = try await PretendLookup.band(request, turn)
+            reply.band = .init("Orchard Static", .guess, quote: "")
+            return reply
+        }
+        rig.model.start()
+        try await rig.finish()
+        let show = try #require(rig.library.shows.first)
+        #expect(show.show.band == Finding("Orchard Static", .likely, evidence: [Lookup.guessLabel]), "“How We Know” lists the evidence")
+        #expect(show.isSettled && show.isLookedUp && rig.model.waiting == 0)
+    }
+
+    /// Put in quotation marks that are nowhere, it is no more than a suggestion.
+    @Test func aBandWithAFalseQuoteIsOnlyTheFirstSuggestionAndIsNotAskedForAgain() async throws {
+        let rig = try await LookupRig(open: 1) { _, _ in LookupReply(band: .init("Orchard Static", .stated, quote: "not in the files")) }
         rig.model.start()
         try await rig.finish()
         let show = try #require(rig.library.shows.first)
         #expect(show.show.band.value == nil && !show.isSettled && show.isLookedUp && rig.model.waiting == 0)
         #expect(LookQuestions.all(for: show.show).first?.choices.first?.answer == .band("Orchard Static"))
+    }
+
+    @Test func aGuessedDateAndPlaceAreAnswersToTap() throws {
+        var show = SortedShow.sample()
+        show.date = .unknown
+        show.place = .unknown
+        for index in show.tracks.indices { show.tracks[index].title.certainty = .sure }
+        show.questions = [Question(.date, "When was this show?", choices: ["2012-07-08"])]
+        let request = try #require(Lookup.request(for: show, in: show.tracks.map { InputFile(path: $0.file, size: 1, audio: AudioInfo()) }))
+        let found = Lookup.merge(LookupReply(date: .init("2012-08-07", .guess, quote: ""), place: .init(venue: "Copperwick Room", city: "Port Ansel", region: "CA", .guess, quote: "")),
+                                 into: show, request: request)
+        #expect(found.date.value == nil && found.place.value == nil)
+        #expect(LookQuestions.all(for: found).map { $0.choices.map(\.answer) } == [
+            [.date(ShowDate(2012, 8, 7)), .date(ShowDate(2012, 7, 8))], [.place(Place(venue: "Copperwick Room", city: "Port Ansel", region: "CA"))]
+        ])
     }
 
     @Test func theListenersAnswerWins() async throws {

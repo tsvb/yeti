@@ -13,11 +13,6 @@ enum CLI {
           showsort lookup-ask <cases.json> --out <dir>                one request file for each show it isn't sure of
           showsort lookup-merge <cases.json> --replies <dir> [--detail]   the score before and after the replies, which have the requests' names: rule A asks about each disagreement, C lets the reply lead, as the app does; then how many facts of the replies alone are right, wrong, or not in the sheet
           With --every, for measuring only, both take sorted shows too, and lookup-merge adds rule B: better evidence replaces a likely fact.
-          Rules on trial, alone or together, are added to C as column D:
-            --empty-titles        a likely title for a file the reply leaves unnamed, while it names others, is withdrawn
-            --same-venue-town     the same room in two towns: the reply's town leads, unless only the app's stands in the text
-            --take-disagreements  a quoted band, venue or town leads over a likely one, and over what the app read in a note
-            --take-guesses        a guess answers an open band, full date or venue when nothing in the folder contradicts it
 
         Nothing in the folder is ever changed.
         """
@@ -27,9 +22,6 @@ enum CLI {
         var args = arguments
         func flag(_ name: String) -> Bool { if let i = args.firstIndex(of: name) { args.remove(at: i); return true }; return false }
         let json = flag("--json"), csv = flag("--csv"), detail = flag("--detail"), guesses = flag("--guesses"), every = flag("--every")
-        let switches: [(String, Lookup.Trials)] = [("--empty-titles", .emptyTitles), ("--same-venue-town", .sameVenueTown),
-                                                 ("--take-disagreements", .takeDisagreements), ("--take-guesses", .takeGuesses)]
-        let trials = switches.reduce(into: Lookup.Trials()) { if flag($1.0) { $0.insert($1.1) } }
         var output: String?
         if let i = args.firstIndex(of: "-o"), i + 1 < args.count { output = args[i + 1]; args.removeSubrange(i...i + 1) }
         func folder(_ name: String) -> URL? {
@@ -57,7 +49,7 @@ enum CLI {
             return lookupAsk(args[0], to: requests, every: every, out: out)
         case ("lookup-merge", 1):
             guard let replies else { out(usage); return 2 }
-            return lookupMerge(args[0], replies: replies, every: every, trials: trials, detail: detail, out: out)
+            return lookupMerge(args[0], replies: replies, every: every, detail: detail, out: out)
         case ("help", _), ("--help", _), ("-h", _): out(usage); return 0
         default: out(usage); return 2
         }

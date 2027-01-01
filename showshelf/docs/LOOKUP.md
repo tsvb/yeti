@@ -66,20 +66,17 @@ On the shows that are sent, the reader leads and the sorter is the second opinio
 2. `stated` and checked is used. Where the sorter had nothing or something else, it becomes `.likely`, with "online lookup" in its evidence. Where the two agree, the fact goes up one step, once.
    A date in the quote that can be read two ways is taken the way the reader read it, unless something else in the text is written the other way round.
    A venue is not stated when every line that has it doubts it ("Fox Theatre??"), or a note says the venue isn't certain: it stays a question.
-   Exception: when the sorter read its value in a note about this very show and the quote comes from a lesser place (a folder, file or tag), the customer is asked, with both as choices.
-   A town that is `known`, or called stated but found nowhere in the text, is `.likely` and never sure. It is not used when the sorter or the show's own folders and tags name another town.
-3. A guess never fills, changes or settles anything, also when it agrees with the sorter. It is a suggested answer to a question.
+   This also holds for a band, venue or town the sorter read in a note. For a date or a song there is an exception: when the sorter read its value in a note about this very show and the quote comes from a lesser place (a folder, file or tag), the customer is asked, with both as choices.
+   A town that is `known`, or called stated but found nowhere in the text, is `.likely` and never sure. It is not used when the show's own folders or tags name another town.
+   For the same venue in two towns the reply's town is used too, and only when it is `known` and the sorter's stands in the text is the customer asked.
+3. A guess of the band is used when the band is open, with `.likely` and never more, and `Lookup.guessLabel` as its only evidence, so the app says that it was a guess. In the blind tests 22 of 22 such guesses were right.
+   It is not used when the sorter has other candidates, when the show's folder, album or artist names another known band, or when the grouping is in question.
+   Any other guess never fills, changes or settles anything, also when it agrees with the sorter. It becomes the first suggested answer to the question, for one tap. Against a likely fact both are offered. Dates were right 20 times and wrong 3 times; for 6 of 20 venues the files didn't say.
 4. `null` means the text doesn't say. Only what the sorter was sure of stands; a `.likely` fact is asked about. So is a sure one that only a note gave, when the note may be another show's: the reply says `severalShows`, the grouping is in question, or the note lies outside the show's own folders. So a reply names every song it can, not only what was asked. A missing song list is ignored when the sorter lacks some titles too.
    An empty part of a `place` takes nothing away: the sorter's town stays, and so does its question unless the text names that town. A venue whose town nobody knows stays a question.
-5. Songs are used only when every audio file is listed exactly once. The ones without a title keep the sorter's; if it has none either, only those are asked about. The customer's own short title stays when the reader only spelled it out.
+5. Songs are used only when every audio file is listed exactly once. For one without a title the sorter's stands only when sure. A likely one is withdrawn, because the reader saw the same text, and only the ones without a name are asked about. The customer's own short title stays when the reader only spelled it out.
 6. Order, grouping and copies stay the sorter's. An order that agrees settles an open one; another order is only suggested. `severalShows` always asks a grouping question, `notAShow` changes nothing.
 7. The customer's own corrections are laid over the result, so they always win, and a later lookup never replaces them. Merging the same reply again changes nothing.
-
-Four more rules are on trial. None is in the app (`Lookup.inUse` is empty); `lookup-merge` takes each as a switch, alone or together, and shows the result as column D:
-- `--empty-titles`: when the reader names other files and leaves one empty, the sorter's likely title for it is withdrawn and asked about. A sure one stays.
-- `--same-venue-town`: the same venue in two towns. The reply's `stated` or `known` town is used. Still asked when only the sorter's town stands in the text, or the show's own folder or tags name another.
-- `--take-disagreements`: no exception for what the sorter read in a note, for band, venue and town; and a likely town yields as above. The quote must be in the text.
-- `--take-guesses`: a guess answers an open band, full date or venue with its town. Not when the sorter has other candidates, when the show's folder, album or artist names another band, day or town, when the text doubts the venue, or when the grouping is in question. It is `.likely`, with `Lookup.guessLabel` as its only evidence, so the app can say that it was a guess.
 
 `Lookup.alternatives(before:after:)` gives what the reader replaced: `before` is the sorter's show, `after` the merged one. At most one entry for each of band, date, venue and songs, with `choices` [value now, the sorter's value] and no text. A fact with an open question, or one that was only completed, is not in it.
 

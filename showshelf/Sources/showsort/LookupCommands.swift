@@ -41,12 +41,11 @@ extension CLI {
         return 0
     }
 
-    static func lookupMerge(_ path: String, replies: URL, every: Bool, trials: Lookup.Trials, detail: Bool, out: (String) -> Void) -> Int32 {
+    static func lookupMerge(_ path: String, replies: URL, every: Bool, detail: Bool, out: (String) -> Void) -> Int32 {
         guard let corpus = corpus(path, out: out) else { return 1 }
-        struct Rule { var name: String, disagreement: Lookup.Disagreement, trials: Lookup.Trials = [], after = ScoreReport(), nowWrong = 0, nowAsked = 0 }
+        struct Rule { var name: String, disagreement: Lookup.Disagreement, after = ScoreReport(), nowWrong = 0, nowAsked = 0 }
         var rules = [Rule(name: "A: ask", disagreement: .ask), Rule(name: "C: reader leads", disagreement: .readerLeads)]
         if every { rules.insert(Rule(name: "B: replace", disagreement: .replaceWeaker), at: 1) }
-        if !trials.isEmpty { rules.append(Rule(name: "D: C with the rules on trial", disagreement: .readerLeads, trials: trials)) }
         let tally = LookupTally()
         var before = ScoreReport(), wanted = 0, merged = 0, unanswered = 0, unreadable = 0, said: [Lookup.Claim: Int] = [:]
         for (i, c) in corpus.cases.enumerated() {
@@ -70,7 +69,7 @@ extension CLI {
             if every { tally.read(old, was, Dictionary(pairs.map { ($0.0, ($0.1, $0.2)) }, uniquingKeysWith: { a, _ in a }), files, c, detail: detail, out: out) }
             for r in rules.indices {
                 var new = old
-                for (k, reply, request) in pairs { new.shows[k] = Lookup.merge(reply, into: new.shows[k], request: request, disagreement: rules[r].disagreement, trials: rules[r].trials) }
+                for (k, reply, request) in pairs { new.shows[k] = Lookup.merge(reply, into: new.shows[k], request: request, disagreement: rules[r].disagreement) }
                 let now = Scoring.score(new, files: files, answers: c.answer)
                 rules[r].after += now
                 if detail {

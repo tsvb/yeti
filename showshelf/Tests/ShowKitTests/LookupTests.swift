@@ -280,14 +280,22 @@ struct LookupMergeTests {
         #expect(try lead(R(place: .init(venue: "Fennimore Hall", .stated, quote: "Fennimore Hall")), show(place: Finding(Place(venue: "Fennimore Hall", city: "Easton"), .likely))).place.value?.city == "Easton")
     }
 
-    /// "Paper Lanterns" stands in the folder's name only; the page about this show says something else.
-    @Test func underCOurOwnNoteAgainstALesserPlaceAsks() throws {
-        func go(_ old: Finding<String>, quote: String) throws -> SortedShow { try lead(R(band: .init("Paper Lanterns", .stated, quote: quote)), show(band: old)) }
-        let noted = Finding("Marlow Kites", .sure, evidence: ["text file"])
-        #expect(try go(noted, quote: "mk91-11-02").questions.first?.choices == ["Marlow Kites", "Paper Lanterns"])
-        #expect(try go(noted, quote: "2 Nov 1991").band.value == "Paper Lanterns", "the same page")
-        #expect(try go(Finding("Marlow Kites", .sure, evidence: ["folder name"]), quote: "mk91-11-02").band.value == "Paper Lanterns")
-        #expect(try go(Finding("Harbor Choir", .sure, evidence: ["text file"]), quote: "mk91-11-02").band.value == "Paper Lanterns", "not in the page")
+    /// The page about this show names the song; the reader names another and quotes only a file's name.
+    @Test func underCASongInOurOwnNoteAgainstALesserPlaceAsks() throws {
+        func go(_ old: Finding<String>, quote: String) throws -> SortedShow {
+            try lead(R(songs: (1...3).map { .init(file: $0, $0 == 1 ? "Glass Harbor" : "Song \($0)", .stated, quote: $0 == 1 ? quote : "t0\($0).flac") }), show(titles: [old, .unknown, .unknown]))
+        }
+        let noted = Finding("Copper Wire", .sure, evidence: ["text file"])
+        #expect(try go(noted, quote: "t01.flac").questions.first?.choices == ["Copper Wire", "Glass Harbor"])
+        #expect(try go(noted, quote: "2. Slow Ferry").tracks[0].title.value == "Glass Harbor", "the same page")
+        #expect(try go(Finding("Copper Wire", .sure, evidence: ["tags"]), quote: "t01.flac").tracks[0].title.value == "Glass Harbor")
+        #expect(try go(Finding("Harbor Light", .sure, evidence: ["text file"]), quote: "t01.flac").tracks[0].title.value == "Glass Harbor", "not in the page")
+    }
+
+    @Test func underCAQuotedBandLeadsOverOurNote() throws {
+        func go(_ name: String, quote: String) throws -> SortedShow { try lead(R(band: .init(name, .stated, quote: quote)), show(band: Finding("Marlow Kites", .sure, evidence: ["text file"]))) }
+        #expect(try go("Paper Lanterns", quote: "mk91-11-02").band == Finding("Paper Lanterns", .likely, evidence: ["online lookup"]))
+        #expect(try go("Paper Lanterns", quote: "nowhere").questions.first?.choices == ["Marlow Kites", "Paper Lanterns"])
     }
 
     @Test func underCAGuessNeedsTheSortersAgreement() throws {
@@ -404,66 +412,68 @@ struct LookupMergeTests {
     @Test func aPartOfTheSongsIsUsed() throws {
         let s = try lead(songs([1, 2, 3], ["Copper Wire", nil, nil]), show(questions: [Question(.songs, "?")]))
         #expect(s.tracks.map(\.title.value) == ["Copper Wire", nil, nil] && s.tracks.map(\.title.certainty) == [.likely, .unsure, .unsure] && s.questions.map(\.topic) == [.songs])
-        #expect(try lead(songs([1, 2, 3], ["Copper Wire", nil, nil]), show(titles: [.unknown, Finding("Slow Ferry", .sure), Finding("Waltz", .likely)])).tracks.map(\.title.value) == ["Copper Wire", "Slow Ferry", "Waltz"])
-    }
-
-    // MARK: Rules on trial
-
-    private func trial(_ t: Lookup.Trials, _ r: R, _ s: SortedShow, _ more: [InputFile] = []) throws -> SortedShow {
-        let q = try #require(Lookup.anyRequest(for: s, in: files() + more)), once = Lookup.merge(r, into: s, request: q, disagreement: .readerLeads, trials: t)
-        #expect(Lookup.merge(r, into: once, request: q, disagreement: .readerLeads, trials: t) == once, "merging twice")
-        return once
+        #expect(try lead(songs([1, 2, 3], ["Copper Wire", nil, nil]), show(titles: [.unknown, Finding("Slow Ferry", .sure), Finding("Waltz", .likely)])).tracks.map(\.title.value) == ["Copper Wire", "Slow Ferry", nil])
     }
 
     @Test func aTitleTheReaderLeavesEmptyIsWithdrawnWhenOnlyLikely() throws {
-        func go(_ t: Lookup.Trials, _ c: Certainty) throws -> SortedShow {
-            try trial(t, songs([1, 2, 3], ["Copper Wire", nil, "Tin Roof Waltz"]), show(titles: [.unknown, Finding("Slow Ferry", c, evidence: ["text file"]), .unknown]))
+        func go(_ c: Certainty) throws -> SortedShow {
+            try lead(songs([1, 2, 3], ["Copper Wire", nil, "Tin Roof Waltz"]), show(titles: [.unknown, Finding("Slow Ferry", c, evidence: ["text file"]), .unknown]))
         }
-        #expect(try go([], .likely).tracks[1].title.value == "Slow Ferry" && go(.emptyTitles, .sure).tracks[1].title.value == "Slow Ferry")
-        let s = try go(.emptyTitles, .likely)
+        #expect(try go(.sure).tracks[1].title.value == "Slow Ferry")
+        let s = try go(.likely)
         #expect(s.tracks.map(\.title.value) == ["Copper Wire", nil, "Tin Roof Waltz"] && s.questions.map(\.topic) == [.songs])
     }
 
     @Test func theSameRoomInAnotherTownFollowsTheReader() throws {
-        func go(_ t: Lookup.Trials, _ city: String, reply: String = "Wexton", _ basis: R.Basis = .known, more: [InputFile] = []) throws -> SortedShow {
-            try trial(t, place(reply, basis), show(place: Finding(Place(venue: "Fennimore Hall", city: city), .likely, evidence: ["text file"])), more)
+        func go(_ city: String, _ basis: R.Basis = .known, more: [InputFile] = []) throws -> SortedShow {
+            try lead(place("Wexton", basis), show(place: Finding(Place(venue: "Fennimore Hall", city: city), .likely, evidence: ["text file"])), more)
         }
-        #expect(try go([], "Easton").place.certainty == .unsure)
-        let s = try go(.sameVenueTown, "Easton")
+        let s = try go("Easton")
         #expect(s.place.value == Place(venue: "Fennimore Hall", city: "Wexton") && s.place.certainty == .likely && s.questions.isEmpty)
         // "Dunmore" is what the page says, and the reply's town is only known.
-        #expect(try go(.sameVenueTown, "Dunmore").place.certainty == .unsure)
+        #expect(try go("Dunmore").place.certainty == .unsure)
         // Both are written down.
-        #expect(try go(.sameVenueTown, "Dunmore", .stated, more: [note("\(folder)/x.txt", "Wexton")]).place.value?.city == "Wexton")
+        #expect(try go("Dunmore", .stated, more: [note("\(folder)/x.txt", "Wexton")]).place.value?.city == "Wexton")
     }
 
     @Test func aQuotedDisagreementLeadsOverOurNote() throws {
-        func go(_ t: Lookup.Trials, quote: String) throws -> SortedShow {
-            try trial(t, R(band: .init("Paper Lanterns", .stated, quote: quote), place: .init(venue: "Harbor Tent", city: "Easton", .stated, quote: quote)),
-                      show(band: Finding("Marlow Kites", .likely, evidence: ["text file"]), place: Finding(Place(venue: "Fennimore Hall", city: "Dunmore"), .likely, evidence: ["text file"])))
+        func go(quote: String) throws -> SortedShow {
+            try lead(R(band: .init("Paper Lanterns", .stated, quote: quote), place: .init(venue: "Harbor Tent", city: "Easton", .stated, quote: quote)),
+                     show(band: Finding("Marlow Kites", .likely, evidence: ["text file"]), place: Finding(Place(venue: "Fennimore Hall", city: "Dunmore"), .likely, evidence: ["text file"])))
         }
-        #expect(try go([], quote: "mk91-11-02").questions.map(\.topic) == [.band, .venue])
-        let s = try go(.takeDisagreements, quote: "mk91-11-02")
+        let s = try go(quote: "mk91-11-02")
         #expect(s.band == Finding("Paper Lanterns", .likely, evidence: ["online lookup"]) && s.place.value?.venue == "Harbor Tent" && s.questions.isEmpty)
-        #expect(try go(.takeDisagreements, quote: "not in the text").questions.count == 2)
+        #expect(try go(quote: "not in the text").questions.count == 2)
     }
 
-    @Test func aGuessAnswersOnlyWhatNothingContradicts() throws {
-        func go(_ t: Lookup.Trials, _ r: R, _ s: SortedShow) throws -> SortedShow { try trial(t, r, s) }
-        let guess = R(band: .init("Marlow Kites", .guess, quote: ""), date: .init("1991-11-02", .guess, quote: ""), place: .init(venue: "Fennimore Hall", city: "Dunmore", .guess, quote: ""))
-        let open = show(questions: [Question(.band, "Who?"), Question(.date, "When?"), where_])
-        #expect(try go([], guess, open).questions.count == 3)
-        let s = try go(.takeGuesses, guess, open)
-        #expect(s.band == Finding("Marlow Kites", .likely, evidence: [Lookup.guessLabel]) && s.date == Finding(ShowDate(1991, 11, 2), .likely, evidence: [Lookup.guessLabel]))
-        #expect(s.place.value?.venue == "Fennimore Hall" && s.place.evidence == [Lookup.guessLabel] && s.questions.isEmpty)
-        // A likely fact of ours still asks; the folder "mk91-11-02" gives its own day; our choices don't have it; a room needs its town; a month is no day.
-        #expect(try go(.takeGuesses, guess, show(band: Finding("Paper Lanterns", .likely, evidence: ["tags"]))).band.certainty == .unsure)
-        for r in [R(date: .init("1991-11-03", .guess, quote: "")), R(date: .init("1991-11-??", .guess, quote: "")), R(place: .init(venue: "Fennimore Hall", .guess, quote: ""))] {
-            let t = try go(.takeGuesses, r, open)
-            #expect(t.date.certainty == .unsure && t.place.certainty == .unsure && t.questions.count == 3)
-        }
-        #expect(try go(.takeGuesses, guess, show(questions: [Question(.band, "Which?", choices: ["Paper Lanterns", "Harbor Choir"])])).band.certainty == .unsure)
-        #expect(try go(.takeGuesses, guess, show(band: Finding("Harbor Choir", .unsure, evidence: ["tags"]), questions: [ask])).band.certainty == .unsure)
+    // MARK: Guesses
+
+    private let guess = R(band: .init("Marlow Kites", .guess, quote: ""), date: .init("1991-11-02", .guess, quote: ""), place: .init(venue: "Fennimore Hall", city: "Dunmore", .guess, quote: ""))
+
+    @Test func aGuessNamesTheBandAndSuggestsTheRest() throws {
+        let s = try lead(guess, show(questions: [Question(.band, "Who?"), Question(.date, "When?", choices: ["1991-11-15"]), where_]))
+        #expect(s.band == Finding("Marlow Kites", .likely, evidence: [Lookup.guessLabel]))
+        #expect(s.date.value == nil && s.place.value == nil && s.questions.map(\.topic) == [.date, .venue])
+        #expect(s.questions.first?.choices == ["1991-11-02", "1991-11-15"] && s.questions.last?.choices.first == "Fennimore Hall, Dunmore")
+        // Nothing was asked yet.
+        #expect(try lead(guess, show()).questions.map(\.choices) == [["1991-11-02"], ["Fennimore Hall, Dunmore"]])
+        // Only part of it is open.
+        let part = try lead(guess, show(date: Finding(ShowDate(1991, 11), .unsure), place: Finding(Place(venue: "Fennimore Hall"), .unsure)))
+        #expect(part.date.certainty == .unsure && part.place.certainty == .unsure && part.questions.map(\.choices) == [["1991-11-02"], ["Fennimore Hall, Dunmore"]])
+    }
+
+    /// Both answers can be tapped.
+    @Test func aGuessAgainstALikelyFactAsks() throws {
+        let s = try lead(guess, show(band: Finding("Paper Lanterns", .likely, evidence: ["tags"]), date: Finding(ShowDate(1991, 11, 3), .likely, evidence: ["tags"]),
+                                     place: Finding(Place(venue: "Harbor Tent", city: "Easton"), .likely, evidence: ["tags"])))
+        #expect([s.band.certainty, s.date.certainty, s.place.certainty] == [.unsure, .unsure, .unsure])
+        #expect(s.questions.map(\.choices) == [["Paper Lanterns", "Marlow Kites"], ["1991-11-03", "1991-11-02"], ["Harbor Tent, Easton", "Fennimore Hall, Dunmore"]])
+    }
+
+    @Test func aBandWithAnotherCandidateIsNotGuessed() throws {
+        #expect(try lead(guess, show(questions: [Question(.band, "Which?", choices: ["Paper Lanterns", "Harbor Choir"])])).questions.first?.choices == ["Marlow Kites", "Paper Lanterns", "Harbor Choir"])
+        #expect(try lead(guess, show(questions: [Question(.band, "Which?", choices: ["Paper Lanterns", "Marlow Kites"])])).band.certainty == .likely)
+        #expect(try lead(guess, show(band: Finding("Harbor Choir", .unsure, evidence: ["tags"]), questions: [ask])).band.certainty == .unsure)
     }
 
     // MARK: Venue and town
