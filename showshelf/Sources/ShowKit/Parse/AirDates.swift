@@ -9,7 +9,7 @@ enum AirDates {
     private static let within: Set<String> = ["at", "in", "from", "im", "au", "a", "aus", "en"]
 
     static func settle(_ source: [String]) -> (lines: [String], aired: [DateHit]) {
-        var out: [String] = [], aired: [DateHit] = [], underFiller = false, source = corrected(mail(source))
+        var out: [String] = [], aired: [DateHit] = [], underFiller = false, source = corrected(mail(source)).map(withoutSlip)
         let all = Bytes(source.prefix(60).joined(separator: " ").utf8.prefix(6000)).map(\.lower)
         // "folder is right, txt is wrong"
         if ["folder is right", "folder is correct", "folder name is right", "folder name is correct", "txt is wrong", "text file is wrong"].contains(where: { find($0, in: all) != nil }), let i = source.firstIndex(where: { DateScanner.scan($0).contains(where: \.isComplete) }), let h = DateScanner.scan(source[i]).first(where: \.isComplete) {
@@ -43,6 +43,40 @@ enum AirDates {
     static func isPlain(_ s: String) -> Bool { let w = Set(words(s)); return w.isDisjoint(with: air) && w.isDisjoint(with: copied.subtracting(["of"])) }
 
     static func isCorrection(_ source: [String]) -> Bool { corrected(source) != source }
+
+    /// "Fox Theatre?? no, Orpheum, Boston": the writer put it right on the spot, so only the second word counts. A label, a song's number and, where one
+    /// part alone was wrong, the parts before it stay.
+    static func withoutSlip(_ l: String) -> String {
+        guard l.utf8.count < 240 else { return l }
+        let b = Bytes(l.utf8), low = b.map(\.lower)
+        var from = b.startIndex
+        while let q = b[from...].firstIndex(where: { $0 == 63 }) {
+            var e = q
+            while e < b.count, [63, 41, 33].contains(b[e]) { e += 1 }
+            let marks = b[q..<e].count { $0 == 63 }
+            from = e
+            while e < b.count, [32, 46, 44, 45, 59, 40].contains(b[e]) { e += 1 }
+            guard let turn = turns.first(where: { low[e...].starts(with: $0.utf8) && (e + $0.utf8.count == b.count || !low[e + $0.utf8.count].isWord) }) else { continue }
+            e += turn.utf8.count
+            // "What? No, Really" may be a song; "Fox? no, Orpheum" is none.
+            guard marks > 1 || b[e - turn.utf8.count].isLower, e < b.count, [32, 44, 58, 46, 59, 45, 33].contains(b[e]) else { continue }
+            var rest = trim(string(Bytes(b[e...])), " ,.:;-!)")
+            for w in ["wait, ", "wait ", "it was ", "it's ", "it’s ", "its ", "this is ", "that's ", "make that ", "must be ", "actually ", "the ", "sorry, "] where rest.lowercased().hasPrefix(w) { rest = String(rest.dropFirst(w.count)) }
+            // "Blue Ox?? (no, the Cabooze), Minneapolis"
+            if let z = rest.utf8.firstIndex(of: 41), !rest.utf8[..<z].contains(40) { rest.remove(at: z) }
+            // A whole explanation is read where it stands.
+            guard !rest.contains(". "), !rest.contains("\""), words(rest).count > 0, words(rest).count < 12, !rest.utf8.contains(63), !PlaceParser.isHedged(rest), !["idea", "clue", "one", "way", "longer", "info", "label", "date", "venue", "more"].contains(words(rest)[0]) else { return l }
+            var head = string(Bytes(b[..<q]))
+            let i = find(": ", in: Bytes(head.utf8)).map { $0 + 2 } ?? Bytes(head.utf8).prefix(5).firstIndex(where: { $0 == 46 || $0 == 41 }).flatMap { k in Bytes(head.utf8)[..<k].allSatisfy(\.isDigit) && k > 0 ? k + 2 : nil } ?? 0
+            var label = string(Bytes(head.utf8.prefix(i))); head = string(Bytes(head.utf8.dropFirst(i)))
+            let before = splitOn(" - ", head).dropLast()
+            if !before.isEmpty { label += before.joined(separator: " - ") + " - "; head = splitOn(" - ", head).last! }
+            let kept = splitOn(", ", head).dropLast()
+            return label + (rest.contains(",") || kept.isEmpty ? "" : kept.joined(separator: ", ") + ", ") + rest
+        }
+        return l
+    }
+    private static let turns = ["no wait", "no", "nope", "nah", "wait no", "actually", "correction", "scratch that", "strike that", "edit", "nein", "non"]
 
     /// "this one isnt bonnaroo like the folder says, its the Louisville Palace": what comes after the correction, a line for each point
     private static func corrected(_ source: [String]) -> [String] {

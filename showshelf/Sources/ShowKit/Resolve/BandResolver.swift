@@ -135,6 +135,8 @@ enum BandResolver {
         for i in votes.indices where votes[i].isGuess && votes[i].label == "text file" && votes[i].name.utf8.first?.isLower == true && find(". ", in: Bytes(votes[i].name.utf8)) != nil { votes[i].weight *= 0.4 }
         if votes.isEmpty, let g = e.texts.first(where: { $0.isGeneral && $0.bands.count == 1 && Gazetteer.band($0.bands[0]) != nil }) { votes.append(BandVote(name: g.bands[0], weight: 1.8, label: g.label)) }
         votes = votes.map(spelled)
+        // "SBD" or "Maxell XLII 90" in the artist tag says nothing against a name that could be one.
+        if votes.contains(where: { !NameParser.isNoName($0.name) }) { votes.removeAll { NameParser.isNoName($0.name) } }
         // "n1 = 11/20/98"
         votes.removeAll { v in v.isGuess && v.label == "text file" && v.name.utf8.count < 3 && v.name.utf8.contains(where: \.isDigit) && Gazetteer.band(v.name) == nil }
         // "Culture + Mighty Diamonds Reggae Sunsplash 87 (Culture only)"

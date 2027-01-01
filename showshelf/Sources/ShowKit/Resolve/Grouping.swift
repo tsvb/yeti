@@ -512,8 +512,24 @@ enum Grouping {
         return out
     }
 
+    /// "wilco_01 … wilco_05, hot_tuna_01 … hot_tuna_04" and a note that names both bands
+    private static func byBill(_ u: Unit) -> [Unit]? {
+        guard u.files.count > 3, Set(u.files.map(\.dir)).count == 1, u.files.count < 300 else { return nil }
+        let by = Dictionary(grouping: u.files) { foldKey(string(Bytes($0.stem.utf8).prefix { !$0.isDigit })) }
+        guard (2...6).contains(by.count), by.values.allSatisfy({ g in
+            let n = g.compactMap { Int(string(Bytes(Bytes($0.stem.utf8).drop { !$0.isDigit }.prefix(while: \.isDigit).prefix(4)))) }
+            return g.count > 1 && n.count == g.count && Set(n).count == n.count && n.contains(1)
+        }), case let marks = by.keys.sorted(), SharedBill.names(marks, lines: SharedBill.lines(u.folder, u.texts.filter { !$0.isSidecar }.map(\.string))) != nil else { return nil }
+        return marks.map { m in
+            let s = slice(u, by[m]!), parsed = FileNames.parse(s.files.map(\.stem)); s.family = m
+            for i in s.files.indices { s.files[i].name = parsed[i] }
+            return s
+        }
+    }
+
     /// "rre01…05, dvk01…04": each label counts from one.
     private static func byFamily(_ u: Unit) -> [Unit] {
+        if let parts = byBill(u) { return parts }
         if !u.isSlice, u.texts.allSatisfy(\.isSidecar), let parts = LooseSongs.byBand(u.files, folder: u.folder) {
             return parts.map { files in
                 let s = slice(u, files), parsed = FileNames.parse(files.map(\.stem))

@@ -67,8 +67,10 @@ public enum Sorter {
         Draft.shared(drafts)
         Draft.neighbors(drafts)
         for d in drafts { Trust.settle(&d.show, d.signals); d.doubtScan(); d.lookTwice() }
+        Draft.bills(drafts)
         Draft.consult(ListLines(files), drafts)
         Draft.borrowTowns(drafts)
+        Draft.suggestBands(drafts)
         return (drafts, loose)
     }
 
@@ -939,6 +941,11 @@ final class Draft {
                 p.place.venue = w.joined(separator: " ")
                 places.append(PlaceVote(place: p, weight: 1, label: label)); break
             }
+        }
+        places = places.compactMap { v in
+            guard let room = v.place.place.venue, !v.place.knownVenue, NameParser.isNoName(room) else { return v }
+            var v = v; v.place.place.venue = nil
+            return v.place.place == Place() ? nil : v
         }
         var (place, placeQ) = PlaceResolver.resolve(places, band: band.certainty > .unsure ? band.value : nil)
         // Nobody to say who played, and the only name for the room comes from the words that should have told.

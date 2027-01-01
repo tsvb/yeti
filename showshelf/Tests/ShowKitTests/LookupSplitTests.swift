@@ -56,6 +56,14 @@ struct LookupSplitTests {
         #expect(t.map(\.date.value?.day) == [19, 20] && t[0].date.certainty > .unsure, "\(t.map(\.date)) \(t.map(\.questions))")
     }
 
+    /// Two bands on one night: no question about the day, and each part has its own band.
+    @Test func twoBandsMayShareTheNight() throws {
+        for (layout, line) in [("wilco 4, hottuna 3", "Wilco, Hot Tuna"), ("ht 3, wil 4", "Wilco with Hot Tuna")] {
+            let s = try #require(try split(paths(layout), page: line + "\n1994-07-19\nEbbets Field, Denver, CO\n"))
+            #expect(Set(s.compactMap(\.band.value)) == ["Wilco", "Hot Tuna"] && s.allSatisfy { $0.date.certainty > .unsure && !$0.questions.contains { $0.topic == .date } }, "\(layout) \(s.map(\.band))")
+        }
+    }
+
     @Test func aPageWithOneShowsNameIsItsOwn() throws {
         let page = "Wilco\n1994-07-19\nEbbets Field, Denver, CO\n\n1. Long Road\n2. Two Trains\n3. Juliette\n4. Dixie Chicken\n"
         let s = try #require(try split(paths("river 4, lake 4"), page: page, pagePath: "river.txt"))

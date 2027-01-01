@@ -125,6 +125,23 @@ enum NameParser {
         if w[0] == "w" || w[0] == "with" { return true }
         return w.contains { copyWords.contains($0) || isTechnical($0) }
     }
+    /// "DAT Master", "Maxell XLII 90", "Kiss the Stone Records": the tape, its maker or the label, where a band or a room should stand. Never a name we know.
+    static func isNoName(_ s: String) -> Bool {
+        let w = words(s)
+        guard !w.isEmpty, w.count < 7, Gazetteer.band(s) == nil, Gazetteer.venue(s) == nil else { return false }
+        if w.count > 1, ["records", "productions", "discs", "bootlegs"].contains(w[w.count - 1]) { return true }
+        let isPlain = { (t: String) in t.utf8.allSatisfy(\.isDigit) || ["the", "a", "of", "from", "and", "my", "unknown", "live", "recording", "recordings", "recorded", "taper", "tapers", "collection", "trade", "trader", "set", "sets", "1st", "2nd", "3rd", "first", "low", "high", "great", "good", "quality", "sound", "hz", "khz", "bit", "x"].contains(t) }
+        let real = w.filter { !isPlain($0) }
+        // Alone, "Master" and "Silver" are words anybody may use for a name.
+        return !real.isEmpty && real.allSatisfy { copyWords.contains($0) || isTechnical($0) || isGear($0) } && (real.count > 1 || isTechnical(real[0]) && !["silver", "gold", "pro", "radio"].contains(real[0]) || isGear(real[0]) || ["cassette", "soundboard", "bootleg"].contains(real[0]))
+            || ["unknown taper", "the taper", "unknown trader", "my tapes", "audience recording", "live recording"].contains(foldKey(s))
+    }
+    private static func isGear(_ w: String) -> Bool {
+        if ["maxell", "tdk", "sony", "basf", "memorex", "fuji", "denon", "nakamichi", "schoeps", "neumann", "akg", "sennheiser", "zoom", "tascam", "edirol", "marantz", "nagra", "xlii", "xl2", "uxs", "uxpro", "dat", "dats", "adat", "minidisc", "cdr", "cdrs", "audience", "soundboard", "matrix", "broadcast", "fm", "mics", "etree"].contains(w) { return true }
+        // "SA90", "MK4", "24bit", "96khz", "C60", "flac16"
+        let digits = w.utf8.filter(\.isDigit).count, letters = string(Bytes(w.utf8.filter { !$0.isDigit }))
+        return digits > 0 && ["sa", "sax", "ma", "mk", "km", "c", "bit", "khz", "k", "flac", "flacf", "mp", "d", "xl", "dr", "pcm", "r", "h"].contains(letters) && w.utf8.count < 8
+    }
     static func isTechnical(_ w: String) -> Bool { formatWords.contains(w) || sourceKind(w) != nil }
 
     static func showOfDay(_ key: String) -> String? {

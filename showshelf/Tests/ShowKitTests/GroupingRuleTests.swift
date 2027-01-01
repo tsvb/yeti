@@ -142,3 +142,90 @@ private func files(_ r: SortResult) -> [String] { (r.shows.flatMap { $0.tracks.m
         #expect(!Songs.isClosing("i was standing by the river", after: ["long road", "two trains", "juliette", "tin roof"]))
     }
 }
+
+@Suite struct SharedBillTests {
+    private func shows(_ folder: String, _ marks: [String], page: String?) -> SortResult {
+        sorted(marks.enumerated().flatMap { k, m in (1...(4 - k)).map { "\(folder)/\(m)0\($0)" } }, page: page.map { $0 + "\n1999-07-19\nEbbets Field, Denver, CO\n" })
+    }
+    private let folder = "1999-07-19 Ebbets Field Denver CO"
+
+    /// The note's first line | the two marks | the two bands
+    @Test(arguments: ["Wilco and Hot Tuna|wilco|hottuna|Wilco|Hot Tuna", "Wilco, Hot Tuna|wil|ht|Wilco|Hot Tuna", "Wilco w/ Hot Tuna|wilco_|hot_tuna_|Wilco|Hot Tuna", "Hot Tuna opening for Wilco|wilco|tuna|Wilco|Hot Tuna", "The Kites + Ferry Lane|kites|ferry|The Kites|Ferry Lane"])
+    func eachPartHasItsOwnBand(_ line: String) {
+        let p = line.split(separator: "|").map(String.init), r = shows(folder, [p[1], p[2]], page: p[0])
+        #expect(r.shows.count == 2 && Set(r.shows.compactMap(\.band.value)) == [p[3], p[4]], "\(r.shows.map(\.band))")
+        #expect(r.shows.allSatisfy { s in s.band.certainty > .unsure && s.date.value?.text == "1999-07-19" && s.date.certainty > .unsure && !s.questions.contains { $0.topic == .date || $0.topic == .band } })
+        #expect(r.shows.first { $0.tracks.count == 4 }?.band.value == p[3], "and the right one")
+    }
+    @Test func theFolderNamesThemToo() {
+        let r = shows("Wilco + Hot Tuna 1999-07-19 Denver", ["wilco", "tuna"], page: nil)
+        #expect(Set(r.shows.compactMap(\.band.value)) == ["Wilco", "Hot Tuna"] && r.shows.allSatisfy { $0.place.value?.venue == nil })
+    }
+    // Marks that are no band on the bill
+    @Test(arguments: [("Wilco", "river", "lake"), ("Wilco", "ebb", "den"), ("Wilco\nRiver / Lake / Two Trains", "river", "lake"), ("Wilco and Hot Tuna", "river", "lake"), ("Wilco and Hot Tuna", "wilco", "lake")])
+    func otherMarksGiveNoBand(_ page: String, _ a: String, _ b: String) {
+        let r = shows(folder, [a, b], page: page)
+        #expect(r.shows.allSatisfy { s in !["River", "Lake", "Ebbets Field", "Denver"].contains(s.band.value ?? "") && !(s.band.value == "Hot Tuna" && s.band.certainty > .unsure) }, "\(r.shows.map(\.band))")
+    }
+    @Test func marksAndNames() {
+        #expect(SharedBill.names(["wilco", "wil"], lines: ["Wilco / Wilson"]) == nil, "one mark fits both")
+        #expect(SharedBill.names(["a", "b"], lines: ["Alpha / Beta"]) == nil)
+        #expect(SharedBill.names(["wilco", "ht"], lines: ["Denver", "Wilco:", "Hot Tuna:"]) == ["Wilco", "Hot Tuna"])
+    }
+}
+
+@Suite struct NoNameTests {
+    private static let junk = ["SBD", "Soundboard Master", "Maxell XLII 90", "DAT Master", "FLAC16", "FM Broadcast", "Audience Recording", "Kiss The Stone Records", "Schoeps MK4", "TDK SA90", "Unknown Taper", "24bit 96kHz", "Live Bootleg", "EAC SHN", "Crystal Cat Records"]
+    private func show(_ folder: String, artist: String?, page: String? = nil) throws -> SortedShow {
+        var all = (1...4).map { i in var a = AudioInfo(); a.sampleRate = 44100; a.frames = Int64(300 + i * 7) * 44100; a.audioHash = "\(i)"; a.tags.artist = artist; return InputFile(path: "\(folder)/0\(i).flac", size: 9, audio: a) }
+        if let page { all.append(InputFile(path: folder + "/info.txt", size: 9, text: Array(page.utf8))) }
+        return try #require(Sorter.sort(all).shows.first)
+    }
+    /// The tape, its maker or the label stands where a name should, and a band that is one stands somewhere else.
+    @Test(arguments: junk) func whatIsNoNameBlocksNone(_ word: String) throws {
+        for s in try [show("Wilco 1994-07-20 Denver", artist: word), show("\(word) 1994-07-20 Denver", artist: "Wilco"), show("1994-07-20 Denver", artist: nil, page: "\(word)\nWilco\n1994-07-20\nEbbets Field, Denver, CO\n\n1. Long Road\n2. Two Trains\n3. Juliette\n4. Tin Roof\n")] {
+            #expect(s.band.value == "Wilco" && s.band.certainty > .unsure, "\(s.band)")
+            #expect(s.place.value?.venue.map(foldKey) != foldKey(word), "nor is it a room")
+        }
+    }
+    @Test(arguments: ["Wilco", "Hot Tuna", "The Kites", "Silver", "Master", "Gravel Choir", "Live Oak", "Tape Worm Boys", "The Matrix Kings", "Sony Rollins", "Record Shop", "Sound Tribe"]) func namesStayNames(_ name: String) { #expect(!NameParser.isNoName(name)) }
+    @Test func anotherNameStillBlocks() throws {
+        let s = try show("Wilco 1994-07-20 Denver", artist: "Hot Tuna")
+        #expect(s.band.certainty == .unsure && s.questions.contains { $0.topic == .band })
+    }
+}
+
+@Suite struct SlipTests {
+    @Test(arguments: [("Fox Theatre?? no, Orpheum Theatre, Boston, MA", "Orpheum Theatre, Boston, MA"), ("Fox Theatre? no, Orpheum Theatre, Boston, MA", "Orpheum Theatre, Boston, MA"), ("Venue: Fox (??) nope its the Orpheum, Boston", "Venue: Orpheum, Boston"),
+                      ("4. Bertha?? no, Deal", "4. Deal"), ("Wilco, Fox Theatre?? no, Orpheum Theatre", "Wilco, Orpheum Theatre"), ("7/20/94 Wilco - Fox?? (no, the Orpheum), Boston MA", "7/20/94 Wilco - Orpheum, Boston MA"), ("7/19/94?? no, 7/20/94", "7/20/94"), ("Hot Tuna?? Actually Wilco", "Wilco")])
+    func theWritersOwnCorrectionStands(_ line: String, _ meant: String) { #expect(AirDates.withoutSlip(line) == meant) }
+    @Test(arguments: ["Fox Theatre?? no idea", "What? No, Really", "Who Are You?", "Fox?? Orpheum??", "Fox Theatre?? no, maybe Orpheum", "Is it Fox? No.", "where? no venue given", "Fox?? no, Orpheum?", "Fox Theatre??", "No, No, No"])
+    func anOpenQuestionStaysOne(_ line: String) { #expect(AirDates.withoutSlip(line) == line) }
+    /// Nor does the lookup doubt a quote that is the corrected word. The word given up is no evidence.
+    @Test func aQuoteAfterTheCorrection() {
+        let sent = SentText(LookupRequest(folders: ["tape 4"], nearby: [], sharedTags: nil, files: [], notes: [.init(path: "tape 4/info.txt", text: "Wilco\nFox Theatre?? no, Orpheum\n7/20/94", cut: false)], asking: []))
+        #expect(!sent.isDoubted("Orpheum") && sent.isDoubted("Fox Theatre"))
+    }
+}
+
+@Suite struct SuggestedBandTests {
+    private func sort(_ named: [String], _ bare: String) -> SortedShow? {
+        func files(_ dir: String, _ k: Int) -> [InputFile] { (1...4).map { i in var a = AudioInfo(); a.sampleRate = 44100; a.frames = Int64(300 + i * 7 + k) * 44100; a.audioHash = "\(dir)\(i)"; return InputFile(path: "\(dir)/0\(i).flac", size: 9, audio: a) } }
+        var all = files(bare, 99)
+        for (k, n) in named.enumerated() {
+            let p = splitOn("|", n)
+            all += files(p[0], k); all.append(InputFile(path: p[0] + "/info.txt", size: 9, text: Array("\(p[1])\n199\(k)-03-0\(k + 1)\nEbbets Field, Denver, CO\n\n1. Long Road\n2. Two Trains\n3. Juliette \(k)\n4. Tin Roof\n".utf8)))
+        }
+        return Sorter.sort(all).shows.first { $0.folders == [bare] }
+    }
+    @Test func twoNeighborsAreWorthASuggestionAndNoMore() throws {
+        let s = try #require(sort(["krqd1990-03-01|Kettle Road Quartet", "krqd1991-03-02|Kettle Road Quartet"], "krqd1996-02-11"))
+        #expect(s.band.certainty == .unsure && s.questions.first { $0.topic == .band }?.choices.first == "Kettle Road Quartet", "\(s.questions)")
+    }
+    @Test func oneNeighborOrTwoThatDifferSuggestNothing() throws {
+        for named in [["krqd1990-03-01|Kettle Road Quartet"], ["krqd1990-03-01|Kettle Road Quartet", "krqd1991-03-02|Karl Dune"]] {
+            let s = try #require(sort(named, "krqd1996-02-11"))
+            #expect(s.band.certainty == .unsure && !s.questions.flatMap(\.choices).contains("Kettle Road Quartet"))
+        }
+    }
+}

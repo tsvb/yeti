@@ -468,7 +468,10 @@ struct SentText {
         guard let quote, let q = Self.readable(quote) else { return false }
         let text = string(q.1), lines = own.filter { find(text, in: Self.fold($0).1) != nil }
         // "ville de Québec, 1975 (summer? fall?)": the marks stand beside the day, not the town.
-        func isOpen(_ l: String) -> Bool {
+        func isOpen(_ line: String) -> Bool {
+            // "Fox Theatre?? no, Orpheum": the second name is no guess. The first one is worse than that.
+            let l = AirDates.withoutSlip(line)
+            if l != line { return find(text, in: Self.fold(l).1) == nil }
             guard PlaceParser.isHedged(l) else { return false }
             let bits = splitOn("(", l).flatMap { splitOn(",", $0) }, asked = bits.filter { $0.utf8.contains(63) }
             return PlaceParser.isHedged(splitOn("?", l).joined(separator: " ")) || !bits.contains { !$0.utf8.contains(63) && find(text, in: Self.fold($0).1) != nil } || asked.contains { let w = words($0); return w.count < 2 || w[0] == "or" }

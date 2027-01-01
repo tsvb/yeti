@@ -87,8 +87,9 @@ extension Lookup {
     /// Not for a statement whose quote is nowhere: that one is only suggested.
     private static func isPossible(_ name: String, isSame: Bool, _ sent: SentText, _ rival: Rival, _ s: SortedShow) -> Bool {
         guard s.band.certainty == .unsure, !s.band.evidence.contains(label), !rival.isShaky, !sent.hasOtherBand(than: name) else { return false }
-        let ours = s.questions.filter { $0.topic == .band }.flatMap(\.choices)
-        return ours.isEmpty ? s.band.value == nil || isSame : ours.contains { Facts.related($0, name) }
+        // What is no name can't stand against one.
+        let ours = s.questions.filter { $0.topic == .band }.flatMap(\.choices).filter { !NameParser.isNoName($0) }
+        return ours.isEmpty ? s.band.value.map(NameParser.isNoName) ?? true || isSame : ours.contains { Facts.related($0, name) }
     }
 
     private static func leadDate(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival, _ s: inout SortedShow) {

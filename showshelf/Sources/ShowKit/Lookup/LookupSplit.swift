@@ -20,6 +20,11 @@ extension Lookup {
             if own.count == 1, let d = own.first!, s.date.value != d { s.date = Finding(d, .likely, evidence: ["file names"]); s.questions.removeAll { $0.topic == .date } }
             out.append(s)
         }
+        // Two bands on one night: each part's files carry their own band's name.
+        let marks = parts.compactMap(SharedBill.mark)
+        if marks.count == parts.count, let names = SharedBill.names(marks, lines: SharedBill.lines(show.folders.first ?? "", beside.compactMap { $0.text.map { TextFileDecoding.decode($0) } })) {
+            for i in out.indices { SharedBill.name(&out[i], names[i], others: names.filter { $0 != names[i] }) }
+        }
         for i in out.indices {
             out[i].questions.removeAll { $0.topic == .grouping }
             doubtShared(out, &out[i], i)
@@ -30,8 +35,10 @@ extension Lookup {
     /// One page can't give two shows the same night or the same songs.
     private static func doubtShared(_ all: [SortedShow], _ s: inout SortedShow, _ i: Int) {
         let others = all.indices.filter { $0 != i }.map { all[$0] }, label = s.textFile.map { [$0] } ?? []
+        // Two bands can play one night.
+        func isOtherBand(_ o: SortedShow) -> Bool { o.band.certainty > .unsure && s.band.certainty > .unsure && o.band.value.map { a in s.band.value.map { !Facts.related(a, $0) } ?? false } ?? false }
         func isPaged<V>(_ f: Finding<V>) -> Bool { !label.isEmpty && f.evidence.allSatisfy { ["text file", "cue sheet"].contains($0) } }
-        if s.date.certainty > .unsure, others.contains(where: { $0.date.value == s.date.value && ($0.showOfDay == nil || $0.showOfDay == s.showOfDay) }) {
+        if s.date.certainty > .unsure, others.contains(where: { $0.date.value == s.date.value && !isOtherBand($0) && ($0.showOfDay == nil || $0.showOfDay == s.showOfDay) }) {
             s.date.certainty = .unsure
             ask(Question(.date, "Two shows were in this folder. Which of them was on this day?", choices: [s.date.value?.text].compactMap(\.self)), &s)
         }
@@ -87,6 +94,8 @@ extension Lookup {
     private static func byTime(_ paths: [String]) -> [[String]]? {
         let marks = Dictionary(zip(paths, names(paths).map(mark)), uniquingKeysWith: { a, _ in a })
         let g = group(paths) { n in
+            // "01 Early Morning Rain"
+            if marks.values.contains("") { return nil }
             let w = words(n), isEarly = w.contains { ["early", "matinee", "afternoon"].contains($0) }, isLate = w.contains { ["late", "evening"].contains($0) }
             if isEarly != isLate { return isEarly ? "early" : "late" }
             if isEarly { return nil }
