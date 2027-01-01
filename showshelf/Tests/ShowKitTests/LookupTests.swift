@@ -338,23 +338,28 @@ struct LookupMergeTests {
         R(songs: zip(files, titles).map { .init(file: $0, $1, .stated, quote: quote ?? $1) })
     }
 
-    /// We counted four songs in the second file and the reader two: its list isn't lost for that, unless we know where they begin.
+    /// We counted four songs in the second file and the reader two: its count stands, however sure we were.
     @Test func theReadersCountOfTheSongsInAFileStands() throws {
-        func go(_ starts: [Double?]) throws -> SortedShow {
+        func go(_ starts: [Double?], _ titles: [String]? = nil) throws -> SortedShow {
             var s = show()
             let second = s.tracks[1]
-            s.tracks.replaceSubrange(1...1, with: starts.map { var t = second; t.startSeconds = $0; return t })
+            s.tracks.replaceSubrange(1...1, with: starts.enumerated().map { i, at in
+                var t = second
+                t.startSeconds = at; t.seconds = at == nil ? nil : 60
+                if let titles { t.title = Finding(titles[i], .sure, evidence: ["text file"]) }
+                return t
+            })
             for i in s.tracks.indices { s.tracks[i].number = i + 1 }
             return try lead(songs([1, 2, 3], ["Copper Wire", "Slow Ferry > Karl", "Tin Roof Waltz"], quote: "Slow Ferry"), s)
         }
         let s = try go([nil, nil, nil, nil])
         #expect(s.tracks.map(\.title.value) == ["Copper Wire", "Slow Ferry", "Karl", "Tin Roof Waltz"] && s.tracks.map(\.number) == [1, 2, 3, 4] && s.questions.isEmpty)
-        #expect(try go([0, 60, 120, 180]).tracks.count == 6)
-        // Names we are sure of aren't given up for a shorter list.
-        var t = show(titles: ["Copper Wire", "Slow Ferry", "Karl", "Drums", "Tin Roof Waltz"].map { Finding($0, .sure, evidence: ["text file"]) })
-        for i in 1...4 { t.tracks[i].file = "\(folder)/t0\(i < 4 ? 2 : 3).flac" }
-        t.questions = []
-        #expect(try lead(songs([1, 2, 3], ["Copper Wire", "Slow Ferry > Karl", "Tin Roof Waltz"], quote: "Slow Ferry"), t) == t)
+        // The talk before, between and after goes with the songs, and they still begin where they did.
+        let timed = try go([0, 60, 120, 180], ["Intro", "Slow Ferry", "Karl", "Applause"])
+        #expect(timed.tracks.map(\.title.value) == ["Copper Wire", "Slow Ferry", "Karl", "Tin Roof Waltz"] && timed.tracks.map(\.startSeconds) == [nil, 0, 120, nil] && timed.tracks[1...2].map(\.seconds) == [120, 120])
+        // Songs we never heard of: nobody knows where they begin.
+        let other = try go([0, 60, 120, 180], ["Intro", "Drums", "Space", "Applause"])
+        #expect(other.tracks.count == 4 && other.tracks.allSatisfy { $0.startSeconds == nil } && other.tracks[1].seconds == 240)
     }
 
     @Test func songsAreUsedWhenEveryFileIsNamedOnce() throws {
@@ -364,7 +369,7 @@ struct LookupMergeTests {
     }
 
     @Test func otherwiseNoneAre() throws {
-        for r in [songs([1, 2]), songs([1, 2, 2]), songs([0, 1, 2]), songs([1, 2, 4]), songs([1, 2, .max]), songs([1, 2, 3], [nil, nil, nil]),
+        for r in [songs([1, 2]), songs([1, 2, 2]), songs([0, 1, 2]), songs([1, 2, 4]), songs([1, 2, .max]),
                   R(songs: [.init(file: 1, "Copper Wire", .stated, quote: "Copper Wire")]), R(songs: [])] {
             #expect(try merged(r, show()) == show())
         }
@@ -383,16 +388,21 @@ struct LookupMergeTests {
     @Test func aPartOfTheSongsIsUsed() throws {
         let s = try lead(songs([1, 2, 3], ["Copper Wire", nil, nil]), show(questions: [Question(.songs, "?")]))
         #expect(s.tracks.map(\.title.value) == ["Copper Wire", nil, nil] && s.tracks.map(\.title.certainty) == [.likely, .unsure, .unsure] && s.questions.map(\.topic) == [.songs])
-        #expect(try lead(songs([1, 2, 3], ["Copper Wire", nil, nil]), show(titles: [.unknown, Finding("Slow Ferry", .sure), Finding("Waltz", .likely)])).tracks.map(\.title.value) == ["Copper Wire", "Slow Ferry", nil])
+        #expect(try lead(songs([1, 2, 3], ["Copper Wire", nil, nil]), show(titles: [.unknown, Finding("Slow Ferry", .sure), Finding("Waltz", .likely)])).tracks.map(\.title.value) == ["Copper Wire", nil, nil])
     }
 
-    @Test func aTitleTheReaderLeavesEmptyIsWithdrawnWhenOnlyLikely() throws {
+    @Test func aTitleTheReaderLeavesEmptyIsWithdrawn() throws {
         func go(_ c: Certainty) throws -> SortedShow {
             try lead(songs([1, 2, 3], ["Copper Wire", nil, "Tin Roof Waltz"]), show(titles: [.unknown, Finding("Slow Ferry", c, evidence: ["text file"]), .unknown]))
         }
-        #expect(try go(.sure).tracks[1].title.value == "Slow Ferry")
-        let s = try go(.likely)
-        #expect(s.tracks.map(\.title.value) == ["Copper Wire", nil, "Tin Roof Waltz"] && s.questions.map(\.topic) == [.songs])
+        for c in [Certainty.likely, .sure] {
+            let s = try go(c)
+            #expect(s.tracks.map(\.title.value) == ["Copper Wire", nil, "Tin Roof Waltz"] && s.questions.map(\.topic) == [.songs])
+        }
+        // Also when none has one, and when what it has is only the writer's shrug.
+        #expect(try lead(songs([1, 2, 3], [nil, nil, nil]), show(titles: ["A Song", "B Song", "C Song"].map { Finding($0, .sure) })).tracks.allSatisfy { $0.title.value == nil })
+        let shrug = try lead(songs([1, 2, 3], ["Copper Wire", "não sei o nome", "I Don't Know"], quote: "Copper Wire"), show())
+        #expect(shrug.tracks.map(\.title.value) == ["Copper Wire", nil, "I Don't Know"])
     }
 
     @Test func theSameRoomInAnotherTownFollowsTheReader() throws {

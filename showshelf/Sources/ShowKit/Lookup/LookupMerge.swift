@@ -133,21 +133,47 @@ extension Lookup {
     private static func names(_ song: LookupReply.Song) -> [String] {
         (song.title.map { $0.utf8.count > 8000 ? [] : splitOn(" > ", $0) } ?? []).compactMap { clean($0, 200) }.filter {
             // "Track 2" is a number, not a name.
-            !Songs.isUnnamed($0) && !(TitleCleaner.isGeneric($0) && $0.utf8.contains(where: \.isDigit))
+            !isNoTitle($0) && !(TitleCleaner.isGeneric($0) && $0.utf8.contains(where: \.isDigit))
         }
     }
 
-    /// A file we took for six songs, in which the reader finds five: while our names for them are open and we don't know where they begin, its count stands.
-    private static func count(_ songs: [LookupReply.Song]?, _ sent: SentText, _ request: LookupRequest, _ s: inout SortedShow) {
-        guard let songs, isEveryFile(songs.map(\.file), request) else { return }
+    /// "não sei o nome": the writer didn't know either. Always with the word for a name, for "I Don't Know" is a song.
+    private static func isNoTitle(_ s: String) -> Bool {
+        if Songs.isUnnamed(s) { return true }
+        let k = foldKey(s)
+        return admissions.contains { k.hasPrefix($0) || k.hasSuffix($0) } && !k.contains("name of ")
+    }
+    private static let admissions = ["dont know the name", "dont know the title", "dont know its name", "dont know what its called", "never got the name", "never got the title", "didnt catch the name",
+        "didnt catch the title", "didnt get the name", "forgot the name", "forgot the title", "no idea what its called", "nao sei o nome", "nao sei o titulo", "no se el nombre", "no se el titulo", "no se como se llama",
+        "connais pas le nom", "connais pas le titre", "sais pas le nom", "sais pas le titre", "titel unbekannt", "name unbekannt", "non so il titolo", "non so il nome", "non ricordo il titolo", "titel onbekend",
+        "weet de naam niet", "weet de titel niet", "vet inte namnet", "vet inte titeln", "nie znam tytulu", "ne znam ime", "ne znam naslov", "не знаю названия", "曲名不明", "タイトル不明"].map(foldKey)
+
+    /// A file we took for six songs, in which the reader finds five: its count stands. Where a song begins is kept as long as all of them are among ours.
+    private static func count(_ songs: [LookupReply.Song], _ sent: SentText, _ request: LookupRequest, _ s: inout SortedShow) {
         var isOther = false
-        for song in songs where song.basis == .stated && sent.holds(song.quote) {
-            let file = request.files[song.file - 1].path, on = s.tracks.indices.filter { s.tracks[$0].file == file }, names = names(song)
-            guard on.count > 1, !names.isEmpty, names.count != on.count, on.last! - on[0] == on.count - 1, on.contains(where: { s.tracks[$0].title.certainty == .unsure }), on.dropFirst().allSatisfy({ s.tracks[$0].startSeconds == nil }) else { continue }
-            var first = s.tracks[on[0]]
-            first.title = .unknown; first.note = nil; first.startSeconds = nil
-            var more = [SortedTrack](repeating: first, count: names.count)
-            for i in more.indices.dropFirst() { more[i].seconds = nil }
+        for song in songs {
+            let file = request.files[song.file - 1].path, on = s.tracks.indices.filter { s.tracks[$0].file == file }, called = names(song), n = max(1, called.count)
+            guard on.count > 1, on.count != n, called.isEmpty || song.basis == .stated && sent.holds(song.quote), on.last! - on[0] == on.count - 1 else { continue }
+            let ours = Array(s.tracks[on[0]...on.last!]), starts = ours.compactMap(\.startSeconds), isTimed = starts.count == ours.count
+            // Nothing is said of a file without a title, and a cue sheet parts it well.
+            if called.isEmpty, isTimed { continue }
+            var at: [Int] = []
+            if isTimed { for name in called { if let i = ours.indices.first(where: { $0 > at.last ?? -1 && Songs.similar(foldKey(ours[$0].title.value ?? ""), foldKey(name)) >= 0.7 }) { at.append(i) } } }
+            var first = ours[0]
+            first.title = .unknown; first.note = nil; first.segue = false
+            let lengths = ours.compactMap(\.seconds)
+            first.seconds = isTimed && lengths.count < ours.count || lengths.isEmpty ? nil : lengths.reduce(0, +)
+            first.startSeconds = nil
+            var more = [SortedTrack](repeating: first, count: n)
+            if at.count == n, n > 1 {
+                // What comes before the first and between two goes with the song before it, so nothing of the file is lost.
+                for i in more.indices {
+                    let start = i == 0 ? starts[0] : starts[at[i]]
+                    more[i] = ours[at[i]]
+                    more[i].startSeconds = start
+                    more[i].seconds = i + 1 < n ? starts[at[i + 1]] - start : ours.last!.seconds.map { starts.last! + $0 - start }
+                }
+            } else { for i in more.indices.dropFirst() { more[i].seconds = nil } }
             s.tracks.replaceSubrange(on[0]...on.last!, with: more)
             isOther = true
         }
@@ -155,22 +181,24 @@ extension Lookup {
     }
 
     private static func takeSongs(_ songs: [LookupReply.Song]?, _ sent: SentText, _ request: LookupRequest, _ s: inout SortedShow) {
-        count(songs, sent, request, &s)
+        let whole = songs.flatMap { isEveryFile($0.map(\.file), request) ? $0 : nil }
+        if let whole { count(whole, sent, request, &s) }
         let said = titles(songs, request, s)
         // A list that doesn't fit the files says nothing about them.
         if said == nil, songs?.contains(where: { !names($0).isEmpty }) == true { return }
+        // A list with every file on it also says which have no name.
         var unnamed: [Int] = [], open = false
         for i in s.tracks.indices {
-            if s.tracks[i].title.value.map(Songs.isUnnamed) == true { s.tracks[i].title = .unknown }
+            if s.tracks[i].title.value.map(isNoTitle) == true { s.tracks[i].title = .unknown }
             let t = s.tracks[i].title, n = said?[i], isSame = n.map { n in t.value.map { foldKey($0) == foldKey(n.title) } ?? false } ?? false
             if let n, n.basis == .stated, sent.holds(n.quote) { s.tracks[i].title = taken(t, n.title, isSame: isSame); continue }
-            if n == nil ? t.certainty == .sure && (t.evidence.contains(label) || t.value.map(sent.hasField) ?? false) : isSame && t.certainty > .unsure { continue }
-            if n == nil, said != nil { s.tracks[i].title = .unknown; unnamed.append(i) }
+            if n == nil ? whole == nil && t.certainty == .sure && (t.evidence.contains(label) || t.value.map(sent.hasField) ?? false) : isSame && t.certainty > .unsure { continue }
+            if n == nil, whole != nil { s.tracks[i].title = .unknown; unnamed.append(i) }
             if s.tracks[i].title.certainty > .unsure { s.tracks[i].title.certainty = .unsure }
             open = true
         }
         guard open else { return s.questions.removeAll { $0.topic == .songs } }
-        if said == nil {
+        if whole == nil {
             if s.tracks.contains(where: { $0.title.value != nil }) { suggest(.songs, [], "Are these the songs? The online lookup found nothing to support them.", &s.questions) }
             return
         }
