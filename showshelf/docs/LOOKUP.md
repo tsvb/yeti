@@ -75,6 +75,12 @@ On the shows that are sent, the reader leads and the sorter is the second opinio
 6. Order, grouping and copies stay the sorter's. An order that agrees settles an open one; another order is only suggested. `severalShows` always asks a grouping question, `notAShow` changes nothing.
 7. The customer's own corrections are laid over the result, so they always win, and a later lookup never replaces them. Merging the same reply again changes nothing.
 
+Four more rules are on trial. None is in the app (`Lookup.inUse` is empty); `lookup-merge` takes each as a switch, alone or together, and shows the result as column D:
+- `--empty-titles`: when the reader names other files and leaves one empty, the sorter's likely title for it is withdrawn and asked about. A sure one stays.
+- `--same-venue-town`: the same venue in two towns. The reply's `stated` or `known` town is used. Still asked when only the sorter's town stands in the text, or the show's own folder or tags name another.
+- `--take-disagreements`: no exception for what the sorter read in a note, for band, venue and town; and a likely town yields as above. The quote must be in the text.
+- `--take-guesses`: a guess answers an open band, full date or venue with its town. Not when the sorter has other candidates, when the show's folder, album or artist names another band, day or town, when the text doubts the venue, or when the grouping is in question. It is `.likely`, with `Lookup.guessLabel` as its only evidence, so the app can say that it was a guess.
+
 `Lookup.alternatives(before:after:)` gives what the reader replaced: `before` is the sorter's show, `after` the merged one. At most one entry for each of band, date, venue and songs, with `choices` [value now, the sorter's value] and no text. A fact with an open question, or one that was only completed, is not in it.
 
 ## What the service keeps

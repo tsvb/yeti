@@ -428,6 +428,24 @@ struct LookupMergeTests {
         #expect(try go(.takeDisagreements, quote: "not in the text").questions.count == 2)
     }
 
+    @Test func aGuessAnswersOnlyWhatNothingContradicts() throws {
+        func go(_ t: Lookup.Trials, _ r: R, _ s: SortedShow) throws -> SortedShow { try trial(t, r, s) }
+        let guess = R(band: .init("Marlow Kites", .guess, quote: ""), date: .init("1991-11-02", .guess, quote: ""), place: .init(venue: "Fennimore Hall", city: "Dunmore", .guess, quote: ""))
+        let open = show(questions: [Question(.band, "Who?"), Question(.date, "When?"), where_])
+        #expect(try go([], guess, open).questions.count == 3)
+        let s = try go(.takeGuesses, guess, open)
+        #expect(s.band == Finding("Marlow Kites", .likely, evidence: [Lookup.guessLabel]) && s.date == Finding(ShowDate(1991, 11, 2), .likely, evidence: [Lookup.guessLabel]))
+        #expect(s.place.value?.venue == "Fennimore Hall" && s.place.evidence == [Lookup.guessLabel] && s.questions.isEmpty)
+        // A likely fact of ours still asks; the folder "mk91-11-02" gives its own day; our choices don't have it; a room needs its town; a month is no day.
+        #expect(try go(.takeGuesses, guess, show(band: Finding("Paper Lanterns", .likely, evidence: ["tags"]))).band.certainty == .unsure)
+        for r in [R(date: .init("1991-11-03", .guess, quote: "")), R(date: .init("1991-11-??", .guess, quote: "")), R(place: .init(venue: "Fennimore Hall", .guess, quote: ""))] {
+            let t = try go(.takeGuesses, r, open)
+            #expect(t.date.certainty == .unsure && t.place.certainty == .unsure && t.questions.count == 3)
+        }
+        #expect(try go(.takeGuesses, guess, show(questions: [Question(.band, "Which?", choices: ["Paper Lanterns", "Harbor Choir"])])).band.certainty == .unsure)
+        #expect(try go(.takeGuesses, guess, show(band: Finding("Harbor Choir", .unsure, evidence: ["tags"]), questions: [ask])).band.certainty == .unsure)
+    }
+
     // MARK: Venue and town
 
     private let hall = Finding(Place(venue: "Fennimore Hall"), .unsure, evidence: ["text file"])

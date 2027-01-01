@@ -42,6 +42,8 @@ public struct LookupReply: Sendable, Hashable, Codable {
 
 extension Lookup {
     static let label = "online lookup"
+    /// The evidence of a fact that rests on a guess alone.
+    public static let guessLabel = "online lookup's guess"
 
     /// The reply is evidence to be checked, never the truth: docs/LOOKUP.md, "What the engine does with a reply". `show` comes from the
     /// sorter; the customer's corrections are laid over the result, so they always win. Merging the same reply again changes nothing.
@@ -59,6 +61,8 @@ extension Lookup {
         package static let sameVenueTown = Self(rawValue: 2)
         /// A quoted band, venue or town leads over what we read in a note too, and over a likely town.
         package static let takeDisagreements = Self(rawValue: 4)
+        /// A guess answers an open band, date or venue that nothing here contradicts.
+        package static let takeGuesses = Self(rawValue: 8)
     }
     /// The ones the app uses.
     static let inUse: Trials = []
@@ -397,7 +401,9 @@ struct SentText {
     /// Small letters, with one space at a time and with none.
     private var spaced: [Bytes] = [], packed: [Bytes] = []
     /// The show's own folders, file names, tags and notes as written; not its neighbors'.
-    private var own: [String] = [], all: [String] = [], names: [String] = []
+    private var own: [String] = [], all: [String] = []
+    /// What the show itself is called: its folders, album and artist.
+    private(set) var titled: [String] = [], artists: [String] = []
 
     init(_ r: LookupRequest) {
         let tags = ([r.sharedTags] + r.files.map(\.tags)).flatMap { ($0 ?? [:]).values }
@@ -407,7 +413,8 @@ struct SentText {
         }
         own = r.folders + r.files.prefix(40).map(\.path) + (r.sharedTags.map { Array($0.values) } ?? []) + r.notes.flatMap { [$0.path] + splitLines($0.text).prefix(200).filter { $0.utf8.count < 300 } }
         all = own + r.nearby
-        names = r.folders.compactMap { splitPath($0).last } + (r.sharedTags.map { t in ["album", "venue", "location"].compactMap { t[$0] } } ?? [])
+        artists = ["artist", "albumArtist"].compactMap { r.sharedTags?[$0] }
+        titled = r.folders.compactMap { splitPath($0).last } + (r.sharedTags.map { t in ["album", "venue", "location"].compactMap { t[$0] } } ?? [])
     }
 
     /// The quote gives the day, and the rest of what was sent the part it lacks: the year in the show's own names, the weekday or
@@ -494,7 +501,7 @@ struct SentText {
     /// The show's own folders and tags name a town, and it is another one.
     func isElsewhere(_ p: Place) -> Bool {
         guard let city = p.city else { return false }
-        let towns = names.map { NameParser.parse($0).place }.compactMap { $0 }.filter { $0.knownCity && !$0.cityFilled && !$0.hedged }.compactMap(\.place.city)
+        let towns = titled.map { NameParser.parse($0).place }.compactMap { $0 }.filter { $0.knownCity && !$0.cityFilled && !$0.hedged }.compactMap(\.place.city)
         return !towns.isEmpty && !towns.contains { PlaceResolver.sameCity($0, city) || PlaceResolver.sameArea($0, city) }
     }
 
