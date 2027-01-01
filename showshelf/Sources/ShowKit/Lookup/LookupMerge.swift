@@ -98,10 +98,10 @@ extension Lookup {
         if s.place.certainty == .unsure, s.place.evidence == [label] { return }
         // The town alone: the room somebody wrote down stands.
         if p.venue == nil, isOurs, let v = old?.venue, sent.hasField(v), !differ(Place(city: old?.city), p) { return }
-        // A town the reader only knows, against one that is written down: both are asked about.
-        if f.basis == .known, let a = old?.city, let b = p.city, sent.holds(a), !sent.holds(b), differ(Place(city: a), Place(city: b)) {
+        // The same room in two towns, one written down and one only known to the reader: both are asked about.
+        if f.basis == .known, let old, let a = old.city, let b = p.city, old.venue != nil, !differ(Place(venue: old.venue), Place(venue: p.venue)), sent.holds(a), !sent.holds(b), differ(Place(city: a), Place(city: b)) {
             s.place.certainty = .unsure
-            return suggest(.venue, [written(p), written(old!)], "Which of these was it?", &s.questions)
+            return suggest(.venue, [written(p), written(old)], "Which of these was it?", &s.questions)
         }
         if let old, let a = old.city, !differ(Place(city: a, region: old.region), Place(city: p.city, region: p.region)) {
             if p.city == nil, isOurs, isSame, sent.hasField(a) { p.city = a }

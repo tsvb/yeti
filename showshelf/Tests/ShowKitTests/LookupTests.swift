@@ -132,11 +132,11 @@ struct LookupRequestTests {
         #expect(Lookup.request(for: s, in: all + [note("Pile/read me.txt", "everyone"), note("Pile/party.m3u", "x.mp3")])?.notes.map(\.text) == ["ours", "everyone"])
     }
 
-    private func tape(_ n: String, _ page: String, _ path: String = "INDEX.txt") throws -> String? {
-        let all = ["T014", "T022", "T031", "T040"].flatMap { t in (1...2).map { song("Box/\(t)/side\($0).mp3") { $0.artist = nil } } } + [note("Box/" + path, page)]
+    private func tape(_ n: String, _ page: String, _ path: String = "INDEX.txt", in box: String = "") throws -> String? {
+        let all = ["T014", "T022", "T031", "T040"].flatMap { t in (1...2).map { song("\(box)\(t)/side\($0).mp3") { $0.artist = nil } } } + [note(box + path, page)]
         var s = show(titles: [.unknown, .unknown])
-        for i in s.tracks.indices { s.tracks[i].file = "Box/\(n)/side\(i + 1).mp3" }
-        s.folders = ["Box/\(n)"]; s.textFile = nil
+        for i in s.tracks.indices { s.tracks[i].file = "\(box)\(n)/side\(i + 1).mp3" }
+        s.folders = ["\(box)\(n)"]; s.textFile = nil
         return try #require(Lookup.request(for: s, in: all)).notes.first?.text
     }
     private let index = ["Typed up in May", "T014  Harbor Choir, Easton Hall, 3/5/91\n   A:\n   Glass Harbor / Low Tide\n\n   B:\n   Pier Nine", "T022  Marlow Kites, no day\n   1. Copper Wire\n   2. Slow Ferry",
@@ -152,7 +152,7 @@ struct LookupRequestTests {
     }
     @Test func aListWithoutALineForThisShowGoesWholeWhenItLiesBesideIt() throws {
         let page = (1...5).map { "Side \($0), 199\($0)-03-0\($0), Marlow Kites" }.joined(separator: "\n")
-        #expect(try tape("T022", page) == page && tape("T022", page, "wanted.txt") == nil && tape("T022", page, "papers/list.txt") == nil)
+        #expect(try tape("T022", page, in: "Box/") == page && tape("T022", page, "wanted.txt", in: "Box/") == nil && tape("T022", page, "papers/list.txt", in: "Box/") == nil)
     }
 }
 
