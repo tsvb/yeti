@@ -572,6 +572,7 @@ struct LookupCommandTests {
         try JSONEncoder().encode(reply).write(to: URL(fileURLWithPath: box).appendingPathComponent(name))
         let after = run("lookup-merge", corpus, "--replies", box, "--detail")
         #expect(after.0 == 0 && after.1.contains("Replies merged: 1.") && after.1.contains("wanted Marlow Kites, got Wrong Band"), "\(after.1)")
+        #expect(after.1.split(separator: "\n").contains { $0.split(separator: " ") == ["band:", "stated", "0", "1", "0"] }, "what the reply alone had right and wrong")
         #expect(!after.1.contains("B: replace") && after.1.contains("SIDE BY SIDE") && after.1.contains("now WRONG: 0"))
 
         // The same songs with a page: a show that needs no help.

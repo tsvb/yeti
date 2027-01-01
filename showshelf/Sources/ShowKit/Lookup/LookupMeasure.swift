@@ -67,3 +67,54 @@ extension Lookup {
         }
     }
 }
+
+// MARK: The reply alone, against the sheet
+
+extension Lookup {
+    package enum Part: String, Sendable, CaseIterable { case band, date, venue, town, songs }
+    /// `unquoted`: called stated or known, but its quote isn't in what was sent.
+    package enum Kind: String, Sendable, CaseIterable { case stated, known, guess, unquoted }
+    /// `extra`: the sheet says the files don't reveal it.
+    package enum Mark: String, Sendable, CaseIterable { case right, wrong, extra }
+    package struct Claim: Sendable, Hashable {
+        package var part: Part, kind: Kind, mark: Mark
+        package init(part: Part, kind: Kind, mark: Mark) { self.part = part; self.kind = kind; self.mark = mark }
+    }
+
+    /// Every fact in the reply, marked. A song counts for the file the app has at that place; where the counts differ, songs aren't marked.
+    package static func marks(_ reply: LookupReply, _ show: SortedShow, _ request: LookupRequest, _ a: AnswerShow) -> [Claim] {
+        guard reply.contains != .notAShow else { return [] }
+        let sent = SentText(request)
+        var out: [Claim] = []
+        func add(_ part: Part, _ basis: LookupReply.Basis?, _ quote: String?, isKnown: Bool, _ isRight: Bool) {
+            let kind: Kind = basis == .stated || basis == .known ? sent.holds(quote) ? basis == .stated ? .stated : .known : .unquoted : .guess
+            out.append(Claim(part: part, kind: kind, mark: isRight ? .right : isKnown ? .wrong : .extra))
+        }
+        if let f = reply.band, let v = clean(f.value, 120) {
+            let names = [a.band].compactMap(\.self) + (a.bandAlso ?? [])
+            add(.band, f.basis, f.quote, isKnown: !names.isEmpty, names.contains { Names.sameBand($0, v) })
+        }
+        if let f = reply.date, let d = f.value.flatMap(day) {
+            let wanted = (a.date ?? a.partialDate).flatMap(Names.date)
+            add(.date, f.basis, f.quote, isKnown: wanted != nil, wanted.map { $0 == d || Names.narrows($0, d) } ?? false)
+        }
+        if let f = reply.place, let p = place(f) {
+            if let v = p.venue {
+                let names = [a.venue].compactMap(\.self) + (a.venueAlso ?? [])
+                add(.venue, f.basis, f.quote, isKnown: !names.isEmpty, names.contains { Names.sameVenue($0, v, city: a.city, region: a.region) })
+            }
+            if let c = p.city {
+                let names = [a.city].compactMap(\.self) + (a.cityAlso ?? [])
+                add(.town, f.basis, f.quote, isKnown: !names.isEmpty, names.contains { Names.sameCity($0, c) })
+            }
+        }
+        if let said = titles(reply.songs, request, show), let wanted = a.songs, wanted.count == said.count {
+            let at = show.tracks.indices.sorted { show.tracks[$0].number < show.tracks[$1].number }
+            for (w, i) in zip(wanted.indices, at) where a.notSongs?.contains(w) != true {
+                guard let s = said[i] else { continue }
+                add(.songs, s.basis, s.quote, isKnown: wanted[w] != nil, wanted[w].map { x in ([x] + (a.songsAlso?[x] ?? [])).contains { Names.sameSong($0, s.title) } } ?? false)
+            }
+        }
+        return out
+    }
+}

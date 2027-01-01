@@ -47,7 +47,7 @@ extension CLI {
         var rules = [Rule(name: "A: ask", disagreement: .ask), Rule(name: "C: reader leads", disagreement: .readerLeads)]
         if every { rules.insert(Rule(name: "B: replace", disagreement: .replaceWeaker), at: 1) }
         let tally = LookupTally()
-        var before = ScoreReport(), wanted = 0, merged = 0, unanswered = 0, unreadable = 0
+        var before = ScoreReport(), wanted = 0, merged = 0, unanswered = 0, unreadable = 0, said: [Lookup.Claim: Int] = [:]
         for (i, c) in corpus.cases.enumerated() {
             let files = c.files.map(\.input), old = Sorter.sort(files)
             var pairs: [(Int, LookupReply, LookupRequest)] = []
@@ -62,6 +62,10 @@ extension CLI {
             }
             let was = Scoring.score(old, files: files, answers: c.answer)
             before += was
+            for (k, reply, request) in pairs {
+                guard let x = was.shows.first(where: { $0.show == old.shows[k].id }), let n = x.answer else { continue }
+                for s in Lookup.marks(reply, old.shows[k], request, c.answer.shows[n]) { said[s, default: 0] += 1 }
+            }
             if every { tally.read(old, was, Dictionary(pairs.map { ($0.0, ($0.1, $0.2)) }, uniquingKeysWith: { a, _ in a }), files, c, detail: detail, out: out) }
             for r in rules.indices {
                 var new = old
@@ -103,6 +107,13 @@ extension CLI {
         }
         row("Was right, now wrong", ["-"] + rules.map { "\($0.nowWrong)" })
         row("Was right, now asked", ["-"] + rules.map { "\($0.nowAsked)" })
+        out("")
+        row("THE REPLIES ALONE", Lookup.Mark.allCases.map(\.rawValue))
+        for part in Lookup.Part.allCases {
+            for kind in Lookup.Kind.allCases where said.contains(where: { $0.key.part == part && $0.key.kind == kind }) {
+                row("\(part.rawValue): \(kind.rawValue)", Lookup.Mark.allCases.map { "\(said[.init(part: part, kind: kind, mark: $0)] ?? 0)" })
+            }
+        }
         if every { tally.tell(out) }
         return 0
     }
