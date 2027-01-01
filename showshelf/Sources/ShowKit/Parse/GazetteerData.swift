@@ -350,7 +350,8 @@ Frank Zappa|Zappa|fz,zappa
 Frank Zappa & The Mothers of Invention|Frank Zappa & The Mothers,FZ & Mothers,FZ & The Mothers,Zappa & Mothers,Zappa & The Mothers|
 Mothers of Invention|The Mothers of Invention|moi
 Captain Beefheart|Captain Beefheart & His Magic Band|
-Dweezil Zappa|Zappa Plays Zappa|zpz
+Dweezil Zappa||
+Zappa Plays Zappa|ZPZ|zpz
 Steely Dan||sd
 The Doobie Brothers|Doobie Brothers|
 Chicago||
@@ -1131,6 +1132,7 @@ The Beatles|John Lennon|Paul McCartney|George Harrison|Wings
 Led Zeppelin|Page & Plant|Robert Plant
 Pink Floyd|David Gilmour|Roger Waters|Syd Barrett
 Frank Zappa|Dweezil Zappa
+Dweezil Zappa|Zappa Plays Zappa
 Ween|Gene Ween
 The Black Crowes|Chris Robinson Brotherhood
 Genesis|Peter Gabriel

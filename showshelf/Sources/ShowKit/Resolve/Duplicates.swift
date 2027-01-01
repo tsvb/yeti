@@ -108,12 +108,17 @@ enum Duplicates {
         }
     }
 
+    /// One folder says "Dweezil Zappa" and the other "Zappa Plays Zappa": with the same night and the same lengths, one recording.
+    private static func isKin(_ a: String, _ b: String) -> Bool {
+        Facts.related(a, b) || Facts.related(b, a) || Gazetteer.isSideProject(a, of: b) || Gazetteer.isSideProject(b, of: a)
+    }
+
     private static func isPlausible(_ l: [Double]) -> Bool { l.allSatisfy { $0 >= 0 && $0 < 1e6 } }
 
     /// Not proven, but close enough to ask: every song within a second and a half, or the same but for songs joined in one file.
     /// Two tapers' files differ by more on some song, for each cut the tape by hand.
     private static func isNear(_ a: Draft, _ b: Draft) -> Bool {
-        guard let s = a.show, let t = b.show, let p = s.band.value, let q = t.band.value, Facts.related(p, q) || Facts.related(q, p) else { return false }
+        guard let s = a.show, let t = b.show, let p = s.band.value, let q = t.band.value, isKin(p, q) else { return false }
         if let p = s.showOfDay, let q = t.showOfDay, p != q { return false }
         // Their own notes say one is from the board and one from the crowd.
         if s.source.kind != .unknown, t.source.kind != .unknown, s.source.kind != t.source.kind { return false }
@@ -163,7 +168,7 @@ enum Duplicates {
     private static let slack = 0.15
 
     private static func sameTape(_ a: Draft, _ b: Draft) -> DuplicateCopy.Match? {
-        if let p = a.show.band.value, let q = b.show.band.value, !Facts.related(p, q) { return nil }
+        if let p = a.show.band.value, let q = b.show.band.value, !isKin(p, q) { return nil }
         // Early and late are two shows, whatever the lengths say.
         if let p = a.show.showOfDay, let q = b.show.showOfDay, p != q { return nil }
         let x = a.show.tracks.compactMap(\.seconds), y = b.show.tracks.compactMap(\.seconds)

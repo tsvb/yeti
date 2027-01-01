@@ -63,7 +63,7 @@ public enum Sorter {
         }
         Draft.shared(drafts)
         Draft.neighbors(drafts)
-        for d in drafts { Trust.settle(&d.show, d.signals) }
+        for d in drafts { Trust.settle(&d.show, d.signals); d.doubtScan() }
         Draft.consult(ListLines(files), drafts)
         return (drafts, loose)
     }
@@ -142,6 +142,7 @@ final class Draft {
     init(_ u: Unit) {
         unit = u
         Asides.untail(&u.files)
+        if u.texts.contains(where: { !$0.isSidecar && $0.bytes.count < 20_000 && Asides.distrustsTitles($0.string) }) { for i in u.files.indices { u.files[i].info.tags.title = nil } }
         tags = TagSummary(u.files)
         if let a = tags.artist { context[Gazetteer.bandKey(a)] = Gazetteer.band(a)?.name ?? a }
         for t in unit.files.prefix(200) { if let a = t.info.tags.artist, context.count < 4 { let k = Gazetteer.bandKey(a); if context[k] == nil, Gazetteer.band(a) != nil { context[k] = Gazetteer.band(a)!.name } } }
@@ -958,6 +959,8 @@ final class Draft {
             guard let t = tracks[i].title.value, Songs.isStandIn(t, place: [i + 1] + [files.indices.contains(i) ? files[i].name.code?.track : nil, files.indices.contains(i) ? files[i].info.tags.track : nil].compactMap { $0 }, band: band.value) else { continue }
             tracks[i].title = .unknown
         }
+        // One long file, and its title says where or what the night was.
+        if files.count == 1, tracks.count == 1, lists.isEmpty, (files[0].seconds ?? 0) > 1500, let t = tracks[0].title.value, Songs.isNight(t) { tracks[0].title = .unknown }
         if !unit.repeats.isEmpty {
             repeated = [DuplicateCopy(folder: unit.repeats[0].dir, files: unit.repeats.map(\.path), match: .partialCopy, reason: unit.repeats.count == 1 ? "One song is here twice." : "\(unit.repeats.count) songs are here twice.")]
         }

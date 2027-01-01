@@ -194,7 +194,11 @@ enum NameParser {
         var numbered: String?
         if let (name, used) = numberName(s) { numbered = name; s = trim(string(s.utf8.dropFirst(used)), "-_,") }
         let b = Bytes(s.utf8)
-        let hits = DateScanner.scan(b)
+        var hits = DateScanner.scan(b)
+        // "71-03 Paris Olympia": no month and no day is a 71.
+        if hits.isEmpty, b.count > 7, b[0] >= 54, b[0].isDigit, b[1].isDigit, b[2] == 45, b[3].isDigit, b[4].isDigit, b[5] == 32, b[6].isUpper, case let m = Int(b[3] - 48) * 10 + Int(b[4] - 48), (1...12).contains(m) {
+            hits = [DateHit(range: 0..<5, readings: [DateReading(date: ShowDate(1900 + Int(b[0] - 48) * 10 + Int(b[1] - 48), m), style: .named)])]
+        }
         let best = hits.filter(\.isComplete).first ?? hits.filter { ($0.readings.first?.date.month) != nil }.first ?? hits.first { !$0.monthDay.isEmpty } ?? hits.first
         f.date = best
         f.otherDates = hits.filter { $0.range != best?.range }
@@ -786,6 +790,8 @@ enum NameParser {
                 let town = (towns || e < w.count && Gazetteer.isRegionCode(w[e])) && Gazetteer.isCity(bit) && bit.utf8.count > 3 && w[i].utf8.first?.isLower == w[0].utf8.first?.isLower
                     && (e == w.count || Gazetteer.isRegionCode(w[e]) || Gazetteer.foreignCountry(bit) != nil || Gazetteer.hasVenueWord(words(rest)))
                 if room || town, Gazetteer.isCity(w[..<i].joined(separator: " ")) { return nil }
+                // "Arlene Schnitzer Concert Hall" is as well known as "Schnitzer Concert Hall".
+                if room, Gazetteer.venue(w[..<e].joined(separator: " ")) != nil { return nil }
                 if room || town { return (trim(w[..<i].joined(separator: " "), ",-@"), town && e < w.count && !Gazetteer.isRegionCode(w[e]) ? rest + ", " + bit : w[i...].joined(separator: " ")) }
             }
         }

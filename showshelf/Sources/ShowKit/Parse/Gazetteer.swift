@@ -309,7 +309,8 @@ enum Gazetteer {
         "nueva york": "New York", "nova york": "New York", "nova iorque": "New York", "londres": "London", "londra": "London", "londen": "London", "filadelfia": "Philadelphia", "nueva orleans": "New Orleans", "kopenhagen": "Copenhagen", "kopenhamn": "Copenhagen", "tokio": "Tokyo", "moskau": "Moscow", "keulen": "Cologne", "mailand": "Milan", "parigi": "Paris", "parijs": "Paris", "berlijn": "Berlin", "berlino": "Berlin", "wenen": "Vienna",
         "washington dc": "Washington", "washington d c": "Washington", "new york city": "New York", "manhattan": "New York", "ft collins": "Fort Collins", "ft worth": "Fort Worth", "ft lauderdale": "Fort Lauderdale", "ft wayne": "Fort Wayne",
         "duesseldorf": "Düsseldorf", "zuerich": "Zürich", "malmoe": "Malmö",
-"muenchen": "München", "koeln": "Köln", "nuernberg": "Nürnberg", "kobenhavn": "København"]
+"muenchen": "München", "koeln": "Köln", "nuernberg": "Nürnberg", "kobenhavn": "København",
+        "спб": "Санкт-Петербург", "мск": "Москва", "екб": "Екатеринбург", "нск": "Новосибирск"]
     static func isShortCity(_ s: String) -> Bool { let k = foldKey(s); return shortCities[k] != nil && (k != "la" && k != "l a" || s.utf8.contains(46)) }
     static func isNewYork(_ s: String) -> Bool { ["nyc", "n y c", "new york city", "manhattan", "brooklyn", "queens"].contains(foldKey(s)) }
     /// The town as written, unless it was written short or in characters that English pages always spell out.

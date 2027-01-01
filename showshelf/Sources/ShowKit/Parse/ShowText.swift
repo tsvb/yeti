@@ -76,7 +76,7 @@ struct ShowText: Sendable {
     /// Written about a whole weekend or shelf, so only its place holds for every show there.
     var isGeneral = false
 
-    var isShowInfo: Bool { date != nil || !lists.isEmpty || !bands.isEmpty }
+    var isShowInfo: Bool { date != nil || !lists.isEmpty || !bands.isEmpty || !monthDays.isEmpty && place?.place.city != nil }
 }
 
 enum ShowTextParser {
@@ -339,6 +339,10 @@ enum ShowTextParser {
         plainLists(&lines)
         // "Filler" on a line between two other lines is a song by that name.
         for n in lines.indices.dropFirst().dropLast() where lines[n].key == "filler" && !lines[n].bytes.contains(58) && !lines[n - 1].blank && !lines[n + 1].blank && lines[n + 1].bytes[0].isDigit == false { lines[n].isSong = true }
+        // "A" and "B", each alone on its line, are the sides of the tape.
+        if lines.count(where: { $0.text == "A" }) == 1, lines.count(where: { $0.text == "B" }) == 1 { for n in lines.indices where lines[n].text == "A" || lines[n].text == "B" { lines[n] = line("Side " + lines[n].text) } }
+        // "[illegible] ... call Rich": more of that line can't be read than can
+        for n in lines.indices where lines[n].bytes.first == 91 { if let c = lines[n].bytes.firstIndex(of: 93), c + 1 < lines[n].bytes.count, TitleCleaner.isUnreadable(string(lines[n].bytes[1..<c])) { lines[n] = line("") } }
         let typed = lines.filter { !$0.blank && $0.bytes.contains(where: \.isLetter) }
         if typed.count > 4, typed.filter({ $0.bytes.first(where: \.isLetter)?.isLower == true }).count * 10 >= typed.count * 8 { for n in lines.indices { lines[n].small = true } }
         // Typed with a blank line after every line: those blanks part nothing.
@@ -1028,6 +1032,9 @@ enum ShowTextParser {
                 else if a == s, s > 0 || n - s > 5, !lines[..<s].contains(where: { !$0.blank }) { a = s + 1 }
                 if n > a + 1, lines[a].bytes.last == 58 { a += 1 }
                 if n > a { runs.append(a..<n) }
+                // "Maneige, Québec, 1975 (summer?)" and right below it one line for every file
+                let isUnder = n - a == files && files > 3 && a > 0 && !lines[a - 1].blank && DateScanner.scan(lines[a - 1].bytes).contains { !$0.readings.isEmpty } && !lines[..<(a - 1)].contains { !$0.blank }
+                if best == nil, isUnder { best = a..<n }
                 if n - a >= max(5, (best?.count ?? 0) + 1) || (best == nil && n - s == files && s > 2 || headed && best?.count != files) && files >= 3 && n - a == files { best = a..<n }
                 start = nil
             }
@@ -1378,7 +1385,7 @@ enum ShowTextParser {
             var c = TitleCleaner.clean(text, footnotes: keys)
             // "????? (instrumental)"
             if !c.title.utf8.contains(where: \.isWord), c.title.utf8.contains(63) { c.title = "Unknown" }
-            if TitleCleaner.isUnreadable(c.title) { c.title = "Unknown" }
+            if TitleCleaner.isUnreadable(c.title) || TitleCleaner.isRemark(text) { c.title = "Unknown" }
             guard !c.title.isEmpty, c.title.utf8.contains(where: \.isWord) else { return nil }
             // "Sleeping Giant (NOT HERE, drive died before I copied it)"
             let b = Bytes(c.title.utf8)

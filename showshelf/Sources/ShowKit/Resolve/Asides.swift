@@ -39,6 +39,25 @@ enum Asides {
         return [" ignore tags ", " ignore the tags ", " ignore all tags ", " tags are wrong ", " tags wrong ", " wrong tags ", " tags say ", " tag says ", " tags lie ", " bad tags ", " don t trust the tags ", " tags are from "].contains { k.contains($0) }
     }
 
+    /// "ignore ALL the song names, they are wrong", "the titles are from another CD"
+    static func distrustsTitles(_ text: String) -> Bool {
+        let w = words(String(decoding: Array(text.utf8.prefix(3000)), as: UTF8.self))
+        for i in w.indices where ["titles", "names", "tracklist"].contains(w[i]) {
+            guard w[i] != "names" || i > 0 && ["song", "track", "tag"].contains(w[i - 1]) else { continue }
+            let before = w[max(0, i - 5)..<i], after = w[(i + 1)...].prefix(4)
+            if let v = before.lastIndex(where: { $0 == "ignore" || $0 == "disregard" }), before[(v + 1)...].allSatisfy({ ["the", "all", "of", "these", "those", "any", "song", "track", "tag", "file"].contains($0) }) { return true }
+            if let v = after.firstIndex(where: { ["are", "were"].contains($0) }), !after.contains("not"), w[(v + 1)...].prefix(2).contains(where: { ["wrong", "bogus", "garbage", "nonsense"].contains($0) }) { return true }
+        }
+        return false
+    }
+
+    /// "Estirnated Prophet": scanned paper turns an m into r and n, and nothing here can tell which it was.
+    static func isMisread(_ title: String) -> Bool {
+        let b = Bytes(title.utf8)
+        guard let i = find("rn", in: b), i > 0, b[i - 1].isLetter, i + 2 < b.count, b[i + 2].isLetter else { return false }
+        return true
+    }
+
     static func isNewYearsEve(_ s: String) -> Bool {
         let k = " " + foldKey(splitPath(s).last ?? s) + " "
         return [" nye ", " new year s eve ", " new years eve ", " new yrs eve ", " new yr s eve ", " silvester ", " nochevieja "].contains { k.contains($0) }
@@ -56,5 +75,20 @@ enum Asides {
             files[i].info.tags.title = trim(all[i].dropLast(n).joined(separator: " "), " -,(@|")
             if files[i].info.tags.comment == nil, files[i].info.tags.album == nil { files[i].info.tags.album = trim(tail, " -,()@|") }
         }
+    }
+}
+
+extension Draft {
+    /// Songs read off scanned paper, where some letters can't be right: the customer looks at the list.
+    func doubtScan() {
+        let odd = show.tracks.indices.filter { i in show.tracks[i].title.certainty > .unsure && (show.tracks[i].title.value.map(Asides.isMisread) ?? false) }
+        guard let first = odd.first, unit.texts.contains(where: { t in
+            guard !t.isSidecar, t.bytes.count < 20_000 else { return false }
+            let page = TextFileDecoding.decode(t.bytes, ext: t.ext)
+            return Repair.scanned(page) != page
+        }) else { return }
+        for i in odd { show.tracks[i].title.certainty = .unsure }
+        guard !show.questions.contains(where: { $0.topic == .songs }) else { return }
+        show.questions.append(Question(.songs, "The note looks scanned, and some letters may be wrong. Is “\(show.tracks[first].title.value ?? "")” right?"))
     }
 }

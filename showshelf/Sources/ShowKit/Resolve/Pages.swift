@@ -194,6 +194,13 @@ enum Pages {
     private static let early: Set<String> = ["early", "early show", "first show", "1st show", "matinee", "afternoon show", "afternoon"]
     private static let late: Set<String> = ["late", "late show", "second show", "2nd show", "evening show", "evening"]
 
+    /// "E = 8 pm show" and "L = 11 pm show"
+    static func explainsLetters(_ text: String) -> Bool {
+        guard text.utf8.count < 20_000 else { return false }
+        let heads = splitLines(text).prefix(200).map { words($0).prefix(5) }.filter { $0.contains("show") || $0.contains("set") || $0.contains("early") || $0.contains("late") }.compactMap(\.first)
+        return heads.contains("e") && heads.contains("l")
+    }
+
     /// "EARLY" and "LATE" standing over their own songs
     static func twoShows(_ text: String) -> [Part] {
         guard text.utf8.count < 100_000 else { return [] }

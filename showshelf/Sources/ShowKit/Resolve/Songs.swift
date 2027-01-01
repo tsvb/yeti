@@ -55,6 +55,13 @@ enum Songs {
         return out
     }
 
+    /// "Live at Liquid Room", "Warehouse Party": the name of the whole recording, not of a song
+    static func isNight(_ title: String) -> Bool {
+        let w = words(title)
+        guard w.count > 1 else { return false }
+        return w[0] == "live" && ["at", "in", "from", "im", "au", "en"].contains(w[1]) || ["party", "festival", "fest", "concert", "broadcast", "show", "set", "gig", "mix"].contains(w[w.count - 1])
+    }
+
     static func tagTitles(_ files: [AudioFile]) -> [CleanTitle?] {
         let raw = files.map { f in f.info.tags.title.map { tidy($0) } }
         let present = raw.compactMap { $0 }.count

@@ -36,7 +36,7 @@ enum TitleCleaner {
             if b.starts(with: [45, 62]) { out.segueBefore = true; set(b[2...]); again = true }
             else if b[0] == 62 { out.segueBefore = true; set(b[1...]); again = true }
             else if b.starts(with: [47, 47]) { notes.append("cut"); set(b[2...]); again = true }
-            else if b[0] == 45 || b[0] == 44 || b[0] == 58 || b[0] == 59 { set(b[1...]); again = true }
+            else if b[0] == 45 || b[0] == 44 || b[0] == 58 || b[0] == 59 || b[0] == 61 { set(b[1...]); again = true }
             else if let (sec, end) = time(b, 0), end >= b.count || !b[end].isWord { if out.seconds == nil { out.seconds = sec }; set(b[end...]); again = b.count > 0 }
             else if b[0] == 42 || b[0] == 94, b.count > 1, b[1] != 42 || footnotes["**"] != nil {
                 if footnotes[string([b[0]])] != nil { out.marks.append(string([b[0]])) }
@@ -83,6 +83,10 @@ enum TitleCleaner {
                 let small = last == 41 && !inner.utf8.contains(where: \.isUpper) && !inner.utf8.contains(32) && inner.utf8.contains(where: \.isLower) && !isPartOfTitle(inner) && b[..<o].contains(where: \.isUpper) && !b[..<o].split(separator: 32).contains { $0.first?.isLower == true }
                 if small || isNote(inner) || (last == 93 && !isPartOfTitle(inner)) { notes.insert(inner, at: 0); set(b[..<o]); continue }
                 break
+            }
+            // "Slow Boat (Live": the name was cut short, or lost its last mark.
+            if let o = b.lastIndex(where: { $0 == 40 || $0 == 91 }), o > 1, b[o - 1] == 32, !b[o...].contains(b[o] == 40 ? 41 : 93), case let inner = string(trimmed(b[(o + 1)...])), inner.isEmpty || isNote(inner) {
+                if !inner.isEmpty { notes.insert(inner, at: 0) }; set(b[..<o]); continue
             }
             // Superscript digits
             if n >= 2, let sup = superscript(b) { out.marks.append(sup.0); set(b[..<sup.1]); continue }
@@ -337,6 +341,13 @@ enum TitleCleaner {
     static func isUnreadable(_ s: String) -> Bool {
         let w = words(s)
         return w.count == 1 && ["ilegible", "illegible", "illisible", "unleserlich", "unreadable", "nieczytelne", "illeggibile"].contains(w[0])
+    }
+
+    /// "[ink run]", "[label torn off]": what the writer says in place of a name
+    static func isRemark(_ s: String) -> Bool {
+        let b = Bytes(trim(s).utf8)
+        guard b.count > 4, b[0] == 91, b.firstIndex(of: 93) == b.count - 1, b.contains(32), !b.contains(where: \.isUpper) else { return false }
+        return !words(string(b)).contains { ["tuning", "crowd", "banter", "applause", "talk", "talking", "intro", "introduction", "introductions", "outro", "jam", "drums", "space", "encore", "break", "stage", "band", "audience", "noise", "solo", "announcement", "announcements"].contains($0) }
     }
 
     /// "Track 01", "Unknown", "gd77-05-08d1t01": names that say nothing.

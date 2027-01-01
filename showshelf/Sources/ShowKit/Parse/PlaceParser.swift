@@ -67,6 +67,8 @@ enum PlaceParser {
         let inside = parts.filter(\.bracketed), outside = parts.filter { !$0.bracketed }
         if inside.count > 1, inside.contains(where: \.isCity), inside.contains(where: { !$0.isWhere && ($0.isVenueLike || inside.count > 2) }), !outside.contains(where: { $0.isWhere || Gazetteer.venue($0.text) != nil }) { parts = inside.map { Part($0.text) } }
         splitStateSlash(&parts)
+        // "Desperados, L.A. Freeway, Texas, Rita Ballou, Homegrown Tomatoes": names go on behind the state, so it is part of a list of songs.
+        if parts.count > 4, let i = parts.firstIndex(where: { Gazetteer.region($0.text) != nil }), i > 1, !parts.contains(where: { $0.isCity || $0.bracketed || $0.isVenueLike }), parts[(i + 1)...].count(where: { $0.keys.count > 1 && !$0.isWhere && $0.text.utf8.first?.isUpper == true }) > 1 { return ParsedPlace() }
         // "Asheville, NC The Orange Peel": the comma that isn't there
         for i in parts.indices.dropFirst() where parts[i - 1].isCity {
             let w = parts[i].text.split(separator: " ").map(String.init)
@@ -809,6 +811,9 @@ enum PlaceParser {
 
     /// Who sent the show out. Their own studios and halls are still rooms.
     private static let broadcasters: Set<String> = ["bbc", "vpro", "vara", "kro", "avro", "ncrv", "nps", "ndr", "wdr", "swr", "swr1", "swr2", "swr3", "swf", "swf3", "sdr", "sdr3", "br", "mdr", "rbb", "sfb", "rias", "zdf", "ard", "3sat", "orf", "drs", "srf", "rsi", "rai", "rtve", "tve", "rtbf", "vrt", "brt", "nrk", "yle", "rte", "cbc", "jjj", "arte", "rockpalast", "mtv", "vh1", "pbs", "hbo", "itv"]
+    /// Initials that stand for a station and nothing else, and what its own rooms and programs are called
+    private static let senders: Set<String> = ["vpro", "ndr", "wdr", "swr", "swr1", "swr2", "swr3", "swf", "swf3", "sdr", "sdr3", "mdr", "sfb", "orf"]
+    private static let ownRooms = ["studio", "studios", "saal", "haus", "halle", "theater", "theatre", "fest", "festival", "festspiele", "konzert", "konzerte", "concert", "concerts", "nacht", "session", "sessions", "orchester", "chor", "band", "treff", "zeit", "reihe", "workshop", "club", "live", "jazz", "radio", "tv", "fernsehen", "kulisse", "garten", "open"]
     private static let afterBroadcaster: Set<String> = ["radio", "tv", "fm", "one", "two", "three", "concert", "in", "live", "broadcast", "session", "sessions", "rockpalast", "simulcast", "webcast"]
     private static func isBroadcaster(_ s: String) -> Bool {
         let w = words(s)
@@ -822,6 +827,8 @@ enum PlaceParser {
         guard w.count > 1, Gazetteer.venue(s) == nil else { return s }
         for n in stride(from: w.count - 1, to: 0, by: -1) where isBroadcaster(w[..<n].joined(separator: " ")) && w[0].utf8.allSatisfy({ $0.isUpper || $0.isDigit }) {
             let rest = w[n...].joined(separator: " ")
+            // "NDR Fabrik": a room nobody here knows, and not one of the station's own
+            if senders.contains(foldKey(w[0])), Gazetteer.venue(rest) == nil, rest.utf8.first?.isUpper == true, !rest.utf8.contains(where: \.isDigit), !words(rest).contains(where: { k in ownRooms.contains { k.hasSuffix($0) } }) { return rest }
             return Gazetteer.venue(rest) != nil && !words(rest).contains(where: { ["studio", "studios", "funkhaus", "maida", "theatre", "theater", "festival", "sendesaal", "club"].contains($0) && n < 2 }) ? rest : s
         }
         return s

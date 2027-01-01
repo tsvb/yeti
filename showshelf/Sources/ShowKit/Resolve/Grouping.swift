@@ -523,6 +523,8 @@ enum Grouping {
                 return g.count >= 3 && t.count == g.count && t.contains(1)
             }), Set(u.files.compactMap { f in f.name.code.map { "\($0.disc ?? 0).\($0.track)" } }).count < u.files.count { 
                 let parts = order.map { k in let s = slice(u, groups[k]!); s.family = trim(String(k.split(separator: "|").last ?? "")); return s }
+                // "E1 … E3" and "L1 … L4", and the note speaks of an early and a late show or of two hours
+                if parts.count == 2, Set(parts.map { $0.family.uppercased() }) == ["E", "L"], u.texts.contains(where: { !$0.isSidecar && Pages.explainsLetters($0.string) }) { for p in parts { p.showOfDay = p.family.uppercased() == "E" ? "early" : "late" } }
                 // "jawbox.txt" is about "jawbox01.mp3"
                 if u.isSlice { for t in u.texts { let about = parts.filter { !$0.family.isEmpty && Piles.isAbout(t, $0.family) }; if about.count == 1 { for p in parts where p !== about[0] { p.texts.removeAll { $0 === t } } } } }
                 return parts

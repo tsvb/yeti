@@ -259,7 +259,7 @@ enum Repair {
                     case 48: w[k] = capitals || front ? 79 : 111
                     case 53: w[k] = capitals || front ? 83 : 115
                     case 49, 33:
-                        let l = !after.isLetter || isVowel(after) || before.isLetter && (isVowel(before) || before.lower == 114 && k > 1)
+                        let l = !after.isLetter || isVowel(after) || before.isLetter && (isVowel(before) || before.lower == 114 && k > 1 && [100, 115, 121].contains(after.lower))
                         w[k] = capitals ? (l && !(before.isLetter && !isVowel(before)) ? 76 : 73) : front ? 73 : l && !(w[k] == 33) ? 108 : 105
                     case 108 where capitals: w[k] = 73
                     default: break
