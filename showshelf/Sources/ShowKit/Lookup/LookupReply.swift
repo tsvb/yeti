@@ -512,7 +512,18 @@ struct SentText {
     func isElsewhere(_ p: Place) -> Bool {
         guard let city = p.city else { return false }
         let towns = titled.map { NameParser.parse($0).place }.compactMap { $0 }.filter { $0.knownCity && !$0.cityFilled && !$0.hedged }.compactMap(\.place.city)
+            .filter { c in !(p.venue.map { Lookup.isNamedAfter($0, c) } ?? false) || namesTownBeside(c) }
         return !towns.isEmpty && !towns.contains { PlaceResolver.sameCity($0, city) || PlaceResolver.sameArea($0, city) }
+    }
+
+    /// "Boulder Theater, Boulder", "Fillmore, CA": the word is a town here, whatever room is called after it.
+    func namesTownBeside(_ city: String) -> Bool {
+        let k = " " + words(city).joined(separator: " ") + " "
+        return titled.contains { l in
+            let t = " " + words(l).joined(separator: " ") + " "
+            guard let i = find(k, in: Bytes(t.utf8)) else { return false }
+            return find(k, in: Bytes(t.utf8), from: i + k.utf8.count - 1) != nil || NameParser.parse(l).place.map { $0.place.region != nil && !$0.cityFilled && $0.place.city.map { PlaceResolver.sameCity($0, city) } ?? false } ?? false
+        }
     }
 
     static func text(_ quote: String, holds value: String) -> Bool {

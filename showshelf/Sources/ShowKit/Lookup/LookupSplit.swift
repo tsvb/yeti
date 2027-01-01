@@ -5,9 +5,12 @@ extension Lookup {
     public static func split(_ reply: LookupReply, _ show: SortedShow, request: LookupRequest, in files: [InputFile]) -> [SortedShow]? {
         guard reply.version == 1, reply.contains == .severalShows, show.duplicates.isEmpty, Set(request.files.map(\.path)) == Set(show.tracks.map(\.file)) else { return nil }
         let paths = request.files.map(\.path)
-        guard paths.count > 1, let parts = byNight(paths) ?? byTime(paths) ?? byRun(paths) else { return nil }
         let homes = Set(paths.map { Grouping.dirName($0).0 } + show.folders + [show.textFile].compactMap { $0 }.map { Grouping.dirName($0).0 })
         let beside = files.filter { $0.audio == nil && homes.contains(Grouping.dirName($0.path).0) }
+        let pages = beside.compactMap { $0.text.map { TextFileDecoding.decode($0) } }
+        guard paths.count > 1 else { return nil }
+        let times = byNight(paths) == nil ? byTime(paths) : nil, artists = Dictionary(files.compactMap { f in f.audio?.tags.artist.map { (f.path, foldKey($0)) } }, uniquingKeysWith: { a, _ in a }), acts = byBand(paths, artists, folder: show.folders.first ?? "", pages)
+        guard let parts = byNight(paths) ?? times?.parts ?? byRun(paths) ?? acts?.parts else { return nil }
         let nights = names(paths).map(night)
         var out: [SortedShow] = []
         for p in parts {
@@ -22,14 +25,40 @@ extension Lookup {
         }
         // Two bands on one night: each part's files carry their own band's name.
         let marks = parts.compactMap(SharedBill.mark)
-        if marks.count == parts.count, let names = SharedBill.names(marks, lines: SharedBill.lines(show.folders.first ?? "", beside.compactMap { $0.text.map { TextFileDecoding.decode($0) } })) {
-            for i in out.indices { SharedBill.name(&out[i], names[i], others: names.filter { $0 != names[i] }) }
+        let bands = (marks.count == parts.count ? SharedBill.names(marks, lines: SharedBill.lines(show.folders.first ?? "", pages)) : nil) ?? (parts == acts?.parts ? acts?.bands : nil)
+        if let bands {
+            for i in out.indices {
+                SharedBill.name(&out[i], bands[i], others: bands.filter { $0 != bands[i] })
+                // "late show" in the note is about the night, and tells none of the two from the other.
+                if times == nil { out[i].showOfDay = nil }
+            }
         }
+        carry(reply, request, times: times?.keys, isTold: bands != nil || times != nil, nights: parts.map { p in Set(p.map { nights[paths.firstIndex(of: $0)!] }) }, &out)
         for i in out.indices {
             out[i].questions.removeAll { $0.topic == .grouping }
             doubtShared(out, &out[i], i)
         }
         return Set(out.map(\.id)).count == out.count ? out : nil
+    }
+
+    /// What the reply says holds for every file, so each part gets it where it has no answer itself: the place, and the day when something else still tells the parts
+    /// apart. Only what the text bears out; a guess would be the same guess twice.
+    private static func carry(_ reply: LookupReply, _ request: LookupRequest, times: [String]?, isTold: Bool, nights: [Set<ShowDate?>], _ out: inout [SortedShow]) {
+        let sent = SentText(request), told = reply.date.flatMap { f in f.value.flatMap(day).flatMap { $0.isComplete && isChecked(f, $0, sent) ? $0 : nil } }
+        if let times {
+            for i in out.indices {
+                if times[i] == "early" || times[i] == "late" { out[i].showOfDay = times[i] }
+                // "show 1" and "show 2" can be two nights, unless the day holds for both.
+                else if told != nil, Set(times) == ["1", "2"] { out[i].showOfDay = times[i] == "1" ? "early" : "late" }
+            }
+        }
+        let isTold = isTold && (times == nil || Set(out.map(\.showOfDay)).count == out.count && !out.contains { $0.showOfDay == nil })
+        for i in out.indices {
+            var rival = Rival(out[i], request)
+            rival.isShaky = true
+            if isTold, told != nil, nights[i] == [nil], out[i].date.certainty == .unsure { leadDate(reply.date, sent, rival, &out[i]) }
+            if let p = reply.place, p.basis == .stated, sent.holds(p.quote), out[i].place.certainty == .unsure { leadPlace(p, sent, rival, &out[i]) }
+        }
     }
 
     /// One page can't give two shows the same night or the same songs.
@@ -77,23 +106,24 @@ extension Lookup {
         return h.count == 1 && h[0].dates.count == 1 ? h[0].dates[0] : nil
     }
 
-    private static func group(_ paths: [String], _ key: (String) -> String?) -> [[String]]? {
+    private static func group(_ paths: [String], _ key: (String) -> String?) -> [[String]]? { keyed(paths, key)?.parts }
+    private static func keyed(_ paths: [String], _ key: (String) -> String?) -> (parts: [[String]], keys: [String])? {
         var order: [String] = [], by: [String: [String]] = [:]
         for (p, n) in zip(paths, names(paths)) {
             guard let k = key(n) else { return nil }
             if by[k] == nil { order.append(k) }
             by[k, default: []].append(p)
         }
-        return (2...12).contains(order.count) ? order.map { by[$0]! } : nil
+        return (2...12).contains(order.count) ? (order.map { by[$0]! }, order) : nil
     }
 
     /// Every file, or the folder it lies in, has its night.
     private static func byNight(_ paths: [String]) -> [[String]]? { group(paths) { night($0)?.text } }
 
     /// "early/01", "late_show_03", "show2-04": every file says which of the day's shows it is from.
-    private static func byTime(_ paths: [String]) -> [[String]]? {
+    private static func byTime(_ paths: [String]) -> (parts: [[String]], keys: [String])? {
         let marks = Dictionary(zip(paths, names(paths).map(mark)), uniquingKeysWith: { a, _ in a })
-        let g = group(paths) { n in
+        let g = keyed(paths) { n in
             // "01 Early Morning Rain"
             if marks.values.contains("") { return nil }
             let w = words(n), isEarly = w.contains { ["early", "matinee", "afternoon"].contains($0) }, isLate = w.contains { ["late", "evening"].contains($0) }
@@ -107,7 +137,7 @@ extension Lookup {
             return counts.count == 1 ? "\(counts.first!)" : nil
         }
         // "Late in the Evening" is a song: what tells the shows apart is written the same way on all of its files.
-        return g?.allSatisfy { Set($0.map { marks[$0]! }).count == 1 } == true ? g : nil
+        return g?.parts.allSatisfy { Set($0.map { marks[$0]! }).count == 1 } == true ? g : nil
     }
     private static let count = ["1st": 1, "first": 1, "one": 1, "1": 1, "2nd": 2, "second": 2, "two": 2, "2": 2, "3rd": 3, "third": 3, "three": 3, "3": 3]
 
@@ -122,6 +152,28 @@ extension Lookup {
             guard counts.sorted() == Array(1...part.count) else { return nil }
         }
         return g
+    }
+
+    /// The folder names two bands, and every file says whose it is: in its artist tag, or its name ("a01 Wilco - Long Road"). First all of one's, then all of the other's.
+    static func byBand(_ paths: [String], _ artist: [String: String], folder: String, _ pages: [String]) -> (parts: [[String]], bands: [String])? {
+        for l in SharedBill.lines(folder, []) + pages.flatMap({ splitLines($0).filter { $0.utf8.contains(where: \.isLetter) }.prefix(4) }) {
+            let bands = SharedBill.acts(l)
+            guard (2...6).contains(bands.count), Set(bands.map(foldKey)).count == bands.count else { continue }
+            var owner: [Int] = []
+            for p in paths {
+                let name = " " + foldKey(string(Bytes(Grouping.dirName(p).1.utf8))) + " "
+                let hits = bands.indices.filter { b in
+                    let k = words(bands[b]).filter { $0 != "the" }.joined(separator: " ")
+                    return k.utf8.count > 1 && (artist[p].map { words($0).filter { $0 != "the" }.joined(separator: " ") == k } ?? (find(" " + k + " ", in: Bytes(name.utf8)) != nil))
+                }
+                guard hits.count == 1 else { break }
+                owner.append(hits[0])
+            }
+            let runs = owner.indices.filter { $0 == 0 || owner[$0] != owner[$0 - 1] }.map { owner[$0] }
+            guard owner.count == paths.count, runs.count > 1, Set(runs).count == runs.count, runs.allSatisfy({ r in owner.count { $0 == r } > 1 }) else { continue }
+            return (runs.map { r in paths.indices.filter { owner[$0] == r }.map { paths[$0] } }, runs.map { Gazetteer.band(bands[$0])?.name ?? presentable(bands[$0]) })
+        }
+        return nil
     }
 
     /// The words in front of a file's number, its folder's among them

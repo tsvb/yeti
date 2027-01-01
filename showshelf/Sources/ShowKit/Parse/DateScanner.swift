@@ -325,7 +325,7 @@ enum DateScanner {
         for i in w.indices {
             if i + 3 < w.count, let n = count(w[i]), let day = dayNames[w[i + 1]], case let k = ["of", "in"].contains(w[i + 2]) ? i + 3 : i + 2, let m = monthNumber(w[k]), let y = year(from: k + 1, within: 1) { return nth(n, day, m, y) }
             if i + 3 < w.count, let m = monthNumber(w[i]), w[i + 1] == "the", let d = ordinalValue(w[i + 2]), let y = year(from: i + 3, within: 1) { return make(y, m, d) }
-            guard let (feast, end) = feast(w, i) else { continue }
+            guard let (dayOf, end) = feast(w, i) else { continue }
             // "Halloween show 1999", "1999 Thanksgiving"
             var k = end, step = 0
             if k < w.count, w[k] == "eve" { step = -1; k += 1 }
@@ -333,7 +333,7 @@ enum DateScanner {
             else if i > 1, ["night", "day"].contains(w[i - 2]), w[i - 1] == "before" || w[i - 1] == "after" { step = w[i - 1] == "before" ? -1 : 1 }
             else if i > 0, ["before", "after", "pre", "post", "near", "around"].contains(w[i - 1]) { return nil }
             if k < w.count, ["night", "show", "concert", "gig", "evening"].contains(w[k]) { k += 1 }
-            guard let y = year(from: k, within: 1) ?? (k >= w.count && i > 0 && w[i - 1].utf8.count == 4 ? year(from: i - 1, within: 1) : nil), let d = feast(y) else { return nil }
+            guard let y = year(from: k, within: 1) ?? (k >= w.count && i > 0 && w[i - 1].utf8.count == 4 ? year(from: i - 1, within: 1) : nil), let d = dayOf(y) else { return nil }
             return step < 0 ? before(d, 1) : step > 0 ? after(d) : d
         }
         return nil

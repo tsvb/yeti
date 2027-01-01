@@ -67,6 +67,12 @@ public enum Sorter {
         Draft.shared(drafts)
         Draft.neighbors(drafts)
         for d in drafts { Trust.settle(&d.show, d.signals); d.doubtScan(); d.lookTwice() }
+        for d in drafts {
+            guard let b = d.twoBands else { continue }
+            d.show.band.certainty = .unsure
+            d.show.questions.removeAll { $0.topic == .band || $0.topic == .grouping }
+            d.show.questions.append(Question(.grouping, "The files go by two bands, first \(b[0]) and then \(b[1]). Are they two shows?"))
+        }
         Draft.bills(drafts)
         Draft.consult(ListLines(files), drafts)
         Draft.borrowTowns(drafts)
@@ -568,10 +574,20 @@ final class Draft {
         // "Son Seals live, ask Ray where this is from"
         if let a = tags.album.map(words), let i = a.lastIndex(of: "live"), i + 1 == a.count || ["at", "in", "from", "on", "ask", "somewhere", "show", "tape", "unknown", "recording", "set"].contains(a[i + 1]) { return true }
         if let a = tags.album.map(words), a.contains("bootleg") || a.contains("boot") || a.contains("unknown") && !a.contains("album") && a.contains(where: { ["show", "gig", "venue", "date", "concert"].contains($0) }) { return true }
+        if isNamedForARoom { return true }
         let named = Songs.tagTitles(unit.files).compactMap { $0 }.count
         if let a = tags.album, named * 2 > unit.files.count, !(Self.isDevice(tags.artist, unit.folder) && words(a).allSatisfy(Self.shelfWords.contains)) { return false }
         // One or two stray songs are not a show.
         return unit.files.count > 2 || LooseSongs.isPair(unit.files, tags) || unit.files.contains { ($0.seconds ?? 0) > 1500 }
+    }
+
+    /// "Marlow Kites/The Blue Heron Room" with "Copper Wire (live)" and "Banter": a record's title and a room's look alike, the stage doesn't.
+    private var isNamedForARoom: Bool {
+        guard let a = tags.album, unit.files.count > 2, tags.artist.map({ !Facts.related($0, a) }) ?? true else { return false }
+        let p = PlaceParser.parse(a), k = words(a)
+        guard p.knownCity && !p.cityFilled || p.venueWord || Gazetteer.hasVenueWord(Array(k.suffix(1))), !k.contains(where: ["sessions", "session", "studio", "studios", "demos"].contains) else { return false }
+        let titles = unit.files.compactMap(\.info.tags.title)
+        return titles.count { words($0).last == "live" } * 2 > unit.files.count || titles.contains { t in Songs.isBetweenSongs(t) && !["intro", "introduction", "noise", "talk", "talking", "crowd"].contains(foldKey(t)) }
     }
 
     private var isOtherRecord = false

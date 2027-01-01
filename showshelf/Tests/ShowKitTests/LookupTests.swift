@@ -306,14 +306,56 @@ struct LookupMergeTests {
         #expect(s.band.value == old && s.band.certainty > .unsure)
     }
 
-    @Test(arguments: [(Place(venue: "Fennimore Hall Ballroom", city: "Dunmore", region: "PA"), Place(venue: "Fennimore Hall", city: "Dunmore")),
+    @Test(arguments: [(Place(venue: "Fennimore Hall Backstage", city: "Dunmore", region: "PA"), Place(venue: "Fennimore Hall", city: "Dunmore")),
                       (Place(venue: "Fennimore Hall", city: "Dunmore", region: "PA", country: "United States"), Place(venue: "Fennimore Hall", city: "Dunmore")),
-                      (Place(venue: "Fennimore Hall", city: "Dunmore"), Place(venue: "Fennimore Hall")), (Place(venue: "Fennimore Hall", city: "Dunmore"), Place(venue: "Fennimore")),
+                      (Place(venue: "Fennimore Hall", city: "Dunmore"), Place(venue: "Fennimore Hall")), (Place(venue: "Fennimore Opera Hall", city: "Dunmore"), Place(venue: "Fennimore Hall")),
                       (Place(venue: "Fennimore Hall", city: "Dunmore"), Place(city: "Dunmore"))], [Certainty.likely, .sure])
     func aPlaceNeverLosesAPart(_ c: (Place, Place), _ had: Certainty) throws {
         let s = try lead(R(place: .init(venue: c.1.venue, city: c.1.city, .stated, quote: "Fennimore Hall, Dunmore")), show(place: Finding(c.0, had, evidence: ["tags"])))
         let p = try #require(s.place.value)
         #expect(p == c.0, "\(p)")
+    }
+
+    /// Hall or theatre: the kind of room is no part of its name, and a set's label none of a song's.
+    @Test(arguments: [("Fennimore Hall", "Fennimore"), ("The Fennimore Theatre", "Fennimore"), ("Fennimore Ballroom", "The Fennimore")]) func aRoomMayLoseItsKind(_ old: String, _ new: String) throws {
+        #expect(!Lookup.saysLess(new, than: old, isRoom: true) && Lookup.saysLess("Copper", than: "Copper Hall"), "in a title the word counts")
+        let s = try lead(R(place: .init(venue: new, city: "Dunmore", .stated, quote: new)), show(place: Finding(Place(venue: old, city: "Dunmore"), .likely, evidence: ["tags"])), [note("\(folder)/b.txt", "\(new), Dunmore")])
+        #expect(s.place.value?.venue == new && s.place.certainty > .unsure)
+    }
+    @Test(arguments: ["Set 2: ", "Encore: ", "E: ", "2nd Set - ", "Enc - "]) func aLabelIsNoPartOfATitle(_ label: String) throws {
+        for (old, new, want) in [("Copper Wire", "Copper Wire", "Copper Wire"), ("Jam > Copper Wire", "Copper Wire", "Jam > Copper Wire")] {
+            let s = try lead(R(songs: [.init(file: 1, new, .stated, quote: new), .init(file: 2, "Slow Boat", .stated, quote: "Slow Boat"), .init(file: 3, "Karl", .stated, quote: "Karl")]),
+                             show(titles: [Finding(label + old, .likely, evidence: ["tags"]), .unknown, .unknown]), [note("\(folder)/b.txt", "\(new)\nSlow Boat\nKarl")])
+            #expect(s.tracks[0].title.value == want && s.tracks[0].title.certainty > .unsure)
+        }
+    }
+    @Test(arguments: ["Encore Baby", "Set Me Free", "Set the Controls: Live", "Karl: Part 2", "E Street - Karl", "Encore:"]) func otherTitlesKeepTheirWords(_ t: String) { #expect(Lookup.withoutLabel(t) == t) }
+
+    /// "Fillmore" is the room, and a town of that name is on the map.
+    @Test func aRoomNamedLikeATown() throws {
+        func go(_ venue: String, _ ours: Place, _ line: String) throws -> Finding<Place> {
+            let place = Finding(ours, .likely, evidence: ["folder name"])
+            return try lead(R(place: .init(venue: venue, city: "Denver", region: "CO", .stated, quote: venue)), show(place: place), [note("\(folder)/b.txt", line)]).place
+        }
+        for venue in ["Fillmore", "The Fillmore", "Fillmore Auditorium"] {
+            let p = try go(venue, Place(city: "Fillmore"), "\(venue)\nDenver, CO")
+            #expect(p.value?.venue == venue && p.value?.city == "Denver" && p.certainty > .unsure, "\(p)")
+        }
+        // Another town than the room's own word still counts against it.
+        let other = try go("Fillmore", Place(city: "Chicago"), "Fillmore\nChicago")
+        #expect(other.value?.city == "Chicago" || other.certainty == .unsure, "\(other)")
+        #expect(Lookup.isNamedAfter("The Fillmore", "Fillmore") && !Lookup.isNamedAfter("Fillmore East", "Fillmore") && !Lookup.isNamedAfter("The Hall", "Fillmore"))
+        func sent(_ dir: String) -> SentText { SentText(LookupRequest(folders: [dir], nearby: [], sharedTags: nil, files: [], notes: [], asking: [])) }
+        #expect(!sent("Wilco 1994-07-20 Boulder").isElsewhere(Place(venue: "Boulder Theater", city: "Denver")) && sent("Wilco 1994-07-20 Chicago").isElsewhere(Place(venue: "Boulder Theater", city: "Denver")))
+        #expect(sent("Wilco 1994-07-20 Boulder Theater, Boulder, CO").isElsewhere(Place(venue: "Boulder Theater", city: "Denver")))
+    }
+
+    /// A guess that only looks like our open candidate settles neither.
+    @Test func aGuessNearOursStaysAQuestion() throws {
+        func go(_ name: String) throws -> SortedShow { try lead(R(band: .init(name, .guess, quote: nil)), show(band: Finding("Marlow Kites Trio", .unsure, evidence: ["folder name"]), questions: [Question(.band, "Is this band “Marlow Kites Trio”?", choices: ["Marlow Kites Trio"])])) }
+        let s = try go("Marlow Kites"), q = s.questions.first { $0.topic == .band }
+        #expect(s.band.certainty == .unsure && Set(q?.choices ?? []) == ["Marlow Kites Trio", "Marlow Kites"], "\(s.band) \(s.questions)")
+        #expect(try go("The Marlow Kites Trio").band.certainty == .likely)
     }
 
     @Test(arguments: [("1991-11-??", "Nov 1991"), ("1991-??-??", "1991"), ("1990-??-??", "1990"), ("1991-10-??", "Oct 1991")], [Certainty.likely, .sure])

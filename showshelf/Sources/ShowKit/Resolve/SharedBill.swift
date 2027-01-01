@@ -6,7 +6,7 @@ enum SharedBill {
         guard (2...6).contains(marks.count), Set(marks).count == marks.count, marks.allSatisfy({ $0.utf8.count > 1 }) else { return nil }
         func read(_ pieces: [String]) -> [String]? {
             // "Ebbets Field" and "Denver" are where, not who.
-            let all = pieces.filter { Gazetteer.band($0) != nil || !Gazetteer.isRoom($0) && !isTown($0) }, hits = marks.map { m in all.filter { fits(m, $0) } }
+            let all = pieces.filter(isAct), hits = marks.map { m in all.filter { fits(m, $0) } }
             guard hits.allSatisfy({ h in Set(h.map(foldKey)).count == 1 }), Set(hits.map { foldKey($0[0]) }).count == marks.count else { return nil }
             // "River / Lake / Two Trains" is a list of songs.
             let isWhole = all.allSatisfy { p in hits.contains { $0.contains(p) } }
@@ -17,6 +17,10 @@ enum SharedBill {
         // "Wilco:" and "Hot Tuna:" over their own songs
         return read(lines.map { trim($0) }.filter { $0.hasSuffix(":") && $0.utf8.count < 40 }.map { String($0.dropLast()) }.filter { ShowTextParser.heading($0).set == nil })
     }
+
+    private static func isAct(_ s: String) -> Bool { Gazetteer.band(s) != nil || !Gazetteer.isRoom(s) && !isTown(s) }
+    /// The bands a line may name
+    static func acts(_ line: String) -> [String] { pieces(line).filter(isAct) }
 
     private static func isTown(_ s: String) -> Bool {
         let w = words(s)
@@ -90,6 +94,13 @@ extension Draft {
         return Gazetteer.band(m) == nil ? m : nil
     }
 
+    /// "Wilco & Hot Tuna 1994-07-20" with a01 … and b01 …, and the tags or the names give each run to one of the two
+    var twoBands: [String]? {
+        guard !unit.isSlice, unit.files.count > 3 else { return nil }
+        let artists = Dictionary(unit.files.compactMap { f in f.info.tags.artist.map { (f.path, foldKey($0)) } }, uniquingKeysWith: { a, _ in a })
+        return Lookup.byBand(unit.files.map(\.path), artists, folder: unit.folder, [])?.bands
+    }
+
     /// The parts of one folder on one night, each with its own band's name on its files
     static func bills(_ drafts: [Draft]) {
         for (folder, g) in Dictionary(grouping: drafts.filter { $0.unit.bill == nil }, by: { $0.unit.isSlice ? $0.unit.folder : Grouping.dirName($0.unit.folder).0 }) where (2...6).contains(g.count) {
@@ -97,7 +108,11 @@ extension Draft {
             var seen = Set<String>()
             let pages = g.flatMap(\.unit.texts).filter { !$0.isSidecar && seen.insert($0.path).inserted }.map(\.string)
             guard let names = SharedBill.names(marks, lines: SharedBill.lines(folder, pages)) else { continue }
-            for (d, n) in zip(g, names) { SharedBill.name(&d.show, n, others: names.filter { $0 != n }) }
+            for (d, n) in zip(g, names) {
+                SharedBill.name(&d.show, n, others: names.filter { $0 != n })
+                // "late show" on the page over both tells neither from the other.
+                if d.unit.showOfDay == nil, NameParser.parse(splitPath(folder).last ?? "").showOfDay == nil { d.show.showOfDay = nil }
+            }
         }
     }
 }

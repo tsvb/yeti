@@ -86,3 +86,23 @@ private func days(_ s: String) -> [String] { DateScanner.scan(tidy(s)).filter(\.
         #expect(s.place.value?.venue == "Cain's Ballroom")
     }
 }
+
+/// An album named like a room or a town is a show only when the stage can be heard in it, and then it asks.
+@Suite struct RoomAlbumTests {
+    private func sorted(_ album: String, _ titles: [String], artist: String = "Marlow Kites") -> SortResult {
+        Sorter.sort(titles.enumerated().map { i, x in
+            var a = AudioInfo(); a.sampleRate = 44100; a.frames = Int64(200 + i * 31) * 44100; a.audioHash = "h\(i)"; a.tags.artist = artist; a.tags.album = album; a.tags.title = x; a.tags.date = "1994"
+            return InputFile(path: "Music/\(artist)/\(album)/0\(i + 1) \(x).flac", size: Int64(i), audio: a)
+        })
+    }
+    @Test(arguments: ["The Blue Heron Room", "Dunmore Tavern", "Tulsa"]) func theStageMakesItAShow(_ album: String) {
+        for t in [songs.map { $0 + " (live)" }, songs + ["Stage Banter"]] {
+            let r = sorted(album, t)
+            #expect(r.loose.isEmpty && r.shows.count == 1 && r.shows.allSatisfy { !$0.isSorted })
+        }
+        #expect(sorted(album, songs).shows.isEmpty, "a record")
+        #expect(sorted(album, songs.dropLast() + ["Slow Ferry (live)"]).shows.isEmpty, "one bonus song")
+    }
+    @Test(arguments: [("Paper Lantern", "Marlow Kites"), ("Boston", "Boston"), ("The Basement Studio Sessions", "Marlow Kites")]) func otherRecordsStayLoose(_ album: String, _ artist: String) { #expect(sorted(album, songs.map { $0 + " (live)" }, artist: artist).shows.isEmpty) }
+    @Test func anIntroIsOnManyRecords() { #expect(sorted("House", ["Intro"] + songs).shows.isEmpty) }
+}

@@ -62,18 +62,27 @@ extension Lookup {
     }
 
     /// The new value is the old one with words left out: "Wharf Rat" for "Jam > Wharf Rat", "Fox" for "Fox Theatre". What we had as sure or likely is never
-    /// traded for that. Words that are no part of a name don't count: a number in front, remarks about the tape, and `known`, the show's other facts.
-    static func saysLess(_ new: String, than old: String, known: [String?] = []) -> Bool {
-        let o = words(old), n = words(new), facts = Set(known.compactMap(\.self).flatMap(words))
+    /// traded for that. Words that are no part of a name don't count: a number in front, remarks about the tape, a set's label, in a room's name the kind of room, and `known`, the show's other facts.
+    static func saysLess(_ new: String, than old: String, known: [String?] = [], isRoom: Bool = false) -> Bool {
+        let o = words(isRoom ? old : withoutLabel(old)), n = words(new), facts = Set(known.compactMap(\.self).flatMap(words))
         guard !n.isEmpty, n.count < o.count else { return false }
         var left: [String] = [], k = 0
         for (i, w) in o.enumerated() {
             if k < n.count, w == n[k] || w.utf8.count > 3 && Facts.editDistance(w, n[k], limit: 1) <= 1 { k += 1; continue }
-            if i == 0 && w.utf8.allSatisfy(\.isDigit) || facts.contains(w) || remarks.contains(w) || NameParser.isTechnical(w) { continue }
+            if i == 0 && w.utf8.allSatisfy(\.isDigit) || facts.contains(w) || remarks.contains(w) || NameParser.isTechnical(w) || isRoom && roomKinds.contains(w) { continue }
             left.append(w)
         }
         return k == n.count && !left.isEmpty
     }
+    /// "Set 2: Copper Wire", "Encore - Karl", "E: Karl": the song alone. "Encore Baby" has no mark after the word and stays.
+    static func withoutLabel(_ s: String) -> String {
+        let b = Bytes(s.utf8)
+        guard let i = b.prefix(16).firstIndex(of: 58) ?? find(" - ", in: b).flatMap({ $0 < 16 ? $0 + 1 : nil }) else { return s }
+        let front = string(Bytes(b[..<i])), rest = trim(string(Bytes(b[(i + 1)...])), " -:"), h = ShowTextParser.heading(front)
+        guard h.set != nil && !h.rest.utf8.contains(where: \.isWord) || ["e", "e1", "e2", "enc", "encore", "encores"].contains(foldKey(front)), rest.utf8.contains(where: { $0.isLetter || $0 > 127 }) else { return s }
+        return rest
+    }
+    private static let roomKinds: Set<String> = ["hall", "theatre", "theater", "club", "nightclub", "arena", "auditorium", "ballroom", "stadium", "center", "centre", "venue", "room", "cafe", "lounge", "bar", "tavern", "pavilion", "amphitheatre", "amphitheater", "coliseum", "gym", "gymnasium"]
     private static let remarks: Set<String> = ["the", "a", "an", "live", "tuning", "banter", "crowd", "applause", "noise", "cut", "cuts", "cutoff", "fade", "fades", "faded", "incomplete", "partial", "track", "trk", "title", "song", "unknown", "aka", "version", "check", "flip", "tape", "master", "remaster", "remastered"]
 
     // MARK: Facts
@@ -89,6 +98,11 @@ extension Lookup {
         if f.basis == .stated, sent.holds(f.quote) {
             s.band = isSame ? agreed(s.band, isForeign(old!) && !isForeign(name) || isLess ? old! : name) : Finding(name, .likely, evidence: [label])
         } else if f.basis == .guess, isPossible(name, isSame: isSame, sent, rival, s) {
+            // A guess that only looks like our open candidate settles neither: "Copper Wire Trio" or "Copper Wire"?
+            if let old, isSame, Gazetteer.bandKey(old) != Gazetteer.bandKey(name), !isReworded(old, name, f.quote) {
+                suggest(.band, name, "Is this band “\(name)”?", .unsure, &s)
+                return suggest(.band, old, "Is this band “\(old)”?", .unsure, &s)
+            }
             s.band = Finding(isSame ? old! : name, .likely, evidence: [guessLabel])
         } else if isSame {
             return suggest(.band, old!, "Is this band “\(old!)”?", s.band.certainty, &s)
@@ -108,23 +122,27 @@ extension Lookup {
         return ours.isEmpty ? s.band.value.map(NameParser.isNoName) ?? true || isSame : ours.contains { Facts.related($0, name) }
     }
 
-    private static func leadDate(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival, _ s: inout SortedShow) {
+    static func isChecked(_ f: LookupReply.Fact, _ d: ShowDate, _ sent: SentText) -> Bool {
+        f.basis == .stated && (sent.holds(f.quote, date: d) || sent.holdsInPieces(f.quote, date: d) || sent.settles(f.quote, date: d))
+    }
+
+    static func leadDate(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival, _ s: inout SortedShow) {
         guard !isDisputed(.date, s) else { return }
         guard let f, let d = f.value.flatMap(day) else {
             if s.date.certainty > .unsure, !deserves(s.date, rival) { s.date.certainty = .unsure; unsupported(.date, &s) }
             return
         }
         let old = s.date.value
-        let isChecked = f.basis == .stated && (sent.holds(f.quote, date: d) || sent.holdsInPieces(f.quote, date: d) || sent.settles(f.quote, date: d))
+        let isBorneOut = isChecked(f, d, sent)
         if let old, old.isComplete, covers(d, old) {
             // The reader says as much or less, and nothing else.
-            if d.isComplete, isChecked { s.date = agreed(s.date, old); s.questions.removeAll { $0.topic == .date } }
+            if d.isComplete, isBorneOut { s.date = agreed(s.date, old); s.questions.removeAll { $0.topic == .date } }
             else if d.isComplete { suggest(.date, old.text, "Is \(Facts.spoken(old)) right?", s.date.certainty, &s) }
             return
         }
         guard d.isComplete else {
-            if !isChecked, let old, s.date.certainty > .unsure, !covers(old, d) { s.date.certainty = .unsure; return dispute(.date, old.text, d.text, &s) }
-            guard isChecked else { return suggest(.date, d.text, Facts.asked(d), s.date.certainty, &s) }
+            if !isBorneOut, let old, s.date.certainty > .unsure, !covers(old, d) { s.date.certainty = .unsure; return dispute(.date, old.text, d.text, &s) }
+            guard isBorneOut else { return suggest(.date, d.text, Facts.asked(d), s.date.certainty, &s) }
             // A month is less than the day we had, whatever it is worth against it.
             if let old, old.isComplete, s.date.certainty > .unsure { s.date.certainty = .unsure; return dispute(.date, old.text, d.text, &s) }
             if let old, covers(old, d) == false, covers(d, old) { return }
@@ -132,7 +150,7 @@ extension Lookup {
             s.questions.removeAll { $0.topic == .date }
             return ask(Question(.date, "Which day was this show? All we can tell: \(Facts.spoken(d))."), &s)
         }
-        if isChecked {
+        if isBorneOut {
             if let old, s.date.certainty > .unsure, !covers(old, d), rival.isOutranked(f.quote, by: s.date, nil) { s.date.certainty = .unsure; return dispute(.date, old.text, d.text, &s) }
             s.date = Finding(d, .likely, evidence: [label])
         } else if let old, s.date.certainty > .unsure {
@@ -142,7 +160,7 @@ extension Lookup {
         s.questions.removeAll { $0.topic == .date }
     }
 
-    private static func leadPlace(_ f: LookupReply.Location?, _ sent: SentText, _ rival: Rival, _ s: inout SortedShow) {
+    static func leadPlace(_ f: LookupReply.Location?, _ sent: SentText, _ rival: Rival, _ s: inout SortedShow) {
         guard !isDisputed(.venue, s) else { return }
         var old = s.place.value ?? Place()
         guard let f, var p = place(f) else {
@@ -153,6 +171,11 @@ extension Lookup {
         if s.place.certainty == .unsure, s.place.evidence.contains(label), s.questions.contains(where: { $0.topic == .venue }) { return }
         // "October" or "Grand Street" read as a town doesn't stand against one that is on the map. "Mariaville, NY" does.
         if let c = old.city, let d = p.city, old.region.flatMap(Gazetteer.region) == nil, !isOnMap(c), isOnMap(d), !sent.isElsewhere(p), sent.holds(f.quote) { old.city = nil; old.region = nil; old.country = nil }
+        // "Fillmore" is the room here, and the town we read is the same word.
+        if let c = old.city, let d = p.city, let v = p.venue, isNamedAfter(v, c), !PlaceResolver.sameCity(c, d), old.venue.map({ isNamedAfter($0, c) }) ?? true, !sent.namesTownBeside(c) {
+            old.city = nil
+            if old.region != p.region { old.region = nil; old.country = nil }
+        }
         func isTown(_ a: Place, _ b: Place) -> Bool { !differ(Place(city: a.city, region: a.region), Place(city: b.city, region: b.region)) }
         let room = old.venue.flatMap { x in p.venue.map { PlaceResolver.sameVenue(x, $0) || isTown(old, p) && isReworded(x, $0, f.quote) } }
         let isRespelled = room == true && !PlaceResolver.sameVenue(old.venue!, p.venue!)
@@ -164,6 +187,8 @@ extension Lookup {
         // The same room in two towns: theirs, unless they only know it and ours stands in the text.
         let isTownTheirs = room == true && isAgainst && p.city != nil && !isElsewhere && !(isSupplied && old.city.map(sent.holds) ?? false)
         if isNamed, isSupplied, !isTownTheirs, isAgainst || isElsewhere {
+            // The same reply once more: it gave the room, and our town stood.
+            if room == true, isAgainst, s.place.evidence.contains(label) { return }
             if room == true, isAgainst { s.place.certainty = .unsure; return dispute(.venue, written(old), written(p), &s) }
             p.city = nil; p.region = nil; p.country = nil
         }
@@ -180,7 +205,7 @@ extension Lookup {
             p.country = p.country ?? old.country
             if saysLess(b, than: a, known: [p.region]) { p.city = a }
         }
-        if s.place.certainty > .unsure, isSame, let a = old.venue, let b = p.venue, saysLess(b, than: a, known: [p.city, p.region, p.country, s.band.value]) { p.venue = a }
+        if s.place.certainty > .unsure, isSame, let a = old.venue, let b = p.venue, saysLess(b, than: a, known: [p.city, p.region, p.country, s.band.value], isRoom: true) { p.venue = a }
         if isRespelled, isForeign(old.venue!), !isForeign(p.venue!) { p.venue = old.venue }
         guard let venue = p.venue else {
             if isNamed, isSame, old.venue != nil, s.place.certainty > .unsure, deserves(s.place, rival) { s.place.value = Place(venue: old.venue, city: p.city, region: p.region, country: p.country); return }
@@ -211,6 +236,11 @@ extension Lookup {
         s.questions.removeAll { $0.topic == .venue }
     }
 
+    /// "The Fillmore" and "Fillmore Auditorium" for Fillmore
+    static func isNamedAfter(_ room: String, _ town: String) -> Bool {
+        let t = words(town).filter { $0 != "the" }, r = words(room)
+        return !t.isEmpty && (r.filter { $0 != "the" } == t || r.filter { !roomKinds.contains($0) && $0 != "the" } == t)
+    }
     private static func isOnMap(_ city: String) -> Bool { DateScanner.monthNumber(foldKey(city)) == nil && Draft.isTown(city) }
 
     // MARK: Songs
@@ -218,6 +248,7 @@ extension Lookup {
     private static func leadSongs(_ songs: [LookupReply.Song]?, _ sent: SentText, _ rival: Rival, _ request: LookupRequest, _ s: inout SortedShow) {
         guard !isDisputed(.songs, s) else { return }
         dropRemarks(songs, request, &s)
+        for i in s.tracks.indices { if let t = s.tracks[i].title.value { s.tracks[i].title.value = withoutLabel(t) } }
         guard let said = titles(songs, request, s) else {
             // A list that doesn't fit the files says nothing about them.
             // Nor does no list at all when some song has no name anywhere: the reader gives every name or none.
