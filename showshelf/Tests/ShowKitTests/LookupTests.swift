@@ -417,6 +417,17 @@ struct LookupMergeTests {
         #expect(try go(.sameVenueTown, "Dunmore", .stated, more: [note("\(folder)/x.txt", "Wexton")]).place.value?.city == "Wexton")
     }
 
+    @Test func aQuotedDisagreementLeadsOverOurNote() throws {
+        func go(_ t: Lookup.Trials, quote: String) throws -> SortedShow {
+            try trial(t, R(band: .init("Paper Lanterns", .stated, quote: quote), place: .init(venue: "Harbor Tent", city: "Easton", .stated, quote: quote)),
+                      show(band: Finding("Marlow Kites", .likely, evidence: ["text file"]), place: Finding(Place(venue: "Fennimore Hall", city: "Dunmore"), .likely, evidence: ["text file"])))
+        }
+        #expect(try go([], quote: "mk91-11-02").questions.map(\.topic) == [.band, .venue])
+        let s = try go(.takeDisagreements, quote: "mk91-11-02")
+        #expect(s.band == Finding("Paper Lanterns", .likely, evidence: ["online lookup"]) && s.place.value?.venue == "Harbor Tent" && s.questions.isEmpty)
+        #expect(try go(.takeDisagreements, quote: "not in the text").questions.count == 2)
+    }
+
     // MARK: Venue and town
 
     private let hall = Finding(Place(venue: "Fennimore Hall"), .unsure, evidence: ["text file"])

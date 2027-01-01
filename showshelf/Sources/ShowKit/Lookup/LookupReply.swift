@@ -57,6 +57,8 @@ extension Lookup {
         package static let emptyTitles = Self(rawValue: 1)
         /// The same room in two towns: the reader's leads, unless only ours stands in the text.
         package static let sameVenueTown = Self(rawValue: 2)
+        /// A quoted band, venue or town leads over what we read in a note too, and over a likely town.
+        package static let takeDisagreements = Self(rawValue: 4)
     }
     /// The ones the app uses.
     static let inUse: Trials = []

@@ -16,6 +16,7 @@ enum CLI {
           Rules on trial, alone or together, are added to C as column D:
             --empty-titles        a likely title for a file the reply leaves unnamed, while it names others, is withdrawn
             --same-venue-town     the same room in two towns: the reply's town leads, unless only the app's stands in the text
+            --take-disagreements  a quoted band, venue or town leads over a likely one, and over what the app read in a note
 
         Nothing in the folder is ever changed.
         """
@@ -25,7 +26,8 @@ enum CLI {
         var args = arguments
         func flag(_ name: String) -> Bool { if let i = args.firstIndex(of: name) { args.remove(at: i); return true }; return false }
         let json = flag("--json"), csv = flag("--csv"), detail = flag("--detail"), guesses = flag("--guesses"), every = flag("--every")
-        let switches: [(String, Lookup.Trials)] = [("--empty-titles", .emptyTitles), ("--same-venue-town", .sameVenueTown)]
+        let switches: [(String, Lookup.Trials)] = [("--empty-titles", .emptyTitles), ("--same-venue-town", .sameVenueTown),
+                                                 ("--take-disagreements", .takeDisagreements)]
         let trials = switches.reduce(into: Lookup.Trials()) { if flag($1.0) { $0.insert($1.1) } }
         var output: String?
         if let i = args.firstIndex(of: "-o"), i + 1 < args.count { output = args[i + 1]; args.removeSubrange(i...i + 1) }

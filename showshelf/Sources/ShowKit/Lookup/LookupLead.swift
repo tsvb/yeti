@@ -8,7 +8,7 @@ extension Lookup {
         let sent = SentText(request)
         var rival = Rival(show, request)
         rival.isShaky = isShaky(show, reply, request)
-        leadBand(reply.band, sent, rival, &s)
+        leadBand(reply.band, sent, rival, trials, &s)
         leadDate(reply.date, sent, rival, &s)
         leadPlace(reply.place, sent, rival, trials, &s)
         leadSongs(reply.songs, sent, rival, request, trials, &s)
@@ -61,7 +61,7 @@ extension Lookup {
 
     // MARK: Facts
 
-    private static func leadBand(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival, _ s: inout SortedShow) {
+    private static func leadBand(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival, _ trials: Trials, _ s: inout SortedShow) {
         guard !isDisputed(.band, s) else { return }
         guard let f, let name = clean(f.value, 120) else {
             if s.band.certainty > .unsure, !deserves(s.band, rival) { s.band.certainty = .unsure; unsupported(.band, &s) }
@@ -69,7 +69,7 @@ extension Lookup {
         }
         let old = s.band.value, isSame = old.map { Facts.related($0, name) || isReworded($0, name, f.quote) } ?? false
         if f.basis == .stated, sent.holds(f.quote) {
-            if let old, !isSame, rival.isOutranked(f.quote, by: s.band, old) { s.band.certainty = .unsure; return dispute(.band, old, name, &s) }
+            if let old, !isSame, !trials.contains(.takeDisagreements), rival.isOutranked(f.quote, by: s.band, old) { s.band.certainty = .unsure; return dispute(.band, old, name, &s) }
             s.band = isSame ? agreed(s.band, isForeign(old!) && !isForeign(name) ? old! : name) : Finding(name, .likely, evidence: [label])
         } else if isSame {
             // A guess settles nothing, not even beside another guess.
@@ -130,7 +130,7 @@ extension Lookup {
         // A town the reader knows from the room, whatever the reply calls it
         let isSupplied = p.city.map { c in f.basis == .known || !sent.names(c, f.quote) } ?? false
         let isAgainst = room != false && !isTown(old, p), isElsewhere = sent.isElsewhere(p)
-        let isTownTheirs = trials.contains(.sameVenueTown) && room == true && isAgainst && p.city != nil && !isElsewhere && !(isSupplied && old.city.map(sent.holds) ?? false)
+        let leads = trials.contains(.takeDisagreements), isTownTheirs = (trials.contains(.sameVenueTown) || leads && s.place.certainty == .likely) && room == true && isAgainst && p.city != nil && !isElsewhere && !(isSupplied && old.city.map(sent.holds) ?? false)
         if isNamed, isSupplied, !isTownTheirs, isAgainst || isElsewhere {
             if room == true, isAgainst { s.place.certainty = .unsure; return dispute(.venue, written(old), written(p), &s) }
             p.city = nil; p.region = nil; p.country = nil
@@ -153,7 +153,7 @@ extension Lookup {
             return
         }
         if isNamed {
-            if old.venue != nil, !isSame, !isTownTheirs, rival.isOutranked(f.quote, by: s.place, old.venue) { s.place.certainty = .unsure; return dispute(.venue, written(old), written(p), &s) }
+            if old.venue != nil, !isSame, !isTownTheirs, !leads, rival.isOutranked(f.quote, by: s.place, old.venue) { s.place.certainty = .unsure; return dispute(.venue, written(old), written(p), &s) }
             let had = s.place
             s.place = isSame && old.venue != nil ? agreed(s.place, p) : Finding(p, .likely, evidence: evidence(s.place, keep: isSame))
             if isSupplied, had.certainty != .sure || old.city == nil { s.place.certainty = .likely }
