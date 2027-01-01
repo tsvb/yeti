@@ -619,3 +619,62 @@ struct LookupCommandTests {
         #expect(run("lookup-ask", corpus).0 == 2)
     }
 }
+
+/// Two folders, or two halves of one, that the answers show to be one show.
+struct LookupGatherTests {
+    private func part(_ folder: String, _ songs: [String], date: ShowDate = ShowDate(1991, 11, 2), hall: String? = "Fennimore Hall", late: String? = nil, lengths: Double = 200) -> SortedShow {
+        SortedShow(id: folder + songs.joined(), band: Finding("Marlow Kites", .likely), date: Finding(date, .likely), showOfDay: late, place: hall.map { Finding(Place(venue: $0), .likely) } ?? .unknown,
+                   tracks: songs.enumerated().map { SortedTrack(number: $0 + 1, title: $1.isEmpty ? .unknown : Finding($1, .likely), file: "\(folder)0\($0 + 1).flac", seconds: lengths + Double($0) * 31.5) }, order: .sure, folders: [Grouping.dirName(folder + "x").0])
+    }
+    private let first = ["Copper Wire", "Slow Ferry", "Tin Roof Waltz"], second = ["Blue Kitchen", "Long Road"]
+    private func gather(_ shows: SortedShow..., divided: Set<String> = []) -> [Lookup.Gathered] { Lookup.gather(shows, answered: Set(shows.prefix(1).map(\.id)), divided: divided) }
+
+    @Test(arguments: [["Kites - lato A (good)/", "Kites - lato B (good, cut)/"], ["Kites 91/side A/R03A_", "Kites 91/side B/R03B_"], ["Kites 91/lato A - ", "Kites 91/lato B - "], ["Red/Marlow Kites CD1/", "Blue/Marlow Kites CD2/"], ["K/disco 1/", "K/disco 2/"]])
+    func sidesAndDiscsAreOneShow(_ f: [String]) throws {
+        let a = part(f[0], first), b = part(f[1], second)
+        for pair in [[a, b], [b, a]] {
+            let all = Lookup.gather(pair, answered: [a.id]), one = try #require(all.first?.show)
+            #expect(all.count == 1 && all[0].from == [a.id, b.id] && one.tracks.map(\.title.value) == (first + second).map { $0 } && one.tracks.map(\.number) == [1, 2, 3, 4, 5] && one.isSorted)
+            #expect(one.id == Lookup.gather([a, b], answered: [b.id])[0].show.id)
+        }
+        #expect(Lookup.gather([a, b], answered: []).count == 2, "the sorter's own business")
+        #expect(gather(a, b, divided: [a.id]).count == 2, "the reply said they are two")
+        #expect(gather(a, part(f[1], second, date: ShowDate(1991, 11, 3))).count == 2)
+        #expect(gather(part(f[0], first, late: "early"), part(f[1], second, late: "late")).count == 2)
+        #expect(gather(part(f[0], first, late: "early"), b).count == 2)
+        #expect(gather(a, part(f[1], first, lengths: 300)).count == 2, "the same songs: another tape")
+        var open = b; open.tracks[0].title = .unknown
+        #expect(gather(a, open).count == 2, "it still waits for its own answer")
+    }
+
+    @Test func fileNumbersThatRunOn() {
+        var a = part("Kites/", first), b = part("Kites/", second)
+        for i in b.tracks.indices { b.tracks[i].file = "Kites/0\(i + 4).flac" }
+        #expect(gather(a, b).count == 1)
+        b.tracks[1].file = "Kites/09.flac"
+        a = part("Kites/", first)
+        let two = gather(a, b)
+        #expect(two.count == 2 && two.allSatisfy { $0.show.questions.map(\.topic) == [.grouping] })
+    }
+
+    @Test func whatMayBeTwoIsAsked() {
+        let apart = gather(part("Box/Marlow Kites/", first), part("Box/Kites again/", second))
+        #expect(apart.count == 2 && apart.allSatisfy { $0.show.questions.map(\.topic) == [.grouping] })
+        #expect(gather(part("Box/Kites night 1/", first), part("Box/Kites night 2/", second)).count == 2)
+        // Its two sides can't have been played in two rooms.
+        let rooms = gather(part("Kites - side A/", first), part("Kites - side B/", second, hall: "Dunmore Arms"))
+        #expect(rooms.count == 2 && rooms.allSatisfy { Set($0.show.questions.map(\.topic)) == [.venue, .grouping] && $0.show.place.certainty == .unsure })
+        // No names, and nothing but a number on the box
+        let blank = ["", "", ""]
+        #expect(gather(part("Box/Tape 4/", blank), part("Box/Tape 5/", blank, lengths: 300)).allSatisfy { $0.show.questions.isEmpty && $0.from.count == 1 })
+        #expect(gather(part("Box 3/Marlow Kites/", first), part("Box 4/Marlow Kites/", second)).allSatisfy { $0.show.questions.isEmpty })
+    }
+
+    @Test func aCopyIsFoundOnceTheAnswerNamesTheNight() throws {
+        let a = part("K/03/", first), b = part("K/03 mp3/", first)
+        let one = gather(a, b), kept = try #require(one.first)
+        #expect(one.count == 1 && kept.from == [a.id, b.id] && kept.show.id == a.id && kept.show.duplicates.map(\.folder) == ["K/03 mp3"])
+        #expect(gather(a, b, divided: [a.id, b.id]).count == 1, "also among the parts of one folder")
+        #expect(gather(a, part("K/03 mp3/", first, lengths: 204)).count == 2)
+    }
+}

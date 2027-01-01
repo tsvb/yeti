@@ -48,6 +48,45 @@ struct ShelfBuilder: Sendable {
         return shelf
     }
 
+    /// One folder's shows with their answers worked in. Two sides or discs that the answers show to be one become one,
+    /// but what the listener has corrected stays as it is.
+    private func filled(_ source: Source, _ answers: [LookupAnswer.Place: LookupAnswer]) -> [Base] {
+        let shelf = source.shelf
+        var bases: [Base] = [], own: [String: SortedShow] = [:], answered: Set<String> = [], settled: Set<String> = []
+        for show in shelf.result.shows {
+            let answer = show.isSorted || answers.isEmpty ? nil : answers[.init(folderID: source.folder.id, paths: Set(show.tracks.map(\.file)))]
+            let filled = answer.flatMap { lookups?.fill(show, from: $0) } ?? show
+            let former = Set(shelf.formerIDs[show.id] ?? [])
+            bases.append(Base(folderID: source.folder.id, show: filled, tracks: shelf.tracks(of: filled), addedAt: shelf.addedAt[show.id] ?? .distantPast,
+                              formerIDs: former, isAvailable: source.isAvailable, isLookedUp: answer?.isOld == false,
+                              replaced: answer == nil ? nil : ReplacedFacts(before: show, after: filled)))
+            own[show.id] = show
+            if answer != nil { answered.insert(show.id) }
+            if former.union([show.id]).contains(where: { listener[$0]?.hasEdit == true }) { settled.insert(show.id) }
+        }
+        guard !answered.isEmpty else { return bases }
+        let byID = Dictionary(bases.map { ($0.show.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let together = Lookup.gather(bases.map(\.show).filter { !settled.contains($0.id) }, answered: answered, divided: Set(shelf.divided?.flatMap(\.parts) ?? []))
+        return bases.filter { settled.contains($0.show.id) } + together.compactMap { found in
+            let parts = found.from.compactMap { byID[$0] }
+            guard var base = byID[found.show.id] ?? parts.first else { return nil }
+            if byID[found.show.id] == nil {
+                // A joined show has no question of its own to send: each part had its answer.
+                base.isLookedUp = true
+                if var before = own[found.from[0]] {
+                    before.tracks = found.from.flatMap { own[$0]?.tracks ?? [] }
+                    for index in before.tracks.indices { before.tracks[index].number = index + 1 }
+                    base.replaced = ReplacedFacts(before: before, after: found.show)
+                }
+            }
+            base.show = found.show
+            base.tracks = shelf.tracks(of: found.show)
+            base.addedAt = parts.map(\.addedAt).min() ?? base.addedAt
+            base.formerIDs = Set(parts.flatMap(\.formerIDs)).union(found.from).subtracting([found.show.id])
+            return base
+        }
+    }
+
     /// The same recording in two folders is one show with a second copy, whichever drive is plugged in.
     private func mergedBases() -> [Base] {
         let answers = lookups?.answers ?? [:]
@@ -56,14 +95,8 @@ struct ShelfBuilder: Sendable {
         var byID: [String: Int] = [:], bySound: [Set<String>: Int] = [:]
         for source in sources {
             names[source.folder.id] = source.folder.name
-            for show in source.shelf.result.shows {
-                let tracks = source.shelf.tracks(of: show)
-                let answer = show.isSorted || answers.isEmpty ? nil : answers[.init(folderID: source.folder.id, paths: Set(show.tracks.map(\.file)))]
-                let filled = answer.flatMap { lookups?.fill(show, from: $0) } ?? show
-                let base = Base(folderID: source.folder.id, show: filled, tracks: tracks, addedAt: source.shelf.addedAt[show.id] ?? .distantPast,
-                                formerIDs: Set(source.shelf.formerIDs[show.id] ?? []), isAvailable: source.isAvailable,
-                                isLookedUp: answer?.isOld == false,
-                                replaced: answer == nil ? nil : ReplacedFacts(before: show, after: filled))
+            for base in filled(source, answers) {
+                let show = base.show, tracks = base.tracks
                 let hashes = tracks.compactMap(\.hash)
                 let sound: Set<String>? = !hashes.isEmpty && hashes.count == tracks.count ? Set(hashes) : nil
                 guard let index = byID[show.id] ?? sound.flatMap({ bySound[$0] }) else {

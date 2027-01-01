@@ -45,7 +45,7 @@ extension CLI {
         guard let corpus = corpus(path, out: out) else { return 1 }
         let tally = LookupTally()
         var after = ScoreReport(), nowWrong = 0, nowAsked = 0
-        var before = ScoreReport(), wanted = 0, merged = 0, unanswered = 0, unreadable = 0, said: [Lookup.Claim: Int] = [:], divided = 0
+        var before = ScoreReport(), wanted = 0, merged = 0, unanswered = 0, unreadable = 0, said: [Lookup.Claim: Int] = [:], divided = 0, joined = 0
         for (i, c) in corpus.cases.enumerated() {
             let files = c.files.map(\.input), old = Doubt.sort(files, doubt)
             var pairs: [(Int, LookupReply, LookupRequest)] = []
@@ -65,14 +65,22 @@ extension CLI {
                 for s in Lookup.marks(reply, old.shows[k], request, c.answer.shows[n]) { said[s, default: 0] += 1 }
             }
             if every { tally.read(old, was, Dictionary(pairs.map { ($0.0, ($0.1, $0.2)) }, uniquingKeysWith: { a, _ in a }), files, c, detail: detail, out: out) }
-            var new = old, more: [SortedShow] = []
+            var new = old, more: [SortedShow] = [], answered = Set<String>(), cut = Set<String>()
             for (k, reply, request) in pairs {
-                guard let parts = Lookup.split(reply, old.shows[k], request: request, in: files) else { new.shows[k] = Lookup.merge(reply, into: old.shows[k], request: request); continue }
+                guard let parts = Lookup.split(reply, old.shows[k], request: request, in: files) else {
+                    new.shows[k] = Lookup.merge(reply, into: old.shows[k], request: request); answered.insert(new.shows[k].id)
+                    continue
+                }
                 divided += 1
                 let shows = parts.map { Lookup.merge($0.reply, into: $0.show, request: $0.request) }
                 new.shows[k] = shows[0]; more += shows.dropFirst()
+                cut.formUnion(shows.map(\.id))
             }
             new.shows += more
+            let together = Lookup.gather(new.shows, answered: answered.union(cut), divided: cut)
+            joined += new.shows.count - together.count
+            if detail { for g in together where g.from.count > 1 { out("TOGETHER \(c.name) \(g.show.folders) copies: \(g.show.duplicates.map(\.folder))") } }
+            new.shows = together.map(\.show)
             let now = Scoring.score(new, files: files, answers: c.answer)
             after += now
             if detail {
@@ -93,6 +101,7 @@ extension CLI {
         }
         out("\(every ? "Shows" : "Unsure shows"): \(wanted). Replies merged: \(merged). No reply: \(unanswered). Replies that couldn't be used: \(unreadable).")
         if divided > 0 { out("Divided into several shows: \(divided).") }
+        if joined > 0 { out("Found to be parts or copies of another: \(joined).") }
         out("\nBEFORE")
         let code = totals(before, unreadable: 0, out: out)
         guard code == 0 else { return code }

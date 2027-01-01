@@ -138,6 +138,45 @@ private final class PretendLookup: @unchecked Sendable {
         #expect(ids.isSubset(of: again.library.shows.map(\.id)) && ids.allSatisfy(again.library.isDivided))
     }
 
+    private func twoSides() async throws -> LookupRig {
+        let folder = try TestFolder()
+        for side in ["lato A", "lato B"] { for n in 1...3 { try folder.write("Open - \(side)/\(n).flac", "\(side)|\(n)") } }
+        let rig = try await LookupRig(folder: folder) { request, _ in
+            let side = String(request.folders[0].suffix(6))
+            return LookupReply(band: .init("Marlow Kites", .stated, quote: "Open"), songs: request.files.map { .init(file: $0.n, "\(side) song \($0.n)", .stated, quote: side) })
+        }
+        try await rig.library.addFolder(folder.root)
+        return rig
+    }
+
+    @Test func twoSidesOfOneShowBecomeOne() async throws {
+        let rig = try await twoSides(), sides = rig.library.shows.map(\.id)
+        rig.library.setFavorite(true, showID: try #require(sides.last))
+        #expect(sides.count == 2)
+        try await look(rig)
+        func isOne(_ library: LibraryStore) throws {
+            let show = try #require(library.shows.first)
+            #expect(library.shows.count == 1 && show.show.tracks.map(\.number) == Array(1...6) && show.show.tracks.first?.title.value == "lato A song 1" && show.show.tracks.last?.title.value == "lato B song 3")
+            #expect(show.isFavorite && show.isLookedUp && !library.isDivided(show.id) && library.waitingForLookup.isEmpty && sides.allSatisfy { library.currentID(for: $0) == show.id })
+        }
+        try isOne(rig.library)
+        #expect(rig.pretend.sent.count == 2)
+        await rig.library.rescan()
+        try isOne(rig.library)
+        try isOne(try await LookupRig(folder: rig.folder, isAllowed: false).library)
+    }
+
+    /// Whoever has typed over one side has looked at it.
+    @Test func aSideTheListenerCorrectedStaysAShow() async throws {
+        let rig = try await twoSides()
+        var edit = ShowEdit()
+        edit.titles = [1: "Typed by me"]
+        let side = try #require(rig.library.shows.first)
+        rig.library.apply(edit, to: side.id)
+        try await look(rig)
+        #expect(rig.library.shows.count == 2 && rig.library.shows.contains { $0.show.tracks[0].title.value == "Typed by me" })
+    }
+
     @Test(arguments: [LookupReply.Contains.oneShow, .notAShow]) func nothingIsDividedUnlessTheReplySaysSo(_ contains: LookupReply.Contains) async throws {
         let (rig, whole) = try await twoShows(contains)
         try await look(rig)

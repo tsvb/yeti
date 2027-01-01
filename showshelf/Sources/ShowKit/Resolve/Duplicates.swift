@@ -139,14 +139,18 @@ enum Duplicates {
 
     private static func record(_ d: Draft, in keep: Draft, _ match: DuplicateCopy.Match) {
         let where_ = d.unit.dirs.first ?? d.unit.folder
+        keep.show.duplicates.append(copy(where_, d.unit.files.map(\.path), match, of: keep.unit.files.count))
+        keep.show.duplicates += d.show.duplicates
+        lend(d, to: keep)
+    }
+
+    static func copy(_ folder: String, _ files: [String], _ match: DuplicateCopy.Match, of total: Int) -> DuplicateCopy {
         let reason = switch match {
         case .identicalAudio: "Every file holds exactly the same audio."
         case .sameRecordingOtherFormat: "The same recording in another format: every song is the same length."
-        case .partialCopy: "\(d.unit.files.count) of the \(keep.unit.files.count) files in the fuller copy."
+        case .partialCopy: "\(files.count) of the \(total) files in the fuller copy."
         }
-        keep.show.duplicates.append(DuplicateCopy(folder: where_, files: d.unit.files.map(\.path), match: match, reason: reason))
-        keep.show.duplicates += d.show.duplicates
-        lend(d, to: keep)
+        return DuplicateCopy(folder: folder, files: files, match: match, reason: reason)
     }
 
     /// The copy left out may be the one with the better notes.
@@ -168,13 +172,17 @@ enum Duplicates {
     private static let slack = 0.15
 
     private static func sameTape(_ a: Draft, _ b: Draft) -> DuplicateCopy.Match? {
-        if let p = a.show.band.value, let q = b.show.band.value, !isKin(p, q) { return nil }
+        sameTape(a.show, b.show) { isTranscode(a, b, $0, $1) }
+    }
+
+    static func sameTape(_ a: SortedShow, _ b: SortedShow, isTranscode: ([Double], [Double]) -> Bool = { _, _ in false }) -> DuplicateCopy.Match? {
+        if let p = a.band.value, let q = b.band.value, !isKin(p, q) { return nil }
         // Early and late are two shows, whatever the lengths say.
-        if let p = a.show.showOfDay, let q = b.show.showOfDay, p != q { return nil }
-        let x = a.show.tracks.compactMap(\.seconds), y = b.show.tracks.compactMap(\.seconds)
-        guard !x.isEmpty, x.count <= y.count, x.count == a.show.tracks.count, y.count == b.show.tracks.count else { return nil }
+        if let p = a.showOfDay, let q = b.showOfDay, p != q { return nil }
+        let x = a.tracks.compactMap(\.seconds), y = b.tracks.compactMap(\.seconds)
+        guard !x.isEmpty, x.count <= y.count, x.count == a.tracks.count, y.count == b.tracks.count else { return nil }
         // One or two lengths prove little unless both copies name the band and the full date.
-        let named = a.show.band.value != nil && b.show.band.value != nil && a.show.date.value?.isComplete == true && a.show.date.value == b.show.date.value
+        let named = a.band.value != nil && b.band.value != nil && a.date.value?.isComplete == true && a.date.value == b.date.value
         guard x.count > 2 || named else { return nil }
         // Every file cut to one length, as when a tape is split each five minutes
         guard isPlausible(x), isPlausible(y), x.count < 3 || Set(x.map { Int($0) }).count > 2 else { return nil }
@@ -186,12 +194,12 @@ enum Duplicates {
             hits += 1; j += 1
         }
         if hits == x.count, x.count > 2 || x.count == y.count { return match }
-        if isTranscode(a, b, x, y) { return match }
+        if isTranscode(x, y) { return match }
         // Favorites pulled out of the show: any order, same titles, same lengths
         guard x.count > 1 else { return nil }
         var used = Set<Int>()
-        for (i, t) in a.show.tracks.enumerated() {
-            guard let name = t.title.value, let k = y.indices.first(where: { !used.contains($0) && abs(y[$0] - x[i]) <= slack && Songs.similar(foldKey(b.show.tracks[$0].title.value ?? ""), foldKey(name)) >= 0.7 }) else { return nil }
+        for (i, t) in a.tracks.enumerated() {
+            guard let name = t.title.value, let k = y.indices.first(where: { !used.contains($0) && abs(y[$0] - x[i]) <= slack && Songs.similar(foldKey(b.tracks[$0].title.value ?? ""), foldKey(name)) >= 0.7 }) else { return nil }
             used.insert(k)
         }
         return match
