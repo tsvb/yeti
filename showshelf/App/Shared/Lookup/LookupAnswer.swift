@@ -57,7 +57,7 @@ final class LookupArchive: @unchecked Sendable {
     func fill(_ show: SortedShow, from answer: LookupAnswer) -> SortedShow {
         if let known = lock.withLock({ filled[answer.id] }), known.show == show, known.answer == answer { return known.result }
         var reply = answer.reply
-        if answer.isOneShow == true, reply.contains == .severalShows { reply.contains = .oneShow }
+        if answer.isOneShow == true, reply.contains == .severalShows { reply.contains = .oneShow; reply.shows = nil }
         let result = Lookup.merge(reply, into: show, request: answer.request)
         lock.withLock { filled[answer.id] = (show, answer, result) }
         return result

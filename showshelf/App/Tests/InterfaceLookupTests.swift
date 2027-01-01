@@ -89,11 +89,14 @@ private final class PretendLookup: @unchecked Sendable {
 }
 
 @MainActor struct InterfaceLookupTests {
+    private nonisolated static func halves(_ request: LookupRequest) -> [LookupReply.Show] {
+        ["early", "late"].map { time in .init(files: request.files.filter { $0.path.contains(time) }.map(\.n), showOfDay: time) }
+    }
     /// Seven files named for an early and a late show, in one folder.
     private func twoShows(_ contains: LookupReply.Contains = .severalShows) async throws -> (rig: LookupRig, whole: ShelfShow) {
         let folder = try TestFolder()
         for name in ["early_1", "early_2", "early_3", "late_1", "late_2", "late_3", "late_4"] { try folder.write("Open 0/\(name).flac", "Open 0|\(name)") }
-        let rig = try await LookupRig(folder: folder) { request, _ in request.files.count == 7 ? LookupReply(contains: contains) : LookupReply() }
+        let rig = try await LookupRig(folder: folder) { request, _ in request.files.count == 7 ? LookupReply(contains: contains, shows: Self.halves(request)) : LookupReply() }
         try await rig.library.addFolder(folder.root)
         return (rig, try #require(rig.library.shows.first))
     }
@@ -115,6 +118,8 @@ private final class PretendLookup: @unchecked Sendable {
         #expect(Set(rig.library.shows.map(\.show.tracks.count)) == [3, 4] && !rig.library.shows.contains { $0.id == whole.id })
         let ids = Set(rig.library.shows.map(\.id))
         #expect(ids.allSatisfy(rig.library.isDivided))
+        // Each has its share of the one answer, so neither is asked about again.
+        #expect(rig.pretend.sent.count == 1 && Set(rig.library.shows.map(\.show.showOfDay)) == ["early", "late"] && rig.library.waitingForLookup.isEmpty)
         // Still two after a scan that found nothing new, one that did, and a relaunch.
         await rig.library.rescan()
         #expect(Set(rig.library.shows.map(\.id)) == ids)
@@ -162,7 +167,7 @@ private final class PretendLookup: @unchecked Sendable {
     @Test func whatTheListenerConfirmedIsNotDivided() async throws {
         let (rig, whole) = try await twoShows(), request = try #require(await rig.library.lookupRequest(for: whole.id))
         rig.library.apply(ShowEdit(isConfirmed: true), to: whole.id)
-        rig.library.keep(LookupAnswer(folderID: request.folderID, request: request.request, reply: LookupReply(contains: .severalShows)))
+        rig.library.keep(LookupAnswer(folderID: request.folderID, request: request.request, reply: LookupReply(contains: .severalShows, shows: Self.halves(request.request))))
         await rig.library.showLookupAnswers()
         await rig.library.rescan()
         #expect(rig.library.shows.map(\.id) == [whole.id])

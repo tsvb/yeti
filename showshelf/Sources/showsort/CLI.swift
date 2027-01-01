@@ -11,9 +11,9 @@ enum CLI {
           showsort score <folder> <sheet>            totals only; never prints a show, song or file name
           showsort score-corpus <cases.json>... [--detail] [--guesses]   made-up cases; --detail names the ones that failed, --guesses accepts every guess first
           showsort lookup-ask <cases.json> --out <dir>                one request file for each show it isn't sure of
-          showsort lookup-merge <cases.json> --replies <dir> [--detail]   the score before and after the replies, which have the requests' names: rule A asks about each disagreement, C lets the reply lead, as the app does; then how many facts of the replies alone are right, wrong, or not in the sheet
+          showsort lookup-merge <cases.json> --replies <dir> [--detail]   the score before and after the replies, which have the requests' names; then how many facts of the replies alone are right, wrong, or not in the sheet
             A folder the reply calls several shows is divided where the files' names say how; --out <dir> writes a request for each new show that is unsure.
-          With --every, for measuring only, both take sorted shows too, and lookup-merge adds rule B: better evidence replaces a likely fact.
+          With --every, for measuring only, both take sorted shows too.
 
         Nothing in the folder is ever changed.
         """
@@ -50,7 +50,7 @@ enum CLI {
             return lookupAsk(args[0], to: requests, every: every, out: out)
         case ("lookup-merge", 1):
             guard let replies else { out(usage); return 2 }
-            return lookupMerge(args[0], replies: replies, every: every, more: requests, detail: detail, out: out)
+            return lookupMerge(args[0], replies: replies, every: every, detail: detail, out: out)
         case ("help", _), ("--help", _), ("-h", _): out(usage); return 0
         default: out(usage); return 2
         }

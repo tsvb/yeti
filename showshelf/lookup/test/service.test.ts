@@ -13,7 +13,7 @@ import { apiError, claude, host, message, rules, sample, store, transaction } fr
 const apple = store(), model = await claude();
 const token = apple.sign(transaction());
 const answer = {
-  contains: "oneShow", band: { value: "Marlow Kites", basis: "stated", quote: "Marlow Kites" }, date: null, place: null, songs: null, order: [1, 2, 3],
+  contains: "oneShow", band: { value: "Marlow Kites", basis: "stated", quote: "Marlow Kites" }, date: null, place: null, songs: null, order: [1, 2, 3], shows: null,
 };
 let meter: MemoryMeter, lines: LogLine[];
 const make = (o: { milliseconds?: number; meter?: Meter } = {}) => service({

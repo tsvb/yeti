@@ -21,6 +21,15 @@ public struct LookupReply: Sendable, Hashable, Codable {
         public var file: Int, title: String?, basis: Basis?, quote: String?
         public init(file: Int, _ title: String?, _ basis: Basis?, quote: String?) { self.file = file; self.title = title; self.basis = basis; self.quote = quote }
     }
+    /// One of several shows among the files, each file in exactly one.
+    public struct Show: Sendable, Hashable, Codable {
+        public var files: [Int], band: Fact?, date: Fact?, place: Location?
+        /// "early" or "late", when that tells it from another show of the day.
+        public var showOfDay: String?
+        public init(files: [Int], band: Fact? = nil, date: Fact? = nil, place: Location? = nil, showOfDay: String? = nil) {
+            self.files = files; self.band = band; self.date = date; self.place = place; self.showOfDay = showOfDay
+        }
+    }
     public struct Allowance: Sendable, Hashable, Codable {
         public var left: Int
         public init(left: Int) { self.left = left }
@@ -31,11 +40,13 @@ public struct LookupReply: Sendable, Hashable, Codable {
     /// File numbers in playing order.
     public var order: [Int]?
     public var contains: Contains
+    /// Which files are whose, with `severalShows`. `band`, `date` and `place` above then hold for every file.
+    public var shows: [Show]?
     public var allowance: Allowance?
 
     public init(band: Fact? = nil, date: Fact? = nil, place: Location? = nil, songs: [Song]? = nil, order: [Int]? = nil,
-                contains: Contains = .oneShow, allowance: Allowance? = nil) {
+                contains: Contains = .oneShow, shows: [Show]? = nil, allowance: Allowance? = nil) {
         self.band = band; self.date = date; self.place = place; self.songs = songs; self.order = order
-        self.contains = contains; self.allowance = allowance
+        self.contains = contains; self.shows = shows; self.allowance = allowance
     }
 }

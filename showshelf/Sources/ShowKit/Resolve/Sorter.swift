@@ -1119,7 +1119,8 @@ final class Draft {
     }
 
     /// Same audio, same id, whatever the folder or the tags are called.
-    private func identity(_ files: [AudioFile]) -> String {
+    private func identity(_ files: [AudioFile]) -> String { Self.identity(files.map { ($0.stem, $0.size, $0.info) }) }
+    static func identity(_ files: [(stem: String, size: Int64, info: AudioInfo)]) -> String {
         var h = Hasher64()
         for k in files.map({ f in f.info.audioHash ?? (f.info.frames.map { "\(f.stem)|\($0)" } ?? "\(f.stem)|\(f.size)") }).sorted() { h.add(k) }
         return h.hex

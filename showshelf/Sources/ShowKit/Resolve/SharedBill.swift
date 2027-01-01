@@ -57,6 +57,28 @@ enum SharedBill {
         splitPath(folder).suffix(2).reversed() + pages.flatMap { Array(splitLines(String(decoding: Bytes($0.utf8.prefix(8000)), as: UTF8.self)).filter { $0.utf8.contains(where: \.isLetter) }.prefix(80)) }.enumerated().filter { $0.offset < 8 || trim($0.element).hasSuffix(":") }.map(\.element)
     }
 
+    /// The folder names two bands, and every file says whose it is: in its artist tag, or its name ("a01 Wilco - Long Road"). First all of one's, then all of the other's.
+    static func byBand(_ paths: [String], _ artist: [String: String], folder: String, _ pages: [String]) -> (parts: [[String]], bands: [String])? {
+        for l in lines(folder, []) + pages.flatMap({ splitLines($0).filter { $0.utf8.contains(where: \.isLetter) }.prefix(4) }) {
+            let bands = acts(l)
+            guard (2...6).contains(bands.count), Set(bands.map(foldKey)).count == bands.count else { continue }
+            var owner: [Int] = []
+            for p in paths {
+                let name = " " + foldKey(string(Bytes(Grouping.dirName(p).1.utf8))) + " "
+                let hits = bands.indices.filter { b in
+                    let k = words(bands[b]).filter { $0 != "the" }.joined(separator: " ")
+                    return k.utf8.count > 1 && (artist[p].map { words($0).filter { $0 != "the" }.joined(separator: " ") == k } ?? (find(" " + k + " ", in: Bytes(name.utf8)) != nil))
+                }
+                guard hits.count == 1 else { break }
+                owner.append(hits[0])
+            }
+            let runs = owner.indices.filter { $0 == 0 || owner[$0] != owner[$0 - 1] }.map { owner[$0] }
+            guard owner.count == paths.count, runs.count > 1, Set(runs).count == runs.count, runs.allSatisfy({ r in owner.count { $0 == r } > 1 }) else { continue }
+            return (runs.map { r in paths.indices.filter { owner[$0] == r }.map { paths[$0] } }, runs.map { Gazetteer.band(bands[$0])?.name ?? presentable(bands[$0]) })
+        }
+        return nil
+    }
+
     /// Gives a part its own band. A room that is really the other band's name is no room.
     static func name(_ s: inout SortedShow, _ band: String, others: [String]) {
         if s.band.value.map({ Facts.related($0, band) && !others.contains(where: { o in Facts.related(s.band.value!, o) }) }) != true || s.band.certainty == .unsure {
@@ -98,7 +120,7 @@ extension Draft {
     var twoBands: [String]? {
         guard !unit.isSlice, unit.files.count > 3 else { return nil }
         let artists = Dictionary(unit.files.compactMap { f in f.info.tags.artist.map { (f.path, foldKey($0)) } }, uniquingKeysWith: { a, _ in a })
-        return Lookup.byBand(unit.files.map(\.path), artists, folder: unit.folder, [])?.bands
+        return SharedBill.byBand(unit.files.map(\.path), artists, folder: unit.folder, [])?.bands
     }
 
     /// The parts of one folder on one night, each with its own band's name on its files

@@ -8,9 +8,13 @@ export type Fact = { value: string; basis: Basis; quote: string };
 export type Place = { venue: string | null; city: string | null; region: string | null; country: string | null; basis: PlaceBasis; quote: string };
 /** A song the text has no name for has no title. */
 export type Song = { file: number; title: string | null; basis: Basis; quote: string };
+/** One of several shows among the files. Its songs stand in the one list for all files. */
+export type Show = { files: number[]; band: Fact | null; date: Fact | null; place: Place | null; showOfDay: "early" | "late" | null };
 export type Answer = {
   band: Fact | null; date: Fact | null; place: Place | null; songs: Song[] | null; order: number[] | null;
   contains: "oneShow" | "severalShows" | "notAShow";
+  /** With `severalShows`: every file in exactly one of them. */
+  shows: Show[] | null;
 };
 
 const kinds = ["oneShow", "severalShows", "notAShow"] as const;
@@ -21,21 +25,26 @@ const text = { type: "string" }, textOrNull = { type: ["string", "null"] };
 const basis = { type: "string", enum: ["stated", "guess"] };
 const placeBasis = { type: "string", enum: ["stated", "known", "guess"] };
 const fact = orNull(exact({ value: text, basis, quote: text }));
+const place = orNull(exact({ venue: textOrNull, city: textOrNull, region: textOrNull, country: textOrNull, basis: placeBasis, quote: text }));
+const times = ["early", "late"] as const;
+const numbers = { type: "array", items: { type: "integer" } };
 
 /** What the model fills in. `version` and `allowance` are the service's own. */
 export const answerSchema = exact({
   contains: { type: "string", enum: [...kinds] },
   band: fact,
   date: fact,
-  place: orNull(exact({ venue: textOrNull, city: textOrNull, region: textOrNull, country: textOrNull, basis: placeBasis, quote: text })),
+  place,
   songs: orNull({ type: "array", items: exact({ file: { type: "integer" }, title: textOrNull, basis, quote: text }) }),
-  order: orNull({ type: "array", items: { type: "integer" } }),
+  // Empty rather than null: older models, which a refused request can go to, take no schema with more than 16 unions.
+  order: numbers,
+  shows: { type: "array", items: exact({ files: numbers, band: fact, date: fact, place, showOfDay: { enum: [...times, null] } }) },
 });
 
 /** The reply does not have the agreed shape. Worth one more try. */
 export class ShapeError extends Error {}
 
-const max = { name: 200, title: 2000, quote: 500 };
+const max = { name: 200, title: 2000, quote: 500, shows: 12 };
 const hidden = /[\p{Cc}\p{Cs}\u2028\u2029\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/u;
 const clean = (s: string, limit: number) => {
   const t = s.trim();
@@ -119,17 +128,36 @@ export function checkAnswer(json: unknown, r: ShowRequest, now: Date): { answer:
   const orderOf = (v: unknown): number[] | null => {
     if (v === null) return null;
     shape(Array.isArray(v) && v.every((n) => Number.isInteger(n)));
+    if (!v.length) return null;
     return everyFileOnce(v) ? v : drop();
   };
 
-  const a = fields(json, ["contains", "band", "date", "place", "songs", "order"]);
+  const bandOf = (v: unknown) => factOf(v, (s) => clean(s, max.name));
+  const dateOf = (v: unknown) => factOf(v, (s) => showDate(s, now));
+  const showsOf = (v: unknown, isSeveral: boolean): Show[] | null => {
+    if (v === null) return null;
+    shape(Array.isArray(v));
+    if (!v.length) return null;
+    const shows = v.map((s): Show => {
+      const f = fields(s, ["files", "band", "date", "place", "showOfDay"]);
+      shape(Array.isArray(f.files) && f.files.every((n) => Number.isInteger(n)));
+      const showOfDay = f.showOfDay === null ? null : times.find((t) => t === f.showOfDay);
+      shape(showOfDay !== undefined);
+      return { files: f.files as number[], band: bandOf(f.band), date: dateOf(f.date), place: placeOf(f.place), showOfDay };
+    });
+    const isWhole = shows.length >= 2 && shows.length <= max.shows && shows.every((s) => s.files.length) && everyFileOnce(shows.flatMap((s) => s.files));
+    return isSeveral && isWhole ? shows : drop();
+  };
+
+  const a = fields(json, ["contains", "band", "date", "place", "songs", "order", "shows"]);
   const contains = kinds.find((k) => k === a.contains);
   shape(contains);
   const answer: Answer = {
-    band: factOf(a.band, (s) => clean(s, max.name)), date: factOf(a.date, (s) => showDate(s, now)),
+    band: bandOf(a.band), date: dateOf(a.date),
     place: placeOf(a.place), songs: songsOf(a.songs), order: orderOf(a.order), contains,
+    shows: showsOf(a.shows, contains === "severalShows"),
   };
-  if (contains === "notAShow") Object.assign(answer, { band: null, date: null, place: null, songs: null, order: null });
+  if (contains === "notAShow") Object.assign(answer, { band: null, date: null, place: null, songs: null, order: null, shows: null });
   return { answer, dropped };
 }
 

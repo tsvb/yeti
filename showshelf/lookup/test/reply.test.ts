@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkAnswer, ShapeError } from "../src/reply.ts";
+import { answerSchema, checkAnswer, ShapeError } from "../src/reply.ts";
 import { checkRequest } from "../src/request.ts";
 import { sample } from "./help.ts";
 
@@ -15,6 +15,7 @@ export const good = () => ({
     { file: 3, title: "Tin Roof Waltz", basis: "stated", quote: "Tin Roof Waltz" },
   ],
   order: [1, 2, 3],
+  shows: null,
 });
 const now = new Date("2026-12-31T12:00:00Z");
 const check = (f: (a: any) => void) => { const a: any = good(); f(a); return checkAnswer(a, checkRequest(sample()), now); };
@@ -78,7 +79,39 @@ test("control characters, overlong and empty values are not passed on", () => {
 });
 
 test("something that is not a show carries no facts", () => {
-  assert.deepEqual(check((a) => { a.contains = "notAShow"; }).answer, { contains: "notAShow", band: null, date: null, place: null, songs: null, order: null });
+  assert.deepEqual(check((a) => { a.contains = "notAShow"; }).answer, { contains: "notAShow", band: null, date: null, place: null, songs: null, order: null, shows: null });
+});
+
+const two = (f: (shows: any[]) => void = () => {}) => check((a) => {
+  const { band, date, place } = good();
+  a.contains = "severalShows"; a.band = null;
+  a.shows = [{ files: [1, 2], band, date, place, showOfDay: "early" }, { files: [3], band: { value: "Paper Lanterns", basis: "guess", quote: "" }, date, place: null, showOfDay: null }];
+  f(a.shows);
+});
+
+test("several shows are passed on when every file is in exactly one", () => {
+  const { answer, dropped } = two();
+  assert.deepEqual([answer.shows?.map((s) => s.files), answer.shows?.[0]?.band?.value, answer.shows?.[0]?.showOfDay, answer.songs?.length, dropped], [[[1, 2], [3]], "Marlow Kites", "early", 3, 0]);
+  const broken: ((s: any[]) => void)[] = [
+    (s) => { s[1].files = [2, 3]; }, (s) => { s[0].files = [1]; }, (s) => { s[1].files = [4]; }, (s) => { s[1].files = []; }, (s) => { s.pop(); s[0].files = [1, 2, 3]; },
+    (s) => s.push({ ...s[1], files: [] }), (s) => { for (let n = 0; n < 11; n++) s.push({ ...s[1], files: [n + 4] }); },
+  ];
+  for (const f of broken) { const r = two(f); assert.equal(r.answer.shows, null, String(f)); assert.equal(r.answer.contains, "severalShows"); assert.ok(r.dropped > 0); }
+  assert.deepEqual([check((a) => { a.shows = []; a.order = []; }).answer.shows, check((a) => { a.shows = []; a.order = []; }).dropped], [null, 0], "empty says nothing");
+  assert.equal(check((a) => { a.shows = [{ files: [1], band: null, date: null, place: null, showOfDay: null }, { files: [2, 3], band: null, date: null, place: null, showOfDay: null }]; }).answer.shows, null, "only with severalShows");
+});
+
+test("each show's facts are checked like any other", () => {
+  const first = (f: (s: any) => void) => two((s) => f(s[0])).answer.shows?.[0];
+  assert.deepEqual(first((s) => { s.band.quote = "never sent"; })?.band, { value: "Marlow Kites", basis: "guess", quote: "" });
+  assert.equal(first((s) => { s.date.value = "1991-02-30"; })?.date, null);
+  for (const f of [(s: any[]) => { s[0].showOfDay = "noon"; }, (s: any[]) => { delete s[0].place; }, (s: any[]) => { s[0].files = ["1"]; }, (s: any[]) => { s[0].songs = null; }]) assert.throws(() => two(f), ShapeError);
+});
+
+test("the schema stays within the limit on unions", () => {
+  const count = (v: unknown): number => typeof v !== "object" || v === null ? 0
+    : (("anyOf" in v || ("type" in v && Array.isArray(v.type))) ? 1 : 0) + Object.values(v).reduce((n: number, x) => n + count(x), 0);
+  assert.ok(count(answerSchema) <= 16, String(count(answerSchema)));
 });
 
 test("the wrong shape is an error, not a partial answer", () => {

@@ -100,13 +100,19 @@ Write the venue's name alone:
 - Each file has its own `basis` and `quote`. A title read from that file's name or tag, or from a song list that lines up with the files, is `stated`. For a file with several songs, quote one of the titles or the line that names them.
 - "Track 1", "Side A" or a bare number is not a title.
 
-`order`: every file number exactly once, in the order the music was played, or `null` when you cannot tell. Disc, set and track numbers in names, and a song list that matches, are evidence. Names that sort in the wrong order, such as "t1, t10, t2", are common. If the order given is right, repeat it.
+`order`: every file number exactly once, in the order the music was played, or an empty list when you cannot tell. Disc, set and track numbers in names, and a song list that matches, are evidence. Names that sort in the wrong order, such as "t1, t10, t2", are common. If the order given is right, repeat it.
 
 `contains`:
 - `oneShow`: one act's performance, or part of one, on one date. An early and a late show on one date are two shows.
-- `severalShows`: the files come from two or more shows. Give only facts that hold for every file, `null` for the rest.
-- `notAShow`: not a concert recording, such as a studio album, an interview or a lecture. Every fact is then `null`. An official live album is still a show.
+- `severalShows`: the files come from two or more shows: two nights, two acts on one bill, or an early and a late show. The discs, sides and sets of one show are not several shows, and neither is a show with a guest or a filler track at the end.
+- `notAShow`: not a concert recording, such as a studio album, an interview or a lecture. Every fact is then `null`, and `order` and `shows` are empty. An official live album is still a show.
 If the text does not suggest otherwise, choose `oneShow`.
+
+`shows`: an empty list, unless `contains` is `severalShows` and you can tell for every file which show it is from. Then list the shows, 2 to 12 of them, in the order of their files:
+- `files`: the numbers of this show's files. Every file is in exactly one show. A file with no show of its own, such as talk or tuning between two acts, goes with the show it sits beside.
+- `band`, `date` and `place`: this show's facts, each with its own `basis` and `quote`, by the same rules as above. Repeat a fact that several of them share.
+- `showOfDay`: `early` or `late` when this is the early or the late of two shows by one act on one day, otherwise `null`.
+With `severalShows`, the `band`, `date` and `place` outside this list are only for facts that hold for every file, and `null` for the rest. `songs` and `order` still cover all files in one list. If you can tell that there are several shows but not which files are whose, leave `shows` empty.
 
 # Examples
 
@@ -121,3 +127,5 @@ A folder is named `03-04-88 Harbor Lights Tent`. The tags say artist "The Paper 
 A folder is named `Red Rocks 7-8-78` and nothing in it names a town. There is one famous Red Rocks where concerts are held: the venue is Red Rocks, the city Morrison, the region Colorado and the country United States, `known`, quote "Red Rocks". Had the folder said "Orpheum 7-8-78", the venue would be Orpheum, `stated`, and the city `null`.
 
 There are eleven files called `d1t01` to `d1t11`, and a note lists fourteen songs with no lengths. The songs cannot be lined up: `songs` is `null`. If the files were `d1t01` to `d1t06` and `d2t01` to `d2t05`, and the note listed six songs for disc 1 and eight for disc 2, the six files of disc 1 would get their titles and the five of disc 2 `null`. If the note marks three pairs with arrows and says each pair is one track, there are eleven tracks, the list lines up, and those files get titles such as "Copper Wire > Slow Ferry".
+
+A folder is named `Dunmore Nov 2 1991`, its files are `01 Kites intro` to `06 Kites closer` and `07 PL first` to `12 PL last`, and a note says "Paper Lanterns, opened by Marlow Kites". That is `severalShows`: files 1 to 6 are by Marlow Kites and files 7 to 12 by Paper Lanterns, each with the date `1991-11-02` and the city Dunmore. Outside `shows` the band is `null`, and the date and the city are given once more, because they hold for every file.

@@ -444,7 +444,7 @@ final class LibraryStore {
         await rebuild()
     }
 
-    /// A folder that an answer calls several shows becomes those shows, where the files' names say which is whose.
+    /// A folder that an answer calls several shows becomes those shows. Each part keeps its share of the answer, so nothing is asked twice.
     private func divideShows(in folderID: UUID) async {
         guard let lookups, let before = shelves[folderID] else { return }
         // What the listener has corrected or confirmed stays as it is.
@@ -453,11 +453,18 @@ final class LibraryStore {
             let answers = lookups.answers.filter { $0.key.folderID == folderID && $0.value.reply.contains == .severalShows && $0.value.isOneShow != true }
             guard !answers.isEmpty else { return nil }
             var shelf = before, inputs: [InputFile]?
+            let known = Set(lookups.answers.keys)
             for show in before.result.shows where !show.isSorted && !settled.contains(show.id) {
                 guard let answer = answers[.init(folderID: folderID, paths: Set(show.tracks.map(\.file)))] else { continue }
                 let found = inputs ?? Self.readBefore(in: folderID, files)
                 inputs = found
-                if let parts = Lookup.split(answer.reply, show, request: answer.request, in: found) { shelf.divide(show, into: parts) }
+                guard let parts = Lookup.split(answer.reply, show, request: answer.request, in: found) else { continue }
+                shelf.divide(show, into: parts.map(\.show))
+                for part in parts {
+                    let own = LookupAnswer(folderID: folderID, request: part.request, reply: part.reply)
+                    // A part asked about again since has a newer answer of its own.
+                    if !known.contains(own.place) { try? lookups.keep(own) }
+                }
             }
             guard shelf.result != before.result else { return nil }
             try? files.save(shelf, Self.shelfName(folderID))

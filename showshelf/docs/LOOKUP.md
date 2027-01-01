@@ -45,6 +45,7 @@ Going over a limit is `tooLarge`: 400 files, 400 folders, 50 notes, 40 tags in o
   "songs": [{ "file": 1, "title": "…", "basis": "stated", "quote": "…" }],
   "order": [1, 2, 3],
   "contains": "oneShow",
+  "shows": null,
   "allowance": { "left": 480 }
 }
 ```
@@ -55,6 +56,7 @@ Going over a limit is `tooLarge`: 400 files, 400 folders, 50 notes, 40 tags in o
 - `songs` lists every audio file exactly once, or is `null`. A `title` is `null` when the text has no name for that one song, or when its disc or set does not line up with the list though another does. A file with several songs has their titles joined with ` > `. A song spread over several files has the same title on each.
 - `order` holds every file number exactly once, or is `null`. With `notAShow`, every fact is `null`.
 - Unknown date parts are `??`, as in `ShowDate.text`. `contains` is `oneShow`, `severalShows` or `notAShow`.
+- `shows` may come with `severalShows`; otherwise it is `null` or left out. 2 to 12 entries `{ "files": [1, 2, 3], "band": …, "date": …, "place": …, "showOfDay": "early" }`, the facts in the same form as above, and every file in exactly one of them. `showOfDay` is `early`, `late` or `null`. `songs` and `order` still cover all files, and the `band`, `date` and `place` outside `shows` hold for every file.
 
 Errors: `{ "error": "<code>" }` with 400 `badRequest`, 401 `notUnlocked`, 413 `tooLarge`, 429 `allowanceUsed` or `busy` (with `Retry-After`), 503 `unavailable`. `allowanceUsed` and `busy` both carry `Retry-After`, in seconds.
 `busy` can mean a short wait, or that today's calls are used up, by this purchase or by the whole service: then `Retry-After` runs to midnight UTC.
@@ -63,12 +65,12 @@ Errors: `{ "error": "<code>" }` with 400 `badRequest`, 401 `notUnlocked`, 413 `t
 On the shows that are sent, the reader's answer is the answer. It saw everything the sorter saw, and every rule that weighed the two against each other did worse on folders it wasn't written for than no rule at all. What is checked is only that nothing is made up. Don't add rules here that say when the sorter knows better.
 1. A `stated` or `known` fact counts when its quote was sent (ignoring case and spacing); otherwise it is a guess. Counted facts replace the sorter's as `.likely`, with "online lookup" in the evidence; where both agree, the fact goes up one step, once.
 2. A date's quote must hold that day. Where the sorter can't read the quote as a date, the day's number must stand in it and the year in it or elsewhere in what was sent ("Friday, July 16", "041009"). A quote that is another full date makes the date a guess. One that can be read two ways is taken the reader's way.
-3. A `known` place needs the room's name as its quote, is never more than `.likely`, and is asked about when the sorter's town stands in the text and the reader's doesn't. A town alone doesn't answer which room, nor a room which town: both stay a question.
+3. A `known` place needs the room's name as its quote, is never more than `.likely`, and is asked about when the sorter has the same venue in another town that stands in the text. A town alone doesn't answer which room, nor a room which town: both stay a question.
 4. A guess settles nothing. It becomes the first suggested answer to the question, with the sorter's value beside it when they differ.
 5. `null` means the text doesn't say. The sorter's value stays when it was sure of it and it is written down as a name of its own: a whole tag, line, file or folder name, or a part set off in one. Otherwise it is asked about, with that value as the answer. A song without a name is asked about.
 6. Songs are used only when every audio file is listed exactly once; a list that doesn't fit changes nothing. "Unknown" and "Track 2" are no titles.
 7. An order settles one the sorter couldn't tell, and only that. Copies stay the sorter's. `notAShow` changes nothing.
-8. `severalShows` first tries `Lookup.split`: when every file's name or folder says which show it is from (another night, early or late, first or second show, two ways of naming files that each count from 1, or one of two bands that the folder names, by its tags or file names), the folder is sorted anew as several shows, and those still unsure can be looked up one by one. Facts of a `severalShows` reply hold for every file, so a part without an answer gets the place when the text bears it out, and the day too when early and late, or two bands, still tell the parts apart; otherwise two parts would look like one show. The discs, sides and sets of one show never divide it. When nothing tells the files apart, a grouping question is asked. Nothing is divided without that word from the reader, nor a show the customer has corrected or confirmed. A new scan keeps the division, "Put Back as One Show" undoes it for good, and only the app's own records change, never the files.
+8. `severalShows` with `shows` divides the folder's show as the reply says (`Lookup.split`). Each part is a show of its own with its share of the reply, which then goes through the same checks as any other; what the sorter made of the whole is only a suggestion for the parts. Without `shows`, or when it doesn't give every file to exactly one show, a grouping question is asked. Only the files of the one show that was sent are dealt out, so nothing moves from one show to another or is put together. Nothing is divided that the customer has corrected or confirmed, or that has a second copy. A new scan keeps the division, "Put Back as One Show" undoes it for good, and only the app's own records change, never the files.
 9. The customer's own corrections are laid over the result, so they always win, and a later lookup never replaces them. What the reader replaced is shown with a way to put it back. Merging the same reply again changes nothing.
 
 `Lookup.alternatives(before:after:)` gives what the reader replaced: `before` is the sorter's show, `after` the merged one. At most one entry for each of band, date, venue and songs, with `choices` [value now, the sorter's value] and no text. A fact with an open question, or one that was only completed, is not in it.
