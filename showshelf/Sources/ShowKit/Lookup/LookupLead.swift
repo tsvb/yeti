@@ -61,6 +61,21 @@ extension Lookup {
         suggest(topic, value(s, topic), "Is this right? The online lookup found nothing to support it.", .unsure, &s)
     }
 
+    /// The new value is the old one with words left out: "Wharf Rat" for "Jam > Wharf Rat", "Fox" for "Fox Theatre". What we had as sure or likely is never
+    /// traded for that. Words that are no part of a name don't count: a number in front, remarks about the tape, and `known`, the show's other facts.
+    static func saysLess(_ new: String, than old: String, known: [String?] = []) -> Bool {
+        let o = words(old), n = words(new), facts = Set(known.compactMap(\.self).flatMap(words))
+        guard !n.isEmpty, n.count < o.count else { return false }
+        var left: [String] = [], k = 0
+        for (i, w) in o.enumerated() {
+            if k < n.count, w == n[k] || w.utf8.count > 3 && Facts.editDistance(w, n[k], limit: 1) <= 1 { k += 1; continue }
+            if i == 0 && w.utf8.allSatisfy(\.isDigit) || facts.contains(w) || remarks.contains(w) || NameParser.isTechnical(w) { continue }
+            left.append(w)
+        }
+        return k == n.count && !left.isEmpty
+    }
+    private static let remarks: Set<String> = ["the", "a", "an", "live", "tuning", "banter", "crowd", "applause", "noise", "cut", "cuts", "cutoff", "fade", "fades", "faded", "incomplete", "partial", "track", "trk", "title", "song", "unknown", "aka", "version", "check", "flip", "tape", "master", "remaster", "remastered"]
+
     // MARK: Facts
 
     private static func leadBand(_ f: LookupReply.Fact?, _ sent: SentText, _ rival: Rival, _ s: inout SortedShow) {
@@ -69,9 +84,10 @@ extension Lookup {
             if s.band.certainty > .unsure, !deserves(s.band, rival) { s.band.certainty = .unsure; unsupported(.band, &s) }
             return
         }
-        let old = s.band.value, isSame = old.map { Facts.related($0, name) || isReworded($0, name, f.quote) } ?? false
+        let old = s.band.value, isLess = s.band.certainty > .unsure && old.map { saysLess(name, than: $0, known: [s.place.value?.venue, s.place.value?.city]) } ?? false
+        let isSame = old.map { isLess || Facts.related($0, name) || isReworded($0, name, f.quote) } ?? false
         if f.basis == .stated, sent.holds(f.quote) {
-            s.band = isSame ? agreed(s.band, isForeign(old!) && !isForeign(name) ? old! : name) : Finding(name, .likely, evidence: [label])
+            s.band = isSame ? agreed(s.band, isForeign(old!) && !isForeign(name) || isLess ? old! : name) : Finding(name, .likely, evidence: [label])
         } else if f.basis == .guess, isPossible(name, isSame: isSame, sent, rival, s) {
             s.band = Finding(isSame ? old! : name, .likely, evidence: [guessLabel])
         } else if isSame {
@@ -109,7 +125,8 @@ extension Lookup {
         guard d.isComplete else {
             if !isChecked, let old, s.date.certainty > .unsure, !covers(old, d) { s.date.certainty = .unsure; return dispute(.date, old.text, d.text, &s) }
             guard isChecked else { return suggest(.date, d.text, "Is \(Facts.spoken(d)) right?", s.date.certainty, &s) }
-            if let old, old.isComplete, rival.isOutranked(f.quote, by: s.date, nil) { s.date.certainty = .unsure; return dispute(.date, old.text, d.text, &s) }
+            // A month is less than the day we had, whatever it is worth against it.
+            if let old, old.isComplete, s.date.certainty > .unsure { s.date.certainty = .unsure; return dispute(.date, old.text, d.text, &s) }
             if let old, covers(old, d) == false, covers(d, old) { return }
             s.date = Finding(d, .unsure, evidence: [label])
             s.questions.removeAll { $0.topic == .date }
@@ -157,12 +174,19 @@ extension Lookup {
             isTownOpen = old.city.map { !(isSame && s.place.certainty > .unsure) && !(isSame && sent.holds($0)) } ?? false
             p.city = old.city; p.region = p.region ?? old.region; p.country = p.country ?? old.country
         } else if isSame, old.city != nil { p.region = p.region ?? old.region; p.country = p.country ?? old.country }
+        // What is the same town or the same room keeps what only the sorter knows of it.
+        if s.place.certainty > .unsure, let a = old.city, let b = p.city, PlaceResolver.sameCity(a, b) {
+            if p.region == nil, p.country.map({ c in old.country.map { foldKey($0) == foldKey(c) } ?? true }) ?? true { p.region = old.region }
+            p.country = p.country ?? old.country
+            if saysLess(b, than: a, known: [p.region]) { p.city = a }
+        }
+        if s.place.certainty > .unsure, isSame, let a = old.venue, let b = p.venue, saysLess(b, than: a, known: [p.city, p.region, p.country, s.band.value]) { p.venue = a }
         if isRespelled, isForeign(old.venue!), !isForeign(p.venue!) { p.venue = old.venue }
         guard let venue = p.venue else {
             if isNamed, isSame, old.venue != nil, s.place.certainty > .unsure, deserves(s.place, rival) { s.place.value = Place(venue: old.venue, city: p.city, region: p.region, country: p.country); return }
             guard isNamed else { return }
             // A town answers where, not which room; the sorter's room stays until the customer says.
-            if old.venue != nil, s.place.certainty > .unsure { s.place.certainty = .unsure } else { s.place = Finding(p, .unsure, evidence: [label]) }
+            if old.venue != nil, s.place.certainty > .unsure { s.place.certainty = .unsure; s.place.evidence = evidence(s.place, keep: true) } else { s.place = Finding(p, .unsure, evidence: [label]) }
             s.questions.removeAll { $0.topic == .venue }
             ask(Question(.venue, "Where in \(p.city ?? "") was this show?", choices: old.venue == nil ? [] : [written(old)]), &s)
             return
@@ -218,6 +242,8 @@ extension Lookup {
                 if s.tracks[i].title.certainty == .unsure { unnamed.append(i) }
                 continue
             }
+            // "Wharf Rat" for "Jam > Wharf Rat": half of it is no better answer. What the reply has on another file isn't lost.
+            if let old, t.certainty > .unsure, saysLess(n.title, than: old, known: [s.band.value, s.place.value?.venue, s.place.value?.city] + said.indices.filter { $0 != i }.map { said[$0]?.title }) { continue }
             // "Bertha?": whoever wrote it wasn't sure either.
             if Songs.isDoubted(n.title) {
                 if t.certainty == .unsure || old.map({ foldKey($0) == foldKey(n.title) }) != false { s.tracks[i].title = Finding(old ?? n.title, .unsure, evidence: t.evidence); open = true }

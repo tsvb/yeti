@@ -280,6 +280,55 @@ struct LookupMergeTests {
         #expect(try lead(R(place: .init(venue: "Fennimore Hall", .stated, quote: "Fennimore Hall")), show(place: Finding(Place(venue: "Fennimore Hall", city: "Easton"), .likely))).place.value?.city == "Easton")
     }
 
+    // Every place where a reply can replace what we had as sure or likely: band, date, venue, town, state and country, titles.
+
+    /// Old, then a reply that only leaves words of it out. All of it is in the text, so the reply is a checked statement.
+    @Test(arguments: [("Jam > Wharf Rat", "Wharf Rat"), ("Jam > Wharf Rat", "Jam"), ("Wharf Rat Reprise", "Wharf Rat"), ("Dark Star Part 2", "Dark Star"), ("Drums > Space", "Drums"), ("Tin Roof Waltz (acoustic)", "Tin Roof Waltz"),
+                      ("Intro by the mayor > Slow Ferry", "Slow Ferry"), ("Not Fade Away > Bo Diddley > Not Fade Away", "Not Fade Away"), ("Symphony No. 5", "Symphony"), ("Bertha with Ned Farrow", "Bertha")], [Certainty.likely, .sure])
+    func aTitleNeverLosesAWord(_ c: (String, String), _ had: Certainty) throws {
+        for quote in [c.0, c.1] {
+            let s = try lead(R(songs: [.init(file: 1, c.1, .stated, quote: quote), .init(file: 2, "Slow Boat", .stated, quote: "Slow Boat"), .init(file: 3, "Karl", .stated, quote: "Karl")]),
+                             show(titles: [Finding(c.0, had, evidence: ["tags"]), .unknown, .unknown]), [note("\(folder)/b.txt", "\(c.0)\nSlow Boat\nKarl")])
+            #expect(s.tracks[0].title.value == c.0 && s.tracks[0].title.certainty >= had && s.tracks[1].title.value == "Slow Boat")
+        }
+    }
+    /// What only looks like less: a better spelling, a remark or a number gone, another song, or the rest on the next file.
+    @Test(arguments: [("Copper Wire (cut)", "Copper Wire"), ("07 Copper Wire", "Copper Wire"), ("Coper Wire", "Copper Wire"), ("Copper Wire Marlow Kites", "Copper Wire"), ("Copper", "Copper Wire"), ("Harbor Light", "Copper Wire"), ("Copper Wire Karl", "Copper Wire")])
+    func aBetterTitleStillWins(_ old: String, _ new: String) throws {
+        let s = try lead(R(songs: [.init(file: 1, new, .stated, quote: new), .init(file: 2, "Slow Boat", .stated, quote: "Slow Boat"), .init(file: 3, "Karl", .stated, quote: "Karl")]),
+                         show(band: Finding("Marlow Kites", .sure), titles: [Finding(old, .likely, evidence: ["tags"]), .unknown, .unknown]), [note("\(folder)/b.txt", "Slow Boat\nKarl")])
+        #expect(s.tracks[0].title.value == new)
+    }
+
+    @Test(arguments: [("Ned Farrow and the Marlow Kites", "Marlow Kites"), ("Ned Farrow & Friends", "Ned Farrow"), ("Marlow Kites Acoustic Trio", "Marlow Kites"), ("Karl Dune Ned Farrow Duo", "Ned Farrow")])
+    func aBandNeverLosesAWord(_ old: String, _ new: String) throws {
+        let s = try lead(R(band: .init(new, .stated, quote: new)), show(band: Finding(old, .likely, evidence: ["tags"])), [note("\(folder)/b.txt", new)])
+        #expect(s.band.value == old && s.band.certainty > .unsure)
+    }
+
+    @Test(arguments: [(Place(venue: "Fennimore Hall Ballroom", city: "Dunmore", region: "PA"), Place(venue: "Fennimore Hall", city: "Dunmore")),
+                      (Place(venue: "Fennimore Hall", city: "Dunmore", region: "PA", country: "United States"), Place(venue: "Fennimore Hall", city: "Dunmore")),
+                      (Place(venue: "Fennimore Hall", city: "Dunmore"), Place(venue: "Fennimore Hall")), (Place(venue: "Fennimore Hall", city: "Dunmore"), Place(venue: "Fennimore")),
+                      (Place(venue: "Fennimore Hall", city: "Dunmore"), Place(city: "Dunmore"))], [Certainty.likely, .sure])
+    func aPlaceNeverLosesAPart(_ c: (Place, Place), _ had: Certainty) throws {
+        let s = try lead(R(place: .init(venue: c.1.venue, city: c.1.city, .stated, quote: "Fennimore Hall, Dunmore")), show(place: Finding(c.0, had, evidence: ["tags"])))
+        let p = try #require(s.place.value)
+        #expect(p == c.0, "\(p)")
+    }
+
+    @Test(arguments: [("1991-11-??", "Nov 1991"), ("1991-??-??", "1991"), ("1990-??-??", "1990"), ("1991-10-??", "Oct 1991")], [Certainty.likely, .sure])
+    func aDateNeverLosesItsDay(_ c: (String, String), _ had: Certainty) throws {
+        let old = ShowDate(1991, 11, 2)
+        let s = try lead(R(date: .init(c.0, .stated, quote: c.1)), show(date: Finding(old, had, evidence: ["tags"])), [note("\(folder)/b.txt", c.1)])
+        #expect(s.date.value == old, "ours stays, whether it is asked about or not")
+    }
+
+    /// Withdrawing is another matter: a likely fact the reader finds nothing for is asked about, with ours as the answer.
+    @Test func whatIsWithdrawnIsAskedAbout() throws {
+        let s = try lead(R(), show(band: Finding("Marlow Kites", .likely, evidence: ["tags"]), place: Finding(Place(venue: "Fennimore Hall", city: "Dunmore"), .likely, evidence: ["tags"])))
+        #expect(s.band.value == "Marlow Kites" && s.place.value?.venue == "Fennimore Hall" && Set(s.questions.map(\.topic)).isSuperset(of: [.band, .venue]))
+    }
+
     /// The page about this show names the song; the reader names another and quotes only a file's name.
     @Test func underCASongInOurOwnNoteAgainstALesserPlaceAsks() throws {
         func go(_ old: Finding<String>, quote: String) throws -> SortedShow {
