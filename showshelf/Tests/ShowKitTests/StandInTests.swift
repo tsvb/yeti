@@ -15,7 +15,7 @@ struct StandInTests {
         #expect(s.tracks.count == 5 && s.tracks[2].title.value == nil && s.tracks[0].title.value == "Willin'", "\(s.tracks.map(\.title.value))")
     }
 
-    @Test(arguments: ["Titel unbekannt", "(sans titre)", "new one, no clue", "reel, names not known", "slow one, never got the title", "nevím", "제목 모름 (신곡)", "曲名不明", "без названия", "tuntematon kappale", "strumentale (?)", "nem ismerem a címét", "no sé", "don't know, tape ran out"])
+    @Test(arguments: ["Titel unbekannt", "(sans titre)", "new one, no clue", "reel, names not known", "slow one, never got the title", "nevím", "제목 모름 (신곡)", "曲名不明", "без названия", "tuntematon kappale", "strumentale (non so)", "nem ismerem a címét", "no sé", "don't know, tape ran out"])
     func namesNothingInOtherWords(_ word: String) throws {
         let s = try #require(show(list(word)))
         #expect(s.tracks.count == 5 && s.tracks[2].title.value == nil && s.tracks[0].title.value == "Willin'", "\(s.tracks.map(\.title.value))")

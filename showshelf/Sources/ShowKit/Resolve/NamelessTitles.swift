@@ -62,7 +62,7 @@ enum NamelessTitles {
 
     // No song is called this, whatever its letters.
     private static let plain: [String] = [
-        "title unknown", "name unknown", "unknown title", "unknown name", "title not known", "name not known", "no title given",
+        "title unknown", "name unknown", "titles unknown", "names unknown", "unknown title", "unknown name", "title not known", "name not known", "no title given",
         "titel unbekannt", "unbekannter titel", "name unbekannt", "ohne titel", "kein titel",
         "sans titre", "titre inconnu", "titre inconnue", "morceau inconnu", "chanson inconnue",
         "sin titulo", "titulo desconocido", "tema desconocido", "cancion desconocida",
@@ -98,6 +98,7 @@ enum NamelessTitles {
     private static let kinds: Set<String> = [
         "a", "an", "the", "some", "one", "it", "this", "what", "song", "songs", "tune", "tunes", "track", "title", "name", "number", "piece", "reel", "reels", "jig", "jigs", "set", "jam", "blues", "ballad", "slow", "fast", "new", "old", "newer", "cover", "original", "instrumental", "encore", "maybe", "perhaps", "possibly", "probably", "or", "and", "sorry", "another", "other",
         "lied", "neu", "neues", "neuer", "vielleicht", "zugabe", "stuck", "titel", "chanson", "morceau", "nouveau", "nouvelle", "rappel", "peut", "etre", "cancion", "tema", "nuevo", "nueva", "instrumental", "quiza", "quizas", "bis", "titulo",
+        "titre", "titolo", "tittel", "tytul", "tytulu", "nazev", "nazov", "cim", "cime", "cimet", "nome", "nom", "nombre", "naam", "namn", "navn",
         "canzone", "brano", "pezzo", "nuovo", "nuova", "strumentale", "forse", "musica", "nova", "novo", "talvez", "nummer", "liedje", "nieuw", "nieuwe", "misschien", "toegift", "lat", "ny", "nytt", "kanske", "extranummer", "kappale", "uusi", "ehka",
         "pisen", "pisnicka", "skladba", "nova", "novy", "asi", "mozna", "pridavek", "piosenka", "utwor", "nowy", "nowa", "moze", "chyba", "dal", "szam", "uj", "talan", "raadas", "pjesma", "pesma", "sarki", "yeni", "belki",
         "песня", "новая", "инструментал", "бис", "может", "быть", "τραγουδι", "καινουργιο", "νεο", "ισως", "신곡", "앵콜", "앙코르", "연주곡", "新曲", "アンコール",

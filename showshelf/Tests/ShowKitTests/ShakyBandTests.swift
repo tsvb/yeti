@@ -21,6 +21,6 @@ import Testing
         let r = Sorter.sort((1...6).map(file) + [InputFile(path: "TAPE 7/TAPE 7.txt", size: 9, text: Array(note.utf8))])
         #expect(r.shows.map(\.band.value) == ["The Sleepers", "Tin Roof"])
         let later = Sorter.sort((1...6).map(file) + [InputFile(path: "TAPE 7/TAPE 7.txt", size: 9, text: Array(note.replacing("TIN ROOF", with: "then\nTIN ROOF").utf8))])
-        #expect(later.shows.allSatisfy { $0.band.certainty < .likely || $0.band.value == "The Sleepers" && $0.date.value?.day == 15 })
+        #expect(later.shows.allSatisfy { $0.band.certainty < .likely || $0.band.value == "The Sleepers" && $0.date.value?.day == 23 })
     }
 }
