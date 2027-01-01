@@ -23,10 +23,10 @@ private let sheet = AnswerShow(folders: ["A"], band: "grateful dead", date: "197
 private func run(_ shows: [SortedShow], _ answers: [AnswerShow], _ files: [InputFile], loose: [String] = []) -> ScoreReport {
     Scoring.score(SortResult(shows: shows, loose: loose), files: files, answers: AnswerSheet(shows: answers))
 }
-private func one(_ change: (inout SortedShow) -> Void = { _ in }, answer: (inout AnswerShow) -> Void = { _ in }) -> ShowScore {
+private func one(_ change: (inout SortedShow) -> Void = { _ in }, answer: (inout AnswerShow) -> Void = { _ in }, files: Int = 3) -> ShowScore {
     var s = show(), a = sheet
     change(&s); answer(&a)
-    let r = run([s], [a], audio("A", 3))
+    let r = run([s], [a], audio("A", files))
     #expect(r.sheetFaults.isEmpty && r.total == 1)
     return r.shows[0]
 }
@@ -288,6 +288,24 @@ private func one(_ change: (inout SortedShow) -> Void = { _ in }, answer: (inout
     var a = sheet; a.songsAlso = [song: [long]]
     let back = try JSONDecoder().decode(AnswerShow.self, from: JSONEncoder().encode(a))
     #expect(back == a && back.unread == 0)
+}
+
+/// One file with two songs the sheet lists apart, and other names listed for its songs or the rest.
+@Test func scoreListedTitlesBesideAJoinedOne() {
+    func scored(_ joined: String, _ last: String, also: [String: [String]]?) -> ShowScore {
+        one({ $0.tracks = [track(1, joined, "A/t1.x"), track(2, last, "A/t2.x")] },
+            answer: { $0.songs = ["Dark Star", "Saint Stephen", "Trucking"]; $0.songsAlso = also }, files: 2)
+    }
+    let also = ["Dark Star": ["Dark Star Jam", "Dark"], "Trucking": ["Truckin Blues"]]
+    #expect(scored("Dark Star > St. Stephen", "Truckin'", also: nil).outcome == .right && scored("Dark Star > St. Stephen", "Truckin'", also: also).alternatives.isEmpty)
+    for (joined, last) in [("Dark Star > St. Stephen", "Truckin Blues"), ("Dark Star Jam > St. Stephen", "Truckin'"), ("Dark > St. Stephen", "Truckin Blues")] {
+        #expect(scored(joined, last, also: also).alternatives == [.songs] && scored(joined, last, also: also).outcome == .right)
+        #expect(scored(joined, last, also: nil).outcome == .confidentlyWrong)
+    }
+    // Out of order, one left out, one song's other name for another.
+    for (joined, last) in [("St. Stephen > Dark Star Jam", "Truckin'"), ("Dark Star Jam", "Truckin'"), ("Dark Star > Truckin Blues", "Truckin'")] {
+        #expect(scored(joined, last, also: also).outcome == .confidentlyWrong)
+    }
 }
 
 @Test func scoreTracksThatAreNotSongs() {

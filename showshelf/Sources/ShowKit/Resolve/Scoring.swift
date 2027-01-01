@@ -466,6 +466,17 @@ private struct Marker {
         if !sure, !m.admitted.contains(.venue) { m.add(.venue, false, "unsure") }
     }
 
+    /// Whether `words` are the songs one after another, each in any one of its spellings.
+    private static func spells(_ words: [String], _ songs: [[String]]) -> Bool {
+        // How far in the songs so far can end: one spelling may be the start of another.
+        var ends: Set<Int> = [0]
+        for spellings in songs {
+            let all = spellings.map(Names.songWords).filter { !$0.isEmpty }
+            ends = Set(ends.flatMap { e in all.filter { words[e...].starts(with: $0) }.map { e + $0.count } })
+        }
+        return ends.contains(words.count)
+    }
+
     private func songs(_ a: AnswerShow, _ s: SortedShow, untracked: Bool, tied: [String]?, _ m: inout Mark) {
         var tracks = s.tracks.enumerated().sorted { ($0.element.number, $0.offset) < ($1.element.number, $1.offset) }.map(\.element)
         guard let wanted = a.songs else {
@@ -476,8 +487,9 @@ private struct Marker {
             && !s.questions.contains { [.songs, .order, .grouping].contains($0.topic) }
         if wanted.count != tracks.count {
             // One long file may carry its whole list in its title instead of being split.
-            if untracked, !wanted.contains(nil), tracks.allSatisfy({ $0.title.value != nil }),
-               tracks.flatMap({ Names.songWords($0.title.value!) }) == wanted.flatMap({ Names.songWords($0!) }) {
+            let given = tracks.flatMap { $0.title.value.map(Names.songWords) ?? [] }, isSame = given == wanted.flatMap { $0.map(Names.songWords) ?? [] }
+            if untracked, !wanted.contains(nil), tracks.allSatisfy({ $0.title.value != nil }), isSame || Self.spells(given, wanted.map { [$0!] + (a.songsAlso?[$0!] ?? []) }) {
+                if !isSame { m.alternatives.insert(.songs) }
                 if !settled { m.add(.songs, false, "right but unsure") }
                 return
             }
