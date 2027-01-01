@@ -15,6 +15,21 @@ struct StandInTests {
         #expect(s.tracks.count == 5 && s.tracks[2].title.value == nil && s.tracks[0].title.value == "Willin'", "\(s.tracks.map(\.title.value))")
     }
 
+    @Test(arguments: ["Titel unbekannt", "(sans titre)", "new one, no clue", "reel, names not known", "slow one, never got the title", "nevím", "제목 모름 (신곡)", "曲名不明", "без названия", "tuntematon kappale", "strumentale (?)", "nem ismerem a címét", "no sé", "don't know, tape ran out"])
+    func namesNothingInOtherWords(_ word: String) throws {
+        let s = try #require(show(list(word)))
+        #expect(s.tracks.count == 5 && s.tracks[2].title.value == nil && s.tracks[0].title.value == "Willin'", "\(s.tracks.map(\.title.value))")
+    }
+
+    @Test(arguments: ["I Don't Know", "No Sé", "Nevím", "Unknown Legend", "A Horse with No Name", "Know Your Name", "Desconocida", "My Name Is Mud", "Call Me by My Name", "No Name #5"])
+    func aSongMaySpeakOfNames(_ word: String) {
+        #expect(NamelessTitles.read(word) == nil)
+    }
+
+    @Test func aNameSomebodyDoubtsIsAskedAbout() {
+        #expect(NamelessTitles.read("blue paper boat, not sure") == .doubted && NamelessTitles.isNone("reels", beside: "reels, names unknown") && !NamelessTitles.isNone("Paper Boat", beside: "title unknown"))
+    }
+
     @Test(arguments: ["Fat Man??", "some slow one", "new one", "Wil&#lin;", "S\u{FFFD}ng"])
     func aGuessIsAskedAbout(_ word: String) throws {
         let s = try #require(show(list(word)))

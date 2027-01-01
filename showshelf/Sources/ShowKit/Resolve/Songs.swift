@@ -283,7 +283,7 @@ enum Songs {
                 return (.unknown, nil, nil)
             }
             let t = b.list.tracks[j]
-            if isUnnamed(t.title) { if let o = own[i] { return (Finding(o.title, .likely, evidence: [ownLabel]), t, o) }; unnamed += 1; return (.unknown, t, nil) }
+            if isUnnamed(t.title) { if let o = own[i], !NamelessTitles.isNone(o.title, beside: t.title) { return (Finding(o.title, .likely, evidence: [ownLabel]), t, o) }; unnamed += 1; return (.unknown, t, nil) }
             // "lil wing" stands where the text has "Little Wing": one word shared and the same place in line.
             let near = own[i].map { similar(foldKey($0.title), foldKey(t.title)) } ?? 1
             if let o = own[i], near < 0.6, near < 0.34 || m(b.list) != n { return (Finding(o.title, .likely, evidence: [ownLabel]), t, o) }
@@ -317,7 +317,7 @@ enum Songs {
     static func isUnnamed(_ s: String) -> Bool {
         let k = foldKey(s)
         return ["unknown", "unknown song", "unknown title", "unidentified", "unidentified song", "unknown tune", "unknown track", "unknown instrumental", "untitled", "title unknown", "song unknown", "id", "tba", "tbd", "unk", "no title", "dont know", "not sure", "no idea", "unbekannt", "inconnu", "desconocido", "sconosciuto", "onbekend", "okand"].contains(k)
-            || isNameless(s) || ["new song", "new", "new one", "new tune", "instrumental", "jam", "song", "title", "cover"].contains(k) && (s.utf8.contains(63) || s.utf8.first == 40 || s.utf8.first == 91)
+            || isNameless(s) || NamelessTitles.read(s) == .nameless || ["new song", "new", "new one", "new tune", "instrumental", "jam", "song", "title", "cover"].contains(k) && (s.utf8.contains(63) || s.utf8.first == 40 || s.utf8.first == 91)
     }
 
     /// "Unknown (new song?)", "Unidentified #2", "Unknown instrumental jam": the word, and only what kind of thing it was. Not "Unknown Legend".
@@ -388,6 +388,7 @@ enum Songs {
     /// "Bertha??", "blues in G?", "some slow one", "new one": the writer's best guess.
     static func isDoubted(_ s: String) -> Bool {
         let k = foldKey(s), w = k.split(separator: " ").map(String.init)
+        if NamelessTitles.read(s) == .doubted { return true }
         if ["something", "new one", "newer one", "old one", "slow one", "cover tune", "cover song", "a cover", "some cover", "new tune", "another new one", "some instrumental", "help me with this one"].contains(k) || w.count > 2 && w[0] == "some" && w[w.count - 1] == "one" { return true }
         guard s.hasSuffix("?") || s.hasSuffix("?)") else { return false }
         if s.hasSuffix("??") || s.hasSuffix("(?)") { return true }
