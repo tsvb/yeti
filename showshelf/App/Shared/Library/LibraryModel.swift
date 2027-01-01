@@ -25,50 +25,8 @@ struct ShelfShow: Identifiable, Hashable, Sendable {
     var isAvailable: Bool
     /// The listener said "yes, this is right".
     var isConfirmed = false
-    /// The online lookup has answered about these files.
-    var isLookedUp = false
-    /// What the online lookup put something else in place of, so the listener can put it back.
-    var replaced: ReplacedFacts?
 
     var isSettled: Bool { show.isSorted || isConfirmed }
-}
-
-/// The sorter's own values where the online lookup's took their place. Never empty: nil then.
-struct ReplacedFacts: Hashable, Sendable {
-    var band: String?, date: ShowDate?, place: Place?
-    /// Track number to title, only those that differ.
-    var titles: [Int: String] = [:]
-
-    init?(before: SortedShow, after: SortedShow) {
-        for change in Lookup.alternatives(before: before, after: after) {
-            switch change.topic {
-            case .band: band = before.band.value
-            case .date: date = before.date.value
-            case .venue: place = before.place.value
-            case .songs:
-                let now = Dictionary(after.tracks.map { ($0.number, $0.title.value) }, uniquingKeysWith: { first, _ in first })
-                for track in before.tracks { if let title = track.title.value, now[track.number] != title { titles[track.number] = title } }
-            case .order, .duplicate, .grouping: break
-            }
-        }
-        if isEmpty { return nil }
-    }
-
-    init(band: String) { self.band = band }
-
-    private var isEmpty: Bool { band == nil && date == nil && place == nil && titles.isEmpty }
-
-    /// What the listener has not settled already.
-    func left(by edit: ShowEdit) -> ReplacedFacts? {
-        if edit.isConfirmed { return nil }
-        var left = self
-        let unknown = edit.unknown ?? []
-        if edit.band != nil || unknown.contains(.band) { left.band = nil }
-        if edit.date != nil || unknown.contains(.date) { left.date = nil }
-        if edit.place != nil || !unknown.isDisjoint(with: [.place, .venue]) { left.place = nil }
-        if !edit.titles.isEmpty { left.titles = [:] }
-        return left.isEmpty ? nil : left
-    }
 }
 
 /// The listener's corrections, kept apart from the engine's answer so a rescan never loses them. nil = unchanged.

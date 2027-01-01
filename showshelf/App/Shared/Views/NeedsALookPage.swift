@@ -26,7 +26,6 @@ struct NeedsALookPage: View {
                     Text("\(waiting.count) shows are waiting for you.")
                 } actions: {
                     Button("Go Through Them Again") { skipped = [] }
-                    LookupPanel().frame(maxWidth: 460).multilineTextAlignment(.leading)
                 }
             }
         }
@@ -41,7 +40,6 @@ struct NeedsALookPage: View {
         let questions = open(item)
         let question = questions.first
         return VStack(alignment: .leading, spacing: 20) {
-            LookupPanel()
             Text("\(waiting.count) shows to look at").font(.subheadline).foregroundStyle(.secondary)
             ShowLabel(item: item, isRuled: true).padding(16).card()
             VStack(alignment: .leading, spacing: 6) {

@@ -21,9 +21,6 @@ struct FolderShelf: Codable, Sendable {
     var report = ScanReport()
     /// Which build of the app sorted this. A new build sorts again.
     var engine = ""
-    /// What the online lookup divided, so the listener can put it back. nil in shelves saved before this existed.
-    var divided: [Division]?
-    struct Division: Codable, Hashable, Sendable { var whole: SortedShow; var parts: [String] }
 }
 
 /// Reads a folder. Runs off the main actor, opens files for reading only.
@@ -214,29 +211,6 @@ extension FolderShelf {
             let former = Set((formerIDs[show.id] ?? []) + (old.formerIDs[match] ?? []) + [match]).subtracting([show.id])
             formerIDs[show.id] = former.isEmpty ? nil : former.sorted()
         }
-    }
-
-    /// Puts the shows a folder held in the place of the one it was taken for. What the listener did to that one stays with the first.
-    mutating func divide(_ whole: SortedShow, into parts: [SortedShow]) {
-        guard let index = result.shows.firstIndex(where: { $0.id == whole.id }), let first = parts.first else { return }
-        let ids = Set(parts.map(\.id)), added = addedAt[whole.id], former = Set((formerIDs[whole.id] ?? []) + [whole.id]).subtracting(ids)
-        result.shows.replaceSubrange(index...index, with: parts)
-        addedAt[whole.id] = nil
-        formerIDs[whole.id] = nil
-        for id in ids { addedAt[id] = added }
-        formerIDs[first.id] = former.sorted()
-        divided = (divided ?? []) + [Division(whole: whole, parts: parts.map(\.id))]
-    }
-
-    mutating func putBack(_ division: Division) {
-        let ids = Set(division.parts), id = division.whole.id
-        guard let index = result.shows.firstIndex(where: { ids.contains($0.id) }) else { return }
-        result.shows.removeAll { ids.contains($0.id) }
-        result.shows.insert(division.whole, at: min(index, result.shows.count))
-        addedAt[id] = ids.compactMap { addedAt[$0] }.min()
-        formerIDs[id] = ids.union(ids.flatMap { formerIDs[$0] ?? [] }).subtracting([id]).sorted()
-        for part in ids { addedAt[part] = nil; formerIDs[part] = nil }
-        divided?.removeAll { $0 == division }
     }
 
     /// Whether this scan reached the folder at `prefix`, whose own scan found `inner`.

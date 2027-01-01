@@ -24,10 +24,7 @@ final class DemoShelf {
     var pairingPayload: String?
     var wanted: Set<String> = []
     var onPhone: Set<String> = []
-    /// Replies of the pretend lookup that are not on the shelf yet.
-    @ObservationIgnored private var replies: [String: LookupAnswer] = [:]
-    @ObservationIgnored private var asked: [LookupRequest: String] = [:]
-    @ObservationIgnored private var found: [String: ShelfShow]
+    @ObservationIgnored private let found: [String: ShelfShow]
 
     static func fromLaunchArguments() -> DemoShelf? {
         ProcessInfo.processInfo.arguments.contains("-demo") ? DemoShelf() : nil
@@ -39,12 +36,10 @@ final class DemoShelf {
         let drive = LibraryFolder(name: "Live Tapes", bookmark: Data()), old = LibraryFolder(name: "Old Drive", bookmark: Data())
         folders = [drive, old]
         loose = ["Unsorted/tape hiss test.wav", "Unsorted/untitled 04.mp3", "Unsorted/voice memo.m4a"].map { LooseFile(folderID: drive.id, path: $0) }
-        var invented = Self.invent(drive: drive.id, old: old.id)
-        if DemoLookup.kind == .changed { invented[0].replaced = ReplacedFacts(band: "Velvet Tollgate") }
+        let invented = Self.invent(drive: drive.id, old: old.id)
         found = Dictionary(invented.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         shows = invented
         freeShowIDs = Set(invented.prefix(1).map(\.id))
-        isUnlocked = UserDefaults.standard.bool(forKey: "unlocked")
         if Self.screen == "firstrun" { shows = []; folders = [] }
     }
 
@@ -102,40 +97,6 @@ final class DemoShelf {
         }
     }
 
-    /// Only with `-lookup <kind>`, so the usual demo shows the app as it is without an address. Each launch asks for permission anew.
-    func lookup() -> LookupModel? {
-        guard let kind = DemoLookup.kind else { return nil }
-        let folder = FileManager.default.temporaryDirectory.appending(path: "demo-lookup-\(UUID().uuidString)")
-        return LookupModel(service: kind.service, shelf: .init(
-            waiting: { [weak self] in self?.shows.filter { !$0.isSettled && !$0.isLookedUp }.map(\.id) ?? [] },
-            request: { [weak self] id in
-                guard let self, let item = self.found[id], let request = Lookup.request(for: item.show, in: DemoLookup.files(of: item.show)) else { return nil }
-                self.asked[request] = id
-                return (item.folderID, request)
-            },
-            keep: { [weak self] answer in
-                guard let self, let id = self.asked[answer.request] else { return }
-                self.replies[id] = answer
-            },
-            show: { [weak self] in self?.showReplies() },
-            isUnlocked: { [weak self] in self?.isUnlocked ?? false },
-            proof: { "demo" }), directory: folder, secondTryAfter: 0.2)
-    }
-
-    private func showReplies() {
-        for (id, answer) in replies {
-            guard var item = found[id], let index = shows.firstIndex(where: { $0.id == id }) else { continue }
-            let before = item.show
-            item.show = Lookup.merge(answer.reply, into: before, request: answer.request)
-            item.replaced = ReplacedFacts(before: before, after: item.show)
-            item.isLookedUp = true
-            found[id] = item
-            shows[index].isLookedUp = true
-            if let edit = edits[id] { apply(edit, to: id) } else { clearEdit(for: id) }
-        }
-        replies = [:]
-    }
-
     func beginPairing() {
         syncState = .waitingForPhone
         pairingPayload = "DEMO-4K7Q-92MX-TR5B"
@@ -156,7 +117,6 @@ final class DemoShelf {
         edits[id] = nil
         guard let index = shows.firstIndex(where: { $0.id == id }), let original = found[id] else { return }
         shows[index].show = original.show
-        shows[index].replaced = original.replaced
         shows[index].isEdited = false
         shows[index].isConfirmed = false
     }
@@ -168,7 +128,6 @@ final class DemoShelf {
         shows[index].isEdited = true
         shows[index].isConfirmed = edit.isConfirmed
         shows[index].show = edit.applied(to: shows[index].show)
-        shows[index].replaced = shows[index].replaced?.left(by: edit)
     }
 
     static func queueItems(for item: ShelfShow) -> [QueueItem] {

@@ -55,27 +55,6 @@ struct EditDraft: Equatable {
         if field == .place, isUnknown { unknown.remove(.venue) }
     }
 
-    // MARK: Back to what was there before the online lookup
-
-    mutating func putBack(_ date: ShowDate) {
-        unknown.remove(.date)
-        (year, month, day) = (String(date.year), date.month, date.day)
-    }
-
-    mutating func putBack(_ place: Place) {
-        unknown.subtract([.place, .venue])
-        (venue, city, region, country) = (place.venue ?? "", place.city ?? "", place.region ?? "", place.country ?? "")
-    }
-
-    func isAt(_ place: Place) -> Bool { [venue, city, region, country] == [place.venue ?? "", place.city ?? "", place.region ?? "", place.country ?? ""] }
-
-    /// By the engine's own track numbers, so songs moved meanwhile keep their titles.
-    mutating func putBack(_ titles: [Int: String]) {
-        for index in songs.indices { if let title = titles[songs[index].id] { songs[index].title = title } }
-    }
-
-    func differs(from titles: [Int: String]) -> Bool { songs.contains { song in titles[song.id].map { $0 != song.title } ?? false } }
-
     static func days(in month: Int?, year: Int?) -> Int {
         switch month {
         case 2: year.map { $0 % 4 == 0 && ($0 % 100 != 0 || $0 % 400 == 0) } ?? true ? 29 : 28

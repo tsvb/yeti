@@ -15,8 +15,6 @@ struct PurchaseService: Sendable {
     var sync: @Sendable () async throws -> Void
     /// Yields whenever a purchase changes elsewhere: another device, an approval, a refund.
     var changes: @Sendable () -> AsyncStream<Void>
-    /// The purchase as Apple signed it, for the online lookup to check. nil when there is none.
-    var proof: @Sendable () async -> String? = { nil }
 }
 
 #if canImport(StoreKit)
@@ -63,13 +61,6 @@ extension PurchaseService {
                     }
                     continuation.onTermination = { _ in task.cancel() }
                 }
-            },
-            proof: {
-                for await entitlement in Transaction.currentEntitlements {
-                    if case .verified(let owned) = entitlement, owned.productID == productID, owned.revocationDate == nil { return entitlement.jwsRepresentation }
-                }
-                guard let last = await Transaction.latest(for: productID), case .verified(let owned) = last, owned.revocationDate == nil else { return nil }
-                return last.jwsRepresentation
             })
     }
 }

@@ -24,7 +24,6 @@ struct UnlockSheet: View {
                         Label("Play every show you own", systemImage: "play.circle")
                         Label("Copy any show to your iPhone", systemImage: "iphone")
                         Label("Both devices, paid once", systemImage: "checkmark.circle")
-                        if app.lookup != nil { Label("An optional online lookup for shows that need a look", systemImage: "text.magnifyingglass") }
                     }
                     PurchaseButtons()
                     Text("Always free: sorting, browsing and fixing your whole collection, and your first \(UnlockStore.freeShows) shows.")

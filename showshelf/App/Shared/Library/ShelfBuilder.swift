@@ -12,23 +12,17 @@ struct ShelfBuilder: Sendable {
         var addedAt: Date
         var formerIDs: Set<String>
         var isAvailable: Bool
-        var isLookedUp = false
-        var replaced: ReplacedFacts?
-        /// The shows it was joined from, in order, because the answers showed them to be one. Empty for any other show.
-        var parts: [String] = []
 
         func shelfShow(_ entry: ListenerEntry?) -> ShelfShow {
             let edit = entry.map { $0.edit(for: show, tracks: tracks) } ?? ShowEdit()
             return ShelfShow(folderID: folderID, show: edit.isEmpty ? show : edit.applied(to: show), isEdited: !edit.isEmpty,
                              addedAt: addedAt, isFavorite: entry?.isFavorite ?? false, isAvailable: isAvailable,
-                             isConfirmed: edit.isConfirmed, isLookedUp: isLookedUp, replaced: replaced?.left(by: edit))
+                             isConfirmed: edit.isConfirmed)
         }
     }
 
     var sources: [Source]
     var listener: [String: ListenerEntry]
-    /// Replies of the online lookup. They fill in what the engine left open; the listener's corrections go on top.
-    var lookups: LookupArchive?
 
     struct Shelf: Sendable {
         var bases: [String: Base] = [:]
@@ -50,58 +44,17 @@ struct ShelfBuilder: Sendable {
         return shelf
     }
 
-    /// One folder's shows with their answers worked in. Two sides or discs that the answers show to be one become one,
-    /// but what the listener has corrected stays as it is.
-    private func filled(_ source: Source, _ answers: [LookupAnswer.Place: LookupAnswer]) -> [Base] {
-        let shelf = source.shelf
-        var bases: [Base] = [], requests: [LookupRequest] = [], own: [String: SortedShow] = [:], answered: Set<String> = [], settled: Set<String> = []
-        var apart = Set(shelf.divided?.flatMap(\.parts) ?? [])
-        for show in shelf.result.shows {
-            let answer = show.isSorted || answers.isEmpty ? nil : answers[.init(folderID: source.folder.id, paths: Set(show.tracks.map(\.file)))]
-            let filled = answer.flatMap { lookups?.fill(show, from: $0) } ?? show
-            let former = Set(shelf.formerIDs[show.id] ?? [])
-            bases.append(Base(folderID: source.folder.id, show: filled, tracks: shelf.tracks(of: filled), addedAt: shelf.addedAt[show.id] ?? .distantPast,
-                              formerIDs: former, isAvailable: source.isAvailable, isLookedUp: answer?.isOld == false,
-                              replaced: answer == nil ? nil : ReplacedFacts(before: show, after: filled)))
-            own[show.id] = show
-            if let answer { answered.insert(show.id); requests.append(answer.request) }
-            if answer?.staysApart == true { apart.insert(show.id) }
-            if former.union([show.id]).contains(where: { listener[$0]?.hasEdit == true }) { settled.insert(show.id) }
-        }
-        guard !answered.isEmpty else { return bases }
-        let byID = Dictionary(bases.map { ($0.show.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let together = Lookup.gather(bases.map(\.show).filter { !settled.contains($0.id) }, answered: answered, divided: apart, requests: requests)
-        return bases.filter { settled.contains($0.show.id) } + together.compactMap { found in
-            let parts = found.from.compactMap { byID[$0] }
-            guard var base = byID[found.show.id] ?? parts.first else { return nil }
-            if byID[found.show.id] == nil {
-                // A joined show has no question of its own to send: each part had its answer.
-                base.isLookedUp = true
-                base.parts = found.parts
-                if var before = found.parts.first.flatMap({ own[$0] }) {
-                    before.tracks = found.parts.flatMap { own[$0]?.tracks ?? [] }
-                    for index in before.tracks.indices { before.tracks[index].number = index + 1 }
-                    base.replaced = ReplacedFacts(before: before, after: found.show)
-                }
-            }
-            base.show = found.show
-            base.tracks = shelf.tracks(of: found.show)
-            base.addedAt = parts.map(\.addedAt).min() ?? base.addedAt
-            base.formerIDs = Set(parts.flatMap(\.formerIDs)).union(found.from).subtracting([found.show.id])
-            return base
-        }
-    }
-
     /// The same recording in two folders is one show with a second copy, whichever drive is plugged in.
     private func mergedBases() -> [Base] {
-        let answers = lookups?.answers ?? [:]
         var bases: [Base] = []
         var names: [UUID: String] = [:]
         var byID: [String: Int] = [:], bySound: [Set<String>: Int] = [:]
         for source in sources {
             names[source.folder.id] = source.folder.name
-            for base in filled(source, answers) {
-                let show = base.show, tracks = base.tracks
+            for show in source.shelf.result.shows {
+                let tracks = source.shelf.tracks(of: show)
+                let base = Base(folderID: source.folder.id, show: show, tracks: tracks, addedAt: source.shelf.addedAt[show.id] ?? .distantPast,
+                                formerIDs: Set(source.shelf.formerIDs[show.id] ?? []), isAvailable: source.isAvailable)
                 let hashes = tracks.compactMap(\.hash)
                 let sound: Set<String>? = !hashes.isEmpty && hashes.count == tracks.count ? Set(hashes) : nil
                 guard let index = byID[show.id] ?? sound.flatMap({ bySound[$0] }) else {

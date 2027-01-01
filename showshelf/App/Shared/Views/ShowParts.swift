@@ -162,9 +162,6 @@ struct ShowActions: View {
             app.setFavorite(!item.isFavorite, item.id)
         }
         Button("Edit Details…", systemImage: "pencil") { app.sheet = .edit(item.id) }
-        if app.isDivided(item.id) { Button("Put Back as One Show", systemImage: "arrow.triangle.merge") { app.putBackAsOne(item.id) } }
-        let parts = app.joinedParts(item.id)
-        if parts > 1 { Button("Separate into \(parts) Shows", systemImage: "arrow.triangle.branch") { app.separate(item.id) } }
         #if os(macOS)
         if !app.isSample(item) { Toggle("Copy to iPhone", isOn: Binding { app.wantedOnPhone.contains(item.id) } set: { app.setWanted($0, item.id) }) }
         #endif

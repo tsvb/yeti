@@ -36,6 +36,10 @@ private func shelf(_ show: SortedShow) -> ShelfShow {
         #expect(ShelfText.city(Place(venue: "Somewhere")) == nil)
     }
 
+    @Test func thePagesSayNothingIsCollected() {
+        for page in [HelpPage.privacy, .support] { #expect(page.html.contains("We collect no data from the app")) }
+    }
+
     @Test func clocks() {
         #expect(ShelfText.clock(461.9) == "7:41")
         #expect(ShelfText.clock(3723) == "1:02:03")

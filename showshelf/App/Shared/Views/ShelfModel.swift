@@ -23,8 +23,6 @@ final class ShelfModel {
     let player: PlayerModel
     let unlock: UnlockStore
     let sync: SyncModel
-    /// nil in an app without the online lookup. Everything about it is hidden then.
-    private(set) var lookup: LookupModel?
 
     private(set) var isReady = false
     var sheet: Sheet? { didSet { sheetRequests += 1 } }
@@ -85,15 +83,6 @@ final class ShelfModel {
             return try self.url(for: item)
         }
         player.artwork = { [weak self] id in await self?.artwork(for: id) }
-        #if DEBUG
-        if let demo {
-            lookup = demo.lookup()
-            return
-        }
-        #endif
-        guard let address = AppInfo.lookupURL else { return }
-        library.lookups = LookupArchive()
-        lookup = LookupModel(service: .online(address), shelf: .init(library: library, unlock: unlock))
     }
 
     func start() async {
@@ -243,22 +232,6 @@ final class ShelfModel {
         #endif
         library.setFavorite(on, showID: id)
     }
-    /// A part of a folder that the online lookup took for several shows.
-    func isDivided(_ id: String) -> Bool {
-        #if DEBUG
-        if demo != nil { return false }
-        #endif
-        return library.isDivided(id)
-    }
-    func putBackAsOne(_ id: String) { Task { await library.putBackAsOne(id) } }
-    /// How many shows the online lookup joined into this one. 0 for any other show.
-    func joinedParts(_ id: String) -> Int {
-        #if DEBUG
-        if demo != nil { return 0 }
-        #endif
-        return library.joinedParts(id)
-    }
-    func separate(_ id: String) { Task { await library.separate(id) } }
     /// Read off the main thread: the picture may be on a sleeping or network drive.
     func artwork(for id: String) async -> Data? {
         #if DEBUG
@@ -466,12 +439,5 @@ final class ShelfModel {
     var frontShow: ShelfShow? {
         guard case .show(let id) = path.last else { return nil }
         return show(id)
-    }
-}
-
-extension LookupModel.Shelf {
-    init(library: LibraryStore, unlock: UnlockStore) {
-        self.init(waiting: { library.waitingForLookup.map(\.id) }, request: { await library.lookupRequest(for: $0) }, keep: { library.keep($0) },
-                  show: { await library.showLookupAnswers() }, isUnlocked: { unlock.isUnlocked }, proof: { await unlock.proof() })
     }
 }

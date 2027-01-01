@@ -3,8 +3,7 @@ import WebKit
 
 /// Privacy and Support: on the web once the addresses are set, and from the app's own copy until then.
 struct HelpLinks: View {
-    var pages: [HelpPage] = [.privacy, .support]
-    var body: some View { ForEach(pages) { HelpLink(page: $0) } }
+    var body: some View { ForEach([HelpPage.privacy, .support]) { HelpLink(page: $0) } }
 }
 
 private struct HelpLink: View {
@@ -39,22 +38,12 @@ enum HelpPage: String, Identifiable {
     var id: Self { self }
     var name: LocalizedStringKey { self == .privacy ? "Privacy" : "Support" }
 
-    @MainActor var html: String { html(offersLookup: ShelfModel.main.lookup != nil) }
-
     /// The bundled page with the app's own facts filled in. Anything the owner has not decided says so.
-    func html(offersLookup: Bool) -> String {
+    var html: String {
         guard let url = Bundle.main.url(forResource: rawValue, withExtension: "html"), let text = try? String(contentsOf: url, encoding: .utf8) else { return "" }
         let facts = ["APP_NAME": AppInfo.name, "DEVELOPER_NAME": AppInfo.developer, "SUPPORT_EMAIL": AppInfo.supportEmail]
-        let filled = facts.reduce(Self.page(text, offersLookup: offersLookup)) { $0.replacingOccurrences(of: "{{\($1.key)}}", with: $1.value ?? "[not set yet]") }
+        let filled = facts.reduce(text) { $0.replacingOccurrences(of: "{{\($1.key)}}", with: $1.value ?? "[not set yet]") }
         return filled.replacingOccurrences(of: #"\{\{[A-Z_]+\}\}"#, with: "[not set yet]", options: .regularExpression)
-    }
-
-    /// Each page holds both wordings. As it stands it is true without the online lookup; what is only true with it sits in
-    /// `<!--LOOKUP … LOOKUP-->` comments, which no browser shows, and takes the place of the `NO-LOOKUP` parts.
-    static func page(_ text: String, offersLookup: Bool) -> String {
-        guard offersLookup else { return text }
-        return text.replacingOccurrences(of: "<!--NO-LOOKUP-->[\\s\\S]*?<!--/NO-LOOKUP-->", with: "", options: .regularExpression)
-            .replacingOccurrences(of: "<!--LOOKUP", with: "").replacingOccurrences(of: "LOOKUP-->", with: "")
     }
 }
 

@@ -96,9 +96,6 @@ final class UnlockStore {
         save()
     }
 
-    /// Sent only with an online lookup. nil unless the App Store confirms the purchase on this device.
-    func proof() async -> String? { isUnlocked ? await service.proof() : nil }
-
     func buy() async {
         guard !isWorking, !isUnlocked else { return }
         isWorking = true
