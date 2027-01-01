@@ -323,3 +323,10 @@ private func one(_ change: (inout SortedShow) -> Void = { _ in }, answer: (inout
     let r = run([kept], [a, AnswerShow(folders: ["B"], duplicateOf: "A")], audio("A", 3) + audio("B", 3, codec: .mp3))
     #expect(r.shows[0].outcome == .right && r.byAlternative == 1)
 }
+
+@Test func anArticleMayBeLeftOut() {
+    for (a, b) in [("Los Faros", "Faros"), ("Die Laternen", "laternen"), ("Les Marées", "Marees"), ("The Copper Moon", "Copper Moon")] { #expect(Names.sameBand(a, b) && Names.sameBand(b, a)) }
+    for (a, b) in [("La Sombra", "El Sombra"), ("Los Faros", "Los"), ("Die", "Der"), ("Los Faros", "Faros del Sur"), ("Lake Faros", "Faros")] { #expect(!Names.sameBand(a, b)) }
+    for (a, b) in [("Copper Wire > The Ferry", "Copper Wire > Ferry"), ("The Ferry / The Wire", "Ferry / Wire"), ("Copper Wire -> The Ferry", "Copper Wire > Ferry")] { #expect(Names.sameSong(a, b)) }
+    for (a, b) in [("Copper the Wire", "Copper Wire"), ("Copper Wire > The", "Copper Wire"), ("Over the Ferry", "Over Ferry")] { #expect(!Names.sameSong(a, b)) }
+}

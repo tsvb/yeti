@@ -646,7 +646,10 @@ enum Names {
         "pitb": "playin in the band", "ikyr": "i know you rider", "fotm": "fire on the mountain", "sugar mag": "sugar magnolia", "rocknroll": "rock and roll"]
 
     static func songWords(_ title: String) -> [String] {
-        var w = words(title).map { x -> String in
+        // "Copper Wire > The Ferry" and "Copper Wire > Ferry": each song of a joined title may leave out its "The".
+        let parts = title.split { ">/;→".contains($0) }.map { words(String($0)) }.filter { !$0.isEmpty }
+        let all = parts.enumerated().flatMap { n, p in n > 0 && p.count > 1 && p[0] == "the" ? Array(p.dropFirst()) : p }
+        var w = all.map { x -> String in
             // "Truckin'" and "Trucking".
             if x.count > 4, x.hasSuffix("ing") { return String(x.dropLast()) }
             return songWord[x] ?? x
@@ -691,9 +694,18 @@ enum Names {
             return bands[k] ?? (k.isEmpty ? "=" + s : k)
         }
         let x = key(a), y = key(b)
-        // "Rat Dog" and "RatDog", but only when nothing else differs.
-        return x == y || x.split(separator: " ").joined() == y.split(separator: " ").joined()
+        func isSame(_ x: String, _ y: String) -> Bool {
+            // "Rat Dog" and "RatDog", but only when nothing else differs.
+            x == y || x.split(separator: " ").joined() == y.split(separator: " ").joined()
+        }
+        // "Los Faros" and "Faros", but "La Sombra" isn't "El Sombra".
+        func bare(_ k: String) -> String? {
+            guard let i = k.firstIndex(of: " "), articles.contains(String(k[..<i])) else { return nil }
+            return String(k[k.index(after: i)...])
+        }
+        return isSame(x, y) || bare(x).map { isSame($0, y) } == true || bare(y).map { isSame(x, $0) } == true
     }
+    private static let articles: Set = ["el", "la", "los", "las", "le", "les", "die", "der", "das", "il", "gli", "os", "het"]
 
     // MARK: Dates
 
