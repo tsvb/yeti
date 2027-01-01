@@ -121,6 +121,32 @@ struct LookupRequestTests {
         #expect(try sent([note("Box 3/all.md5", "x"), note("Box 3/mk91-11-01/info.txt", "x")]).count == 1)
     }
 
+    /// "CRATE.LOG" is somebody's list, "rip.log" some program's.
+    @Test func aLogThatAPersonWroteIsSent() throws {
+        func sent(_ text: String) throws -> Int { try #require(Lookup.request(for: show(), in: files() + [note("\(folder)/CRATE.LOG", text)])).notes.count }
+        #expect(try sent("CRATE LOG\nMK91 MARLOW KITES, FENNIMORE HALL") == 2)
+        for l in ["Exact Audio Copy V0.99\nTrack 1", "XLD extraction logfile from 2006", "Used drive: PLEXTOR", "LAME 3.97 -V0"] { #expect(try sent(l) == 1) }
+    }
+
+    @Test func theNoteBesideTheCopyOrTheOtherSideGoesAlong() throws {
+        var s = show()
+        s.duplicates = [DuplicateCopy(folder: "Old/kites", files: ["Old/kites/1.mp3"], match: .identicalAudio, reason: "")]
+        let copy = [song("Old/kites/1.mp3"), note("Old/kites/list.txt", "the songs"), note("Old/kites/sums.md5", "abc"), note("Old/other.txt", "another")]
+        #expect(try #require(Lookup.request(for: s, in: files() + copy)).notes.map(\.path) == ["\(folder)/info.txt", "Old/kites/list.txt"])
+        // Another show in that folder: whose note it is, nobody knows.
+        #expect(try #require(Lookup.request(for: s, in: files() + copy + [song("Old/kites/other.mp3")])).notes.count == 1)
+
+        func beside(_ mine: String, _ other: String, _ more: [String] = []) throws -> Int {
+            var s = show(); s.textFile = nil; s.folders = [mine]
+            for i in s.tracks.indices { s.tracks[i].file = "\(mine)/0\(i).flac" }
+            return try #require(Lookup.request(for: s, in: s.tracks.map { song($0.file) } + ([other] + more).flatMap { [song("\($0)/1.flac"), note("\($0)/x.txt", "about \($0)")] })).notes.count
+        }
+        #expect(try beside("Kites, Dunmore - lato B (ok)", "Kites, Dunmore - lato A (good)") == 1)
+        #expect(try beside("Red/Marlow Kites CD2", "Blue/Marlow Kites CD1") == 1)
+        #expect(try beside("Kites 91/disco 2", "Kites 91/disco 1") == 1)
+        for (a, b) in [("Box/Shelf 5", "Box/Shelf 4"), ("Kites 91-11-02", "Kites 91-11-01"), ("Kites 1991 11 2", "Kites 1991 11 1"), ("Kites night 2", "Kites night 1")] { #expect(try beside(a, b) == 0, "\(a)") }
+    }
+
     /// In a pile of shows, another show's page isn't this one's.
     @Test func aNeighborsNoteInTheSameFolderIsLeftOut() throws {
         var s = show()

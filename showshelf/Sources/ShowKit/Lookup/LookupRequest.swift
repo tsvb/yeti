@@ -136,7 +136,13 @@ public enum Lookup {
     static let sidecars: Set<String> = ["md5", "ffp", "st5", "sfv", "cue", "m3u", "m3u8", "log"]
     private struct Page { var path: String, text: String, cut: Bool }
 
-    /// The texts beside the show, the one the sorter used first and checksums last. A ripper's log is about somebody's computer.
+    /// "Exact Audio Copy V0.99", "XLD extraction logfile", "LAME 3.97": about somebody's computer, and not about the night.
+    private static func isMachineLog(_ text: [UInt8]) -> Bool {
+        let b = text.prefix(4000).map(\.lower)
+        return ["exact audio copy", "extraction logfile", "x lossless decoder", "accuraterip", "cueripper", "cdparanoia", "dbpoweramp", "whipper", "read offset", "used drive", "lame 3.", "flac 1.", "shntool", "ffmpeg version", "test crc", "copy crc"].contains { find($0, in: b) != nil }
+    }
+
+    /// The texts beside the show, the one the sorter used first and checksums last, and those beside a second copy, another side or disc.
     private static func pages(for show: SortedShow, homes: Set<String>, in files: [InputFile]) -> [Page] {
         typealias Found = (file: InputFile, stem: String, ext: String)
         func stem(_ p: String) -> (String, String) {
@@ -159,7 +165,7 @@ public enum Lookup {
             let isBeside = f.path == show.textFile || isBeside(f.path)
             guard f.text?.isEmpty == false, !Grouping.dirName(f.path).1.hasPrefix("."), isBeside || isAbove else { continue }
             let (s, e) = stem(f.path)
-            if isBeside { if e != "log" { texts.append((f, s, e)) } } else if !sidecars.contains(e) { above.append((f, s, e)) }
+            if isBeside { if e != "log" || !isMachineLog(f.text!) { texts.append((f, s, e)) } } else if !sidecars.contains(e) { above.append((f, s, e)) }
         }
         // Several shows in one folder: not the pages in another one's own folder or named after its files. Any other may be about all of them.
         if isShared {
@@ -170,9 +176,22 @@ public enum Lookup {
             let left = texts.filter { t in t.file.path == show.textFile || fits(t, ours) || !rooms.contains(Grouping.dirName(t.file.path).0) && !fits(t, theirs) && !sidecars.contains(t.ext) }
             if !left.isEmpty { texts = left }
         }
+        // The fuller note may lie beside the copy that was put away, or beside side A of this side B.
+        let dirs = Set(files.lazy.filter { $0.audio != nil }.map { Grouping.dirName($0.path).0 }), sides = ShowParts.others(of: Set(mine.map { Grouping.dirName($0).0 }).sorted(), among: dirs)
+        var kin = Self.homes(Set(copies.map { Grouping.dirName($0).0 }).union(sides).sorted()).subtracting(homes)
+        kin.remove("")
+        var borrowed = Set<String>()
+        if !kin.isEmpty {
+            func home(_ p: String) -> String? { let d = Grouping.dirName(p).0; return kin.contains(d) ? d : kin.contains(Grouping.home(d).folder) ? Grouping.home(d).folder : nil }
+            for f in files where f.audio != nil && !copies.contains(f.path) && !mine.contains(f.path) && !sides.contains(Grouping.dirName(f.path).0) { if let h = home(f.path) { kin.remove(h) } }
+            for f in files where f.audio == nil && f.text?.isEmpty == false && isSendable(f.path) && home(f.path) != nil && !isBeside(f.path) && !Grouping.dirName(f.path).1.hasPrefix(".") {
+                let (s, e) = stem(f.path)
+                if !sidecars.contains(e) || e == "log" && !isMachineLog(f.text!), !texts.contains(where: { $0.file.path == f.path || $0.file.text == f.text }) { texts.append((f, s, e)); borrowed.insert(f.path) }
+            }
+        }
         let isSpare = Set(hasAudioAbove || above.count > 3 ? [] : above.map(\.file.path))
         if !isSpare.isEmpty { texts += above }
-        func rank(_ t: Found) -> Int { t.file.path == show.textFile ? 0 : ["md5", "ffp", "st5", "sfv"].contains(t.ext) ? 4 : isSpare.contains(t.file.path) ? 3 : sidecars.contains(t.ext) ? 2 : 1 }
+        func rank(_ t: Found) -> Int { t.file.path == show.textFile ? 0 : ["md5", "ffp", "st5", "sfv"].contains(t.ext) ? 4 : isSpare.contains(t.file.path) || borrowed.contains(t.file.path) ? 3 : sidecars.contains(t.ext) ? 2 : 1 }
         // Of a list of the whole collection, the part about this show. Without a line we know for its own, the one that lies nearest goes whole.
         let shelf = Set(files.lazy.filter { $0.audio != nil }.map { Grouping.dirName($0.path).0 }).subtracting(homes).sorted()
         let listed = ListLines(files).parts(about: Array(homes), show.date.value, others: shelf), isListed = Set(listed.map(\.path))
