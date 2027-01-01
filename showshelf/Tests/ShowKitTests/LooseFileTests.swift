@@ -94,6 +94,15 @@ struct LooseFileTests {
     func whatIsPlainlyNoShowStaysLoose(_ names: String) {
         #expect(tagged(names.split(separator: "|").map(String.init)).shows.isEmpty)
     }
+    /// A tape's two sides under a bare number, and tags of a record in a folder filed under a day, in a language whose months we don't know.
+    @Test func soundThatMayBeAShowAsks() throws {
+        let tape = Sorter.sort([file("TAPE_38/KITES_SIDA_A.mp3", 1108), file("TAPE_38/KITES_SIDA_B.mp3", 1014), file("TAPE_09/ferry_a.mp3", 1322), file("TAPE_09/ferry_b.mp3", 1201)])
+        let one = try #require(tape.shows.first)
+        #expect(tape.shows.map(\.tracks.count) == [2, 2] && tape.loose.isEmpty && !one.isSorted)
+        let dated = tagged(numbered, in: "Kites Mlin 21. veljače 1981/", artist: "Kites", album: "Mlin 81")
+        #expect(dated.shows.map(\.isSorted) == [false])
+        #expect(tagged(numbered, in: "Kites - 4 Way Street 1971/", artist: "Kites", album: "4 Way Street").shows.isEmpty)
+    }
     @Test func filesBesideShowsAreNoFolderOfTheirOwn() {
         #expect(tagged(["Wilco/a", "Wilco/Wilco 1999-07-19/01 Hey Marie", "Wilco/Wilco 1999-07-19/02 Slow Boat", "Wilco/Wilco 1999-07-19/03 Tin Roof"]).loose == ["Wilco/a.mp3"])
     }

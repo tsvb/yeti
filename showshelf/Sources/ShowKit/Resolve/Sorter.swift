@@ -597,12 +597,22 @@ final class Draft {
         let parts = splitPath(unit.folder)
         guard !unit.isSlice, let last = parts.last, !units.contains(where: { $0 !== unit && ($0.folder == unit.folder || $0.folder.hasPrefix(unit.folder + "/")) }) else { return false }
         let said = Set((parts + unit.files.map(\.stem) + [tags.album, tags.artist].compactMap { $0 }).flatMap(words)), named = words(last).filter { !Self.shelfWords.contains($0) && $0.utf8.contains(where: \.isLetter) }
-        guard !named.isEmpty, said.isDisjoint(with: Self.spoken) else { return false }
+        // "TAPE_38" with two sides of a tape in it. A stray song or two in "Downloads" are not asked about.
+        guard !named.isEmpty || unit.files.count > 2 || unit.files.reduce(0, { $0 + ($1.seconds ?? 0) }) > 900, said.isDisjoint(with: Self.spoken) else { return false }
         guard let a = tags.album, Songs.tagTitles(unit.files).compactMap({ $0 }).count * 2 > unit.files.count else { return true }
+        if Self.hasDayInWords(last, besides: a) { return true }
         // The tags name a record that the folder knows nothing of, and the folder names a band: the wrong disc came up when it was ripped.
         guard unit.files.count > 2, let own, let who = tags.artist, !own.bands.isEmpty else { return false }
         isOtherRecord = !own.bands.contains { Facts.related($0, who) } && Set(named).isDisjoint(with: words(a) + words(who))
         return isOtherRecord
+    }
+    /// "21. veljače 1981" in a language whose months we don't know: a record isn't filed under a day. "4 Way Street 1971" is its own title.
+    private static func hasDayInWords(_ folder: String, besides album: String) -> Bool {
+        let w = words(folder), a = Set(words(album))
+        return w.indices.dropFirst(2).contains { i in
+            guard w[i].utf8.count == 4, let y = Int(w[i]), DateScanner.years.contains(y), let d = Int(w[i - 2]), (1...31).contains(d) else { return false }
+            return w[i - 1].utf8.count > 2 && !w[i - 1].utf8.contains(where: \.isDigit) && !a.contains(w[i - 1])
+        }
     }
     /// What such a record's tags say about the night is only worth a question.
     func doubtRecord() {
