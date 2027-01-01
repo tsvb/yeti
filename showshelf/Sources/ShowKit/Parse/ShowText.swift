@@ -1285,6 +1285,15 @@ enum ShowTextParser {
             if a.strength <= 2, !a.knownVenue, !a.knownCity, a.place.region == nil, b.place.venue != nil, b.strength >= a.strength { out.bandGuess = placeLines.removeFirst() }
         }
         if placeLines.isEmpty, labelVenue.isEmpty, out.loose.count < 2, let w = weak.first { placeLines.append(w) }
+        // "Radio: KBCO", "Mixer: Bob": a label and what it says, and neither is who played. "LISE VANDOREN: NIGHT PIECES" on top is a name.
+        if !out.loose.isEmpty {
+            let labels = lines.prefix(first).compactMap { l -> (String, String)? in
+                guard l.bytes.count < 120, let i = l.bytes.firstIndex(of: 58), i + 1 < l.bytes.count, l.bytes[i + 1] == 32 else { return nil }
+                return (foldKey(string(Bytes(l.bytes[..<i]))), foldKey(string(Bytes(l.bytes[(i + 1)...]))))
+            }
+            let top = lines.first { !$0.blank }?.key ?? ""
+            for (label, value) in labels where !(label.utf8.contains(32) && top.hasPrefix(label)) && out.loose.contains(where: { foldKey($0) == label }) && (labels.count > 1 || out.loose.contains { foldKey($0) == value }) { out.loose.removeAll { foldKey($0) == label || foldKey($0) == value } }
+        }
         // An unknown band stands on the first line; an unknown room follows it.
         if out.bands.isEmpty, out.bandGuess == nil, !out.loose.isEmpty {
             out.bandGuess = out.loose.removeFirst()

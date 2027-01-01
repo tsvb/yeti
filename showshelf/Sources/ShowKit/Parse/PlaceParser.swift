@@ -195,6 +195,12 @@ enum PlaceParser {
             guard let hit = leadIns.first(where: { s.utf8.count > $0.utf8.count && l.starts(with: Bytes($0.utf8)) }) else { break }
             s = trim(string(s.utf8.dropFirst(hit.utf8.count)))
         }
+        // "Live Copper Room", but "Live Oak Theater" and "Live Music Hall" are called that.
+        let w = words(splitOn(",", s)[0])
+        if w.count > 2, w[0] == "live", !["oak", "oaks", "music", "wire", "aid", "earth", "house", "nation", "lounge", "arts", "bait", "spot", "life", "and", "stock", "art"].contains(w[1]), Gazetteer.venue(splitOn(",", s)[0]) == nil, s.utf8.dropFirst(4).first == 32 {
+            let rest = trim(string(s.utf8.dropFirst(5)), " -:")
+            if Gazetteer.hasVenueWord(words(splitOn(",", rest)[0])) || Gazetteer.venue(splitOn(",", rest)[0]) != nil { s = rest }
+        }
         return s
     }
 

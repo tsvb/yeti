@@ -30,6 +30,27 @@ extension Draft {
         return said.count == 1 ? said[0] : nil
     }
 
+    /// Two nights of one band in the same room, side by side, and only one page says which town that is.
+    static func borrowTowns(_ drafts: [Draft]) {
+        func shelf(_ d: Draft) -> String { Grouping.dirName(d.unit.folder).0 }
+        let open = drafts.filter { d in
+            d.show.place.certainty == .unsure && d.show.band.certainty > .unsure && d.show.place.value.map { $0.venue != nil && $0.city == nil && $0.region == nil && $0.country == nil } ?? false
+                && !shelf(d).isEmpty && d.show.questions.allSatisfy { q in q.topic != .venue || q.choices.allSatisfy { PlaceResolver.sameVenue($0, d.show.place.value!.venue!) } }
+        }
+        if open.isEmpty { return }
+        let notes: Set<String> = ["text file", "cue sheet"]
+        for d in open {
+            let room = d.show.place.value!.venue!, band = d.show.band.value ?? ""
+            let beside = drafts.filter { o in
+                o !== d && shelf(o) == shelf(d) && o.show.place.certainty > .unsure && !notes.isDisjoint(with: o.show.place.evidence) && Facts.related(o.show.band.value ?? "", band)
+                    && o.show.place.value?.venue.map { Gazetteer.venueKey($0) == Gazetteer.venueKey(room) } ?? false
+            }.compactMap(\.show.place.value).filter { $0.city.map(isTown) ?? false }
+            guard let p = beside.first, beside.allSatisfy({ PlaceResolver.sameCity($0.city!, p.city!) && $0.region == p.region }) else { continue }
+            d.show.place = Finding(Place(venue: room, city: p.city, region: p.region, country: p.country), .likely, evidence: d.show.place.evidence + ["the notes of the show beside it"])
+            d.show.questions.removeAll { $0.topic == .venue }
+        }
+    }
+
     private func doubtPlace() {
         guard show.place.certainty > .unsure, let p = show.place.value else { return }
         // The folder and the album each name a place, and nothing else says which it was.

@@ -12,17 +12,19 @@ extension Draft {
                 if fit.count == 1 { votes[i].styles = [.named]; votes[i].dates = [votes[i].dates[fit[0]]] }
             }
         }
-        // "Pine Fest June 10-12 1994/Saturday/…"
-        if let day, day.isFolder {
-            let own = comps.suffix(3).joined(separator: " / "), hits = DateScanner.scan(tidy(own)).filter(\.isComplete)
-            var span: (ShowDate, Int)?
-            if let h = hits.first(where: { $0.isRange && $0.lastDay != nil }), let a = h.dates.first, let last = h.lastDay, let from = a.day { span = (a, last - from) }
-            else if hits.count == 2, let a = hits[0].dates.first, let b = hits[1].dates.first, let n = (1...9).first(where: { Self.after(a, $0) == b }) { span = (a, n) }
-            if let (a, n) = span, n > 0, n < 7, let d = (0...n).lazy.compactMap({ Self.after(a, $0) }).first(where: { DateScanner.weekday($0) == day.0 }) {
-                votes.removeAll { $0.dates.contains(a) && a != d }
-                votes.append(DateVote(dates: [d], styles: [.named], weight: 3, label: "folder names"))
+        // "Pine Fest June 10-12 1994/Saturday/…", or the days of the festival in the notes
+        if let day {
+            let named = day.isFolder ? Self.span(comps.suffix(3).joined(separator: " / ")) : nil
+            let noted = named == nil ? unit.texts.first { !$0.isSidecar && $0.bytes.count < 100_000 }.flatMap { t in splitLines(t.string).prefix(20).lazy.filter { $0.utf8.count < 200 }.compactMap(Self.span).first } : nil
+            if let (a, n) = named ?? noted, named != nil || votes.allSatisfy({ $0.dates.contains(a) }) {
+                let all = (0...n).compactMap { Self.after(a, $0) }, d = all.first { DateScanner.weekday($0) == day.0 }
+                votes.removeAll { v in d.map { a != $0 && v.dates.contains(a) } ?? !Set(v.dates).isDisjoint(with: all) }
+                if let d { votes.append(DateVote(dates: [d], styles: [.named], weight: 3, label: named == nil ? "text file" : "folder names")) }
+                // "Thursday" at a festival that began on Friday: no day of it, and none near it.
                 return
             }
+        }
+        if let day, day.isFolder {
             // Another day of the festival is known: this one is at most a few days off.
             if votes.isEmpty, !nights.isEmpty {
                 var near = Set<ShowDate>()
@@ -64,6 +66,14 @@ extension Draft {
         var dates = md.compactMap { DateScanner.make(year, $0.0, $0.1) }
         if let day, case let fit = dates.filter({ DateScanner.weekday($0) == day.0 }), !fit.isEmpty { dates = fit }
         if !dates.isEmpty { votes.append(DateVote(dates: dates, styles: dates.indices.map { dates.count == 1 ? .named : $0 == 0 ? .monthFirst : .dayFirst }, weight: 2.5, label: label)) }
+    }
+
+    /// "June 10-12, 1994": the first day, and how many more there were. Not a whole tour.
+    private static func span(_ s: String) -> (ShowDate, Int)? {
+        let hits = DateScanner.scan(tidy(s)).filter(\.isComplete)
+        if let h = hits.first(where: { $0.isRange && $0.lastDay != nil }), let a = h.dates.first, let last = h.lastDay, let from = a.day { return (1..<7).contains(last - from) ? (a, last - from) : nil }
+        if hits.count == 2, let a = hits[0].dates.first, let b = hits[1].dates.first, let n = (1...6).first(where: { after(a, $0) == b }) { return (a, n) }
+        return nil
     }
 
     /// The notes say that the days in the names are when it was broadcast.

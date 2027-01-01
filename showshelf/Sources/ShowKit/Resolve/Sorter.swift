@@ -65,6 +65,7 @@ public enum Sorter {
         Draft.neighbors(drafts)
         for d in drafts { Trust.settle(&d.show, d.signals); d.doubtScan(); d.lookTwice() }
         Draft.consult(ListLines(files), drafts)
+        Draft.borrowTowns(drafts)
         return (drafts, loose)
     }
 
@@ -158,7 +159,7 @@ final class Draft {
             let k = " " + foldKey(last) + " "
             for name in [Self.shelfName(u.folder), u.files.count > 2 ? u.files[0].name.lead : nil].compactMap({ $0 }).map({ trim($0, "-_.,") }) where name.utf8.count > 2 && DateScanner.scan(name).isEmpty {
                 let b = Gazetteer.bandKey(name)
-                if !b.isEmpty, k.contains(" " + foldKey(name) + " "), context[b] == nil { context[b] = Gazetteer.band(name)?.name ?? name; guesses.insert(b) }
+                if !b.isEmpty, k.contains(" " + foldKey(name) + " "), context[b] == nil, !Self.isCutShort(name, last) { context[b] = Gazetteer.band(name)?.name ?? name; guesses.insert(b) }
             }
         }
         var parts = comps.reversed().prefix(5).map(Self.starless).map { NameParser.part($0).flatMap { $0.stem.isEmpty ? nil : $0.stem } ?? $0 }
@@ -368,6 +369,14 @@ final class Draft {
             }
         }
         return nil
+    }
+
+    /// "marlow_01" in "Marlow Kites 1994-07-19": the files' names are just shorter. In "Harbor Uptown Theatre 1994-07-19" the rest is a room.
+    private static func isCutShort(_ name: String, _ folder: String) -> Bool {
+        let f = NameParser.parse(folder)
+        guard words(name).count == 1, Gazetteer.band(name) == nil, f.bands.isEmpty, let whole = f.bandGuess, case let w = words(whole), w.count == 2, w[0] == foldKey(name) else { return false }
+        let rest = PlaceParser.parse(whole.split(separator: " ").dropFirst().joined(separator: " "))
+        return !rest.knownVenue && !rest.knownCity && !rest.venueWord && DateScanner.monthNumber(w[1]) == nil
     }
 
     /// One folder, several shows, told apart only by the text file's sections: "Filler:", or night after night.
