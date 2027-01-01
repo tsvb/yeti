@@ -122,6 +122,21 @@ import Testing
         #expect(p.phone.notice != nil)
     }
 
+    @Test func aShowTakenApartIsStillChosen() async throws {
+        let p = try Pair()
+        defer { p.stop() }
+        try p.macLibrary.add("whole")
+        try await p.pair()
+        p.mac.setWanted(true, showID: "whole")
+        try await until("copied") { p.phone.onPhone == ["whole"] && p.mac.onPhone == ["whole"] }
+        p.macLibrary.shows["whole"] = nil
+        try p.macLibrary.add("left"); try p.macLibrary.add("right")
+        p.macLibrary.became["whole"] = ["left", "right"]
+        p.macLibrary.changed()
+        try await until("its parts instead") { p.phone.onPhone == ["left", "right"] && p.mac.wanted == ["left", "right"] }
+        try p.expectWholeCopy("left")
+    }
+
     @Test func removingOnThePhoneSticks() async throws {
         let p = try Pair()
         defer { p.stop() }

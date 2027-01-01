@@ -226,10 +226,29 @@ final class SyncModel {
         settling?.cancel()
         settling = Task { [weak self] in
             try? await Task.sleep(for: .seconds(self?.patience ?? 1))
-            if !Task.isCancelled { self?.sendLists() }
+            if !Task.isCancelled { self?.followChosenShows(); self?.sendLists() }
         }
     }
     @ObservationIgnored private var settling: Task<Void, Never>?
+
+    /// A chosen show that was taken apart or put back together is still chosen, under the ids it has now. The phone lets its old copy go.
+    private func followChosenShows() {
+        guard let library else { return }
+        var isChanged = false
+        for id in settings.wanted {
+            let now = library.currentIDs(for: id)
+            guard !now.isEmpty, now != [id], let at = settings.wanted.firstIndex(of: id) else { continue }
+            let chosen = settings.wanted, new = now.filter { !chosen.contains($0) }
+            settings.wanted.replaceSubrange(at...at, with: new)
+            for i in settings.devices.indices {
+                if settings.devices[i].declined.remove(id) != nil { settings.devices[i].declined.formUnion(now) }
+                settings.devices[i].toRemove.insert(id)
+                settings.devices[i].toRemove.subtract(now)
+            }
+            isChanged = true
+        }
+        if isChanged { save() }
+    }
 
     /// The free allowance, counting shows already chosen but not copied yet.
     /// Pairing itself never unlocks anything: each device asks its own App Store account.

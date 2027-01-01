@@ -33,6 +33,8 @@ final class LibraryStore {
     @ObservationIgnored private var shelves: [UUID: FolderShelf] = [:]
     @ObservationIgnored private var bases: [String: ShelfBuilder.Base] = [:]
     @ObservationIgnored private var listener: [String: ListenerEntry] = [:]
+    /// What the listener decided about joining and dividing, for every folder.
+    @ObservationIgnored private var choices: [GroupingChoice] = []
     /// Bumped by every change to what the shelf is built from, so a rebuild that started earlier can't undo it.
     @ObservationIgnored private var revision = 0
     @ObservationIgnored private var index = ShowSearch()
@@ -69,16 +71,18 @@ final class LibraryStore {
 
     private func readRecords() async {
         let files = files
-        let stored = await Self.offMain { () -> (folders: [LibraryFolder], listener: [String: ListenerEntry], shelves: [UUID: FolderShelf]) in
+        let stored = await Self.offMain { () -> (folders: [LibraryFolder], listener: [String: ListenerEntry], choices: [GroupingChoice], shelves: [UUID: FolderShelf]) in
             let folders = files.load([LibraryFolder].self, "folders", keepsSpare: true) ?? []
             let listener = files.load([String: ListenerEntry].self, "listener", keepsSpare: true) ?? [:]
+            let choices = files.load([GroupingChoice].self, "grouping", keepsSpare: true) ?? []
             var shelves: [UUID: FolderShelf] = [:]
             for folder in folders { shelves[folder.id] = files.load(FolderShelf.self, Self.shelfName(folder.id)) }
-            return (folders, listener, shelves)
+            return (folders, listener, choices, shelves)
         }
         folders = stored.folders
         shelves = stored.shelves
         listener = stored.listener
+        choices = stored.choices
         revision += 1
         reports = shelves.mapValues(\.report)
         noteProblems()
@@ -203,6 +207,7 @@ final class LibraryStore {
 
     private func saveFolders() { save(folders, "folders") }
     private func saveListener() { save(listener, "listener") }
+    private func saveChoices() { save(choices, "grouping") }
 
     private func save<Content: Codable>(_ content: Content, _ name: String) {
         do { try files.save(content, name) } catch {
@@ -247,7 +252,7 @@ final class LibraryStore {
 
     private func scanOne(_ folder: LibraryFolder) async throws {
         let id = folder.id, held = open[id], bookmarks = bookmarks, files = files, scanner = scanner
-        let previous = shelves[id]
+        let previous = shelves[id], choices = choices
         scan = .reading(done: 0, total: 0)
         let opened: (folder: OpenFolder, refreshed: Data?)
         do {
@@ -263,11 +268,11 @@ final class LibraryStore {
         guard folders.contains(where: { $0.id == id }) else { return }
         let isBack = note(opened, for: id)
         let task = Task.detached(priority: .userInitiated) {
-            var shelf = try await scanner.scan(opened.folder, id: id, files: files, previous: previous) { progress in
+            var shelf = try await scanner.scan(opened.folder, id: id, files: files, previous: previous, choices: choices) { progress in
                 self.show(progress, for: id)
             }
             if folder.isAppOwned { shelf.useCopiedAnswers(in: opened.folder.url) }
-            if shelf.engine != previous?.engine || shelf.result != previous?.result || shelf.report != previous?.report {
+            if shelf.engine != previous?.engine || shelf.result != previous?.result || shelf.report != previous?.report || shelf.grouping != previous?.grouping {
                 try files.save(shelf, LibraryStore.shelfName(id))
             }
             return shelf
@@ -275,8 +280,14 @@ final class LibraryStore {
         reading = (id, task)
         do {
             // The scan's own task outlives whoever asked for it; only `cancelScan` stops it.
-            let shelf = try await task.value
+            var shelf = try await task.value
             guard folders.contains(where: { $0.id == id }) else { forgetFiles(of: id); return }
+            if let previous, shelf.grouping != previous.grouping {
+                shelf.takeOver(from: previous, folderID: id, choices: &self.choices, listener: &listener)
+                saveListener()
+                saveChoices()
+                save(shelf, Self.shelfName(id))
+            }
             shelves[id] = shelf
             reports[id] = shelf.report
             absorbFolders(inside: id)
@@ -312,6 +323,7 @@ final class LibraryStore {
             if let inner = shelves[other.id], shelves[id]?.covers(inner, at: inside) == false { continue }
             if let shelf = shelves[other.id] { shelves[id]?.adopt(shelf, from: inside, folderID: id) }
             for (showID, entry) in listener where entry.folderID == other.id { listener[showID] = entry.moved(under: inside, folderID: id) }
+            choices = choices.map { $0.folderID == other.id ? $0.moved(under: inside, folderID: id) : $0 }
             folders.removeAll { $0.id == other.id }
             pending.removeAll { $0 == other.id }
             open[other.id] = nil
@@ -320,6 +332,7 @@ final class LibraryStore {
             unavailable.remove(other.id)
             forgetFiles(of: other.id)
             saveListener()
+            saveChoices()
             if let shelf = shelves[id] { save(shelf, Self.shelfName(id)) }
             saveFolders()
         }
@@ -353,7 +366,10 @@ final class LibraryStore {
             loose = shelf.loose.map(\.path)
             index = shelf.search
             currentID = [:]
-            for base in shelf.bases.values { for id in base.formerIDs { currentID[id] = base.show.id } }
+            // A show taken apart is remembered by its first part.
+            for base in shelf.bases.values.sorted(by: { ($0.show.tracks.first?.file ?? "") > ($1.show.tracks.first?.file ?? "") }) {
+                for id in base.formerIDs { currentID[id] = base.show.id }
+            }
             if shelf.listener != listener { listener = shelf.listener; saveListener() }
             covers.removeAllObjects()
             return
@@ -362,6 +378,11 @@ final class LibraryStore {
 
     /// The id a show has now, for one remembered from before its files changed.
     func currentID(for showID: String) -> String { bases[showID] == nil ? currentID[showID] ?? showID : showID }
+
+    /// Every show that came of one with this id: itself, or the one it became, or its parts.
+    func currentIDs(for showID: String) -> [String] {
+        bases[showID] == nil ? shows.map(\.id).filter { bases[$0]?.formerIDs.contains(showID) == true } : [showID]
+    }
 
     /// Every id this recording has had, so a show already opened is never counted twice.
     func knownIDs(for showID: String) -> Set<String> {
@@ -405,6 +426,28 @@ final class LibraryStore {
         shows.removeAll { $0.id == id }
         shows.insert(updated, at: shows.firstIndex { ShelfBuilder.isBefore(updated, $0) } ?? shows.count)
         index.update(updated)
+    }
+
+    // MARK: Joining and dividing
+
+    /// Takes a joined show apart, or puts a divided one back together. The files stay as they are; the folder is only sorted again.
+    func regroup(_ showID: String) async {
+        let id = currentID(for: showID)
+        guard let base = bases[id], base.isAvailable, let origin = base.show.origin, let shelf = shelves[base.folderID] else { return }
+        let parts = origin.parts.map { $0.map { TrackKey(hash: shelf.hashes[$0], path: $0) } }
+        var choice = GroupingChoice(folderID: base.folderID, parts: parts, isOneShow: origin.kind == .divided)
+        if let old = choices.first(where: { $0.overlaps(choice) && $0.isOneShow != choice.isOneShow && $0.parts.count == parts.count }) {
+            choice.before = old.before
+            choice.after = old.after
+        }
+        choices.removeAll { $0.overlaps(choice) }
+        choices.append(choice)
+        saveChoices()
+        // The same recording may stand in two folders; it must not be one show here and two there.
+        let others = folders.filter { folder in
+            folder.id != base.folderID && shelves[folder.id].map { choice.paths(in: folder.id, FolderFiles($0.hashes, paths: [])) != nil } == true
+        }
+        await scanFolders([base.folderID] + others.map(\.id))
     }
 
     // MARK: Finding and playing

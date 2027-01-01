@@ -36,6 +36,9 @@ final class MemorySecrets: SyncSecrets, @unchecked Sendable {
         guard let show = shows[showID] else { throw SyncProblem.show("Not here.") }
         return show
     }
+    /// What a show that is gone has become
+    var became: [String: [String]] = [:]
+    func currentIDs(for showID: String) -> [String] { shows[showID] == nil ? became[showID] ?? [] : [showID] }
     func copiesChanged(in folder: URL, shows: [CopiedShow]) async { copies = shows }
     func whenShowsChange(_ tell: @escaping @MainActor @Sendable () -> Void) { self.tell = tell }
     func changed() { tell?() }

@@ -21,12 +21,16 @@ struct FolderShelf: Codable, Sendable {
     var report = ScanReport()
     /// Which build of the app sorted this. A new build sorts again.
     var engine = ""
+    /// The listener's choices about joining and dividing that this answer follows. nil when there were none.
+    var grouping: FolderGrouping?
 }
 
 /// Reads a folder. Runs off the main actor, opens files for reading only.
 struct FolderScanner: Sendable {
     var readTags: @Sendable (URL, String) throws -> AudioInfo? = { url, path in try TagReader.read(try FileSource(url), path: path) }
     var sort: @Sendable ([InputFile]) -> SortResult = { Sorter.sort($0) }
+    /// The same where the listener has decided what belongs together.
+    var sortGrouped: @Sendable ([InputFile], FolderGrouping) -> SortResult = { Sorter.sort($0, keepTogether: $1.together, keepApart: $1.apart) }
     var engine = Self.appBuild
 
     static let textLimit = 1_000_000
@@ -44,7 +48,7 @@ struct FolderScanner: Sendable {
     private struct Job: Sendable { var file: FolderListing.File; var url: URL }
     private struct Read: Sendable { var path: String; var entry: ScanCache.Entry; var fullText: [UInt8]?; var failed = false }
 
-    func scan(_ folder: OpenFolder, id: UUID, files store: LibraryFiles, previous: FolderShelf?,
+    func scan(_ folder: OpenFolder, id: UUID, files store: LibraryFiles, previous: FolderShelf?, choices: [GroupingChoice] = [],
               progress: @escaping @MainActor @Sendable (Progress) -> Void) async throws -> FolderShelf {
         let cacheName = LibraryStore.cacheName(id)
         var cache = store.load(ScanCache.self, cacheName) ?? ScanCache()
@@ -148,18 +152,22 @@ struct FolderScanner: Sendable {
         if fresh.files.count != cache.files.count { isChanged = true }
         report.notDownloaded.sort()
         report.unreadable.sort()
-        if !isChanged, var previous, previous.engine == engine {
+        let hashes = fresh.files.compactMapValues { $0.audio?.audioHash }
+        let audio = fresh.files.lazy.filter { $0.value.audio != nil }.map(\.key)
+        let choices = choices.isEmpty ? FolderGrouping() : FolderGrouping(choices, in: id, FolderFiles(hashes, paths: audio))
+        let grouping = choices == FolderGrouping() ? nil : choices
+        if !isChanged, var previous, previous.engine == engine, previous.grouping == grouping {
             previous.report = report
             return previous
         }
 
         await progress(.sorting)
         inputs.sort { $0.path < $1.path }
-        let result = sort(inputs)
+        let result = grouping.map { sortGrouped(inputs, $0) } ?? sort(inputs)
         try Task.checkCancellation()
         try store.save(fresh, cacheName)
-        var shelf = FolderShelf(result: result, report: report, engine: engine)
-        shelf.hashes = fresh.files.compactMapValues { $0.audio?.audioHash }
+        var shelf = FolderShelf(result: result, report: report, engine: engine, grouping: grouping)
+        shelf.hashes = hashes
         shelf.inherit(from: previous, folderID: id, now: Date())
         return shelf
     }

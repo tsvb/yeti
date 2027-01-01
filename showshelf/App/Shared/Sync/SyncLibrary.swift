@@ -39,6 +39,8 @@ struct CopiedShow: Codable, Hashable, Sendable {
     func syncSource(showID: String) throws -> SyncSource
     /// iPhone. The copies in `folder` changed: `shows` is everything there now. `folder` is app-owned.
     func copiesChanged(in folder: URL, shows: [CopiedShow]) async
+    /// Mac. The shows that a chosen one has become: itself as a rule, its parts once it was taken apart. Empty when it is not on the shelf.
+    func currentIDs(for showID: String) -> [String]
     /// Mac. Calls back after any change to the shelf: a correction, a scan, a drive that came or went.
     func whenShowsChange(_ tell: @escaping @MainActor @Sendable () -> Void)
 }
@@ -62,7 +64,10 @@ extension LibraryStore: SyncLibrary {
             }
         }
         guard !files.isEmpty else { throw SyncProblem.show("Its files could not be found.") }
-        return SyncSource(show: shelf.show, edit: edit(for: showID), files: files)
+        var show = shelf.show
+        // Only the Mac has the whole folder, so only the Mac can take a show apart or put it back.
+        show.origin = nil
+        return SyncSource(show: show, edit: edit(for: showID), files: files)
     }
 
     func copiesChanged(in folder: URL, shows copies: [CopiedShow]) async {
