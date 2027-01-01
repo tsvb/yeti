@@ -400,8 +400,6 @@ final class Draft {
         for t in unit.texts where !t.isSidecar {
             let parts = texts.filter { $0.path == t.path }
             guard parts.count > 1, parts.count < 12 else { continue }
-            // "LATO A" and "LATO B" of one night
-            if let d = parts[0].date, parts.allSatisfy({ $0.date?.dates == d.dates && $0.bands == parts[0].bands && $0.showOfDay == parts[0].showOfDay && $0.place?.place == parts[0].place?.place }) { continue }
             let options = parts.map { p in p.lists.map(\.tracks.count) }
             // Some choice of lists must use up the files exactly.
             var counts: [Int] = []
@@ -522,8 +520,6 @@ final class Draft {
         if let d = DateScanner.scan(name).first, d.range.lowerBound > 3, !d.isYearOnly { w = string(Bytes(name.utf8)[..<d.range.lowerBound]).split(separator: " ").map(String.init) }
         while w.count > 1, let e = w.last, DateScanner.isFullDayName(foldKey(e)) { w.removeLast() }
         name = w.joined(separator: " ")
-        // "LATO A", "Seite 2"
-        if Piles.isSide(name) { return nil }
         guard name.utf8.contains(where: { $0 >= 0x80 || $0.isLetter }), NameParser.showOfDay(foldKey(name)) == nil, TitleCleaner.time(Bytes(name.utf8), 0) == nil,
               PlaceParser.parse(name).strength < 2, NameParser.part(name) == nil, !DateScanner.scan(name).contains(where: \.isComplete) else { return nil }
         return Gazetteer.band(name)?.name ?? name
